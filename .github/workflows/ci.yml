@@ -903,7 +903,8 @@ jobs:
           # Accounts are not copied: the source admin does not exist here, ours is unchanged.
           test "$(psql -d eahub -c "select string_agg(email, ',' order by email) from auth.users")" = "$users_before"
           test "$(psql -d eahub -c "select count(*) from storage.objects where bucket_id = 'library-assets'")" = 2
-          docker compose exec -T app node -e 'process.exit(require("fs").statSync("/data/storage/library-assets/products/ci.png").size === 68 ? 0 : 1)'
+          size=$(stat -c %s ci-files/products/ci.png)
+          docker compose exec -T app node -e "process.exit(require('fs').statSync('/data/storage/library-assets/products/ci.png').size === $size ? 0 : 1)"
           # The site shows the imported content, with the image served by this installation.
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 3; done
           curl -fsS 'http://localhost:8080/?q=&cat=all' > home.html
