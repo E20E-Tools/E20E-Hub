@@ -39,6 +39,7 @@ oc new-project ea-hub
 ```bash
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 ```
 
 ## 4. Make the image available

@@ -63,6 +63,7 @@ kubectl get storageclass    # one is marked (default)
 ```bash
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # آخر إصدار منشور، وليس فرع التطوير
 docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:local .
 ```
 

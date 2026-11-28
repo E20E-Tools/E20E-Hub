@@ -58,6 +58,7 @@ docker compose version  # Docker Compose version v2.x
 ```bash
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 ```
 
 Without git: download the ZIP from the repository page (**Code → Download ZIP**) and extract it.
@@ -152,7 +153,7 @@ Afterwards, change the password under **My account**, then clear `ADMIN_PASSWORD
 |---|---|
 | Status | `docker compose ps` |
 | Live app log | `docker compose logs -f app` |
-| Update to the newest version | `git pull && docker compose pull && docker compose up -d` (if you build locally, use `docker compose build` instead of `pull`) |
+| Update to the newest version | `git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)" && docker compose pull && docker compose up -d` (if you build locally, use `docker compose build` instead of `pull`) |
 | Backup now | `docker compose exec backup sh /backup/backup.sh now` |
 | List backups | `docker compose exec backup sh /backup/backup.sh list` |
 | Restore | `docker compose stop app cron` → `docker compose exec backup sh /backup/backup.sh restore <name>` → `docker compose start app cron` |

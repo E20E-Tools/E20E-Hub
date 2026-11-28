@@ -78,6 +78,7 @@ kubectl -n ea-hub create secret docker-registry ghcr-pull \
 ```bash
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # آخر إصدار منشور، وليس فرع التطوير
 ```
 
 ## 6. اكتب ملف الإعدادات

@@ -166,7 +166,7 @@ unset P
 ## الترقية
 
 ```bash
-git pull
+git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"
 helm upgrade ea-hub ./deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values
 ```
 
