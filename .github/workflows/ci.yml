@@ -863,6 +863,10 @@ jobs:
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
           curl -fsS 'http://localhost:8080/?q=&cat=all' > home.html
+          docker compose exec -T db psql -U postgres -d eahub -tAc "select display_title, design_theme->>'theme', jsonb_array_length(navigation_items) from public.site_settings"
+          grep -o 'legacy-to-digital' home.html | head -2 || echo "theme name not in the HTML"
+          # The same read the home page does, as an anonymous visitor (shows the error if it fails).
+          curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"*","returning":false,"filters":[{"kind":"op","column":"id","op":"eq","value":true}],"order":[],"single":"maybe"}}'             http://localhost:8080/api/selfhost/rest | head -c 600; echo
           node selfhost/ci/page-data.mjs home.html > site.json
           python3 - <<'PY'
           import json

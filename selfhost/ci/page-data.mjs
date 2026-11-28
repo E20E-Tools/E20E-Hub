@@ -27,13 +27,17 @@ for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/
   }
 }
 const seen = new Set();
-let found = null;
-(function walk(v, d) {
-  if (found || !v || typeof v !== "object" || seen.has(v) || d > 12) return;
+const candidates = [];
+(function walk(v, d, p) {
+  if (!v || typeof v !== "object" || seen.has(v) || d > 14) return;
   seen.add(v);
-  if (Array.isArray(v.products) && v.settings && typeof v.settings === "object") return void (found = v);
-  for (const k of Object.keys(v)) walk(v[k], d + 1);
-})(sb.$R, 0);
+  if (Array.isArray(v.products) && v.settings && typeof v.settings === "object") candidates.push({ v, p });
+  for (const k of Object.keys(v)) walk(v[k], d + 1, `${p}.${k}`);
+})(sb.$R, 0, "$R");
+for (const c of candidates)
+  console.error(`candidate ${c.p}: title=${c.v.settings.displayTitle} theme=${c.v.settings.designTheme?.theme}`);
+// The loader result of the catalog query (dehydrated state) wins over any fallback copy.
+const found = (candidates.find((c) => /queries|state\.data|\.data$/.test(c.p)) ?? candidates[0])?.v;
 if (!found) {
   console.error("catalog data not found in the page");
   process.exit(1);
