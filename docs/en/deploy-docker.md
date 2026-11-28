@@ -174,25 +174,9 @@ selfhost/scripts/rotate-secrets.sh all        # or: app-db | postgres | cron | m
 
 The script writes new random values to `.env` (the old file is kept as `.env.bak-<time>`), changes the database passwords in PostgreSQL, and recreates the containers that use them. Nothing is printed. After rotating `metrics`, copy the new `METRICS_TOKEN` from `.env` into your Prometheus scrape config. `APP_ENCRYPTION_KEY` is never rotated.
 
-### Bring over the design and content of your existing site
+### The built-in E20E design and content
 
-A new installation starts with the default design and an empty library. If you already run EA-Hub on Supabase (the original hosted version), copy its **design and content** in one step: site settings (theme, menu, logo, colours, texts), products, testimonials, partners, FAQ answers, contact and assistant settings, newsletter issues and the library images. **Accounts and personal records are not copied** (users, roles, messages, requests, chats, bookings, visits), and your admin account here stays as it is. The original site is only read.
-
-You need three values from the Supabase dashboard of the original project:
-
-| Value | Where |
-|---|---|
-| Database connection string | **Connect** → *Session pooler* (`postgresql://postgres.<ref>:<password>@aws-…pooler.supabase.com:5432/postgres`) |
-| Project URL | **Project Settings → API** (`https://<ref>.supabase.co`) |
-| `service_role` key | **Project Settings → API keys** (for the images) |
-
-```bash
-cd /opt/ea-hub                                    # your EA-Hub folder
-selfhost/scripts/import-content.sh --dry-run      # shows what would be copied
-selfhost/scripts/import-content.sh                # backup of this installation, then the import
-```
-
-The script asks for the three values (they are not shown or saved), takes a backup of this installation first, and restarts the app at the end. Running it again is safe: images already copied are skipped. Images are copied to filesystem storage (the default); with `STORAGE_BACKEND=s3`, copy the `library-assets` bucket with your S3 tools.
+A new installation starts with the E20E design and content (theme, menu, logo, colours, products, partner pages and their images), loaded into its own PostgreSQL on the first start. Nothing is fetched from Supabase or any other service. Change anything later in the admin. The setup wizard asks two related questions: the **contact e-mail** that receives contact-form messages, and whether to **start with the E20E design** (`SEED_CONTENT=false` gives the plain default design). Both apply to a new database only; an existing installation keeps its own content. Details: [selfhost/content/README.md](../../selfhost/content/README.md).
 
 ## 8. Troubleshooting
 

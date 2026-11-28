@@ -31,6 +31,14 @@ admin:
   password: ""
   resetPassword: false
 
+# Built-in design and content (theme, menu, logo, products, images), loaded into a NEW database
+# on the first install only; an existing database keeps its own content.
+content:
+  # -- false = start with the plain default design.
+  seed: true
+  # -- Contact-form messages go here (default: admin.email).
+  contactEmail: ""
+
 secrets:
   # -- false = use secrets.existingSecret instead (keys listed in docs/helm.md).
   create: true

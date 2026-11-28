@@ -112,6 +112,23 @@ if [ -n "$ADMIN_PASSWORD" ] && ! yes_no "تغيير كلمة مرور المدي
 fi
 echo
 
+# ---------- 2b. site ----------
+bold "2b) الموقع / Site"
+info "رسائل نموذج "تواصل معنا" تصل إلى هذا البريد. Messages from the contact form go to this address."
+while :; do
+  ask CONTACT_EMAIL "بريد التواصل / contact e-mail" "$(old CONTACT_EMAIL "$ADMIN_EMAIL")"
+  [[ "$CONTACT_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] && break
+  warn "بريد غير صالح. Invalid e-mail."
+done
+info "موقع جديد يبدأ بتصميم E20E ومحتواه (الثيم والقائمة والشعار والمنتجات والصور)، وتعدّله من لوحة الإدارة."
+info "A new site starts with the E20E design and content (theme, menu, logo, products, images); change it in the admin."
+if yes_no "البدء بتصميم E20E ومحتواه؟ / Start with the E20E design and content?" "$( [ "$(old SEED_CONTENT true)" = false ] && echo n || echo y)"; then
+  SEED_CONTENT=true
+else
+  SEED_CONTENT=false
+fi
+echo
+
 # ---------- 3. database ----------
 bold "3) قاعدة البيانات / Database"
 POSTGRES_PASSWORD=$(old POSTGRES_PASSWORD)
@@ -173,6 +190,9 @@ ingress:
 admin:
   email: $(q "$ADMIN_EMAIL")
   password: $(q "$ADMIN_PASSWORD")
+content:
+  seed: $SEED_CONTENT
+  contactEmail: $(q "$CONTACT_EMAIL")
 secrets:
   postgresPassword: $(q "$POSTGRES_PASSWORD")
   appDbPassword: $(q "$APP_DB_PASSWORD")
@@ -208,6 +228,10 @@ HTTPS_PORT=$HTTPS_PORT
 ADMIN_EMAIL=$(q "$ADMIN_EMAIL")
 ADMIN_PASSWORD=$(q "$ADMIN_PASSWORD")
 ADMIN_RESET_PASSWORD=$( [ -n "$PREV_ADMIN_PASSWORD" ] && [ "$PREV_ADMIN_PASSWORD" != "$ADMIN_PASSWORD" ] && echo true || echo false)
+
+# Built-in design and content, loaded on the first setup of a new database only.
+CONTACT_EMAIL=$(q "$CONTACT_EMAIL")
+SEED_CONTENT=$SEED_CONTENT
 
 POSTGRES_PASSWORD=$(q "$POSTGRES_PASSWORD")
 APP_DB_PASSWORD=$(q "$APP_DB_PASSWORD")

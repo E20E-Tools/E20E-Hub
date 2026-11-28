@@ -117,6 +117,17 @@ if (-not $adminPassword -or (Yes "تغيير كلمة مرور المدير ال
   }
 }
 
+# ---------- 2b. site ----------
+Title "2b) الموقع / Site"
+Say "رسائل نموذج التواصل تصل إلى هذا البريد. Messages from the contact form go to this address."
+do {
+  $contactEmail = Ask "بريد التواصل / contact e-mail" (Old 'CONTACT_EMAIL' $adminEmail)
+  $ok = $contactEmail -match '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+  if (-not $ok) { Warn "بريد غير صالح. Invalid e-mail." }
+} until ($ok)
+Say "موقع جديد يبدأ بتصميم E20E ومحتواه، وتعدّله من لوحة الإدارة. A new site starts with the E20E design and content."
+$seedContent = if (Yes "البدء بتصميم E20E ومحتواه؟ / Start with the E20E design and content?" ((Old 'SEED_CONTENT' 'true') -ne 'false')) { 'true' } else { 'false' }
+
 # ---------- 3. database ----------
 Title "3) قاعدة البيانات / Database"
 $pgPassword = Old 'POSTGRES_PASSWORD'
@@ -207,6 +218,10 @@ HTTPS_PORT=$httpsPort
 ADMIN_EMAIL=$(Q $adminEmail)
 ADMIN_PASSWORD=$(Q $adminPassword)
 ADMIN_RESET_PASSWORD=$reset
+
+# Built-in design and content, loaded on the first setup of a new database only.
+CONTACT_EMAIL=$(Q $contactEmail)
+SEED_CONTENT=$seedContent
 
 POSTGRES_PASSWORD=$(Q $pgPassword)
 APP_DB_PASSWORD=$(Q $appDbPassword)
