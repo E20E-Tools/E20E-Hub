@@ -188,6 +188,15 @@ capabilities:
   drop: ["ALL"]
 {{- end -}}
 
+{{/* OpenShift (restricted-v2 SCC / Pod Security "restricted"): images that run under the
+random UID it assigns get the full restricted container settings. Off OpenShift the postgres
+images start as root to switch to their own user, so they keep their defaults there. */}}
+{{- define "ea-hub.openshiftContainerSecurity" -}}
+securityContext:
+  runAsNonRoot: true
+  {{- include "ea-hub.containerSecurity" . | nindent 2 }}
+{{- end -}}
+
 {{/* Secret value: from values.yaml, else the one already in the cluster, else random.
 A random value is generated once per render and reused (cache = .Values.secrets), so the
 checksum/secret annotation, which renders secret.yaml again, sees the same values. */}}
@@ -225,6 +234,9 @@ template:
       app.kubernetes.io/component: backup
   spec:
     restartPolicy: Never
+    securityContext:
+      seccompProfile:
+        type: RuntimeDefault
     {{- if and (include "ea-hub.fileStorage" .) (eq .Values.storage.accessMode "ReadWriteOnce") }}
     # The uploads volume is ReadWriteOnce: run next to the web pod to read it.
     affinity:
@@ -245,6 +257,7 @@ template:
       - name: backup
         image: {{ include "ea-hub.postgresImage" . }}
         command: ["/bin/sh", "/backup/backup.sh", "now"]
+        {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 8 }}{{- end }}
         env:
           - name: PGHOST
             value: {{ include "ea-hub.dbHost" . | quote }}
@@ -291,6 +304,8 @@ template:
           # the plain files. On OpenShift every container of the pod gets the same random UID.
           runAsUser: 0
           runAsNonRoot: false
+          {{- else }}
+          runAsNonRoot: true
           {{- end }}
           {{- include "ea-hub.containerSecurity" . | nindent 10 }}
         resources:
@@ -302,6 +317,7 @@ template:
       - name: offsite
         image: {{ $offsite.image }}
         command: ["rclone"]
+        {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 8 }}{{- end }}
         args:
           - copy
           - /backups

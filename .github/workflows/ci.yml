@@ -165,6 +165,9 @@ jobs:
         run: |
           helm lint deploy/helm/ea-hub --strict --set appUrl=https://hub.apps.example.com --set openshift.enabled=true
           helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.apps.example.com --set openshift.enabled=true > /tmp/os.yaml
+          # Every container meets Pod Security "restricted" in OpenShift mode (with backups, encryption, offsite).
+          helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.apps.example.com --set openshift.enabled=true             --set backup.offsite.enabled=true --set backup.offsite.path=bucket/ea-hub             --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk > /tmp/os-full.yaml
+          python3 selfhost/ci/check-restricted.py /tmp/os-full.yaml
           if grep -qE "runAsUser|fsGroup" /tmp/os.yaml; then echo "fixed UID in OpenShift mode"; exit 1; fi
           grep -q "kind: Route" /tmp/os.yaml
           grep -q "image: postgres:16$" /tmp/os.yaml
