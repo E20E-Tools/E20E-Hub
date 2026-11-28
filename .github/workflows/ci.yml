@@ -909,6 +909,10 @@ jobs:
           docker compose run --rm --no-deps migrate | tee migrate2.log
           grep -q 'content: already handled' migrate2.log
           test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'Changed by the admin'
+          # An existing installation can take the package on purpose (SEED_CONTENT=force).
+          docker compose run --rm --no-deps -e SEED_CONTENT=force migrate | grep -q 'content: loaded the built-in design and content'
+          test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'E20E Tools'
+          docker compose run --rm --no-deps migrate | grep -q 'content: already handled'
           psql -c "create database plain"
           docker compose run --rm --no-deps -e DB_NAME=plain -e SEED_CONTENT=false migrate | grep -q 'skipped (SEED_CONTENT=false)'
           test "$(psql -d plain -c 'select count(*) from public.products where id = $$archone$$ and image_url <> $$$$')" = 0

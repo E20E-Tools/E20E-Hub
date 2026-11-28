@@ -44,10 +44,14 @@ const TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"
  */
 export async function seedContent(sql, { fresh, contactEmail } = {}) {
   if (off(process.env.SEED_CONTENT)) return "skipped (SEED_CONTENT=false)";
+  // force: replace the site settings, products and partners of an EXISTING installation with
+  // the package (run once on purpose: docs/install-docker.md). Accounts and data stay.
+  const force = String(process.env.SEED_CONTENT ?? "").trim().toLowerCase() === "force";
   await sql`create table if not exists selfhost.content_seed (id boolean primary key default true check (id), loaded_at timestamptz not null default now(), note text not null)`;
+  if (force) await sql`delete from selfhost.content_seed`;
   const [done] = await sql`select note from selfhost.content_seed`;
   if (done) return `already handled (${done.note})`;
-  if (!fresh) {
+  if (!fresh && !force) {
     await sql`insert into selfhost.content_seed (note) values ('existing installation: kept its own content')`;
     return "existing installation: its own content is kept";
   }

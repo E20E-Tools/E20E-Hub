@@ -16,6 +16,8 @@ setup of a **new** database, `selfhost/scripts/migrate.mjs` loads this package i
   (`selfhost.content_seed`), so later starts never reload it.
 - **Images** are served from this folder until an admin uploads a replacement with the same name,
   which is stored in the normal file storage (volume or S3) and takes precedence.
+- **Existing installation:** `SEED_CONTENT=force` on one `migrate` run replaces its site settings,
+  products and partner pages with this package (accounts and other data stay); take a backup first.
 - **Turn it off** with `SEED_CONTENT=false` (Docker Compose, asked by the setup wizard) or
   `content.seed: false` (Helm) to start with the plain default design.
 - **Contact e-mail.** Contact-form messages go to `CONTACT_EMAIL` / `content.contactEmail`
