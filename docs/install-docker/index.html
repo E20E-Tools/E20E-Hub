@@ -1305,6 +1305,14 @@
 <h2 id="1">1) جهّز الخادم<a class="headerlink" href="#1" title="Permanent link">&para;</a></h2>
 <p><strong>الحد الأدنى:</strong> معالج بنواتين، وذاكرة 2 جيجابايت (4 أفضل)، و10 جيجابايت مساحة.</p>
 <h3 id="linux-ubuntudebian">على Linux (Ubuntu/Debian)<a class="headerlink" href="#linux-ubuntudebian" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><strong>ليست لديك خبرة في إعداد الخوادم؟ (اختياري)</strong> على خادم Linux جديد، أمر واحد يجهّز كل شيء وينزّل EA-Hub:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash
+</code></pre></div>
+<p>يفحص السكربت الخادم (النظام والمعالج والذاكرة والمساحة)، ويثبّت curl وgit و<strong>Docker مع Compose v2</strong> من مستودع Docker الرسمي، ويحدّ من حجم سجلات Docker، ويفعّل مزامنة الساعة، ويضيف ذاكرة swap إن كانت ذاكرة الخادم أقل من 4 جيجابايت، ويفتح المنافذ 22 و80 و443 إن كان هناك جدار ناري مفعّل، ثم ينزّل آخر إصدار إلى <code>/opt/ea-hub</code> ويعرض تشغيل معالج الإعداد (الخطوة 3). تشغيله مرة أخرى آمن. يعمل على Ubuntu 22.04 وما بعده، وDebian 11 وما بعده، وRHEL/Rocky/AlmaLinux/CentOS Stream 8 وما بعده، وFedora، وAmazon Linux 2023، بمعالج amd64 أو arm64.</p>
+<p>لترى ما سيفعله دون أن يغيّر شيئاً: نزّله ثم شغّل <code>sudo bash prepare-server.sh --check</code>. خيارات أخرى: <code>--dir</code> و<code>--version</code> و<code>--no-firewall</code> و<code>--no-swap</code> و<code>--yes</code> (يعرضها <code>--help</code>).</p>
+</blockquote>
+<p>أو يدوياً:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://get.docker.com<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
 sudo<span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>docker<span class="w"> </span><span class="nv">$USER</span><span class="w">   </span><span class="c1"># ثم اخرج وادخل مرة أخرى</span>
 docker<span class="w"> </span>compose<span class="w"> </span>version<span class="w">          </span><span class="c1"># يجب أن يظهر رقم إصدار v2</span>
