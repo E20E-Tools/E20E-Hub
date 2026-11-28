@@ -17,7 +17,7 @@ function memoryStore(): BlobStore & { data: Map<string, Buffer> } {
     },
     async open(bucket, key) {
       const b = data.get(`${bucket}/${key}`);
-      return b ? { body: new Blob([b]).stream(), size: b.length } : null;
+      return b ? { body: new Blob([new Uint8Array(b)]).stream(), size: b.length } : null;
     },
     async remove(bucket, key) {
       data.delete(`${bucket}/${key}`);

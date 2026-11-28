@@ -62,7 +62,9 @@ export async function seedContent(sql, { fresh, contactEmail } = {}) {
 
   const counts = [];
   await sql.begin(async (tx) => {
-    await tx`set local session_replication_role = replica`;
+    // Skip triggers and reference checks when allowed (superuser). Managed PostgreSQL ("owner
+    // mode") does not allow it; a new database has no rows referring to this content anyway.
+    await tx.savepoint((sp) => sp`set local session_replication_role = replica`).catch(() => {});
     for (const table of CONTENT_TABLES) {
       const rows = pkg.tables[table];
       if (!Array.isArray(rows)) continue;
@@ -93,7 +95,7 @@ export async function seedContent(sql, { fresh, contactEmail } = {}) {
         const mimetype = TYPES[path.extname(name).toLowerCase()] ?? "application/octet-stream";
         await tx`
           insert into storage.objects (bucket_id, name, metadata)
-          values (${bucket}, ${name}, ${tx.json({ mimetype, size, seeded: true })})
+          values (${bucket}, ${name}, ${JSON.stringify({ mimetype, size, seeded: true })}::jsonb)
           on conflict (bucket_id, name) do nothing`;
       }
     }
