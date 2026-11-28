@@ -863,28 +863,11 @@ jobs:
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
           curl -fsS 'http://localhost:8080/?q=&cat=all' > home.html
-          docker compose exec -T db psql -U postgres -d eahub -tAc "select display_title, design_theme->>'theme', jsonb_array_length(navigation_items) from public.site_settings"
-          grep -o 'legacy-to-digital' home.html | head -2 || echo "theme name not in the HTML"
-          # The same read the home page does, as an anonymous visitor (shows the error if it fails).
-          curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"*","returning":false,"filters":[{"kind":"op","column":"id","op":"eq","value":true}],"order":[],"single":"maybe"}}'             http://localhost:8080/api/selfhost/rest | head -c 600; echo
-          curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"products","action":"select","columns":"id","returning":false,"filters":[],"order":[]}}'             http://localhost:8080/api/selfhost/rest | head -c 300; echo
-          docker compose exec -T db psql -U postgres -d eahub -tA <<'SQL'
-          set role anon;
-          select 'anon settings', count(*) from public.site_settings;
-          select 'anon products', count(*) from public.products;
-          reset role;
-          select 'rls', relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('site_settings','products');
-          select 'policy', tablename, policyname, roles::text, cmd, qual from pg_policies where tablename in ('site_settings','products');
-          SQL
-          set -a; . ./.env; set +a
-          docker compose exec -T -e PGPASSWORD="$APP_DB_PASSWORD" db psql -h 127.0.0.1 -U eahub_app -d eahub -tA <<'SQL'
-          begin;
-          select set_config('role', 'anon', true), set_config('request.jwt.claims', '{"role":"anon"}', true);
-          select 'as app/anon', coalesce(json_agg(_r), '[]'::json)::text from (select _t0.id, _t0.display_title from "public"."site_settings" _t0 where _t0."id" = 'true'::boolean) _r;
-          select 'as app/anon star', length(coalesce(json_agg(_r), '[]'::json)::text) from (select _t0.* from "public"."site_settings" _t0 where _t0."id" = 'true'::boolean) _r;
-          rollback;
-          SQL
-          curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"id,display_title","returning":false,"filters":[],"order":[]}}'             http://localhost:8080/api/selfhost/rest | head -c 300; echo
+          # The read the home page does, as a visitor: .eq("id", true) on a boolean column
+          # (postgres.js used to turn the bound "true" into false).
+          curl -fsS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080' \
+            -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"display_title","returning":false,"filters":[{"kind":"op","column":"id","op":"eq","value":true}],"order":[],"single":"maybe"}}' \
+            http://localhost:8080/api/selfhost/rest | jq -e '.data.display_title == "E20E Tools"'
           node selfhost/ci/page-data.mjs home.html > site.json
           python3 - <<'PY'
           import json

@@ -93,8 +93,8 @@ describe("self-host SQL compiler", () => {
           .range(10, 19),
       ),
     );
-    expect(c.text).toContain('"chat_id" = $1::uuid');
-    expect(c.text).toContain('"id" in ($2::uuid, $3::uuid)');
+    expect(c.text).toContain('"chat_id" = $1::text::uuid');
+    expect(c.text).toContain('"id" in ($2::text::uuid, $3::text::uuid)');
     expect(c.text).toContain("limit 10 offset 10");
     expect(c.params[0]).toBe("x'; drop table x;--");
   });
@@ -133,7 +133,7 @@ describe("self-host SQL compiler", () => {
       ),
     );
     expect(c.text).toMatch(
-      /"body"::text ilike \$1::text or \(.*"chat_id" = \$2::uuid and not \(.*"id" in \(\$3::uuid, \$4::uuid\)\)\) or .*"body" is null/,
+      /"body"::text ilike \$1::text::text or \(.*"chat_id" = \$2::text::uuid and not \(.*"id" in \(\$3::text::uuid, \$4::text::uuid\)\)\) or .*"body" is null/,
     );
     expect(c.params[0]).toBe("%hi%");
   });
@@ -146,7 +146,7 @@ describe("self-host SQL compiler", () => {
     );
     expect(c.text).toContain("to_json(_e)");
     expect(c.text).toContain('exists (select 1 from "public"."chats"');
-    expect(c.text).toContain('"visitor_id" = $1::uuid');
+    expect(c.text).toContain('"visitor_id" = $1::text::uuid');
   });
 
   it("inserts with defaults for missing keys only when asked", async () => {
@@ -158,7 +158,7 @@ describe("self-host SQL compiler", () => {
       ),
     );
     expect(c.text).toContain(
-      "values ($1::uuid, $2::text), ($3::uuid, default)",
+      "values ($1::text::uuid, $2::text::text), ($3::text::uuid, default)",
     );
     expect(c.minimal).toBe(true);
   });
@@ -192,8 +192,25 @@ describe("self-host SQL compiler", () => {
       order: [],
     });
     expect(c.text).toBe(
-      'select to_json("public"."has_role"("_user_id" => $1::uuid, "_role" => $2::app_role)) as data',
+      'select to_json("public"."has_role"("_user_id" => $1::text::uuid, "_role" => $2::text::app_role)) as data',
     );
     expect(c.scalar).toBe(true);
+  });
+  it("sends booleans and JSON as text, cast in SQL (postgres.js would re-serialize them)", async () => {
+    const c = await new Compiler(lookup).compile({
+      schema: "public",
+      table: "messages",
+      action: "select",
+      columns: "id",
+      returning: false,
+      filters: [
+        { kind: "op", column: "meta", op: "eq", value: { a: 1 } },
+        { kind: "op", column: "id", op: "eq", value: "00000000-0000-0000-0000-000000000001" },
+      ],
+      order: [],
+    });
+    expect(c.text).toContain('"meta" = $1::text::jsonb');
+    expect(c.params).toEqual(['{"a":1}', "00000000-0000-0000-0000-000000000001"]);
+    expect(encodeValue(true, "boolean")).toBe("true");
   });
 });
