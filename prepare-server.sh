@@ -30,7 +30,7 @@ set -euo pipefail
 
 REPO_URL="https://github.com/E20E-Tools/ea-hub-selfhost.git"
 DIR=/opt/ea-hub
-VERSION=""
+EA_VERSION=""
 YES=0 CLONE=1 FIREWALL=1 SWAP=1 RUN_SETUP=0 CHECK=0
 
 bold() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -43,7 +43,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
     --dir) DIR=${2:?--dir needs a folder}; shift ;;
-    --version) VERSION=${2:?--version needs a tag like v1.3.2}; shift ;;
+    --version) EA_VERSION=${2:?--version needs a tag like v1.3.2}; shift ;;
     --no-clone) CLONE=0 ;;
     --no-firewall) FIREWALL=0 ;;
     --no-swap) SWAP=0 ;;
@@ -288,19 +288,19 @@ info "provider's console: allow TCP 80 and 443 there for HTTPS. افتح الم�
 bold "7. EA-Hub"
 if [ "$CLONE" = 0 ]; then info "Skipped (--no-clone)"
 else
-  if [ -z "$VERSION" ]; then
-    VERSION=$(git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
-    [ -n "$VERSION" ] || VERSION=main
+  if [ -z "$EA_VERSION" ]; then
+    EA_VERSION=$(git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+    [ -n "$EA_VERSION" ] || EA_VERSION=main
   fi
   if [ -d "$DIR/.git" ]; then
     ok "Already downloaded in $DIR (to update later, see docs/updating.md)"
   elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
     fail "$DIR exists and is not empty: choose another folder with --dir."
   else
-    info "Downloading EA-Hub $VERSION to $DIR"
-    run git clone -q --depth 1 --branch "$VERSION" "$REPO_URL" "$DIR"
+    info "Downloading EA-Hub $EA_VERSION to $DIR"
+    run git clone -q --depth 1 --branch "$EA_VERSION" "$REPO_URL" "$DIR"
     if [ -n "$TARGET_USER" ]; then run chown -R "$TARGET_USER": "$DIR"; fi
-    ok "EA-Hub $VERSION is in $DIR"
+    ok "EA-Hub $EA_VERSION is in $DIR"
   fi
 fi
 
