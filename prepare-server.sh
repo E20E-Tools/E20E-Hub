@@ -298,7 +298,9 @@ else
     fail "$DIR exists and is not empty: choose another folder with --dir."
   else
     info "Downloading EA-Hub $EA_VERSION to $DIR"
-    run git clone -q --depth 1 --branch "$EA_VERSION" "$REPO_URL" "$DIR"
+    run git -c advice.detachedHead=false clone -q --depth 1 --branch "$EA_VERSION" "$REPO_URL" "$DIR"
+    # Releases up to 1.3.2 stored setup.sh without the executable bit.
+    if [ "$CHECK" = 0 ]; then chmod +x "$DIR"/setup.sh "$DIR"/prepare-server.sh 2>/dev/null || true; fi
     if [ -n "$TARGET_USER" ]; then run chown -R "$TARGET_USER": "$DIR"; fi
     ok "EA-Hub $EA_VERSION is in $DIR"
   fi
