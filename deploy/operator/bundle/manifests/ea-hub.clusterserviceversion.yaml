@@ -76,6 +76,12 @@ spec:
     the `spec` (it is stored in plain text): use `secrets.create: false` with `secrets.existingSecret`
     for a Secret you manage yourself.
 
+    ### Prerequisites
+    * a default StorageClass: the database, uploaded files and backups use PersistentVolumeClaims
+    * to reach the site from outside: an Ingress controller (`ingress.enabled: true`) or, on OpenShift, the Route
+      (`openshift.enabled: true`)
+    * optional: the Prometheus Operator for `metrics.serviceMonitor`, CloudNativePG for `postgres.mode: cloudnativepg`
+
     Documentation: https://e20e-tools.github.io/ea-hub-selfhost/docs/
   version: 1.3.0
   minKubeVersion: 1.25.0
@@ -85,7 +91,7 @@ spec:
     url: https://github.com/E20E-Tools
   maintainers:
   - name: E20E-Tools
-    email: noreply@github.com
+    email: 334293529+e20etools@users.noreply.github.com
   links:
   - name: Source
     url: https://github.com/E20E-Tools/ea-hub-selfhost
