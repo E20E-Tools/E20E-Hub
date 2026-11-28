@@ -1,5 +1,6 @@
 # EA-Hub operator bundle. On a release, the publish workflow sets version, name, containerImage
 # and the manager image to the released version.
+---
 apiVersion: operators.coreos.com/v1alpha1
 kind: ClusterServiceVersion
 metadata:
