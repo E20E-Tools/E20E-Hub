@@ -885,6 +885,7 @@ jobs:
       - name: Dry run changes nothing; the import copies design, content and images, not accounts
         run: |
           set -a; . ./.env; set +a
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
           export SOURCE_DATABASE_URL="postgres://postgres:${POSTGRES_PASSWORD}@db:5432/source?sslmode=disable"
           export SOURCE_SUPABASE_URL=http://fakesb:8000 SOURCE_SERVICE_ROLE_KEY=test-service-key
           psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
@@ -922,6 +923,8 @@ jobs:
         if: failure()
         run: |
           cat import.log dry.log 2>/dev/null | tail -40 || true
+          grep -o "CI Imported[^<\"]*" home.html | sort | uniq -c || true
+          grep -o "library-assets[^\"<]\{0,120\}" home.html | head -5 || true
           docker compose logs --tail=60 app || true
           docker logs fakesb 2>&1 | tail -20 || true
 
