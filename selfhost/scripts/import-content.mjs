@@ -115,7 +115,7 @@ try {
         for (const c of clear) if (c in o) o[c] = null;
         return o;
       });
-      summary.push(`${t.name}: ${rows.length} row(s)`);
+      summary.push(`${t.name}: ${rows.length} row(s)${DRY ? " would be copied" : " copied"}`);
       if (DRY) continue;
       const list = names.map((n) => `"${n}"`).join(", ");
       const overriding = usable.some((c) => c.identity === "ALWAYS") ? "overriding system value" : "";
@@ -123,7 +123,7 @@ try {
       for (let i = 0; i < rows.length; i += 200) {
         await tx.unsafe(
           `insert into public."${t.name}" (${list}) ${overriding}
-           select ${list} from jsonb_populate_recordset(null::public."${t.name}", $1::jsonb)`,
+           select ${list} from jsonb_populate_recordset(null::public."${t.name}", $1::text::jsonb)`,
           [JSON.stringify(rows.slice(i, i + 200))],
         );
       }
@@ -194,7 +194,9 @@ try {
           values (${BUCKET}, ${o.name}, ${dst.json({ mimetype: o.mimetype || "application/octet-stream", size: Number(o.size) })})
           on conflict (bucket_id, name) do update set metadata = excluded.metadata, updated_at = now()`;
     }
-    log(`${BUCKET}: ${copied} file(s) copied (${(bytes / 1048576).toFixed(1)} MB), ${kept} already here${failed.length ? `, ${failed.length} failed` : ""}`);
+    log(DRY
+      ? `${BUCKET}: ${copied} file(s) would be copied, ${kept} already here`
+      : `${BUCKET}: ${copied} file(s) copied (${(bytes / 1048576).toFixed(1)} MB), ${kept} already here${failed.length ? `, ${failed.length} failed` : ""}`);
     for (const f of failed.slice(0, 20)) log(`  failed: ${f}`);
     if (failed.length) process.exitCode = 2;
   }

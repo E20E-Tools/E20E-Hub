@@ -889,7 +889,7 @@ jobs:
           export SOURCE_SUPABASE_URL=http://fakesb:8000 SOURCE_SERVICE_ROLE_KEY=test-service-key
           psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
           bash selfhost/scripts/import-content.sh --dry-run | tee dry.log
-          grep -q "products: 1 row" dry.log
+          grep -q "products: 1 row(s) would be copied" dry.log && grep -q "2 file(s) would be copied" dry.log
           test "$(psql -d eahub -c "select count(*) from public.products where id = 'ci-product'")" = 0
           users_before=$(psql -d eahub -c "select string_agg(email, ',' order by email) from auth.users")
           bash selfhost/scripts/import-content.sh --yes | tee import.log
