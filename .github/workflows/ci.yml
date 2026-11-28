@@ -876,6 +876,15 @@ jobs:
           select 'rls', relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('site_settings','products');
           select 'policy', tablename, policyname, roles::text, cmd, qual from pg_policies where tablename in ('site_settings','products');
           SQL
+          set -a; . ./.env; set +a
+          docker compose exec -T -e PGPASSWORD="$APP_DB_PASSWORD" db psql -h 127.0.0.1 -U eahub_app -d eahub -tA <<'SQL'
+          begin;
+          select set_config('role', 'anon', true), set_config('request.jwt.claims', '{"role":"anon"}', true);
+          select 'as app/anon', coalesce(json_agg(_r), '[]'::json)::text from (select _t0.id, _t0.display_title from "public"."site_settings" _t0 where _t0."id" = 'true'::boolean) _r;
+          select 'as app/anon star', length(coalesce(json_agg(_r), '[]'::json)::text) from (select _t0.* from "public"."site_settings" _t0 where _t0."id" = 'true'::boolean) _r;
+          rollback;
+          SQL
+          curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"id,display_title","returning":false,"filters":[],"order":[]}}'             http://localhost:8080/api/selfhost/rest | head -c 300; echo
           node selfhost/ci/page-data.mjs home.html > site.json
           python3 - <<'PY'
           import json
