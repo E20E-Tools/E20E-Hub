@@ -662,7 +662,7 @@ jobs:
             bash /prepare-server.sh --yes --no-firewall
             docker --version
             docker compose version
-            test -x /opt/ea-hub/setup.sh
+            test -x /opt/ea-hub/setup.sh   # executable after a plain clone (README: ./setup.sh)
             test -f /etc/docker/daemon.json
             bash /prepare-server.sh --yes --no-firewall | tee /tmp/again.log   # second run: nothing to do
             grep -q "Already installed" /tmp/again.log
@@ -679,7 +679,7 @@ jobs:
           sudo bash prepare-server.sh --yes --no-firewall --dir /opt/ea-hub | tee prep.log
           grep -q "Already installed" prep.log
           grep -q "Docker service is running" prep.log
-          test -x /opt/ea-hub/setup.sh
+          test -x /opt/ea-hub/setup.sh   # executable after a plain clone (README: ./setup.sh)
       - name: EA-Hub starts from the prepared folder
         working-directory: /opt/ea-hub
         run: |

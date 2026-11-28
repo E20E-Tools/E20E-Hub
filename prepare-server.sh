@@ -308,12 +308,12 @@ fi
 bold "Done / تم"
 if [ "$CHECK" = 1 ]; then info "Check finished: run again without --check to apply."; exit 0; fi
 info "The server is ready for EA-Hub. الخادم جاهز لتشغيل EA-Hub."
-if [ "$CLONE" = 1 ] && [ -x "$DIR/setup.sh" ]; then
+if [ "$CLONE" = 1 ] && [ -f "$DIR/setup.sh" ]; then
   info "Next: the setup wizard asks for the site address and the admin account, then starts EA-Hub:"
-  info "    cd $DIR && sudo ./setup.sh"
+  info "    cd $DIR && sudo bash setup.sh"
   if [ "$RUN_SETUP" = 1 ] || { [ "$YES" = 0 ] && confirm "Start the setup wizard now? (ابدأ معالج الإعداد الآن؟)"; }; then
     cd "$DIR"
-    if [ -n "$TTY" ]; then ./setup.sh <"$TTY"; else ./setup.sh; fi
+    if [ -n "$TTY" ]; then bash ./setup.sh <"$TTY"; else bash ./setup.sh; fi
     if [ -n "$TARGET_USER" ]; then chown -R "$TARGET_USER": "$DIR"; fi
   fi
 fi
