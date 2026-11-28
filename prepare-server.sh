@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+# Prepares a fresh Linux server for EA-Hub (optional: for people who have never set up a server).
+# تجهيز خادم Linux جديد لتشغيل EA-Hub (اختياري، لمن ليست لديه خبرة في إعداد الخوادم).
+#
+#   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+#   sudo ./prepare-server.sh [options]
+#
+# What it does (each step is skipped when already done, so running it again is safe):
+#   1. checks the server: Linux distribution, CPU architecture, memory, disk space
+#   2. installs the basics: curl, git, openssl, certificates
+#   3. installs Docker Engine + Docker Compose v2 from Docker's official repository
+#   4. keeps Docker's logs small (log rotation) and the clock synchronised (needed for HTTPS)
+#   5. adds swap on small servers (less than 4 GB of memory)
+#   6. opens ports 22, 80 and 443 in the firewall, if a firewall is active
+#   7. downloads EA-Hub (latest release) to /opt/ea-hub and offers to start the setup wizard
+#
+# Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / AlmaLinux / CentOS Stream 8+, Fedora,
+# Amazon Linux 2023. amd64 (x86-64) or arm64.
+#
+# Options:
+#   --yes            do not ask questions (accept the defaults)
+#   --dir DIR        where to put EA-Hub (default /opt/ea-hub)
+#   --version vX.Y.Z EA-Hub version to download (default: latest release)
+#   --no-clone       prepare the server only, do not download EA-Hub
+#   --no-firewall    do not change firewall rules
+#   --no-swap        do not create swap
+#   --setup          start the setup wizard at the end without asking
+#   --check          only check the server and show what would be done; change nothing
+set -euo pipefail
+
+REPO_URL="https://github.com/E20E-Tools/ea-hub-selfhost.git"
+DIR=/opt/ea-hub
+EA_VERSION=""
+YES=0 CLONE=1 FIREWALL=1 SWAP=1 RUN_SETUP=0 CHECK=0
+
+bold() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+info() { printf '  %s\n' "$*"; }
+ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
+fail() { printf '\n\033[31mx %s\033[0m\n' "$*" >&2; exit 1; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes|-y) YES=1 ;;
+    --dir) DIR=${2:?--dir needs a folder}; shift ;;
+    --version) EA_VERSION=${2:?--version needs a tag like v1.3.2}; shift ;;
+    --no-clone) CLONE=0 ;;
+    --no-firewall) FIREWALL=0 ;;
+    --no-swap) SWAP=0 ;;
+    --setup) RUN_SETUP=1 ;;
+    --check) CHECK=1 ;;
+    -h|--help) sed -n '2,32p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) fail "Unknown option: $1 (see --help)" ;;
+  esac
+  shift
+done
+
+# Questions come from the terminal even when the script is piped from curl.
+TTY=""
+if [ -r /dev/tty ] && [ -w /dev/tty ] && (exec </dev/tty) 2>/dev/null; then TTY=/dev/tty; fi
+[ -n "$TTY" ] || YES=1
+confirm() { # confirm "question" (default yes)
+  [ "$YES" = 1 ] && return 0
+  local a; printf '  %s [Y/n] ' "$1" >"$TTY"; read -r a <"$TTY" || a=""
+  case "$a" in [nN]*) return 1 ;; *) return 0 ;; esac
+}
+run() { # run a command, or only show it in --check mode
+  if [ "$CHECK" = 1 ]; then info "would run: $*"; else "$@"; fi
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+  if [ "$CHECK" = 0 ]; then
+    if [ -f "$0" ] && command -v sudo >/dev/null 2>&1; then exec sudo -E bash "$0" "$@"; fi
+    fail "Run as root: curl … | sudo bash, or sudo ./prepare-server.sh (شغّل السكربت بصلاحيات root)"
+  fi
+fi
+TARGET_USER=${SUDO_USER:-}
+[ "$TARGET_USER" = root ] && TARGET_USER=""
+
+in_container() { [ -f /.dockerenv ] || [ -f /run/.containerenv ] || grep -qa container= /proc/1/environ 2>/dev/null; }
+has_systemd() { [ -d /run/systemd/system ]; }
+
+printf '\033[1mEA-Hub — server preparation / تجهيز الخادم\033[0m\n'
+[ "$CHECK" = 1 ] && info "Check mode: nothing will be changed. وضع الفحص: لن يتغيّر شيء."
+
+# ---------------------------------------------------------------- 1. the server
+bold "1. Server check / فحص الخادم"
+[ -r /etc/os-release ] || fail "Cannot detect the Linux distribution (/etc/os-release is missing)."
+# shellcheck disable=SC1091
+. /etc/os-release
+OS_ID=${ID:-unknown}; OS_LIKE=" ${ID_LIKE:-} "; OS_VER=${VERSION_ID:-0}; OS_MAJOR=${OS_VER%%.*}
+case "$OS_ID" in
+  ubuntu|debian) FAMILY=$OS_ID ;;
+  raspbian) FAMILY=debian ;;
+  linuxmint|pop|elementary|zorin) FAMILY=ubuntu ;;
+  rhel) FAMILY=rhel ;;
+  rocky|almalinux|centos|ol) FAMILY=centos ;;
+  fedora) FAMILY=fedora ;;
+  amzn) FAMILY=amzn ;;
+  *)
+    if [[ "$OS_LIKE" == *" debian "* ]]; then FAMILY=debian
+    elif [[ "$OS_LIKE" == *" rhel "* || "$OS_LIKE" == *" centos "* ]]; then FAMILY=centos
+    else fail "Unsupported distribution: ${PRETTY_NAME:-$OS_ID}. Use Ubuntu 22.04/24.04 or Debian 12 (recommended), or install Docker yourself: https://docs.docker.com/engine/install/"
+    fi ;;
+esac
+ok "System: ${PRETTY_NAME:-$OS_ID $OS_VER}"
+if [ "$OS_ID" = amzn ] && [ "${OS_MAJOR:-0}" -lt 2023 ] 2>/dev/null; then fail "Amazon Linux 2 is end-of-life: use Amazon Linux 2023 or Ubuntu."; fi
+
+case "$(uname -m)" in
+  x86_64|amd64) ARCH=amd64 ;;
+  aarch64|arm64) ARCH=arm64 ;;
+  *) fail "Unsupported CPU architecture $(uname -m): EA-Hub images are built for amd64 and arm64." ;;
+esac
+ok "CPU: $ARCH, $(nproc 2>/dev/null || echo '?') core(s)"
+[ "$(nproc 2>/dev/null || echo 2)" -ge 2 ] || warn "One CPU core: it works, but 2 or more are recommended."
+
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+SWAP_MB=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$MEM_MB" -lt 1800 ]; then warn "Memory: ${MEM_MB} MB — below the 2 GB minimum; swap will be added, but expect it to be slow."
+elif [ "$MEM_MB" -lt 3800 ]; then warn "Memory: ${MEM_MB} MB — enough to try; 4 GB or more is recommended (swap will be added)."
+else ok "Memory: ${MEM_MB} MB"; fi
+
+disk_dir=$DIR; while [ ! -d "$disk_dir" ]; do disk_dir=$(dirname "$disk_dir"); done
+FREE_GB=$(df -Pk "$disk_dir" | awk 'NR==2 {print int($4/1024/1024)}')
+if [ "$FREE_GB" -lt 10 ]; then warn "Free disk: ${FREE_GB} GB on $disk_dir — at least 10 GB is needed (30 GB+ recommended)."
+else ok "Free disk: ${FREE_GB} GB"; fi
+if in_container; then warn "This looks like a container: Docker and swap may not work inside it (use a real server or VM)."; fi
+
+# ---------------------------------------------------------------- 2. basic tools
+bold "2. Basic tools / الأدوات الأساسية"
+pkg_install() {
+  case "$FAMILY" in
+    ubuntu|debian)
+      run env DEBIAN_FRONTEND=noninteractive apt-get update -qq
+      run env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" ;;
+    *) if command -v dnf >/dev/null 2>&1; then run dnf install -y -q "$@"; else run yum install -y -q "$@"; fi ;;
+  esac
+}
+NEED=()
+for c in curl git openssl tar gzip; do command -v "$c" >/dev/null 2>&1 || NEED+=("$c"); done
+case "$FAMILY" in ubuntu|debian) [ -d /etc/ssl/certs ] && [ -f /etc/ssl/certs/ca-certificates.crt ] || NEED+=(ca-certificates) ;; esac
+if [ ${#NEED[@]} -eq 0 ]; then ok "curl, git, openssl, tar, gzip are installed"
+else info "Installing: ${NEED[*]}"; pkg_install "${NEED[@]}"; ok "Installed ${NEED[*]}"; fi
+
+# ---------------------------------------------------------------- 3. Docker
+bold "3. Docker Engine + Compose v2"
+docker_major() { docker --version 2>/dev/null | sed -n 's/^Docker version \([0-9]*\).*/\1/p'; }
+docker_ok() {
+  command -v docker >/dev/null 2>&1 || return 1
+  docker compose version >/dev/null 2>&1 || return 1
+  [ "$(docker_major)" -ge 24 ] 2>/dev/null
+}
+install_compose_plugin() { # for distributions whose Docker package has no compose plugin
+  local m; m=$(uname -m); [ "$m" = arm64 ] && m=aarch64
+  local base="https://github.com/docker/compose/releases/latest/download"
+  local dest=/usr/local/lib/docker/cli-plugins/docker-compose tmp
+  tmp=$(mktemp -d)
+  run curl -fsSL -o "$tmp/docker-compose" "$base/docker-compose-linux-$m"
+  run curl -fsSL -o "$tmp/docker-compose.sha256" "$base/docker-compose-linux-$m.sha256"
+  if [ "$CHECK" = 0 ]; then
+    (cd "$tmp" && sed "s#[^ ]*\$#docker-compose#" docker-compose.sha256 | sha256sum -c - >/dev/null) || fail "Docker Compose download failed its checksum."
+    install -D -m 0755 "$tmp/docker-compose" "$dest"
+  fi
+  rm -f "$tmp/docker-compose" "$tmp/docker-compose.sha256"; rmdir "$tmp"
+}
+if docker_ok; then
+  ok "Already installed: $(docker --version | cut -d, -f1), Compose $(docker compose version --short 2>/dev/null)"
+else
+  # Distribution packages that clash with Docker's own (from Docker's install guide).
+  case "$FAMILY" in
+    ubuntu|debian) CONFLICTS="docker.io docker-doc docker-compose docker-compose-v2 podman-docker containerd runc" ;;
+    *) CONFLICTS="docker docker-client docker-client-latest docker-common docker-latest docker-latest-logrotate docker-logrotate docker-engine podman runc" ;;
+  esac
+  [ "$FAMILY" = amzn ] && CONFLICTS=""
+  FOUND=""
+  for p in $CONFLICTS; do
+    case "$FAMILY" in
+      ubuntu|debian) dpkg -s "$p" >/dev/null 2>&1 && FOUND="$FOUND $p" ;;
+      *) rpm -q "$p" >/dev/null 2>&1 && FOUND="$FOUND $p" ;;
+    esac
+  done
+  if [ -n "$FOUND" ]; then
+    warn "These packages conflict with Docker's official packages:$FOUND"
+    confirm "Remove them? (existing containers and images are kept in /var/lib/docker)" || fail "Docker was not installed. Remove$FOUND yourself, or install Docker: https://docs.docker.com/engine/install/"
+    case "$FAMILY" in
+      ubuntu|debian) run env DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq $FOUND ;;
+      *) if command -v dnf >/dev/null 2>&1; then run dnf remove -y -q $FOUND; else run yum remove -y -q $FOUND; fi ;;
+    esac
+  fi
+  info "Installing Docker from download.docker.com …"
+  case "$FAMILY" in
+    ubuntu|debian)
+      CODENAME=${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}
+      REPO_OS=$FAMILY; [ "$OS_ID" = raspbian ] && REPO_OS=raspbian
+      [ -n "$CODENAME" ] || fail "Cannot find the release codename in /etc/os-release."
+      pkg_install ca-certificates curl
+      run install -m 0755 -d /etc/apt/keyrings
+      run curl -fsSL "https://download.docker.com/linux/$REPO_OS/gpg" -o /etc/apt/keyrings/docker.asc
+      run chmod a+r /etc/apt/keyrings/docker.asc
+      line="deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$REPO_OS $CODENAME stable"
+      if [ "$CHECK" = 1 ]; then info "would write /etc/apt/sources.list.d/docker.list: $line"
+      else echo "$line" > /etc/apt/sources.list.d/docker.list; fi
+      pkg_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin ;;
+    rhel|centos|fedora)
+      REPO_OS=$FAMILY
+      run curl -fsSL "https://download.docker.com/linux/$REPO_OS/docker-ce.repo" -o /etc/yum.repos.d/docker-ce.repo
+      pkg_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin ;;
+    amzn)
+      pkg_install docker
+      install_compose_plugin ;;
+  esac
+  [ "$CHECK" = 1 ] || docker_ok || fail "Docker was installed but 'docker compose version' does not work."
+  [ "$CHECK" = 1 ] || ok "Installed: $(docker --version | cut -d, -f1), Compose $(docker compose version --short 2>/dev/null)"
+fi
+
+# Log rotation: without it, container logs can fill a small disk over months.
+if [ -f /etc/docker/daemon.json ]; then
+  ok "Docker daemon settings exist (/etc/docker/daemon.json): left unchanged"
+else
+  info "Limiting Docker logs to 3 × 10 MB per container"
+  if [ "$CHECK" = 0 ]; then
+    mkdir -p /etc/docker
+    printf '{\n  "log-driver": "json-file",\n  "log-opts": { "max-size": "10m", "max-file": "3" }\n}\n' > /etc/docker/daemon.json
+  fi
+  DAEMON_CHANGED=1
+fi
+
+if has_systemd; then
+  run systemctl enable --now docker >/dev/null 2>&1 || run systemctl enable --now docker
+  if [ "${DAEMON_CHANGED:-0}" = 1 ]; then run systemctl restart docker; fi
+  [ "$CHECK" = 1 ] || { docker info >/dev/null 2>&1 && ok "Docker service is running and starts at boot"; } || warn "Docker service is not running: sudo systemctl status docker"
+else
+  warn "No systemd here: start the Docker service yourself (e.g. 'sudo service docker start')."
+fi
+
+if [ -n "$TARGET_USER" ] && getent group docker >/dev/null 2>&1; then
+  if id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx docker; then ok "User $TARGET_USER can use Docker"
+  else run usermod -aG docker "$TARGET_USER"; ok "Added $TARGET_USER to the docker group (takes effect at the next login)"; fi
+fi
+
+# ---------------------------------------------------------------- 4. clock
+bold "4. Clock / الساعة"
+if command -v timedatectl >/dev/null 2>&1 && has_systemd; then
+  if [ "$(timedatectl show -p NTP --value 2>/dev/null)" = yes ]; then ok "Time synchronisation is on"
+  else run timedatectl set-ntp true 2>/dev/null && ok "Turned on time synchronisation" || warn "Could not turn on time synchronisation (HTTPS certificates need a correct clock)."; fi
+else
+  info "timedatectl not available: make sure the clock is correct (HTTPS certificates depend on it)."
+fi
+
+# ---------------------------------------------------------------- 5. swap
+bold "5. Swap / الذاكرة الإضافية"
+if [ "$SWAP" = 0 ]; then info "Skipped (--no-swap)"
+elif [ "$SWAP_MB" -gt 0 ]; then ok "Swap already present: ${SWAP_MB} MB"
+elif [ "$MEM_MB" -ge 3800 ]; then ok "Not needed: ${MEM_MB} MB of memory"
+elif in_container; then info "Skipped inside a container"
+else
+  SIZE_GB=2; [ "$MEM_MB" -lt 1800 ] && SIZE_GB=4
+  if [ "$FREE_GB" -lt $((SIZE_GB + 10)) ]; then warn "Not enough free disk for a ${SIZE_GB} GB swap file: skipped"
+  elif confirm "Create a ${SIZE_GB} GB swap file (/swapfile)? Recommended below 4 GB of memory"; then
+    if [ "$CHECK" = 1 ]; then info "would create /swapfile (${SIZE_GB} GB) and add it to /etc/fstab"
+    else
+      fallocate -l "${SIZE_GB}G" /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=$((SIZE_GB * 1024)) status=none
+      chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+      grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      ok "Swap of ${SIZE_GB} GB is on (and survives reboots)"
+    fi
+  fi
+fi
+
+# ---------------------------------------------------------------- 6. firewall
+bold "6. Firewall / الجدار الناري"
+if [ "$FIREWALL" = 0 ]; then info "Skipped (--no-firewall)"
+elif command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+  run ufw allow OpenSSH >/dev/null 2>&1 || run ufw allow 22/tcp >/dev/null
+  run ufw allow 80/tcp >/dev/null; run ufw allow 443/tcp >/dev/null
+  ok "ufw: ports 22 (SSH), 80 and 443 are open"
+elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+  run firewall-cmd --permanent --add-service=ssh --add-service=http --add-service=https >/dev/null
+  run firewall-cmd --reload >/dev/null
+  ok "firewalld: ssh, http and https are open"
+else
+  info "No active firewall found: nothing changed."
+fi
+info "Cloud servers (AWS, Azure, Google, Hetzner…) also have a firewall / security group in the"
+info "provider's console: allow TCP 80 and 443 there for HTTPS. افتح المنفذين 80 و443 في لوحة مزوّد الخادم أيضاً."
+
+# ---------------------------------------------------------------- 7. EA-Hub
+bold "7. EA-Hub"
+if [ "$CLONE" = 0 ]; then info "Skipped (--no-clone)"
+else
+  if [ -z "$EA_VERSION" ]; then
+    EA_VERSION=$(git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+    [ -n "$EA_VERSION" ] || EA_VERSION=main
+  fi
+  if [ -d "$DIR/.git" ]; then
+    ok "Already downloaded in $DIR (to update later, see docs/updating.md)"
+  elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
+    fail "$DIR exists and is not empty: choose another folder with --dir."
+  else
+    info "Downloading EA-Hub $EA_VERSION to $DIR"
+    run git -c advice.detachedHead=false clone -q --depth 1 --branch "$EA_VERSION" "$REPO_URL" "$DIR"
+    # Releases up to 1.3.2 stored setup.sh without the executable bit.
+    if [ "$CHECK" = 0 ]; then chmod +x "$DIR"/setup.sh "$DIR"/prepare-server.sh 2>/dev/null || true; fi
+    if [ -n "$TARGET_USER" ]; then run chown -R "$TARGET_USER": "$DIR"; fi
+    ok "EA-Hub $EA_VERSION is in $DIR"
+  fi
+fi
+
+# ---------------------------------------------------------------- done
+bold "Done / تم"
+if [ "$CHECK" = 1 ]; then info "Check finished: run again without --check to apply."; exit 0; fi
+info "The server is ready for EA-Hub. الخادم جاهز لتشغيل EA-Hub."
+if [ "$CLONE" = 1 ] && [ -f "$DIR/setup.sh" ]; then
+  info "Next: the setup wizard asks for the site address and the admin account, then starts EA-Hub:"
+  info "    cd $DIR && sudo bash setup.sh"
+  if [ "$RUN_SETUP" = 1 ] || { [ "$YES" = 0 ] && confirm "Start the setup wizard now? (ابدأ معالج الإعداد الآن؟)"; }; then
+    cd "$DIR"
+    if [ -n "$TTY" ]; then bash ./setup.sh <"$TTY"; else bash ./setup.sh; fi
+    if [ -n "$TARGET_USER" ]; then chown -R "$TARGET_USER": "$DIR"; fi
+  fi
+fi

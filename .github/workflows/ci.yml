@@ -629,6 +629,76 @@ jobs:
           kubectl -n ea-hub get secret -l owner=helm --show-labels || true
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=50 || true
 
+  # prepare-server.sh on clean images of every supported distribution: installs the tools,
+  # Docker Engine and Compose v2 from Docker's repository, and downloads EA-Hub.
+  # (Containers have no systemd, so the Docker service itself is checked on the VM job below.)
+  prepare-server:
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+          - image: ubuntu:22.04
+          - image: debian:13
+          - image: debian:12
+          - image: rockylinux:9
+          - image: almalinux:8
+          - image: fedora:43
+          - image: amazonlinux:2023
+          - image: ubuntu:24.04
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: shellcheck
+        if: matrix.image == 'ubuntu:24.04' && !matrix.runner
+        run: shellcheck -S warning prepare-server.sh
+      - name: Prepare a clean ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
+            set -e
+            bash /prepare-server.sh --check --no-clone          # check mode changes nothing
+            ! command -v docker
+            bash /prepare-server.sh --yes --no-firewall
+            docker --version
+            docker compose version
+            test -x /opt/ea-hub/setup.sh   # executable after a plain clone (README: ./setup.sh)
+            test -f /etc/docker/daemon.json
+            bash /prepare-server.sh --yes --no-firewall | tee /tmp/again.log   # second run: nothing to do
+            grep -q "Already installed" /tmp/again.log
+            grep -q "Already downloaded" /tmp/again.log'
+
+  # The script on a real VM (systemd, Docker already present): idempotent, and the stack starts
+  # from the downloaded folder.
+  prepare-server-vm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run prepare-server.sh
+        run: |
+          sudo bash prepare-server.sh --yes --no-firewall --dir /opt/ea-hub | tee prep.log
+          grep -q "Already installed" prep.log
+          grep -q "Docker service is running" prep.log
+          test -x /opt/ea-hub/setup.sh   # executable after a plain clone (README: ./setup.sh)
+      - name: EA-Hub starts from the prepared folder
+        working-directory: /opt/ea-hub
+        run: |
+          {
+            echo "APP_URL=http://localhost:8080"
+            echo "SITE_ADDRESS=:80"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "ADMIN_EMAIL=prep-admin@example.com"
+            echo "ADMIN_PASSWORD=prep-admin-password"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+          } | sudo tee .env >/dev/null
+          sudo docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+
   # One-click cloud templates: Bicep compiles (and the ARM file for the "Deploy to Azure"
   # button is regenerated on main), CloudFormation passes cfn-lint, Terraform validates.
   cloud-templates:

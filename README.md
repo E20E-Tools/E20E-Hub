@@ -19,6 +19,14 @@
 
 **المتطلبات:** جهاز أو خادم عليه [Docker](https://docs.docker.com/get-docker/)، وذاكرة 2 جيجابايت على الأقل، ومساحة 10 جيجابايت.
 
+> **خادم Linux جديد وليست لديك خبرة؟ (اختياري)** هذا الأمر يثبّت Docker وكل ما يلزم، ويجهّز الخادم، وينزّل المشروع إلى `/opt/ea-hub`، ثم يعرض تشغيل معالج الإعداد:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+> ```
+>
+> التفاصيل في [docs/install-docker.md](docs/install-docker.md).
+
 ```bash
 # 1) نزّل المشروع
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
