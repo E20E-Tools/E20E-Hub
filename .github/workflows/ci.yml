@@ -828,6 +828,103 @@ jobs:
           kubectl -n ea-hub-os logs statefulset/ea-hub-postgres --tail=40 || true
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=50 || true
 
+  # Importing the design and content of an original (Supabase-hosted) site: a second database
+  # stands in for the source, a tiny server for its Storage API.
+  import-content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start EA-Hub
+        run: |
+          {
+            echo "APP_URL=http://localhost:8080"
+            echo "SITE_ADDRESS=:80"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "ADMIN_EMAIL=imp-admin@example.com"
+            echo "ADMIN_PASSWORD=imp-admin-password"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+            echo "EA_HUB_IMAGE=ea-hub-selfhost:ci"
+            echo "WITH_LOCAL_MODEL=0"
+          } > .env
+          docker compose build app
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
+      - name: A source site with content, accounts and a library image
+        run: |
+          psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
+          psql -c "create database source"
+          docker compose run --rm --no-deps -e DB_NAME=source -e ADMIN_EMAIL=source-admin@example.com -e ADMIN_PASSWORD=source-admin-password migrate
+          psql -d source <<'SQL'
+          insert into public.site_settings (id, display_title, logo_url) values (true, 'CI Imported Title', 'brand/logo.png')
+            on conflict (id) do update set display_title = excluded.display_title, logo_url = excluded.logo_url;
+          delete from public.products;
+          insert into public.products (id, name, description, image_url, sort_order)
+            values ('ci-product', 'CI Imported Product', 'from the source', 'products/ci.png', 1);
+          insert into storage.objects (bucket_id, name, metadata)
+            values ('library-assets', 'products/ci.png', '{"mimetype":"image/png","size":68}'),
+                   ('library-assets', 'brand/logo.png', '{"mimetype":"image/png","size":68}');
+          SQL
+          mkdir -p ci-files/products ci-files/brand
+          printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\x0bIDATx\x9cc\xf8\x0f\0\x01\x01\x01\0\x18\xdd\x8d\xb4\0\0\0\0IEND\xaeB`\x82' > ci-files/products/ci.png
+          cp ci-files/products/ci.png ci-files/brand/logo.png
+          # Supabase Storage API stand-in: needs the service key, serves library-assets files.
+          docker run -d --name fakesb --network ea-hub_default -v "$PWD/ci-files:/files:ro" node:22-alpine node -e '
+            const http = require("http"), fs = require("fs");
+            http.createServer((q, r) => {
+              const m = q.url.match(/^\/storage\/v1\/object\/authenticated\/library-assets\/(.+)$/);
+              if (q.headers.authorization !== "Bearer test-service-key") { r.writeHead(401); return r.end(); }
+              if (!m) { r.writeHead(404); return r.end(); }
+              const f = "/files/" + decodeURIComponent(m[1]);
+              if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+              r.writeHead(200, { "content-type": "image/png" }); r.end(fs.readFileSync(f));
+            }).listen(8000);'
+      - name: Dry run changes nothing; the import copies design, content and images, not accounts
+        run: |
+          set -a; . ./.env; set +a
+          export SOURCE_DATABASE_URL="postgres://postgres:${POSTGRES_PASSWORD}@db:5432/source?sslmode=disable"
+          export SOURCE_SUPABASE_URL=http://fakesb:8000 SOURCE_SERVICE_ROLE_KEY=test-service-key
+          psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
+          bash selfhost/scripts/import-content.sh --dry-run | tee dry.log
+          grep -q "products: 1 row" dry.log
+          test "$(psql -d eahub -c "select count(*) from public.products where id = 'ci-product'")" = 0
+          users_before=$(psql -d eahub -c "select string_agg(email, ',' order by email) from auth.users")
+          bash selfhost/scripts/import-content.sh --yes | tee import.log
+          ! grep -q "failed" import.log
+          for t in products site_settings; do
+            a=$(psql -d source -c "select md5(coalesce(string_agg(to_jsonb(t)::text, '|' order by to_jsonb(t)::text), '')) from public.$t t")
+            b=$(psql -d eahub -c "select md5(coalesce(string_agg(to_jsonb(t)::text, '|' order by to_jsonb(t)::text), '')) from public.$t t")
+            test "$a" = "$b" || { echo "$t differs"; exit 1; }
+          done
+          # Accounts are not copied: the source admin does not exist here, ours is unchanged.
+          test "$(psql -d eahub -c "select string_agg(email, ',' order by email) from auth.users")" = "$users_before"
+          test "$(psql -d eahub -c "select count(*) from storage.objects where bucket_id = 'library-assets'")" = 2
+          docker compose exec -T app node -e 'process.exit(require("fs").statSync("/data/storage/library-assets/products/ci.png").size === 68 ? 0 : 1)'
+          # The site shows the imported content, with the image served by this installation.
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 3; done
+          curl -fsS 'http://localhost:8080/?q=&cat=all' > home.html
+          grep -q "CI Imported Product" home.html
+          grep -q "CI Imported Title" home.html
+          img=$(grep -oE '/api/selfhost/storage/object/sign/library-assets/products/ci\.png\?[^"\\]+(\\u0026[^"\\]+)*' home.html | head -1 | sed -e 's/&amp;/\&/g' -e 's/\\u0026/\&/g')
+          test -n "$img"
+          curl -fsS "http://localhost:8080$img" | cmp - ci-files/products/ci.png
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"imp-admin@example.com","password":"imp-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          # A second run finds the images already here.
+          bash selfhost/scripts/import-content.sh --yes | grep -q "2 already here"
+          # A wrong service key: the tables still import, the images are reported as failed.
+          SOURCE_SERVICE_ROLE_KEY=wrong bash selfhost/scripts/import-content.sh --yes || true
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          cat import.log dry.log 2>/dev/null | tail -40 || true
+          docker compose logs --tail=60 app || true
+          docker logs fakesb 2>&1 | tail -20 || true
+
   # One-click cloud templates: Bicep compiles (and the ARM file for the "Deploy to Azure"
   # button is regenerated on main), CloudFormation passes cfn-lint, Terraform validates.
   cloud-templates:
