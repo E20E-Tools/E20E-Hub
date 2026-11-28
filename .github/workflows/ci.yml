@@ -867,6 +867,15 @@ jobs:
           grep -o 'legacy-to-digital' home.html | head -2 || echo "theme name not in the HTML"
           # The same read the home page does, as an anonymous visitor (shows the error if it fails).
           curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"*","returning":false,"filters":[{"kind":"op","column":"id","op":"eq","value":true}],"order":[],"single":"maybe"}}'             http://localhost:8080/api/selfhost/rest | head -c 600; echo
+          curl -sS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080'             -d '{"spec":{"schema":"public","table":"products","action":"select","columns":"id","returning":false,"filters":[],"order":[]}}'             http://localhost:8080/api/selfhost/rest | head -c 300; echo
+          docker compose exec -T db psql -U postgres -d eahub -tA <<'SQL'
+          set role anon;
+          select 'anon settings', count(*) from public.site_settings;
+          select 'anon products', count(*) from public.products;
+          reset role;
+          select 'rls', relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('site_settings','products');
+          select 'policy', tablename, policyname, roles::text, cmd, qual from pg_policies where tablename in ('site_settings','products');
+          SQL
           node selfhost/ci/page-data.mjs home.html > site.json
           python3 - <<'PY'
           import json
