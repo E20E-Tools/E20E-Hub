@@ -22,9 +22,19 @@ The simplest way to run EA-Hub, on a laptop to try it out, on an office server f
 | CPU | 2 cores | 4 cores |
 | Memory | 4 GB (2 GB works for a quick try) | 8 GB |
 | Disk | 10 GB free | 30 GB+ SSD (backups grow over time) |
-| Architecture | x86-64 (amd64) | arm64 works when you build the image yourself |
+| Architecture | x86-64 (amd64) or arm64 | |
 
 ### Software
+
+> **New to servers? (optional)** On a fresh Linux server, one command installs everything below, prepares the server and downloads EA-Hub:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+> ```
+>
+> It checks the machine (system, CPU, memory, disk), installs curl, git and **Docker Engine + Compose v2** from Docker's official repository, limits Docker's log size, turns on clock synchronisation, adds swap on servers with less than 4 GB, opens ports 22/80/443 if a firewall is active, downloads the latest release to `/opt/ea-hub` and offers to start the setup wizard (step 3). Running it again is safe. Ubuntu 22.04+, Debian 11+, RHEL/Rocky/AlmaLinux/CentOS Stream 8+, Fedora and Amazon Linux 2023; amd64 or arm64.
+>
+> To see what it would do first: `curl -fsSL …/prepare-server.sh -o prepare-server.sh && sudo bash prepare-server.sh --check`. Other options: `--dir`, `--version`, `--no-firewall`, `--no-swap`, `--yes` (`--help` lists them).
 
 | Software | Linux server | Windows 10/11 | macOS |
 |---|---|---|---|

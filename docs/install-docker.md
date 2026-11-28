@@ -21,6 +21,18 @@
 
 ### على Linux (Ubuntu/Debian)
 
+> **ليست لديك خبرة في إعداد الخوادم؟ (اختياري)** على خادم Linux جديد، أمر واحد يجهّز كل شيء وينزّل EA-Hub:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+> ```
+>
+> يفحص السكربت الخادم (النظام والمعالج والذاكرة والمساحة)، ويثبّت curl وgit و**Docker مع Compose v2** من مستودع Docker الرسمي، ويحدّ من حجم سجلات Docker، ويفعّل مزامنة الساعة، ويضيف ذاكرة swap إن كانت ذاكرة الخادم أقل من 4 جيجابايت، ويفتح المنافذ 22 و80 و443 إن كان هناك جدار ناري مفعّل، ثم ينزّل آخر إصدار إلى `/opt/ea-hub` ويعرض تشغيل معالج الإعداد (الخطوة 3). تشغيله مرة أخرى آمن. يعمل على Ubuntu 22.04 وما بعده، وDebian 11 وما بعده، وRHEL/Rocky/AlmaLinux/CentOS Stream 8 وما بعده، وFedora، وAmazon Linux 2023، بمعالج amd64 أو arm64.
+>
+> لترى ما سيفعله دون أن يغيّر شيئاً: نزّله ثم شغّل `sudo bash prepare-server.sh --check`. خيارات أخرى: `--dir` و`--version` و`--no-firewall` و`--no-swap` و`--yes` (يعرضها `--help`).
+
+أو يدوياً:
+
 ```bash
 curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker $USER   # ثم اخرج وادخل مرة أخرى
