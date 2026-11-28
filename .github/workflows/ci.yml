@@ -520,6 +520,9 @@ jobs:
       SDK_VERSION: v1.42.3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bundle passes the catalogs' yamllint rules (community-operators-prod)
+        run: |
+          pipx run yamllint==1.37.1 deploy/operator/bundle             -d '{extends: default, rules: {line-length: {max: 180, level: warning}, indentation: {indent-sequences: whatever}}}'
       - name: operator-sdk bundle validate
         run: |
           base=https://github.com/operator-framework/operator-sdk/releases/download/$SDK_VERSION
