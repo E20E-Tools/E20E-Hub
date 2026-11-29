@@ -1,6 +1,6 @@
 import "./lib/error-capture";
 // Self-host: Postgres-backed replacement for Supabase (auth, data, storage, realtime).
-import { selfhostFetch } from "./selfhost/server/register";
+import { selfhostFetch, selfhostResponse } from "./selfhost/server/register";
 import { traced } from "./selfhost/server/otel";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -78,7 +78,7 @@ async function handleRequest(incoming: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(bounded.request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return selfhostResponse(await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       if (isBodyTooLarge(error)) return bodyTooLargeResponse();
       console.error(error);

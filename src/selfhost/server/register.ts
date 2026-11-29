@@ -10,6 +10,8 @@ import { createServerClient } from "./client";
 import { deriveServiceKey, selfhostConfig } from "./config";
 import { installResendBridge } from "./mail";
 import { startIntegrations } from "./integrations";
+import { startAlerts } from "./alerts";
+export { selfhostResponse } from "./headers";
 import { handleSelfhost, withClientIp } from "./http";
 import { countRequest } from "./metrics";
 
@@ -39,6 +41,8 @@ registerServerFactory(
 installResendBridge();
 // Mail and keys saved in the admin panel (selfhost.settings), applied when .env leaves them empty.
 startIntegrations();
+// E-mail alerts to the administrators: missing backups, full disk, new release.
+startAlerts();
 
 let warned = false;
 /** Handles /api/selfhost/* and /healthz; otherwise returns the request with a trusted client IP. */

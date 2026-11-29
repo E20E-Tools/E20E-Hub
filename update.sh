@@ -5,6 +5,8 @@
 #   ./update.sh --version v1.4.1   a given release
 #   ./update.sh --check            only say whether an update is available
 #   ./update.sh --yes              do not ask before updating
+#   ./update.sh --auto weekly      update by itself every Sunday 03:17 (server time); or daily
+#   ./update.sh --auto off         stop updating by itself
 #   EA_HUB_DIR=/opt/ea-hub bash update.sh   a copy of this script, for an installation without it
 #
 # Steps: backup now → check out the release → app image of that release → restart → wait until
@@ -39,6 +41,34 @@ wait_healthy() { # wait_healthy SECONDS
   return 1
 }
 
+CRON_FILE=/etc/cron.d/ea-hub-update
+# Updates on a schedule (cron, as root): the same steps as by hand, with --yes. A failed update
+# rolls back by itself; the log is /var/log/ea-hub-update.log.
+auto_schedule() {
+  local when=$1 dir spec
+  dir=$(pwd -P)
+  case "$when" in
+    off)
+      if [ -f "$CRON_FILE" ]; then rm -f "$CRON_FILE" || die "run it with sudo"; fi
+      bold "Automatic updates are off"; return ;;
+    weekly) spec="17 3 * * 0" ;;
+    daily) spec="17 3 * * *" ;;
+    *) die "--auto takes weekly, daily or off" ;;
+  esac
+  [ "$(id -u)" = 0 ] || die "run it with sudo: sudo ./update.sh --auto $when"
+  [ -d /etc/cron.d ] || die "cron is not installed (apt install cron / dnf install cronie)"
+  [ -f "$dir/.env" ] || die "no .env here: run ./setup.sh first"
+  cat > "$CRON_FILE" <<CRON
+# EA-Hub: automatic updates ($when). Turn off: sudo $dir/update.sh --auto off
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+$spec root cd $dir && ./update.sh --yes >> /var/log/ea-hub-update.log 2>&1
+CRON
+  chmod 644 "$CRON_FILE"
+  bold "Automatic updates: $when (cron: $spec) · log: /var/log/ea-hub-update.log"
+  info "Off again: sudo ./update.sh --auto off"
+}
+
 main() {
   # EA_HUB_DIR: the installation folder, for running a downloaded copy of this script on an
   # installation older than this script (docs/en/deploy-docker.md).
@@ -49,7 +79,8 @@ main() {
       --version) want=${2:?--version needs a tag like v1.4.1}; shift ;;
       --yes|-y) yes=1 ;;
       --check) check=1 ;;
-      -h|--help) sed -n "2,14p" "$0"; exit 0 ;;
+      --auto) auto_schedule "${2:?--auto needs weekly, daily or off}"; exit 0 ;;
+      -h|--help) sed -n "2,16p" "$0"; exit 0 ;;
       *) die "unknown option: $1 (see --help)" ;;
     esac
     shift

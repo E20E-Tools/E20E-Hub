@@ -3,8 +3,11 @@
 # ea-hub-values.yaml (Helm), and can start everything for you.
 # معالج إعداد EA-Hub: يسألك بضعة أسئلة، ويكتب ملف الإعداد، ويشغّل الموقع.
 #
-#   ./setup.sh            interactive
-#   ./setup.sh --helm     write Helm values instead of .env
+#   ./setup.sh                         interactive
+#   ./setup.sh --helm                  write Helm values instead of .env
+#   ./setup.sh --address hub.example.com
+#                                      change only the site address of an existing installation
+#                                      (no questions; HTTPS for a domain), then restart
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -29,8 +32,10 @@ old() { # old KEY [default]
   printf '%s' "${v:-${2:-}}"
 }
 
+NONINTERACTIVE=""
 ask() { # ask VAR "question" default
   local __var=$1 __q=$2 __def=${3:-} __ans
+  if [ -n "$NONINTERACTIVE" ]; then printf -v "$__var" '%s' "$__def"; return; fi
   if [ -n "$__def" ]; then read -r -p "  $__q [$__def]: " __ans || true; else read -r -p "  $__q: " __ans || true; fi
   __ans=${__ans:-$__def}
   if [[ "$__ans" == *"'"* ]]; then warn "لا تستخدم علامة ' في القيم. Please avoid the ' character."; ask "$@"; return; fi
@@ -38,19 +43,38 @@ ask() { # ask VAR "question" default
 }
 ask_secret() { # ask_secret VAR "question" (empty allowed)
   local __var=$1 __q=$2 __ans
+  if [ -n "$NONINTERACTIVE" ]; then printf -v "$__var" '%s' ""; return; fi
   read -r -s -p "  $__q: " __ans || true; echo
   if [[ "$__ans" == *"'"* ]]; then warn "لا تستخدم علامة ' في القيم. Please avoid the ' character."; ask_secret "$@"; return; fi
   printf -v "$__var" '%s' "$__ans"
 }
 yes_no() { # yes_no "question" default(y/n)
   local __ans __def=${2:-y}
+  if [ -n "$NONINTERACTIVE" ]; then [ "$__def" = y ]; return; fi
   read -r -p "  $1 [$( [ "$__def" = y ] && echo 'Y/n' || echo 'y/N')]: " __ans || true
   __ans=${__ans:-$__def}
   [[ "$__ans" =~ ^[YyنN]$ ]] && [[ ! "$__ans" =~ ^[Nn]$ ]]
 }
 
 MODE=compose
-[ "${1:-}" = "--helm" ] && MODE=helm
+ADDRESS=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --helm) MODE=helm ;;
+    --address) ADDRESS=${2:?--address needs a domain or IP, e.g. --address hub.example.com}; shift ;;
+    --address=*) ADDRESS=${1#--address=} ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) fail "unknown option: $1 (see ./setup.sh --help)" ;;
+  esac
+  shift
+done
+if [ -n "$ADDRESS" ]; then
+  # Change the address only: every other answer is kept from .env, nothing is asked.
+  ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
+  [[ "$ADDRESS" =~ ^[A-Za-z0-9.:-]+$ ]] || fail "not a domain or IP: $ADDRESS"
+  [ -n "$(old ADMIN_EMAIL)" ] || fail "no installation here yet: run ./setup.sh first (ما زال التثبيت غير موجود)"
+  NONINTERACTIVE=1
+fi
 
 echo
 bold "EA-Hub — معالج الإعداد / setup"
@@ -79,6 +103,7 @@ if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
        info "This server's address is $server_ip (Enter to use it, or type localhost to try it on this computer only)." ;;
   esac
 fi
+[ -n "$ADDRESS" ] && default_host=${ADDRESS%%:*}
 ask HOST "العنوان / address" "$default_host"
 HOST=$(printf '%s' "$HOST" | sed -E 's#^https?://##; s#/.*$##')
 HTTP_PORT=$(old HTTP_PORT 80)
@@ -106,12 +131,13 @@ bold "2) حساب المدير / Admin account"
 while :; do
   ask ADMIN_EMAIL "البريد الإلكتروني للمدير (اسم الدخول) / admin e-mail (sign-in name)" "$(old ADMIN_EMAIL)"
   [[ "$ADMIN_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] && break
+  [ -n "$NONINTERACTIVE" ] && fail "ADMIN_EMAIL in .env is not valid: run ./setup.sh"
   warn "بريد غير صالح. Invalid e-mail."
 done
 PREV_ADMIN_PASSWORD=$(old ADMIN_PASSWORD)
 ADMIN_PASSWORD=$PREV_ADMIN_PASSWORD
 GENERATED_ADMIN=""
-if [ -n "$ADMIN_PASSWORD" ] && ! yes_no "تغيير كلمة مرور المدير المحفوظة؟ / Change the saved admin password?" n; then :; else
+if [ -n "$NONINTERACTIVE" ] || { [ -n "$ADMIN_PASSWORD" ] && ! yes_no "تغيير كلمة مرور المدير المحفوظة؟ / Change the saved admin password?" n; }; then :; else
   while :; do
     ask_secret ADMIN_PASSWORD "كلمة المرور (10 أحرف على الأقل، Enter = توليد تلقائي) / password (10+ chars, Enter = generate)"
     if [ -z "$ADMIN_PASSWORD" ]; then ADMIN_PASSWORD=$(random_secret 9); GENERATED_ADMIN=1; break; fi

@@ -66,6 +66,10 @@ x-app-env: &app-env
   GROQ_API_KEY: ${GROQ_API_KEY:-}
   TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
   TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+  # E-mail alerts to admins (no backup, disk almost full, new release); false = off.
+  ALERTS: ${ALERTS:-}
+  # Look up the newest release on GitHub for the admin panel; false for air-gapped servers.
+  UPDATE_CHECK: ${UPDATE_CHECK:-}
 
 x-image: &image
   image: ${EA_HUB_IMAGE:-ghcr.io/e20e-tools/ea-hub-selfhost:latest}
@@ -143,9 +147,13 @@ services:
     <<: *image
     restart: unless-stopped
     init: true
-    environment: *app-env
+    environment:
+      <<: *app-env
+      # The admin panel lists the backups and lets an admin download them (read-only here).
+      BACKUP_DIR: /backups
     volumes:
       - storage-data:/data/storage
+      - ./backups:/backups:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -158,11 +158,20 @@ Afterwards, change the password under **My account**, then clear `ADMIN_PASSWORD
 | List backups | `docker compose exec backup sh /backup/backup.sh list` |
 | Restore | `docker compose stop app cron` → `docker compose exec backup sh /backup/backup.sh restore <name>` → `docker compose start app cron` |
 | Change a setting | edit `.env` (or rerun the wizard, which keeps existing secrets), then `docker compose up -d` |
+| Change the site address only | `sudo ./setup.sh --address hub.example.com`: no questions, HTTPS for a domain, everything else kept, restarts |
+| Update by itself | `sudo ./update.sh --auto weekly` (Sundays 03:17 server time, or `daily`); `--auto off` stops it. Each run backs up first and rolls back on failure; log in `/var/log/ea-hub-update.log` |
 | Reset the admin password | put the new password in `ADMIN_PASSWORD`, set `ADMIN_RESET_PASSWORD=true`, then run `docker compose up -d --force-recreate migrate app`; set it back to `false` afterwards |
 | Stop (keeps all data) | `docker compose down` |
 | Delete everything, **including data** | `docker compose down -v` |
 
 Backups are written to `./backups` every day at `BACKUP_HOUR_UTC` (01:00 by default) and kept for `BACKUP_KEEP_DAYS` (14). **Copy that folder and your `.env` off the machine regularly.**
+
+### In the admin panel (Settings → Application health)
+
+- **Address and HTTPS warning:** shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.
+- **New release:** a notice with the update command when a newer release is out (looked up on GitHub every 6 hours; `UPDATE_CHECK=false` turns it off on servers without internet).
+- **Backups:** the latest daily backups with their size, and download buttons for the database and the uploaded files (a link valid for 10 minutes).
+- **E-mail alerts** once mail is set: no backup in 26 hours, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). `ALERTS=false` turns them off.
 
 > **Never change** `APP_ENCRYPTION_KEY` or `POSTGRES_PASSWORD` after the first start.
 
