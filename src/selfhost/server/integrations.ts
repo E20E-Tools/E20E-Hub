@@ -150,10 +150,11 @@ export function loadIntegrations(): Promise<void> {
   loading ??= readStored()
     .then(apply)
     .catch((error) => {
-      const msg = (error as Error)?.message ?? String(error);
-      // Before the first migrate (or an older database) the table does not exist yet.
-      if (!/selfhost\.settings|does not exist/.test(msg))
-        console.error(`[selfhost] could not load panel settings: ${msg}`);
+      // 42P01: before the first migrate (or an older database) the table is not there yet.
+      if ((error as { code?: string })?.code !== "42P01")
+        console.error(
+          `[selfhost] could not load panel settings: ${(error as Error)?.message ?? error}`,
+        );
     })
     .finally(() => {
       loading = undefined;

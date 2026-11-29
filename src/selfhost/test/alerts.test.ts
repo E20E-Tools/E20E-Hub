@@ -90,14 +90,14 @@ describe("e-mail alerts", () => {
       { label: "storage", free: 5, total: 100 },
     ]);
     const { runAlerts } = await import("../server/alerts");
-    expect(await runAlerts(clock)).toEqual(["backups", "disk"]);
+    expect(await runAlerts(clock)).toEqual(["backups", "disk:storage"]);
     expect(mail.sendMail.mock.calls[0]![0]).toMatchObject({
       to: ["a@hub.test", "b@hub.test"],
     });
     clock += 3600_000; // an hour later: not again
     expect(await runAlerts(clock)).toEqual([]);
     clock += 24 * 3600_000; // a day later: again
-    expect(await runAlerts(clock)).toEqual(["backups", "disk"]);
+    expect(await runAlerts(clock)).toEqual(["backups", "disk:storage"]);
   });
 
   it("announces a new release once per version", async () => {
@@ -142,5 +142,19 @@ describe("e-mail alerts", () => {
     ops.listBackups.mockResolvedValue([]);
     const { runAlerts } = await import("../server/alerts");
     expect(await runAlerts(Date.now())).toEqual([]);
+  });
+  it("warns about each full volume once a day, also when both share one disk", async () => {
+    ops.listBackups.mockResolvedValue(null);
+    ops.diskSpace.mockResolvedValue([
+      { label: "storage", free: 5, total: 100 },
+      { label: "backups", free: 5, total: 100 },
+    ]);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["disk:storage", "disk:backups"]);
+    for (let h = 1; h <= 5; h++) {
+      clock += 3600_000;
+      expect(await runAlerts(clock)).toEqual([]);
+    }
+    expect(mail.sendMail).toHaveBeenCalledTimes(2);
   });
 });

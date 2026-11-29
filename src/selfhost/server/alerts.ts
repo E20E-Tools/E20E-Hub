@@ -20,7 +20,7 @@ import {
 import { selfhostConfig } from "./config";
 
 export type Alert = {
-  kind: "backups" | "disk" | "version";
+  kind: "backups" | "disk:storage" | "disk:backups" | "version";
   /** What it is about; a new detail always sends, the same one repeats after `repeatHours`. */
   detail: string;
   repeatHours: number | null;
@@ -69,8 +69,9 @@ export async function currentAlerts(now = Date.now()): Promise<Alert[]> {
     if (share < LOW_DISK) {
       const pct = Math.round(share * 100);
       alerts.push({
-        kind: "disk",
-        detail: d.label,
+        // One row per volume: on a single-disk server both warn, each once a day.
+        kind: d.label === "storage" ? "disk:storage" : "disk:backups",
+        detail: "low",
         repeatHours: 24,
         subject: "EA-Hub: disk almost full / المساحة على وشك النفاد",
         text:
@@ -99,7 +100,7 @@ export async function currentAlerts(now = Date.now()): Promise<Alert[]> {
 }
 
 /** Claims the alert for this process; false when another replica sent it recently. */
-async function claim(alert: Alert): Promise<boolean> {
+export async function claim(alert: Alert): Promise<boolean> {
   const rows = await db().unsafe(
     `insert into selfhost.alerts as a (kind, detail, sent_at) values ($1, $2, now())
      on conflict (kind) do update set detail = excluded.detail, sent_at = now()
@@ -147,9 +148,9 @@ export function startAlerts(): void {
   if (timer) return;
   const round = () =>
     void runAlerts().catch((e) => {
-      const msg = (e as Error)?.message ?? String(e);
-      if (!/selfhost\.alerts|does not exist/.test(msg))
-        console.error(`[selfhost] alerts: ${msg}`);
+      // 42P01: the table is not there yet (before the first migrate). Anything else is logged.
+      if ((e as { code?: string })?.code !== "42P01")
+        console.error(`[selfhost] alerts: ${(e as Error)?.message ?? e}`);
     });
   setTimeout(round, 60_000).unref?.();
   timer = setInterval(round, 3600_000);

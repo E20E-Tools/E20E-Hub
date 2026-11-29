@@ -613,4 +613,34 @@ suite("self-host adapter (live database)", () => {
     );
     expect(left[0]!.n).toBe(0);
   });
+  it("claims each e-mail alert once (selfhost.alerts)", async () => {
+    const { claim } = await import("../server/alerts");
+    const { db } = await import("../server/db");
+    await db().unsafe("delete from selfhost.alerts");
+    const base = { subject: "s", text: "t" };
+    const daily = {
+      ...base,
+      kind: "disk:storage" as const,
+      detail: "low",
+      repeatHours: 24,
+    };
+    expect(await claim(daily)).toBe(true);
+    expect(await claim(daily)).toBe(false); // another replica, or the next hour
+    const once = {
+      ...base,
+      kind: "version" as const,
+      detail: "9.0.0",
+      repeatHours: null,
+    };
+    expect(await claim(once)).toBe(true);
+    expect(await claim(once)).toBe(false);
+    expect(await claim({ ...once, detail: "9.0.1" })).toBe(true); // a newer release
+    // A day later the daily one is due again; the version one is not.
+    await db().unsafe(
+      "update selfhost.alerts set sent_at = now() - interval '25 hours'",
+    );
+    expect(await claim(daily)).toBe(true);
+    expect(await claim({ ...once, detail: "9.0.1" })).toBe(false);
+    await db().unsafe("delete from selfhost.alerts");
+  });
 });

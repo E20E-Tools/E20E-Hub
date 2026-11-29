@@ -233,6 +233,8 @@ EA_HUB_IMAGE=$(Q $image)
 WITH_LOCAL_MODEL=$(Old 'WITH_LOCAL_MODEL' '1')
 BACKUP_KEEP_DAYS=$(Old 'BACKUP_KEEP_DAYS' '14')
 BACKUP_HOUR_UTC=$(Old 'BACKUP_HOUR_UTC' '1')
+ALERTS=$(Old 'ALERTS')
+UPDATE_CHECK=$(Old 'UPDATE_CHECK')
 "@
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), $envText, $utf8)
 Write-Host "✓ كُتب ملف .env / wrote .env" -ForegroundColor Green

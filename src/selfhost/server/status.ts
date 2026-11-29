@@ -134,7 +134,8 @@ export async function statusReport(): Promise<Record<string, unknown>> {
       ? (Date.now() - Date.parse(last.takenAt)) / 3600_000
       : Infinity;
     checks["backups"] = {
-      ok: ageHours <= BACKUP_MAX_AGE_HOURS,
+      // None yet on a new installation: neutral until the first daily backup is due.
+      ok: last ? ageHours <= BACKUP_MAX_AGE_HOURS : null,
       detail: last
         ? `${backups.length} kept · latest ${last.name.replace("_", " ")} UTC`
         : "none yet",

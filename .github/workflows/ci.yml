@@ -1004,6 +1004,10 @@ jobs:
           TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
             "$A/auth/token?grant_type=password" | jq -r .access_token)
+          # The app's own role may use the panel's tables.
+          for t in selfhost.settings selfhost.alerts; do
+            test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select has_table_privilege('eahub_app', '$t', 'insert')")" = t
+          done
           docker compose exec -T backup sh /backup/backup.sh now
           name=$(curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | tee status.json | jq -r '.backups[0].name')
           test -n "$name" && test "$name" != null
