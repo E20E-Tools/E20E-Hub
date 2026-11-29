@@ -44,9 +44,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The date in "source" and README changes every run: only real content counts.
-          if git diff --quiet -I '"source":' -I '^Source: ' -- selfhost/content && [ -z "$(git status --porcelain -- selfhost/content)" ]; then
-            echo "the built-in content is the same as the site"; git checkout -- selfhost/content; exit 0
+          # Only real content counts: not the date in "source" / README, not the order of keys in
+          # content.json (the page data does not keep one), not new files that hold the same bytes.
+          same=$(python3 - <<'PY'
+          import json, subprocess
+          def norm(text):
+              d = json.loads(text); d.pop("source", None)
+              return json.dumps(d, sort_keys=True, ensure_ascii=False)
+          old = subprocess.run(["git", "show", "HEAD:selfhost/content/content.json"], capture_output=True, text=True).stdout
+          new = open("selfhost/content/content.json", encoding="utf-8").read()
+          others = subprocess.run(["git", "status", "--porcelain", "--", "selfhost/content", ":!selfhost/content/content.json"],
+                                  capture_output=True, text=True).stdout.splitlines()
+          others = [l for l in others if not (l.endswith("README.md") and subprocess.run(
+              ["git", "diff", "--quiet", "-I", "^Source: ", "--", l[3:]]).returncode == 0)]
+          print("yes" if old and norm(old) == norm(new) and not others else "no")
+          PY
+          )
+          if [ "$same" = yes ]; then
+            echo "the built-in content is the same as the site"; git checkout -- selfhost/content; git clean -fdq -- selfhost/content; exit 0
           fi
           git status --short -- selfhost/content
           git config user.name "github-actions[bot]"
