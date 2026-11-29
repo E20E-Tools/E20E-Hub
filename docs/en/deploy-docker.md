@@ -174,6 +174,19 @@ selfhost/scripts/rotate-secrets.sh all        # or: app-db | postgres | cron | m
 
 The script writes new random values to `.env` (the old file is kept as `.env.bak-<time>`), changes the database passwords in PostgreSQL, and recreates the containers that use them. Nothing is printed. After rotating `metrics`, copy the new `METRICS_TOKEN` from `.env` into your Prometheus scrape config. `APP_ENCRYPTION_KEY` is never rotated.
 
+### The built-in E20E design and content
+
+A new installation starts with the E20E design and content (theme, menu, logo, colours, products, partner pages and their images), loaded into its own PostgreSQL on the first start. Nothing is fetched from Supabase or any other service. Change anything later in the admin. The setup wizard asks two related questions: the **contact e-mail** that receives contact-form messages, and whether to **start with the E20E design** (`SEED_CONTENT=false` gives the plain default design). Both apply to a new database only; an existing installation keeps its own content. Details: [selfhost/content/README.md](../../selfhost/content/README.md).
+
+**On an existing installation** (its database was created before this feature, or with the plain design), apply the E20E design and content once. It replaces the site settings, products and partner pages; accounts, requests and messages stay:
+
+```bash
+cd /opt/ea-hub
+docker compose exec -T backup sh /backup/backup.sh now           # backup first
+docker compose run --rm --no-deps -e SEED_CONTENT=force migrate
+docker compose restart app
+```
+
 ## 8. Troubleshooting
 
 | Symptom | Fix |

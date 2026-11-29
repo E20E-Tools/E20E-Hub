@@ -120,6 +120,50 @@ export function s3Store(settings: S3Settings & { prefix: string }): BlobStore {
   };
 }
 
+/**
+ * Files of the built-in content package (selfhost/content/files, loaded on the first setup by
+ * selfhost/scripts/seed-content.mjs). They are read-only: a file uploaded under the same name
+ * replaces them, and their storage.objects row decides whether they are visible at all.
+ */
+export function contentPackageDir(): string {
+  return path.resolve(
+    process.env["CONTENT_DIR"]?.trim() || path.join(process.cwd(), "selfhost/content"),
+    "files",
+  );
+}
+
+export function withContentPackage(inner: BlobStore, root = contentPackageDir()): BlobStore {
+  const packaged = (bucket: string, key: string): string | null => {
+    const parts = [bucket, ...key.split("/")];
+    if (parts.some((p) => !p || p === "." || p === ".." || p.includes("\\") || p.includes("\0")))
+      return null;
+    const full = path.resolve(root, ...parts);
+    return full.startsWith(root + path.sep) ? full : null;
+  };
+  return {
+    put: (bucket, key, data, contentType) => inner.put(bucket, key, data, contentType),
+    remove: (bucket, key) => inner.remove(bucket, key),
+    async get(bucket, key) {
+      const own = await inner.get(bucket, key);
+      if (own) return own;
+      const file = packaged(bucket, key);
+      return file ? readFile(file).catch(() => null) : null;
+    },
+    async open(bucket, key) {
+      const own = await inner.open(bucket, key);
+      if (own) return own;
+      const file = packaged(bucket, key);
+      if (!file) return null;
+      const size = await stat(file).then((s) => (s.isFile() ? s.size : -1), () => -1);
+      if (size < 0) return null;
+      return {
+        body: Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>,
+        size,
+      };
+    },
+  };
+}
+
 let store: BlobStore | undefined;
 
 export function blobStore(): BlobStore {
@@ -127,10 +171,12 @@ export function blobStore(): BlobStore {
   const backend = (process.env["STORAGE_BACKEND"] ?? "filesystem")
     .trim()
     .toLowerCase();
-  if (backend === "s3") store = s3Store(s3SettingsFromEnv());
-  else if (backend === "filesystem" || backend === "") store = filesystemStore;
+  let inner: BlobStore;
+  if (backend === "s3") inner = s3Store(s3SettingsFromEnv());
+  else if (backend === "filesystem" || backend === "") inner = filesystemStore;
   else
     throw new Error(`Unknown STORAGE_BACKEND "${backend}" (filesystem or s3)`);
+  store = withContentPackage(inner);
   return store;
 }
 

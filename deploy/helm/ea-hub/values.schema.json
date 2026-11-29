@@ -20,6 +20,13 @@
     },
     "imagePullSecrets": { "type": "array", "items": { "type": "object", "required": ["name"] } },
     "replicaCount": { "type": "integer", "minimum": 0 },
+    "content": {
+      "type": "object",
+      "properties": {
+        "seed": { "type": "boolean" },
+        "contactEmail": { "type": "string", "pattern": "^$|^[^@ ]+@[^@ ]+[.][^@ ]+$" }
+      }
+    },
     "admin": {
       "type": "object",
       "properties": {

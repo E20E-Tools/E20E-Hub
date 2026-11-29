@@ -68,10 +68,17 @@ export function encodeValue(
 
 class Params {
   readonly list: (string | null)[] = [];
+  /**
+   * Values are already in PostgreSQL's text input format (encodeValue), so the parameter is
+   * declared as text and cast to the column type in SQL. Without the ::text, PostgreSQL types
+   * the parameter as the column type and postgres.js re-serializes the string with that
+   * type's serializer: "true" became 'f' for booleans (x === true ? 't' : 'f') and JSON text
+   * was stringified a second time.
+   */
   add(value: unknown, type: string | undefined): string {
     this.list.push(encodeValue(value, type));
     const n = `$${this.list.length}`;
-    return type ? `${n}::${castType(type)}` : n;
+    return type ? `${n}::text::${castType(type)}` : n;
   }
 }
 

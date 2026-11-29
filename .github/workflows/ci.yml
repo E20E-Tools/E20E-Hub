@@ -720,17 +720,19 @@ jobs:
           printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\n' > .env
           # address (empty = this computer), HTTP port, admin e-mail, password twice,
           # Postgres password (empty = generate), SMTP? (no), OpenAI key, Turnstile key, start now? (yes)
-          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password '' n '' '' y | ./setup.sh
+          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password wiz-contact@example.com '' '' n '' '' y | ./setup.sh
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
+          grep -q "^CONTACT_EMAIL='wiz-contact@example.com'" .env
+          grep -q '^SEED_CONTENT=true' .env
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
           # address, port, e-mail (all kept), change admin password? (no), SMTP? (no), keys, start? (yes)
-          printf '%s\n' '' '' '' n n '' '' y | ./setup.sh
+          printf '%s\n' '' '' '' n '' '' n '' '' y | ./setup.sh
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
@@ -828,6 +830,100 @@ jobs:
           kubectl -n ea-hub-os logs statefulset/ea-hub-postgres --tail=40 || true
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=50 || true
 
+  # A new installation starts with the built-in E20E design and content (selfhost/content):
+  # the same settings, menu and products as the package, images served from it, nothing
+  # reloaded on the next start, and SEED_CONTENT=false keeps the plain default design.
+  content-seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start a new installation
+        run: |
+          {
+            echo "APP_URL=http://localhost:8080"
+            echo "SITE_ADDRESS=:80"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "ADMIN_EMAIL=seed-admin@example.com"
+            echo "ADMIN_PASSWORD=seed-admin-password"
+            echo "CONTACT_EMAIL=seed-contact@example.com"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+            echo "EA_HUB_IMAGE=ea-hub-selfhost:ci"
+            echo "WITH_LOCAL_MODEL=0"
+          } > .env
+          docker compose build app
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
+          docker compose logs migrate | grep 'content: loaded the built-in design and content'
+          ! docker compose logs migrate | grep 'columns not in this version'
+      - name: The site shows the package's design and content
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          curl -fsS 'http://localhost:8080/?q=&cat=all' > home.html
+          # The read the home page does, as a visitor: .eq("id", true) on a boolean column
+          # (postgres.js used to turn the bound "true" into false).
+          curl -fsS -X POST -H 'content-type: application/json' -H 'origin: http://localhost:8080' \
+            -d '{"spec":{"schema":"public","table":"site_settings","action":"select","columns":"display_title","returning":false,"filters":[{"kind":"op","column":"id","op":"eq","value":true}],"order":[],"single":"maybe"}}' \
+            http://localhost:8080/api/selfhost/rest | jq -e '.data.display_title == "E20E Tools"'
+          node selfhost/ci/page-data.mjs home.html > site.json
+          python3 - <<'PY'
+          import json
+          pkg = json.load(open("selfhost/content/content.json", encoding="utf-8"))["tables"]
+          site = json.load(open("site.json", encoding="utf-8"))
+          row, s = pkg["site_settings"][0], site["settings"]
+          checks = {
+              "theme": (s["designTheme"]["theme"], row["design_theme"]["theme"]),
+              "menu": ([n["id"] for n in s["navigationItems"]], [n["id"] for n in row["navigation_items"]]),
+              "title": (s["displayTitle"], row["display_title"]),
+              "tagline": (s["tagline"], row["tagline"]),
+              "font": (s["headingFont"], row["heading_font"]),
+              "colors": (s["colors"], row["colors"]),
+              "logo": (s["logoPath"], row["logo_url"]),
+              "footer": (s["footerLinks"], row["footer_links"]),
+              "flags": (s["featureFlags"], row["feature_flags"]),
+              "products": (sorted(p["id"] for p in site["products"]), sorted(p["id"] for p in pkg["products"])),
+              "product images": (sorted(p["imagePath"] for p in site["products"]), sorted(p["image_url"] for p in pkg["products"])),
+          }
+          bad = [k for k, (a, b) in checks.items() if a != b]
+          for k in bad:
+              print(f"::error::{k}: site {checks[k][0]!r} != package {checks[k][1]!r}")
+          assert not bad, bad
+          print("site matches the package:", ", ".join(checks))
+          PY
+      - name: Images come from the package; the contact address from the setup
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          logo=$(python3 -c "import json; print(json.load(open('site.json'))['settings']['logoUrl'])")
+          case "$logo" in http*) url="$logo" ;; *) url="http://localhost:8080$logo" ;; esac
+          path=$(python3 -c "import json; print(json.load(open('selfhost/content/content.json'))['tables']['site_settings'][0]['logo_url'])")
+          curl -fsS "$url" | cmp - "selfhost/content/files/library-assets/$path"
+          test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select recipient_email from public.contact_settings')" = seed-contact@example.com
+      - name: A restart does not reload; SEED_CONTENT=false gives the default design
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
+          psql -d eahub -c "update public.site_settings set display_title = 'Changed by the admin'"
+          docker compose run --rm --no-deps migrate | tee migrate2.log
+          grep -q 'content: already handled' migrate2.log
+          test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'Changed by the admin'
+          # An existing installation can take the package on purpose (SEED_CONTENT=force).
+          docker compose run --rm --no-deps -e SEED_CONTENT=force migrate | grep -q 'content: loaded the built-in design and content'
+          test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'E20E Tools'
+          docker compose run --rm --no-deps migrate | grep -q 'content: already handled'
+          psql -c "create database plain"
+          docker compose run --rm --no-deps -e DB_NAME=plain -e SEED_CONTENT=false migrate | grep -q 'skipped (SEED_CONTENT=false)'
+          test "$(psql -d plain -c 'select count(*) from public.products where id = $$archone$$ and image_url <> $$$$')" = 0
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          docker compose logs --tail=40 migrate app || true
+
   # One-click cloud templates: Bicep compiles (and the ARM file for the "Deploy to Azure"
   # button is regenerated on main), CloudFormation passes cfn-lint, Terraform validates.
   cloud-templates:
@@ -910,6 +1006,8 @@ jobs:
       - name: Data, files and sign-in survived; a backup was taken first
         run: |
           test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select v from public.ci_upgrade_marker')" = kept
+          # The built-in content is for new databases only: this one keeps its own.
+          docker compose exec -T db psql -U postgres -d eahub -tAc 'select note from selfhost.content_seed' | grep -q 'existing installation'
           test "$(docker compose exec -T backup cat /data/storage/ci-upgrade-file.txt | tr -d '\r')" = kept
           echo "migrations before: $(cat /tmp/before.txt) after: $(docker compose exec -T db psql -U postgres -d eahub -tAc 'select count(*) from drizzle.__drizzle_migrations')"
           docker compose logs backup-before-migrate | grep '\[backup\].*saved'

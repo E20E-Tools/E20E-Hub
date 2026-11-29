@@ -18,6 +18,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { databaseUrl, ensureAdmin, hostOf, waitForDatabase } from "./lib.mjs";
+import { seedContent } from "./seed-content.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const log = (msg) => console.log(`[migrate] ${msg}`);
@@ -42,6 +43,9 @@ try {
   // One migrator at a time (Helm Job and a manual run, or several replicas).
   await sql`select pg_advisory_lock(727274001)`;
 
+  // A database without migrations is a new installation: it gets the built-in content below.
+  const [{ fresh }] = await sql`select to_regclass('drizzle.__drizzle_migrations') is null as fresh`;
+
   log("bootstrap (roles, auth, storage) …");
   await sql.unsafe(await readFile(`${root}selfhost/db/00-bootstrap.sql`, "utf8"));
 
@@ -52,6 +56,8 @@ try {
 
   log("post-migrate (buckets, realtime) …");
   await sql.unsafe(await readFile(`${root}selfhost/db/90-post-migrate.sql`, "utf8"));
+
+  log(`content: ${await seedContent(sql, { fresh, contactEmail: process.env.CONTACT_EMAIL?.trim() || process.env.ADMIN_EMAIL?.trim() || "" })}`);
 
   const appUser = process.env.APP_DB_USER || "eahub_app";
   const appPassword = process.env.APP_DB_PASSWORD;

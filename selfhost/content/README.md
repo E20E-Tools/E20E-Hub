@@ -1,0 +1,27 @@
+# Built-in design and content
+
+A new EA-Hub installation starts looking like [www.e20e.tools](https://www.e20e.tools): the same
+theme, menu, logo, colours, fonts, texts, footer, terms, products and partner pages. On the first
+setup of a **new** database, `selfhost/scripts/migrate.mjs` loads this package into PostgreSQL
+(`selfhost/scripts/seed-content.mjs`). Nothing here talks to Supabase or any other service.
+
+| File | |
+|---|---|
+| `content.json` | database rows: `site_settings`, `products`, `affiliates` (`testimonials` empty) |
+| `files/library-assets/…` | the images those rows point to (logo, branding, product and partner images) |
+
+- **Only public content.** Everything here is already shown on the public site. No accounts,
+  messages, requests, keys or private settings.
+- **New databases only.** An existing installation keeps its own content; a database is marked once
+  (`selfhost.content_seed`), so later starts never reload it.
+- **Images** are served from this folder until an admin uploads a replacement with the same name,
+  which is stored in the normal file storage (volume or S3) and takes precedence.
+- **Existing installation:** `SEED_CONTENT=force` on one `migrate` run replaces its site settings,
+  products and partner pages with this package (accounts and other data stay); take a backup first.
+- **Turn it off** with `SEED_CONTENT=false` (Docker Compose, asked by the setup wizard) or
+  `content.seed: false` (Helm) to start with the plain default design.
+- **Contact e-mail.** Contact-form messages go to `CONTACT_EMAIL` / `content.contactEmail`
+  (the setup wizard asks; default: the admin e-mail).
+
+Source: the public pages of www.e20e.tools on 2026-11-29 (the data each page embeds for the
+browser, mapped back to the table columns), with the images they show.

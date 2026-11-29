@@ -180,6 +180,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "ADMIN_PASSWORD" "key" "admin-password" "optional" true) }}
 - name: ADMIN_RESET_PASSWORD
   value: {{ .Values.admin.resetPassword | quote }}
+- name: SEED_CONTENT
+  value: {{ dig "seed" true (.Values.content | default dict) | quote }}
+- name: CONTACT_EMAIL
+  value: {{ dig "contactEmail" "" (.Values.content | default dict) | quote }}
 {{- end -}}
 
 {{- define "ea-hub.containerSecurity" -}}
