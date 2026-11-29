@@ -26,6 +26,9 @@ function defaultFrom(): string {
     process.env["SMTP_FROM"]?.trim() ||
     process.env["NOTIFY_FROM"]?.trim() ||
     process.env["NEWSLETTER_FROM"]?.trim() ||
+    (process.env["SMTP_USER"]?.includes("@")
+      ? `EA-Hub <${process.env["SMTP_USER"]!.trim()}>`
+      : "") ||
     "EA-Hub <no-reply@localhost>"
   );
 }
@@ -44,9 +47,11 @@ async function smtp(): Promise<Transport> {
   if (!transport) {
     transport = import("nodemailer").then((m) => {
       const port = Number(process.env["SMTP_PORT"] ?? 587) || 587;
+      // docker-compose passes SMTP_SECURE as "" when unset: empty means "from the port".
       const secure =
         (
-          process.env["SMTP_SECURE"] ?? (port === 465 ? "true" : "false")
+          process.env["SMTP_SECURE"]?.trim() ||
+          (port === 465 ? "true" : "false")
         ).toLowerCase() === "true";
       const user = process.env["SMTP_USER"]?.trim();
       return m.default.createTransport({

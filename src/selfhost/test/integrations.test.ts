@@ -100,7 +100,46 @@ describe("mail and keys from the admin panel", () => {
     await m.saveIntegrations({ SMTP_HOST: "smtp.panel.test" });
     process.env["RESEND_API_KEY"] = "selfhost-smtp";
     await m.saveIntegrations({ SMTP_HOST: null });
-    expect(process.env["SMTP_HOST"]).toBeUndefined();
+    expect(process.env["SMTP_HOST"]).toBeFalsy(); // back to what the deployment passed ("")
     expect(process.env["RESEND_API_KEY"]).toBeUndefined();
+  });
+  it("does not lock the SMTP group on the port docker-compose always passes", async () => {
+    vi.stubEnv("SMTP_HOST", "");
+    vi.stubEnv("SMTP_PORT", "587");
+    vi.stubEnv("SMTP_SECURE", "");
+    const m = await load();
+    const port = (await m.integrationStates()).find(
+      (x) => x.key === "SMTP_PORT",
+    );
+    expect(port?.source).toBeNull();
+    await m.saveIntegrations({
+      SMTP_HOST: "smtp.panel.test",
+      SMTP_PORT: "465",
+    });
+    expect(process.env["SMTP_PORT"]).toBe("465");
+    expect(process.env["SMTP_SECURE"]).toBe("true");
+    await m.saveIntegrations({ SMTP_PORT: "2525" });
+    expect(process.env["SMTP_SECURE"]).toBe("false");
+    // Cleared: back to what the deployment passed.
+    await m.saveIntegrations({ SMTP_HOST: null, SMTP_PORT: null });
+    expect(process.env["SMTP_PORT"]).toBe("587");
+    expect(process.env["SMTP_SECURE"]).toBe("");
+  });
+
+  it("gives notices and the newsletter a sender when mail is set", async () => {
+    vi.stubEnv("SMTP_HOST", "");
+    vi.stubEnv("NOTIFY_FROM", "");
+    vi.stubEnv("NEWSLETTER_FROM", "news@deploy.test");
+    const m = await load();
+    await m.saveIntegrations({
+      SMTP_HOST: "smtp.panel.test",
+      SMTP_USER: "hub@panel.test",
+    });
+    expect(process.env["NOTIFY_FROM"]).toBe("EA-Hub <hub@panel.test>");
+    expect(process.env["NEWSLETTER_FROM"]).toBe("news@deploy.test");
+    await m.saveIntegrations({ SMTP_FROM: "Hub <from@panel.test>" });
+    expect(process.env["NOTIFY_FROM"]).toBe("Hub <from@panel.test>");
+    await m.saveIntegrations({ SMTP_HOST: null });
+    expect(process.env["NOTIFY_FROM"]).toBe("");
   });
 });

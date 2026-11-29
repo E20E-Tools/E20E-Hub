@@ -605,8 +605,8 @@ suite("self-host adapter (live database)", () => {
       OPENAI_API_KEY: null,
     });
     expect(cleared!.status).toBe(200);
-    expect(process.env["SMTP_HOST"]).toBeUndefined();
-    expect(process.env["OPENAI_API_KEY"]).toBeUndefined();
+    expect(process.env["SMTP_HOST"]).toBeFalsy();
+    expect(process.env["OPENAI_API_KEY"]).toBeFalsy();
     expect((await states()).get("SMTP_HOST")).toMatchObject({ source: null });
     const left = await db().unsafe<{ n: number }[]>(
       "select count(*)::int as n from selfhost.settings",

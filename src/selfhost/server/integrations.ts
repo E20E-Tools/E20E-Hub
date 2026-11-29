@@ -62,15 +62,28 @@ export const INTEGRATION_FIELDS: readonly Field[] = [
 ];
 const KEYS = new Set(INTEGRATION_FIELDS.map((f) => f.key));
 
-/** What the deployment itself set (.env / secret), captured before any panel value is applied. */
-const fromDeployment: Record<string, string> = {};
-for (const f of INTEGRATION_FIELDS) {
-  const v = process.env[f.key]?.trim();
-  if (v) fromDeployment[f.key] = v;
+/** process.env as the deployment started it (.env / Helm secret), before any panel value. */
+const original: Record<string, string | undefined> = {};
+const SENDERS = ["NOTIFY_FROM", "NEWSLETTER_FROM"] as const;
+for (const k of [...KEYS, "SMTP_SECURE", ...SENDERS])
+  original[k] = process.env[k];
+
+const isSmtp = (key: string) => key.startsWith("SMTP_");
+/**
+ * Keys the deployment decides, so the panel cannot change them. The SMTP settings count as one
+ * group, owned by the deployment only when it set SMTP_HOST: docker-compose always passes
+ * SMTP_PORT=587, which must not lock the port of a mail server entered in the panel.
+ */
+function fromDeployment(key: string): string | undefined {
+  if (isSmtp(key) && !original["SMTP_HOST"]?.trim()) return undefined;
+  return original[key]?.trim() || undefined;
 }
 
-/** Keys this module put into process.env (so a cleared value can be removed again). */
-const applied = new Set<string>();
+function restore(key: string): void {
+  const v = original[key];
+  if (v === undefined) delete process.env[key];
+  else process.env[key] = v;
+}
 
 async function readStored(): Promise<Record<string, string>> {
   const rows = await db().unsafe<{ key: string; value: string }[]>(
@@ -85,33 +98,50 @@ async function readStored(): Promise<Record<string, string>> {
   return out;
 }
 
-function apply(stored: Record<string, string>): void {
-  const before = JSON.stringify(
-    INTEGRATION_FIELDS.map((f) => process.env[f.key] ?? ""),
+const snapshot = () =>
+  JSON.stringify(
+    [...KEYS, "SMTP_SECURE", ...SENDERS].map((k) => process.env[k] ?? ""),
   );
+
+function apply(stored: Record<string, string>): void {
+  const before = snapshot();
+  const panelSmtp =
+    !fromDeployment("SMTP_HOST") && Boolean(stored["SMTP_HOST"]);
   for (const f of INTEGRATION_FIELDS) {
-    if (fromDeployment[f.key]) continue;
+    if (fromDeployment(f.key)) continue;
     const v = stored[f.key];
-    if (v) {
-      process.env[f.key] = v;
-      applied.add(f.key);
-    } else if (applied.has(f.key)) {
-      delete process.env[f.key];
-      applied.delete(f.key);
-    }
+    if (v && (!isSmtp(f.key) || panelSmtp)) process.env[f.key] = v;
+    else restore(f.key);
   }
-  // Mail: SMTP_SECURE follows the port unless the deployment set it; the Resend placeholder
-  // only says "mail is on" and goes away with the SMTP host.
+  if (panelSmtp) {
+    // TLS from the port (465 = implicit TLS, else STARTTLS when offered).
+    process.env["SMTP_SECURE"] =
+      process.env["SMTP_PORT"] === "465" ? "true" : "false";
+  } else restore("SMTP_SECURE");
+  // Customer notices and the newsletter need a sender address: use the mail sender when
+  // the deployment left NOTIFY_FROM / NEWSLETTER_FROM empty.
+  const sender = senderAddress();
+  for (const k of SENDERS) {
+    if (original[k]?.trim()) continue;
+    if (process.env["SMTP_HOST"]?.trim() && sender) process.env[k] = sender;
+    else restore(k);
+  }
+  // The Resend placeholder only says "mail is on"; it goes away with the SMTP host.
   if (
     !process.env["SMTP_HOST"]?.trim() &&
     process.env["RESEND_API_KEY"] === SMTP_PLACEHOLDER
   )
     delete process.env["RESEND_API_KEY"];
-  const after = JSON.stringify(
-    INTEGRATION_FIELDS.map((f) => process.env[f.key] ?? ""),
-  );
-  if (before !== after) resetMailTransport();
+  if (before !== snapshot()) resetMailTransport();
   installResendBridge();
+}
+
+/** SMTP_FROM, else "EA-Hub <user>" when the SMTP user is an e-mail address. */
+function senderAddress(): string {
+  const from = process.env["SMTP_FROM"]?.trim();
+  if (from) return from;
+  const user = process.env["SMTP_USER"]?.trim() ?? "";
+  return user.includes("@") ? `EA-Hub <${user}>` : "";
 }
 
 let loading: Promise<void> | undefined;
@@ -152,12 +182,12 @@ export type IntegrationState = {
 export async function integrationStates(): Promise<IntegrationState[]> {
   const stored = await readStored();
   return INTEGRATION_FIELDS.map((f) => {
-    const source = fromDeployment[f.key]
+    const source = fromDeployment(f.key)
       ? "env"
       : stored[f.key]
         ? "panel"
         : null;
-    const raw = source === "env" ? fromDeployment[f.key] : stored[f.key];
+    const raw = source === "env" ? fromDeployment(f.key) : stored[f.key];
     return {
       key: f.key,
       secret: f.secret,
@@ -182,7 +212,7 @@ export async function saveIntegrations(values: unknown): Promise<string[]> {
     if (!field) throw new IntegrationError(`unknown setting: ${key}`);
     if (raw !== null && typeof raw !== "string")
       throw new IntegrationError(`${key}: must be text`);
-    if (fromDeployment[key])
+    if (fromDeployment(key))
       throw new IntegrationError(
         `${key} is set in the server settings file (.env); change it there`,
       );
@@ -206,6 +236,9 @@ export async function saveIntegrations(values: unknown): Promise<string[]> {
         );
     }
   });
+  // A load that started before the commit would apply the old values: wait for it, then
+  // load again so this save is in use when the request returns.
+  if (loading) await loading;
   await loadIntegrations();
   return changes.map((c) => c.key);
 }
