@@ -3,6 +3,13 @@ import { CircleCheck, CircleMinus, CircleX, Server } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
 import { Integrations } from "./integrations";
+import {
+  AddressCheck,
+  Backups,
+  VersionNotice,
+  type Backup,
+  type Release,
+} from "./operations";
 
 /**
  * Self-hosted server status for administrators (version, database, migrations, storage,
@@ -14,6 +21,8 @@ type Report = {
   node: string;
   uptimeSeconds: number;
   appUrl: string;
+  latest?: Release | null;
+  backups?: Backup[] | null;
   checks: Record<string, Check>;
 };
 
@@ -26,6 +35,9 @@ const LABELS: Record<string, { en: string; ar: string }> = {
   scheduledJobs: { en: "Scheduled jobs", ar: "المهام المجدولة" },
   metrics: { en: "Prometheus metrics", ar: "مقاييس Prometheus" },
   semanticSearch: { en: "Search by meaning", ar: "البحث بالمعنى" },
+  backups: { en: "Backups", ar: "النسخ الاحتياطية" },
+  diskStorage: { en: "Disk (uploads)", ar: "القرص (الملفات)" },
+  diskBackups: { en: "Disk (backups)", ar: "القرص (النسخ)" },
 };
 
 function duration(s: number): string {
@@ -80,6 +92,8 @@ export function SelfhostStatus() {
         EA-Hub {report.version} · Node {report.node} · {ar ? "يعمل منذ" : "up"}{" "}
         {duration(report.uptimeSeconds)}
       </p>
+      <AddressCheck appUrl={report.appUrl} ar={ar} />
+      <VersionNotice latest={report.latest} current={report.version} ar={ar} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {Object.entries(report.checks).map(([key, check]) => {
           const Icon =
@@ -111,6 +125,7 @@ export function SelfhostStatus() {
           );
         })}
       </ul>
+      <Backups backups={report.backups} ar={ar} />
       <Integrations ar={ar} />
       <ContentTransfer ar={ar} />
     </section>

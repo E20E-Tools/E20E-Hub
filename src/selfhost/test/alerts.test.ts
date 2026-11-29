@@ -1,0 +1,160 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** selfhost.alerts in memory; admins come from `admins`. */
+const sent = new Map<string, { detail: string; at: number }>();
+let admins = ["admin@hub.test"];
+let clock = 0;
+
+vi.mock("../server/db", () => ({
+  db: () => ({
+    unsafe: async (query: string, params: unknown[] = []) => {
+      if (query.includes("from auth.users"))
+        return admins.map((email) => ({ email }));
+      if (query.startsWith("delete")) {
+        sent.delete(String(params[0]));
+        return [];
+      }
+      // claim: insert or update when the detail changed or repeatHours passed
+      const [kind, detail, repeat] = params as [string, string, number | null];
+      const row = sent.get(kind);
+      const due =
+        !row ||
+        row.detail !== detail ||
+        (repeat !== null && clock - row.at > repeat * 3600_000);
+      if (!due) return [];
+      sent.set(kind, { detail, at: clock });
+      return [{ kind }];
+    },
+  }),
+}));
+const mail = vi.hoisted(() => ({
+  sendMail: vi.fn(async (_mail: { to: string[] }) => true),
+  smtpConfigured: vi.fn(() => true),
+  SMTP_PLACEHOLDER: "selfhost-smtp",
+}));
+vi.mock("../server/mail", () => mail);
+const ops = vi.hoisted(() => ({
+  listBackups: vi.fn(),
+  diskSpace: vi.fn(async () => [] as unknown[]),
+  latestRelease: vi.fn(async () => null as unknown),
+}));
+vi.mock("../server/ops", async (orig) => ({
+  ...(await orig<typeof import("../server/ops")>()),
+  listBackups: ops.listBackups,
+  diskSpace: ops.diskSpace,
+  latestRelease: ops.latestRelease,
+}));
+vi.mock("../server/config", () => ({
+  selfhostConfig: () => ({ appUrl: "http://hub.test" }),
+}));
+
+beforeEach(() => {
+  sent.clear();
+  admins = ["admin@hub.test"];
+  clock = Date.parse("2026-11-29T12:00:00Z");
+  vi.stubEnv("EA_HUB_VERSION", "1.4.4");
+  mail.sendMail.mockClear();
+  mail.smtpConfigured.mockReturnValue(true);
+  ops.listBackups.mockResolvedValue([
+    {
+      name: "2026-11-29_0100",
+      takenAt: "2026-11-29T01:00:00Z",
+      size: 1,
+      files: [],
+    },
+  ]);
+  ops.diskSpace.mockResolvedValue([]);
+  ops.latestRelease.mockResolvedValue(null);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("e-mail alerts", () => {
+  it("sends nothing when all is well", async () => {
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual([]);
+    expect(mail.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("warns about an old backup and a full disk once a day, to every admin", async () => {
+    admins = ["a@hub.test", "b@hub.test"];
+    ops.listBackups.mockResolvedValue([
+      {
+        name: "2026-11-27_0100",
+        takenAt: "2026-11-27T01:00:00Z",
+        size: 1,
+        files: [],
+      },
+    ]);
+    ops.diskSpace.mockResolvedValue([
+      { label: "storage", free: 5, total: 100 },
+    ]);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["backups", "disk:storage"]);
+    expect(mail.sendMail.mock.calls[0]![0]).toMatchObject({
+      to: ["a@hub.test", "b@hub.test"],
+    });
+    clock += 3600_000; // an hour later: not again
+    expect(await runAlerts(clock)).toEqual([]);
+    clock += 24 * 3600_000; // a day later: again
+    expect(await runAlerts(clock)).toEqual(["backups", "disk:storage"]);
+  });
+
+  it("announces a new release once per version", async () => {
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.0",
+      url: "u",
+      publishedAt: "",
+    });
+    // No backups folder here: only the release matters in this test.
+    ops.listBackups.mockResolvedValue(null);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["version"]);
+    clock += 48 * 3600_000;
+    expect(await runAlerts(clock)).toEqual([]);
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.1",
+      url: "u",
+      publishedAt: "",
+    });
+    expect(await runAlerts(clock)).toEqual(["version"]);
+  });
+
+  it("does nothing without mail or when turned off, and retries a failed delivery", async () => {
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.0",
+      url: "u",
+      publishedAt: "",
+    });
+    const { runAlerts } = await import("../server/alerts");
+    mail.smtpConfigured.mockReturnValue(false);
+    expect(await runAlerts(clock)).toEqual([]);
+    mail.smtpConfigured.mockReturnValue(true);
+    vi.stubEnv("ALERTS", "false");
+    expect(await runAlerts(clock)).toEqual([]);
+    vi.stubEnv("ALERTS", "");
+    mail.sendMail.mockResolvedValueOnce(false);
+    expect(await runAlerts(clock)).toEqual([]);
+    expect(await runAlerts(clock)).toEqual(["version"]);
+  });
+
+  it("gives a new installation a day for its first backup", async () => {
+    ops.listBackups.mockResolvedValue([]);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(Date.now())).toEqual([]);
+  });
+  it("warns about each full volume once a day, also when both share one disk", async () => {
+    ops.listBackups.mockResolvedValue(null);
+    ops.diskSpace.mockResolvedValue([
+      { label: "storage", free: 5, total: 100 },
+      { label: "backups", free: 5, total: 100 },
+    ]);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["disk:storage", "disk:backups"]);
+    for (let h = 1; h <= 5; h++) {
+      clock += 3600_000;
+      expect(await runAlerts(clock)).toEqual([]);
+    }
+    expect(mail.sendMail).toHaveBeenCalledTimes(2);
+  });
+});

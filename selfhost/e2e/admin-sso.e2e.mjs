@@ -60,7 +60,7 @@ await step("password sign-in reaches the admin console", async (page) => {
   await adminConsoleShown(page);
 });
 
-await step("settings show the Mail and keys section", async (page) => {
+await step("settings show the Mail and keys and Backups sections", async (page) => {
   await page.goto(`${BASE}/admin`);
   await page.fill("#admin-email", ADMIN_EMAIL);
   await page.fill("#admin-password", ADMIN_PASSWORD);
@@ -73,6 +73,9 @@ await step("settings show the Mail and keys section", async (page) => {
   // Loaded from the server: the fields are there and no load error is shown.
   await page.locator("#integration-SMTP_HOST").waitFor({ timeout: 30_000 });
   await page.locator("#integration-OPENAI_API_KEY").waitFor();
+  await page
+    .getByRole("heading", { name: /^(Backups|النسخ الاحتياطية)$/ })
+    .waitFor({ timeout: 30_000 });
   if (await page.getByText(/Could not load|تعذّر التحميل/).count())
     throw new Error("the Mail and keys section could not load its settings");
 });

@@ -770,6 +770,17 @@ jobs:
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+      - name: ./setup.sh --address changes only the address, without questions
+        run: |
+          before=$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=)' .env | sha256sum)
+          SETUP_NO_START=1 ./setup.sh --address 127.0.0.1 </dev/null
+          grep -qx "APP_URL='http://127.0.0.1:8080'" .env
+          test "$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=)' .env | sha256sum)" = "$before"
+          ! ./setup.sh --address 'not a host' </dev/null
+          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          ./setup.sh --address "$ip" </dev/null
+          grep -qx "APP_URL='http://$ip:8080'" .env
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
       - name: Diagnostics on failure
         if: failure()
         run: |
@@ -985,6 +996,34 @@ jobs:
           test "$(psql -d eahub -c 'select count(*) from selfhost.settings')" = 0
           test "$(code -X POST -H "authorization: Bearer $TOKEN" "$U/test")" = 502
           docker rm -f mailpit
+      - name: Backups in the admin panel (listed, downloaded by a signed link); no Supabase in the CSP
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          A=http://localhost:8080/api/selfhost
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          # The app's own role may use the panel's tables.
+          for t in selfhost.settings selfhost.alerts; do
+            test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select has_table_privilege('eahub_app', '$t', 'insert')")" = t
+          done
+          docker compose exec -T backup sh /backup/backup.sh now
+          name=$(curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | tee status.json | jq -r '.backups[0].name')
+          test -n "$name" && test "$name" != null
+          jq -e '.checks.backups.ok == true and (.checks.diskStorage.detail | test("free"))' status.json
+          test "$(code -X POST -H 'content-type: application/json' -d "{\"name\":\"$name\",\"file\":\"database.dump\"}" "$A/backups/link")" = 403
+          link=$(curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"name\":\"$name\",\"file\":\"database.dump\"}" "$A/backups/link" | jq -r .url)
+          curl -fsS "http://localhost:8080$link" -o got.dump
+          cmp got.dump "backups/$name/database.dump"
+          test "$(code "http://localhost:8080${link/database.dump/storage.tar.gz}")" = 403
+          test "$(code "http://localhost:8080${link/sig=/sig=0}")" = 403
+          # The browser may only talk to this site: no Supabase sources in the policy.
+          csp=$(curl -fsS -D - -o /dev/null http://localhost:8080/about | grep -i '^content-security-policy:')
+          echo "$csp"
+          ! grep -qi 'supabase' <<<"$csp"
+          grep -q "connect-src 'self'" <<<"$csp"
       - name: Admins export and import the site content; nothing is deleted
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
@@ -1187,6 +1226,14 @@ jobs:
           test "$(git describe --tags --exact-match)" = v99.0.0
           grep -qx "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'" .env
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+      - name: ./update.sh --auto installs and removes the schedule
+        working-directory: /tmp/inst
+        run: |
+          sudo ./update.sh --auto weekly
+          grep -q '^17 3 \* \* 0 root cd /tmp/inst && ./update.sh --yes' /etc/cron.d/ea-hub-update
+          ! ./update.sh --auto daily          # needs root
+          sudo ./update.sh --auto off
+          test ! -e /etc/cron.d/ea-hub-update
       - name: Logs on failure
         if: failure()
         working-directory: /tmp/inst

@@ -68,3 +68,12 @@ create table if not exists selfhost.settings (
   updated_at timestamptz not null default now()
 );
 revoke all on selfhost.settings from public, anon, authenticated, service_role;
+
+-- E-mail alerts to the administrators (alerts.ts): when each one was last sent, so it is not
+-- repeated too often and only one replica sends it.
+create table if not exists selfhost.alerts (
+  kind text primary key,
+  detail text,
+  sent_at timestamptz not null default now()
+);
+revoke all on selfhost.alerts from public, anon, authenticated, service_role;

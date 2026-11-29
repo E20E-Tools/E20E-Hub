@@ -13,6 +13,7 @@ import {
   saveIntegrations,
 } from "./integrations";
 import { sendTestMail } from "./mail";
+import { backupLink, serveBackupFile } from "./ops";
 import {
   exportContent,
   importContent,
@@ -335,6 +336,22 @@ export async function handleSelfhost(
       route === "settings/integrations/test"
     )
       return await integrations(request, route, method);
+    // Backups: an admin asks for a link (POST), the browser downloads it (GET, signed).
+    if (route === "backups/link" && method === "POST") {
+      const token = bearer(request);
+      if (!token || !(await adminClaims(token)))
+        return json({ message: "Admins only" }, 403);
+      if (crossSite(request))
+        return json({ message: "Cross-site request refused" }, 403);
+      const body = (await request.json().catch(() => ({}))) as {
+        name?: unknown;
+        file?: unknown;
+      };
+      const link = backupLink(String(body.name ?? ""), String(body.file ?? ""));
+      return link ? json({ url: link }) : json({ message: "Not found" }, 404);
+    }
+    if (route === "backups/download" && method === "GET")
+      return await serveBackupFile(url);
     if (method === "GET" && route === "auth/oidc/start") return oidcStart(url);
     if (method === "GET" && route === "auth/oidc/callback")
       return oidcCallback(request, url);

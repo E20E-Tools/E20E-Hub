@@ -3,6 +3,14 @@ import { selfhostConfig } from "./config";
 import { db, serviceRunsAsOwner } from "./db";
 import { verifiedClaims } from "./auth";
 import { oidcSettings } from "./oidc";
+import {
+  BACKUP_MAX_AGE_HOURS,
+  diskSpace,
+  isNewer,
+  latestRelease,
+  listBackups,
+  LOW_DISK,
+} from "./ops";
 
 /**
  * GET /api/selfhost/status: operational status for administrators (Bearer = their session).
@@ -119,11 +127,38 @@ export async function statusReport(): Promise<Record<string, unknown>> {
         : "off",
   };
 
+  const backups = await listBackups();
+  if (backups) {
+    const last = backups[0];
+    const ageHours = last
+      ? (Date.now() - Date.parse(last.takenAt)) / 3600_000
+      : Infinity;
+    checks["backups"] = {
+      // None yet on a new installation: neutral until the first daily backup is due.
+      ok: last ? ageHours <= BACKUP_MAX_AGE_HOURS : null,
+      detail: last
+        ? `${backups.length} kept · latest ${last.name.replace("_", " ")} UTC`
+        : "none yet",
+    };
+  }
+  const disk = await diskSpace();
+  for (const d of disk) {
+    const share = d.total ? d.free / d.total : 1;
+    checks[d.label === "storage" ? "diskStorage" : "diskBackups"] = {
+      ok: share >= LOW_DISK,
+      detail: `${Math.round(share * 100)}% free · ${(d.free / 1e9).toFixed(1)} of ${(d.total / 1e9).toFixed(1)} GB`,
+    };
+  }
+
+  const version = process.env["EA_HUB_VERSION"] ?? "dev";
+  const latest = await latestRelease();
   return {
-    version: process.env["EA_HUB_VERSION"] ?? "dev",
+    version,
     node: process.version,
     uptimeSeconds: Math.round((Date.now() - started) / 1000),
     appUrl: cfg.appUrl,
+    latest: latest && isNewer(latest.version, version) ? latest : null,
+    backups: backups ? backups.slice(0, 10) : null,
     checks,
   };
 }
