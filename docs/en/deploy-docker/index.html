@@ -1435,32 +1435,23 @@ git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</s
 <tbody>
 <tr>
 <td>Site address</td>
-<td><code>hub.example.com</code>, <code>192.168.1.10</code>, or empty</td>
-<td>With a domain it offers automatic HTTPS</td>
+<td><code>hub.example.com</code> or <code>192.168.1.10</code></td>
+<td>Suggests this server's address; with a domain it offers automatic HTTPS</td>
 </tr>
 <tr>
 <td>Admin e-mail and password</td>
 <td><code>admin@company.com</code></td>
-<td>Press Enter to generate a password; it is shown once</td>
+<td>Press Enter to generate a password; it is shown once. Contact-form messages go to this e-mail</td>
 </tr>
 <tr>
 <td>Postgres password</td>
 <td>Enter</td>
 <td>Generated (recommended)</td>
 </tr>
-<tr>
-<td>SMTP</td>
-<td>optional</td>
-<td>Needed for "forgot password" e-mails</td>
-</tr>
-<tr>
-<td>OpenAI / Turnstile keys</td>
-<td>optional</td>
-<td>Each feature turns on only if its key is set</td>
-</tr>
 </tbody>
 </table>
-<p>It writes everything to <code>.env</code>, including random <code>APP_ENCRYPTION_KEY</code>, <code>CRON_SECRET</code> and database passwords. Then it asks <strong>"Start EA-Hub now?"</strong>: answer yes.</p>
+<p>That is all. It writes everything to <code>.env</code>, including random <code>APP_ENCRYPTION_KEY</code>, <code>CRON_SECRET</code> and database passwords, then starts EA-Hub right away with the E20E design and content.</p>
+<p>SMTP and the optional keys (<code>OPENAI_API_KEY</code>, Turnstile) are not asked: the site runs without them. Add them after it starts in the admin panel, under <strong>Settings → Application health → Mail and keys</strong>. They're stored encrypted and in use at once, and the section has a "Send a test e-mail" button. A value set in <code>.env</code> takes precedence: the panel shows it but can't change it. <code>CONTACT_EMAIL</code> in <code>.env</code> changes where contact-form messages go.</p>
 <p>The first start downloads or builds the image, which takes 3–10 minutes. If the published image cannot be downloaded, the wizard builds it on your machine automatically.</p>
 <h3 id="without-the-wizard">Without the wizard<a class="headerlink" href="#without-the-wizard" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>cp<span class="w"> </span>.env.example<span class="w"> </span>.env

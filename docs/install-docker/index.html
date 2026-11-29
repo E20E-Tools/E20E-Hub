@@ -1381,7 +1381,8 @@ git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</s
 <p>إذا منع ويندوز تشغيل السكربت، فاستخدم:</p>
 <div class="highlight"><pre><span></span><code><span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">setup</span><span class="p">.</span><span class="n">ps1</span>
 </code></pre></div>
-<p>أجب عن الأسئلة. اضغط Enter لقبول القيمة المقترحة بين القوسين. في النهاية يسألك المعالج: "تشغيل EA-Hub الآن؟"، فأجب بنعم. في أول مرة يستغرق التنزيل أو البناء من 3 إلى 10 دقائق.</p>
+<p>يسألك المعالج عن ثلاثة أشياء فقط: عنوان الموقع (يقترح عنوان الخادم)، وبريد المدير وكلمة مروره، وكلمة مرور قاعدة البيانات (Enter = توليد تلقائي). اضغط Enter لقبول القيمة المقترحة بين القوسين. بعدها يشغّل الموقع مباشرةً. في أول مرة يستغرق التنزيل أو البناء من 3 إلى 10 دقائق.</p>
+<p>البريد (SMTP) والمفاتيح الاختيارية (<code>OPENAI_API_KEY</code> وTurnstile) لا يُسأل عنها: الموقع يعمل دونها، وتضيفها بعد التشغيل من لوحة الإدارة ← <strong>الإعدادات ← صحة التطبيق ← البريد والمفاتيح</strong>. تُحفظ مشفّرة وتعمل فوراً، وفي القسم زر "إرسال رسالة تجريبية". القيمة الموجودة في ملف <code>.env</code> لها الأولوية وتظهر في اللوحة دون أن تُعدَّل منها. ورسائل نموذج التواصل تصل إلى بريد المدير (<code>CONTACT_EMAIL</code> في <code>.env</code> لتغييره).</p>
 <blockquote>
 <p><strong>إذا كان المستودع خاصاً:</strong> صورة التطبيق على GHCR خاصة أيضاً. عندها إما أن تسجّل الدخول مرة واحدة بالأمر <code>docker login ghcr.io</code> (اسم المستخدم حسابك في GitHub، وكلمة المرور token فيه صلاحية <code>read:packages</code>)، أو تترك المعالج يبني الصورة على جهازك تلقائياً.</p>
 </blockquote>
