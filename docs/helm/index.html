@@ -1493,7 +1493,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 </code></pre></div>
 <p>مهام CronJob (النسخ الاحتياطي والتنظيف) تقرأ الـ Secret عند كل تشغيل، فلا تحتاج إعادة تشغيل. إن كنت تضع <code>secrets.*</code> في ملف القيم فغيّرها هناك ثم شغّل <code>helm upgrade</code> (تُعاد الحاويات تلقائياً)؛ ومع <code>secrets.postgresPassword</code> نفّذ أمر <code>alter role</code> السابق بالقيمة الجديدة أولاً. ومع <code>secrets.existingSecret</code> حدّث الـ Secret الخاص بك ثم أعد تشغيل الـ deployment.</p>
 <h2 id="_9">الترقية<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>pull
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>-q<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="w"> </span>origin/main<span class="k">)</span><span class="s2">"</span>
 helm<span class="w"> </span>upgrade<span class="w"> </span>ea-hub<span class="w"> </span>./deploy/helm/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>--reset-then-reuse-values
 </code></pre></div>
 <p>تعمل تهيئة القاعدة تلقائياً قبل أن يبدأ الإصدار الجديد.</p>

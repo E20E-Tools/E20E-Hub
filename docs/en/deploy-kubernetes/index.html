@@ -2026,6 +2026,7 @@ or set <code>storage.storageClass</code>, <code>postgres.storage.storageClass</c
 <h2 id="step-2-get-the-code">Step 2 — Get the code<a class="headerlink" href="#step-2-get-the-code" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/E20E-Tools/ea-hub-selfhost.git
 <span class="nb">cd</span><span class="w"> </span>ea-hub-selfhost
+git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="k">)</span><span class="s2">"</span><span class="w">   </span><span class="c1"># the latest release, not the development branch</span>
 </code></pre></div>
 <p>The two folders you need:</p>
 <div class="highlight"><pre><span></span><code>deploy/helm/ea-hub/        ← the Helm chart (Path A)
@@ -2208,7 +2209,7 @@ cp<span class="w"> </span>deploy/kubernetes/secret.example.yaml<span class="w"> 
 sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s#http://ea-hub.local#https://hub.example.com#g; s#ea-hub.local#hub.example.com#g'</span><span class="w"> </span>~/ea-hub.yaml
 sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s#admin@example.com#admin@yourcompany.com#g'</span><span class="w"> </span>~/ea-hub.yaml
 <span class="c1"># only if you use your own registry (Step 3, option 2):</span>
-sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s#ghcr.io/e20e-tools/ea-hub-selfhost:latest#registry.example.com/ea-hub-selfhost:1.0.0#g'</span><span class="w"> </span>~/ea-hub.yaml
+sed<span class="w"> </span>-i<span class="w"> </span>-E<span class="w"> </span><span class="s1">'s#ghcr.io/e20e-tools/ea-hub-selfhost:[0-9.]+#registry.example.com/ea-hub-selfhost:1.3.2#g'</span><span class="w"> </span>~/ea-hub.yaml
 </code></pre></div>
 <p>If you need the <code>ghcr-pull</code> secret from Step 3, attach it to the namespace's default service account so every pod uses it:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>patch<span class="w"> </span>serviceaccount<span class="w"> </span>default<span class="w"> </span>-p<span class="w"> </span><span class="s1">'{"imagePullSecrets":[{"name":"ghcr-pull"}]}'</span>
@@ -2250,7 +2251,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <h2 id="day-2-operations">Day-2 operations<a class="headerlink" href="#day-2-operations" title="Permanent link">&para;</a></h2>
 <h3 id="upgrade">Upgrade<a class="headerlink" href="#upgrade" title="Permanent link">&para;</a></h3>
 <p><strong>Path A:</strong></p>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>pull
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>-q<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="w"> </span>origin/main<span class="k">)</span><span class="s2">"</span>
 helm<span class="w"> </span>upgrade<span class="w"> </span>ea-hub<span class="w"> </span>deploy/helm/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>-f<span class="w"> </span>my-values.yaml<span class="w"> </span>--set<span class="w"> </span>image.tag<span class="o">=</span>&lt;new-version&gt;
 </code></pre></div>
 <p><strong>Path B:</strong> take the new <code>deploy/kubernetes/ea-hub.yaml</code>, repeat 6B, then <code>kubectl apply -n ea-hub -f ~/ea-hub.yaml</code>.</p>

@@ -1322,6 +1322,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>version<span class=
 <h2 id="2">2) نزّل المشروع<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/E20E-Tools/ea-hub-selfhost.git
 <span class="nb">cd</span><span class="w"> </span>ea-hub-selfhost
+git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="k">)</span><span class="s2">"</span><span class="w">   </span><span class="c1"># آخر إصدار منشور، وليس فرع التطوير</span>
 </code></pre></div>
 <p>إن لم يكن <code>git</code> مثبتاً، فنزّل المشروع ملفاً مضغوطاً (ZIP) من صفحة المستودع وفك ضغطه.</p>
 <h2 id="3">3) شغّل معالج الإعداد<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>

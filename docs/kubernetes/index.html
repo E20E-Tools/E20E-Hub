@@ -1065,7 +1065,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 </ol>
 <h2 id="_2">التحديث<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <p>اسحب أحدث نسخة من المستودع، ثم أعد تطبيق الملف:</p>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>pull
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>-q<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="w"> </span>origin/main<span class="k">)</span><span class="s2">"</span>
 kubectl<span class="w"> </span>apply<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>-f<span class="w"> </span>deploy/kubernetes/ea-hub.yaml
 </code></pre></div>
 <p>بعدها أعد تعديلات العنوان من الخطوة 3. لهذا السبب Helm أريح على المدى الطويل: انظر <a href="../helm/">helm.md</a>.</p>

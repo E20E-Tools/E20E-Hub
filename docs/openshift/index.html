@@ -1363,6 +1363,7 @@ oc<span class="w"> </span>new-project<span class="w"> </span>ea-hub
 <h2 id="3">3. احصل على الكود<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/E20E-Tools/ea-hub-selfhost.git
 <span class="nb">cd</span><span class="w"> </span>ea-hub-selfhost
+git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="k">)</span><span class="s2">"</span><span class="w">   </span><span class="c1"># آخر إصدار منشور، وليس فرع التطوير</span>
 </code></pre></div>
 <h2 id="4">4. وفّر صورة التطبيق<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
 <p>اختر <strong>واحداً</strong> من هذه الخيارات.</p>

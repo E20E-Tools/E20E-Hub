@@ -1396,6 +1396,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>version<span class=
 <h2 id="2-get-the-code">2. Get the code<a class="headerlink" href="#2-get-the-code" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/E20E-Tools/ea-hub-selfhost.git
 <span class="nb">cd</span><span class="w"> </span>ea-hub-selfhost
+git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="k">)</span><span class="s2">"</span><span class="w">   </span><span class="c1"># the latest release, not the development branch</span>
 </code></pre></div>
 <p>Without git: download the ZIP from the repository page (<strong>Code → Download ZIP</strong>) and extract it.</p>
 <h2 id="3-run-the-setup-wizard">3. Run the setup wizard<a class="headerlink" href="#3-run-the-setup-wizard" title="Permanent link">&para;</a></h2>
@@ -1519,7 +1520,7 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 </tr>
 <tr>
 <td>Update to the newest version</td>
-<td><code>git pull &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</code> (if you build locally, use <code>docker compose build</code> instead of <code>pull</code>)</td>
+<td><code>git fetch --tags -q &amp;&amp; git checkout "$(git describe --tags --abbrev=0 origin/main)" &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</code> (if you build locally, use <code>docker compose build</code> instead of <code>pull</code>)</td>
 </tr>
 <tr>
 <td>Backup now</td>
