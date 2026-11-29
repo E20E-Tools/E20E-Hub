@@ -13,6 +13,7 @@ import { startIntegrations } from "./integrations";
 import { startAlerts } from "./alerts";
 import { startOffsite } from "./offsite";
 import { siteRedirect, startSite } from "./site";
+import { maintenancePage } from "./backup-jobs";
 export { selfhostResponse } from "./headers";
 import { handleSelfhost, withClientIp } from "./http";
 import { countRequest } from "./metrics";
@@ -72,6 +73,9 @@ export async function selfhostFetch(
   // Plain HTTP or another name than the site address → the address (HTTPS).
   const redirect = siteRedirect(trusted);
   if (redirect) return { response: redirect };
+  // While a backup is being restored: a page that reloads itself.
+  const paused = await maintenancePage(trusted);
+  if (paused) return { response: paused };
   const response = await handleSelfhost(trusted);
   if (response) return { response: withApiSecurityHeaders(response) };
   return { request: trusted };

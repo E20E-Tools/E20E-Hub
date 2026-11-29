@@ -8,6 +8,9 @@
 #                               database, compared with the live one, then dropped
 #   backup.sh list              list backups
 #   backup.sh restore <name>    restore database (+ uploads if present) from /backups/<name>
+#   backup.sh jobs              run the tasks the admin panel asked for (selfhost_ops.jobs):
+#                               back up now, restore test, restore, import an uploaded backup
+#                               (the loop does this every 10 seconds)
 #
 # Every backup and restore test is recorded in selfhost.backups, which the admin panel and the
 # e-mail alerts read. The restore test runs weekly, after the backup on BACKUP_VERIFY_DAY
@@ -22,6 +25,8 @@ BACKUPS=${BACKUP_DIR:-/backups}
 STORAGE=${STORAGE_DIR:-/data/storage}
 KEEP=${BACKUP_KEEP_DAYS:-14}
 HOUR=${BACKUP_HOUR_UTC:-1}
+# Uploaded backups wait here (written by the app, shared volume) until imported.
+INCOMING=${BACKUP_INCOMING:-/incoming}
 VERIFY_DAY=${BACKUP_VERIFY_DAY:-0}
 
 log() { echo "[backup] $(date -u +%FT%TZ) $*"; }
@@ -29,8 +34,7 @@ log() { echo "[backup] $(date -u +%FT%TZ) $*"; }
 # SQL with values passed as psql variables (never pasted into the statement).
 db_record() { # db_record "SQL with :'name' :'v1' :'v2'" name v1 v2
   sql=$1; shift
-  printf '%s
-' "$sql" | psql -qAt -v ON_ERROR_STOP=1 -v name="$1" -v v1="${2:-}" -v v2="${3:-}" >/dev/null 2>&1     || log "could not record this in the database (it is updated by the next start)"
+  printf '%s\n' "$sql" | psql -qAt -v ON_ERROR_STOP=1 -v name="$1" -v v1="${2:-}" -v v2="${3:-}" >/dev/null 2>&1     || log "could not record this in the database (it is updated by the next start)"
 }
 
 record_backup() { # record_backup NAME
@@ -87,13 +91,102 @@ verify() { # verify [NAME]
   fi
 }
 
+restore_backup() { # restore_backup NAME
+  name=$1
+  dir="$BACKUPS/$name"
+  if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
+    echo "backup $name is encrypted: decrypt it first (docs/backup.md, backup-crypt.mjs decrypt-dir)"; return 1
+  fi
+  [ -f "$dir/database.dump" ] || { echo "no such backup: $dir"; return 1; }
+  log "restoring database from $name …"
+  # --clean replaces existing objects; roles and the Supabase-compatible schemas are
+  # recreated by the migrate step, so run `migrate` first on a brand-new server.
+  pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" "$dir/database.dump" || \
+    log "pg_restore reported warnings (usually harmless 'does not exist' notices)"
+  if [ -f "$dir/storage.tar.gz" ]; then
+    if [ -w "$STORAGE" ]; then
+      log "restoring uploads …"
+      find "$STORAGE" -mindepth 1 -delete
+      tar -xzf "$dir/storage.tar.gz" -C "$STORAGE"
+    else
+      log "uploads volume is read-only here; skipped (see docs/backup.md)"
+    fi
+  fi
+  log "restore finished"
+}
+
+# ---------- tasks from the admin panel (selfhost_ops.jobs) ----------
+ops() { # ops "SQL with :'id' :'v1'" id v1   (values as psql variables)
+  printf '%s\n' "$1" | psql -qAt -v ON_ERROR_STOP=1 -v id="${2:-}" -v v1="${3:-}" 2>/dev/null
+}
+maintenance() { # maintenance "reason" | maintenance off
+  if [ "$1" = off ]; then ops "delete from selfhost_ops.state where key = 'maintenance'" >/dev/null || true
+  else ops "insert into selfhost_ops.state (key, value) values ('maintenance', :'v1')
+    on conflict (key) do update set value = excluded.value, updated_at = now()" "" "$1" >/dev/null || true; fi
+}
+finish_job() { # finish_job ID done|failed "detail"
+  printf '%s\n' "update selfhost_ops.jobs set status = :'v1', finished_at = now(), detail = :'v2' where id = :'id'::bigint" |
+    psql -qAt -v ON_ERROR_STOP=1 -v id="$1" -v v1="$2" -v v2="$3" >/dev/null 2>&1 || log "could not record task $1 as $2"
+}
+import_upload() { # import_upload UPLOAD-ID → prints the new backup's name
+  up="$INCOMING/$1"
+  case "$1" in "" | *[!A-Za-z0-9-]*) echo "bad upload id"; return 1 ;; esac
+  [ -f "$up/database.dump" ] || { echo "no database.dump in the upload"; return 1; }
+  pg_restore -l "$up/database.dump" >/dev/null 2>&1 || { echo "database.dump is not a pg_dump backup"; return 1; }
+  if [ -f "$up/storage.tar.gz" ]; then tar -tzf "$up/storage.tar.gz" >/dev/null 2>&1 || { echo "storage.tar.gz is not a tar.gz archive"; return 1; }; fi
+  name=$(date -u +%Y-%m-%d_%H%M)
+  while [ -e "$BACKUPS/$name" ]; do sleep 60; name=$(date -u +%Y-%m-%d_%H%M); done
+  mkdir -p "$BACKUPS/$name"
+  for f in database.dump storage.tar.gz; do [ -f "$up/$f" ] && mv "$up/$f" "$BACKUPS/$name/$f"; done
+  rm -rf "$up"
+  record_backup "$name"
+  echo "$name"
+}
+run_jobs() {
+  while :; do
+    job=$(ops "update selfhost_ops.jobs set status = 'running', started_at = now()
+      where id = (select id from selfhost_ops.jobs where status = 'pending' order by id limit 1 for update skip locked)
+      returning id || '|' || kind || '|' || coalesce(arg, '')") || return 0
+    [ -n "$job" ] || return 0
+    id=${job%%|*}; rest=${job#*|}; kind=${rest%%|*}; arg=${rest#*|}
+    log "task $id: $kind $arg"
+    case "$kind" in
+      backup)
+        if backup_now >/tmp/job.out 2>&1; then finish_job "$id" done "$(grep -o 'saved .*' /tmp/job.out | tail -n 1)"
+        else finish_job "$id" failed "$(tail -c 300 /tmp/job.out)"; fi ;;
+      verify)
+        verify "$arg" >/tmp/job.out 2>&1 || true
+        finish_job "$id" done "$(grep -o 'restore test .*' /tmp/job.out | tail -n 1)" ;;
+      restore)
+        case "$arg" in *[!0-9_-]* | "") finish_job "$id" failed "not a backup name: $arg"; continue ;; esac
+        maintenance "restore $arg"
+        # A backup of the data as it is now comes first, so the restore can be undone.
+        if ! backup_now >/tmp/job.out 2>&1; then
+          maintenance off; finish_job "$id" failed "the backup before the restore failed: $(tail -c 200 /tmp/job.out)"; continue
+        fi
+        before=$(grep -o 'saved [^ ]*' /tmp/job.out | tail -n 1 | cut -d' ' -f2)
+        if restore_backup "$arg" >/tmp/job.out 2>&1; then
+          finish_job "$id" done "restored $arg (the data before it is in backup $before)"
+        else
+          finish_job "$id" failed "$(tail -c 300 /tmp/job.out) (the data before it is in backup $before)"
+        fi
+        maintenance off ;;
+      import)
+        if out=$(import_upload "$arg" 2>&1); then finish_job "$id" done "imported as $out"
+        else finish_job "$id" failed "$out"; fi ;;
+      *) finish_job "$id" failed "unknown task" ;;
+    esac
+  done
+}
+
 verify_due() { [ "$VERIFY_DAY" != off ] && [ "$(date -u +%w)" = "$VERIFY_DAY" ]; }
 
 backup_now() {
   name=$(date -u +%Y-%m-%d_%H%M)
   dir="$BACKUPS/$name"
   mkdir -p "$dir.partial"
-  pg_dump --format=custom --no-owner --file="$dir.partial/database.dump"
+  # selfhost_ops (tasks, maintenance flag) is never in a backup: a restore must not bring it back.
+  pg_dump --format=custom --no-owner --exclude-schema=selfhost_ops --file="$dir.partial/database.dump"
   if [ -d "$STORAGE" ]; then
     tar -czf "$dir.partial/storage.tar.gz" -C "$STORAGE" .
   fi
@@ -120,30 +213,18 @@ case "${1:-now}" in
     ls -1 "$BACKUPS" | grep -v partial || echo "(no backups yet)"
     ;;
   restore)
-    name=${2:?usage: backup.sh restore <backup-folder-name>}
-    dir="$BACKUPS/$name"
-    if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
-      echo "backup $name is encrypted: decrypt it first (docs/backup.md, backup-crypt.mjs decrypt-dir)"; exit 1
-    fi
-    [ -f "$dir/database.dump" ] || { echo "no such backup: $dir"; exit 1; }
-    log "restoring database from $name …"
-    # --clean replaces existing objects; roles and the Supabase-compatible schemas are
-    # recreated by the migrate step, so run `migrate` first on a brand-new server.
-    pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" "$dir/database.dump" || \
-      log "pg_restore reported warnings (usually harmless 'does not exist' notices)"
-    if [ -f "$dir/storage.tar.gz" ]; then
-      if [ -w "$STORAGE" ]; then
-        log "restoring uploads …"
-        find "$STORAGE" -mindepth 1 -delete
-        tar -xzf "$dir/storage.tar.gz" -C "$STORAGE"
-      else
-        log "uploads volume is read-only here; skipped (see docs/backup.md)"
-      fi
-    fi
-    log "restore finished"
+    restore_backup "${2:?usage: backup.sh restore <backup-folder-name>}"
+    ;;
+  jobs)
+    run_jobs
     ;;
   loop)
     log "daily backups at ${HOUR}:00 UTC, keeping ${KEEP} days, into $BACKUPS"
+    mkdir -p "$INCOMING" && chmod 1777 "$INCOMING" 2>/dev/null || true # the app writes uploads here
+    # A task cut off by a restart: mark it failed and lift the maintenance page.
+    ops "update selfhost_ops.jobs set status = 'failed', finished_at = now(),
+      detail = 'interrupted (the backup service restarted)' where status = 'running'" >/dev/null 2>&1 || true
+    maintenance off
     last=""
     while true; do
       today=$(date -u +%F)
@@ -152,11 +233,12 @@ case "${1:-now}" in
         if verify_due; then verify || log "restore test failed to run"; fi
         last=$today
       fi
-      sleep 60
+      run_jobs || true
+      sleep 10
     done
     ;;
   *)
-    echo "usage: backup.sh loop|now|scheduled|verify [name]|list|restore <name>"
+    echo "usage: backup.sh loop|now|scheduled|verify [name]|list|restore <name>|jobs"
     exit 2
     ;;
 esac

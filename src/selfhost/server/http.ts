@@ -16,6 +16,14 @@ import { sendTestMail } from "./mail";
 import { backupDir, backupLink, serveBackupFile } from "./ops";
 import { runOffsite, testOffsite } from "./offsite";
 import {
+  JobError,
+  maintenance,
+  receiveUpload,
+  recentJobs,
+  requestJob,
+} from "./backup-jobs";
+import { capabilities } from "./platform";
+import {
   changeSite,
   renewCertificate,
   SiteError,
@@ -333,6 +341,57 @@ async function siteRoutes(
   return json({ message: "Not found" }, 404);
 }
 
+/**
+ * Backup tasks for administrators (backup-jobs.ts; Docker Compose only):
+ *   GET  backups/jobs     recent tasks and whether a restore is running
+ *   POST backups/jobs     { kind: backup | verify | restore | import, name?, id? }
+ *   POST backups/upload   ?file=database.dump|storage.tar.gz[&id=…] (raw body)
+ */
+async function backupTasks(
+  request: Request,
+  route: string,
+  method: string,
+): Promise<Response> {
+  const token = bearer(request);
+  const claims = token ? await adminClaims(token) : null;
+  if (!claims) return json({ message: "Admins only" }, 403);
+  if (!capabilities().backupTasks)
+    return json(
+      {
+        message:
+          "On this platform backups are run by its own tools (see the backup guide).",
+      },
+      409,
+    );
+  if (route === "backups/jobs" && method === "GET")
+    return json({
+      jobs: await recentJobs(),
+      maintenance: await maintenance(0),
+    });
+  if (method !== "POST") return json({ message: "Method not allowed" }, 405);
+  if (crossSite(request))
+    return json({ message: "Cross-site request refused" }, 403);
+  const who = typeof claims["email"] === "string" ? claims["email"] : "admin";
+  try {
+    if (route === "backups/upload") return json(await receiveUpload(request));
+    const body = (await request.json().catch(() => ({}))) as {
+      kind?: unknown;
+      name?: unknown;
+      id?: unknown;
+    };
+    return json({
+      job: await requestJob(
+        body.kind,
+        body.kind === "import" ? body.id : body.name,
+        who,
+      ),
+    });
+  } catch (e) {
+    if (e instanceof JobError) return json({ message: e.message }, 400);
+    throw e;
+  }
+}
+
 export async function handleSelfhost(
   request: Request,
 ): Promise<Response | null> {
@@ -436,6 +495,8 @@ export async function handleSelfhost(
         );
       }
     }
+    if (route === "backups/jobs" || route === "backups/upload")
+      return await backupTasks(request, route, method);
     if (route === "backups/download" && method === "GET")
       return await serveBackupFile(url);
     if (method === "GET" && route === "auth/oidc/start") return oidcStart(url);
