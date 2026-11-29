@@ -83,6 +83,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "CRON_SECRET" "key" "cron-secret") }}
 - name: APP_URL
   value: {{ required "appUrl is required" .Values.appUrl | trimSuffix "/" | quote }}
+# What the admin panel manages itself here (address and TLS: the ingress or Route).
+- name: EA_HUB_PLATFORM
+  value: {{ if .Values.openshift.enabled }}openshift{{ else }}kubernetes{{ end }}
 - name: TRUST_PROXY_HOPS
   value: {{ .Values.trustProxyHops | quote }}
 - name: STORAGE_MAX_UPLOAD_MB

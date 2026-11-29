@@ -254,6 +254,10 @@ resource "google_cloud_run_v2_service" "app" {
         value = local.url
       }
       env {
+        name  = "EA_HUB_PLATFORM"
+        value = "cloudrun"
+      }
+      env {
         name  = "DB_HOST"
         value = google_sql_database_instance.db.private_ip_address
       }
