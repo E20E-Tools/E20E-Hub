@@ -153,7 +153,7 @@ Afterwards, change the password under **My account**, then clear `ADMIN_PASSWORD
 |---|---|
 | Status | `docker compose ps` |
 | Live app log | `docker compose logs -f app` |
-| Update to the newest version | `git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)" && docker compose pull && docker compose up -d` (if you build locally, use `docker compose build` instead of `pull`) |
+| Update to the newest version | `./update.sh`: backup, files and image of the newest release, restart, health check, and the previous version started again if the new one does not become healthy (`--check` only tells whether there is one; `--version v1.4.1` for a given release). An installation older than v1.4.1 has no `update.sh`: `curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh && sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh` |
 | Backup now | `docker compose exec backup sh /backup/backup.sh now` |
 | List backups | `docker compose exec backup sh /backup/backup.sh list` |
 | Restore | `docker compose stop app cron` → `docker compose exec backup sh /backup/backup.sh restore <name>` → `docker compose start app cron` |
