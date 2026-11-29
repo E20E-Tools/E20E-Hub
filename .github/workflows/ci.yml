@@ -457,7 +457,8 @@ jobs:
         run: node selfhost/e2e/admin-sso.e2e.mjs
       - name: No Supabase (browser requests and DNS lookups of the whole run)
         run: |
-          node selfhost/e2e/no-supabase.e2e.mjs
+          # 127.0.0.1, not the APP_URL host: images must load from any address the site is reached at.
+          E2E_BASE_URL=http://127.0.0.1:8080 node selfhost/e2e/no-supabase.e2e.mjs
           # Scheduled jobs and mail also run in the app: give them a moment, then read the DNS log.
           docker compose exec -T cron sh -c 'true' 2>/dev/null || true
           sleep 5
@@ -732,7 +733,7 @@ jobs:
         run: |
           # Use the image built above instead of the published one (the wizard keeps this value).
           printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\n' > .env
-          # address (empty = this computer), HTTP port, admin e-mail, password twice,
+          # address (empty = the address setup suggests: this server's IP), HTTP port, admin e-mail, password twice,
           # Postgres password (empty = generate), SMTP? (no), OpenAI key, Turnstile key, start now? (yes)
           printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password wiz-contact@example.com '' '' n '' '' y | ./setup.sh
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
@@ -743,6 +744,9 @@ jobs:
           test "$(stat -c %a .env)" = 600
           grep -q "^CONTACT_EMAIL='wiz-contact@example.com'" .env
           grep -q '^SEED_CONTENT=true' .env
+          # Enter at the address question takes this server's IP, not localhost.
+          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          grep -qx "APP_URL='http://$ip:8080'" .env || { grep '^APP_URL' .env; exit 1; }
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
           # address, port, e-mail (all kept), change admin password? (no), SMTP? (no), keys, start? (yes)
