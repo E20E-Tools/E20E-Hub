@@ -1538,7 +1538,7 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 </tr>
 <tr>
 <td>Update to the newest version</td>
-<td><code>git fetch --tags -q &amp;&amp; git checkout "$(git describe --tags --abbrev=0 origin/main)" &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</code> (if you build locally, use <code>docker compose build</code> instead of <code>pull</code>)</td>
+<td><code>./update.sh</code>: backup, files and image of the newest release, restart, health check, and the previous version started again if the new one does not become healthy (<code>--check</code> only tells whether there is one; <code>--version v1.4.1</code> for a given release). An installation older than v1.4.1 has no <code>update.sh</code>: <code>curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh &amp;&amp; sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh</code></td>
 </tr>
 <tr>
 <td>Backup now</td>

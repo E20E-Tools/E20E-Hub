@@ -905,7 +905,7 @@
           <li class="md-nav__item">
   <a href="#docker-compose" class="md-nav__link">
     <span class="md-ellipsis">
-      Docker Compose
+      Docker Compose: أمر واحد
     </span>
   </a>
   
@@ -914,7 +914,7 @@
           <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      تثبيت نسخة محددة بدلاً من الأحدث دائماً
+      رقم إصدار الصورة
     </span>
   </a>
   
@@ -1091,7 +1091,7 @@
           <li class="md-nav__item">
   <a href="#docker-compose" class="md-nav__link">
     <span class="md-ellipsis">
-      Docker Compose
+      Docker Compose: أمر واحد
     </span>
   </a>
   
@@ -1100,7 +1100,7 @@
           <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      تثبيت نسخة محددة بدلاً من الأحدث دائماً
+      رقم إصدار الصورة
     </span>
   </a>
   
@@ -1200,21 +1200,22 @@
 
 <h1 id="_1">التحديث<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <h2 id="_2">تحديث موقعك إلى آخر نسخة<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<h3 id="docker-compose">Docker Compose<a class="headerlink" href="#docker-compose" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>ea-hub-selfhost
-git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>-q<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="w"> </span>origin/main<span class="k">)</span><span class="s2">"</span><span class="w">                      </span><span class="c1"># آخر ملفات الإعداد والتوثيق</span>
-docker<span class="w"> </span>compose<span class="w"> </span>pull<span class="w">           </span><span class="c1"># آخر صورة للتطبيق</span>
-docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w">          </span><span class="c1"># إعادة التشغيل بالنسخة الجديدة</span>
+<h3 id="docker-compose">Docker Compose: أمر واحد<a class="headerlink" href="#docker-compose" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub<span class="w">        </span><span class="c1"># مجلد التثبيت</span>
+./update.sh<span class="w">           </span><span class="c1"># أو: ./update.sh --check لمعرفة هل يوجد تحديث فقط</span>
 </code></pre></div>
-<p>إذا كنت تبني الصورة بنفسك، فاستبدل <code>docker compose pull</code> بالأمر <code>docker compose build</code>.</p>
-<p>تُطبَّق تحديثات قاعدة البيانات تلقائياً عبر خدمة <code>migrate</code> قبل أن يبدأ التطبيق. بياناتك وملفاتك تبقى كما هي.</p>
-<blockquote>
-<p>نصيحة: خذ نسخة احتياطية قبل كل تحديث كبير:
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>now
-</code></pre></div></p>
-</blockquote>
-<h3 id="_3">تثبيت نسخة محددة بدلاً من الأحدث دائماً<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
-<p>في <code>.env</code> استبدل <code>latest</code> برقم الإصدار، مثل <code>EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2</code>، ثم نفّذ <code>docker compose up -d</code>.</p>
+<p>يفعل السكربت بالترتيب:
+1. يأخذ نسخة احتياطية (قاعدة البيانات والملفات المرفوعة) ويعرض اسمها.
+2. ينقل ملفات التثبيت إلى آخر إصدار، ويضبط <code>EA_HUB_IMAGE</code> على صورة الإصدار نفسه.
+3. يُنزّل الصورة ويعيد التشغيل، فتطبّق خدمة <code>migrate</code> تحديثات قاعدة البيانات.
+4. ينتظر حتى يعمل الموقع. إن لم يعمل، يعيد تشغيل النسخة السابقة ويعرض أوامر استعادة النسخة الاحتياطية.</p>
+<p>ملف <code>.env</code> والملفات المرفوعة والنسخ الاحتياطية لا تتغير. خيارات أخرى: <code>--version v1.4.1</code> لإصدار محدد، و<code>--yes</code> دون سؤال.</p>
+<p><strong>تثبيت أقدم من v1.4.1</strong> (لا يحتوي <code>update.sh</code>): نزّله مرة واحدة وشغّله على مجلد التثبيت:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh<span class="w"> </span>-o<span class="w"> </span>/tmp/update.sh
+sudo<span class="w"> </span><span class="nv">EA_HUB_DIR</span><span class="o">=</span>/opt/ea-hub<span class="w"> </span>bash<span class="w"> </span>/tmp/update.sh
+</code></pre></div>
+<h3 id="_3">رقم إصدار الصورة<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<p>يكتب معالج الإعداد في <code>.env</code> صورة الإصدار الذي ثبّتّه، مثل <code>EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.4.1</code>، فتبقى الصورة متوافقة مع ملفات التثبيت، ويغيّرها <code>update.sh</code> عند كل تحديث. إن وضعتَ صورة من سجلك الخاص فلا يغيّرها أيٌّ منهما.</p>
 <h3 id="helm">Helm<a class="headerlink" href="#helm" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>-q<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="w"> </span>origin/main<span class="k">)</span><span class="s2">"</span>
 helm<span class="w"> </span>upgrade<span class="w"> </span>ea-hub<span class="w"> </span>./deploy/helm/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>--reset-then-reuse-values
