@@ -35,6 +35,19 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A clone checked out at the tag installs with these files, so they must name the tag's
+      # version (selfhost/scripts/set-version.sh, before tagging). Otherwise nothing is published.
+      - name: The tagged files name this version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          bad=0
+          grep -qx "version: $v" deploy/helm/ea-hub/Chart.yaml || { echo "::error::Chart.yaml version is not $v"; bad=1; }
+          grep -qx "appVersion: \"$v\"" deploy/helm/ea-hub/Chart.yaml || { echo "::error::Chart.yaml appVersion is not $v"; bad=1; }
+          if grep -oE 'ghcr.io/e20e-tools/ea-hub-selfhost:[0-9][0-9.]*' deploy/helm/ea-hub/Chart.yaml deploy/kubernetes/ea-hub.yaml | grep -v ":$v\$"; then
+            echo "::error::an image above is not $v"; bad=1
+          fi
+          [ "$bad" = 0 ] || { echo "::error::run selfhost/scripts/set-version.sh $v, merge, and tag that commit"; exit 1; }
       - name: Names
         id: name
         run: |
@@ -381,29 +394,3 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "EA-Hub self-hosted ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes \
             ea-hub-*.tgz ea-hub-selfhost.spdx.json airgap/* ea-hub-operator-bundle-*.tar.gz
-
-  # Chart.yaml on main follows the latest release: a clone of the repository then installs the
-  # released image with the chart, and deploy/kubernetes/ea-hub.yaml pins the same image.
-  bump-chart:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-      - name: Set the chart and image version on main
-        run: |
-          v="${GITHUB_REF_NAME#v}"
-          sed -i "s/^version: .*/version: $v/; s/^appVersion: .*/appVersion: \"$v\"/" deploy/helm/ea-hub/Chart.yaml
-          sed -i "s|ghcr.io/e20e-tools/ea-hub-selfhost:[0-9][0-9.]*|ghcr.io/e20e-tools/ea-hub-selfhost:$v|" deploy/helm/ea-hub/Chart.yaml
-          bash deploy/kubernetes/render.sh
-          if git diff --quiet; then echo "already at $v"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "chore: chart and manifests follow release $v"
-          for i in 1 2 3; do git push && exit 0; git pull --rebase; done
-          exit 1

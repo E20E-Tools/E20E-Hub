@@ -1018,6 +1018,78 @@ jobs:
         if: failure()
         run: docker compose logs --tail=80
 
+  # ./update.sh as a user runs it: an installation of the previous release (a clone at its
+  # tag, image pinned by the wizard) is updated to this commit (tagged v99.0.0 locally, its image
+  # present only locally: the offline path), then a broken release (v99.0.1) is rolled back.
+  update-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Previous release, installed from a clone with the wizard
+        id: prev
+        run: |
+          prev=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          echo "tag=$prev" >> "$GITHUB_OUTPUT"
+          git config --global user.email ci@example.com; git config --global user.name ci
+          git tag -a v99.0.0 -m ci HEAD
+          git clone -q "$PWD" /tmp/inst
+          cd /tmp/inst && git -c advice.detachedHead=false checkout -q "$prev"
+          {
+            echo "APP_URL=http://localhost:8080"
+            echo "SITE_ADDRESS=:80"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "ADMIN_EMAIL=up-admin@example.com"
+            echo "ADMIN_PASSWORD=up-admin-password"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+            echo "WITH_LOCAL_MODEL=0"
+            echo "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:${prev#v}'"
+          } > .env
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          docker compose exec -T db psql -U postgres -d eahub -c "create table public.ci_marker (v text); insert into public.ci_marker values ('kept');"
+      - name: This commit's image, as v99.0.0 (local only)
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0 .
+      - name: ./update.sh --check, then the update
+        working-directory: /tmp/inst
+        run: |
+          # An installation of a release without update.sh runs a downloaded copy (EA_HUB_DIR).
+          cp "$GITHUB_WORKSPACE/update.sh" /tmp/update.sh
+          EA_HUB_DIR=/tmp/inst bash /tmp/update.sh --check | tee check.txt
+          grep -q 'update available: v99.0.0' check.txt
+          EA_HUB_DIR=/tmp/inst bash /tmp/update.sh --yes | tee update.txt
+          test -x ./update.sh
+          grep -q 'EA-Hub v99.0.0 is running' update.txt
+          test "$(git describe --tags --exact-match)" = v99.0.0
+          grep -qx "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'" .env
+          test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select v from public.ci_marker')" = kept
+          b=$(sed -n 's#.*backup: \./backups/\([^ ]*\).*#\1#p; s#.*backup from before the update: \./backups/##p' update.txt | tail -1)
+          test -n "$b" && test -f "backups/$b/database.dump"
+          ./update.sh --yes | grep -q 'already up to date'
+      - name: A release that does not start is rolled back
+        working-directory: /tmp/inst
+        run: |
+          (cd "$GITHUB_WORKSPACE" && git tag -a v99.0.1 -m ci HEAD)
+          printf 'FROM busybox:1.37\nCMD ["false"]\n' | docker build -q -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.1 -
+          if UPDATE_WAIT_SECONDS=60 ./update.sh --yes > fail.txt 2>&1; then cat fail.txt; echo "expected a failure"; exit 1; fi
+          cat fail.txt
+          grep -q 'runs again' fail.txt
+          grep -q 'backup.sh restore' fail.txt
+          test "$(git describe --tags --exact-match)" = v99.0.0
+          grep -qx "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'" .env
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+      - name: Logs on failure
+        if: failure()
+        working-directory: /tmp/inst
+        run: docker compose logs --tail=80
+
   upgrade-helm:
     runs-on: ubuntu-latest
     steps:
