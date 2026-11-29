@@ -59,6 +59,8 @@ git checkout "$(git describe --tags --abbrev=0)"   # آخر إصدار منشو�
 
 ## طرق التشغيل الأخرى
 
+لكل منصة أسئلتها ومتطلباتها، ومنها ما يدير العنوان وشهادة HTTPS والنسخ الاحتياطي بنفسه: **[مقارنة المنصات](docs/platforms.md)**.
+
 | الطريقة | لمن؟ | الدليل |
 |---|---|---|
 | Docker Compose | خادم واحد، الأسهل للجميع | [docs/install-docker.md](docs/install-docker.md) |
