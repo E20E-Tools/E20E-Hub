@@ -132,7 +132,7 @@ describe("off-server backup copies", () => {
       "storage.tar.gz": 2000,
     });
     const { runOffsite } = await import("../server/offsite");
-    expect(await runOffsite(later)).toEqual(["2026-11-30_0100"]);
+    expect((await runOffsite(later)).copied).toEqual(["2026-11-30_0100"]);
     expect(objects.get("ea-hub-backups/2026-11-30_0100/database.dump")).toBe(
       1000,
     );
@@ -141,7 +141,7 @@ describe("off-server backup copies", () => {
     );
     expect(rows.get("2026-11-30_0100")?.offsite_at).toBe(true);
     calls.length = 0;
-    expect(await runOffsite(later)).toEqual([]);
+    expect((await runOffsite(later)).copied).toEqual([]);
     expect(calls).toEqual([]); // recorded as copied: nothing to check again
   });
 
@@ -159,7 +159,7 @@ describe("off-server backup copies", () => {
     await backup("2026-11-30_0100", { "database.dump": 64 * 1024 * 1024 + 10 });
     failParts = true;
     const { runOffsite } = await import("../server/offsite");
-    expect(await runOffsite(later)).toEqual([]);
+    expect((await runOffsite(later)).copied).toEqual([]);
     expect(aborted).toBe(1);
     expect(rows.get("2026-11-30_0100")?.offsite_detail).toMatch(/503 SlowDown/);
     expect(locked).toBe(false);
@@ -173,7 +173,9 @@ describe("off-server backup copies", () => {
     await backup("2026-12-01_0000", { "database.dump": 10 });
     const { runOffsite } = await import("../server/offsite");
     // 2026-12-01_0000 is 5 minutes old: not yet (encryption replaces its files first).
-    expect(await runOffsite(later + 5 * 60_000)).toEqual(["2026-11-30_0100"]);
+    expect((await runOffsite(later + 5 * 60_000)).copied).toEqual([
+      "2026-11-30_0100",
+    ]);
     expect([...objects.keys()].sort()).toEqual([
       "ea-hub-backups/2026-11-30_0100/database.dump.enc",
       "ea-hub-backups/2026-11-30_0100/storage.tar.gz.enc",
@@ -186,8 +188,28 @@ describe("off-server backup copies", () => {
     await expect(testOffsite()).resolves.toContain("bucket/ea-hub-backups/");
     expect(objects.size).toBe(0); // the test object is removed again
     vi.stubEnv("OFFSITE_S3_BUCKET", "");
-    expect(await runOffsite(later)).toEqual([]);
+    expect((await runOffsite(later)).copied).toEqual([]);
     await expect(testOffsite()).rejects.toThrow(/bucket/);
+  });
+});
+
+describe("encryption and busy rounds", () => {
+  it("with encryption on, never sends a plain file, even before it is encrypted", async () => {
+    vi.stubEnv("BACKUP_PUBLIC_KEY", "age1example");
+    await backup("2026-11-30_0100", {
+      "database.dump": 10,
+      "storage.tar.gz": 20,
+    });
+    const { runOffsite } = await import("../server/offsite");
+    expect((await runOffsite(later)).copied).toEqual([]);
+    expect(objects.size).toBe(0);
+  });
+
+  it("says busy while another round holds the lock", async () => {
+    await backup("2026-11-30_0100", { "database.dump": 10 });
+    locked = true;
+    const { runOffsite } = await import("../server/offsite");
+    expect(await runOffsite(later)).toEqual({ copied: [], busy: true });
   });
 });
 
@@ -232,5 +254,7 @@ describe("backup list", () => {
       files: [{ name: "database.dump" }],
     });
     expect(mergeBackups(null, null)).toBeNull();
+    // No folder and nothing recorded: no backup service here (cloud templates).
+    expect(mergeBackups(null, [])).toBeNull();
   });
 });

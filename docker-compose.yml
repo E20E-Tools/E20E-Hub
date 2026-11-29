@@ -66,6 +66,9 @@ x-app-env: &app-env
   GROQ_API_KEY: ${GROQ_API_KEY:-}
   TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
   TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+  # Public key of backup encryption (if on): off-server copies from the admin panel then send
+  # only the encrypted files.
+  BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:-}
   # E-mail alerts to admins (no backup, disk almost full, new release); false = off.
   ALERTS: ${ALERTS:-}
   # Look up the newest release on GitHub for the admin panel; false for air-gapped servers.

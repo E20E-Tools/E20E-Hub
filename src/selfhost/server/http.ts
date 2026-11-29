@@ -13,7 +13,7 @@ import {
   saveIntegrations,
 } from "./integrations";
 import { sendTestMail } from "./mail";
-import { backupLink, serveBackupFile } from "./ops";
+import { backupDir, backupLink, serveBackupFile } from "./ops";
 import { runOffsite, testOffsite } from "./offsite";
 import {
   exportContent,
@@ -370,8 +370,16 @@ export async function handleSelfhost(
         return json({ message: "Admins only" }, 403);
       if (crossSite(request))
         return json({ message: "Cross-site request refused" }, 403);
+      if (!backupDir())
+        return json(
+          {
+            message:
+              "Here the backup job copies backups off the server (Helm: backup.offsite).",
+          },
+          409,
+        );
       try {
-        return json({ copied: await runOffsite() });
+        return json(await runOffsite());
       } catch (e) {
         return json(
           { message: String((e as Error)?.message ?? e).slice(0, 300) },

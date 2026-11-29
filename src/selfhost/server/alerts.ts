@@ -19,6 +19,7 @@ import {
   LOW_DISK,
 } from "./ops";
 import { selfhostConfig } from "./config";
+import { offsiteSettings } from "./offsite";
 
 export type Alert = {
   kind:
@@ -88,11 +89,15 @@ ${link}
 ` +
         `فشل الاختبار الأسبوعي لاستعادة النسخة ${test.name}. افحصها بالأمر أعلاه.`,
     });
-  const failedCopy = backups?.find((b) => !b.offsiteAt && b.offsiteDetail);
+  // Only while copies are set: clearing the settings after a failure ends the alerts.
+  const failedCopy = offsiteSettings()
+    ? backups?.find((b) => !b.offsiteAt && b.offsiteDetail)
+    : undefined;
   if (failedCopy)
     alerts.push({
       kind: "offsite",
-      detail: failedCopy.offsiteDetail!.slice(0, 120),
+      // The backup, not the error text: changing errors must not re-send every hour.
+      detail: failedCopy.name,
       repeatHours: 24,
       subject:
         "EA-Hub: off-server backup copy failed / فشل نسخ الاحتياطي خارج الخادم",

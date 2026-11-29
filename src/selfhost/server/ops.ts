@@ -173,7 +173,9 @@ export function mergeBackups(
   folder: Backup[] | null,
   rows: BackupRow[] | null,
 ): Backup[] | null {
-  if (!folder && !rows) return null;
+  // No folder and no recorded backup: this installation has no backup service (cloud
+  // templates, Helm with backup.enabled=false). null, so nothing warns about missing backups.
+  if (!folder && !rows?.length) return null;
   const byName = new Map<string, Backup>();
   for (const b of folder ?? []) byName.set(b.name, { ...b });
   for (const r of rows ?? []) {

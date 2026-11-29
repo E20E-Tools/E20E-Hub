@@ -61,23 +61,27 @@ verify() { # verify [NAME]
     verify_result "$name" null "encrypted (or no database dump): test it where the private key is, see docs/backup.md"
     return 0
   fi
-  tmp="eahub_restore_test_$$"
+  # A test cut off earlier (restart, update) leaves its database behind: drop those first.
+  psql -qAt -c "select datname from pg_database where datname like 'eahub_restore_test_%'" 2>/dev/null |
+    while read -r old; do dropdb --if-exists "$old" >/dev/null 2>&1 || true; done
+  tmp="eahub_restore_test_$(date -u +%s)"
   if ! createdb "$tmp" 2>/tmp/verify.err; then
     verify_result "$name" null "skipped: this database user cannot create a test database ($(head -c 150 /tmp/verify.err | tr '
 ' ' '))"
     return 0
   fi
   pg_restore --no-owner --no-privileges --dbname="$tmp" "$dir/database.dump" 2>/tmp/verify.err || true
-  count="select count(*) from information_schema.tables where table_schema in ('public', 'auth', 'storage')"
-  live=$(psql -qAt -c "$count" 2>/dev/null || echo "?")
-  restored=$(psql -qAt -d "$tmp" -c "$count" 2>/dev/null || echo 0)
+  # Compared with the dump's own table list, so an older backup (another schema) tests fine.
+  expected=$(pg_restore -l "$dir/database.dump" 2>/dev/null | grep -cE '^[0-9]+; [0-9]+ [0-9]+ TABLE ' || true)
+  restored=$(psql -qAt -d "$tmp" -c "select count(*) from information_schema.tables
+    where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')" 2>/dev/null || echo 0)
   products=$(psql -qAt -d "$tmp" -c "select count(*) from public.products" 2>/dev/null || echo "?")
   users=$(psql -qAt -d "$tmp" -c "select count(*) from auth.users" 2>/dev/null || echo "?")
   dropdb --if-exists "$tmp" >/dev/null 2>&1 || log "could not drop $tmp"
-  if [ "$restored" != 0 ] && [ "$restored" = "$live" ] && [ "$products" != "?" ] && [ "$users" != "?" ]; then
+  if [ "$restored" != 0 ] && [ "$restored" = "$expected" ] && [ "$products" != "?" ] && [ "$users" != "?" ]; then
     verify_result "$name" true "$restored tables, $products products, $users accounts restored"
   else
-    verify_result "$name" false "restored $restored of $live tables; $(head -c 200 /tmp/verify.err | tr '
+    verify_result "$name" false "restored $restored of $expected tables; $(head -c 200 /tmp/verify.err | tr '
 ' ' ')"
   fi
 }

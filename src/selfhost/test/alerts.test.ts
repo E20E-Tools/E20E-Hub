@@ -158,6 +158,9 @@ describe("e-mail alerts", () => {
     expect(mail.sendMail).toHaveBeenCalledTimes(2);
   });
   it("warns when the restore test failed or an off-server copy failed", async () => {
+    vi.stubEnv("OFFSITE_S3_BUCKET", "b");
+    vi.stubEnv("OFFSITE_S3_ACCESS_KEY_ID", "AKID");
+    vi.stubEnv("OFFSITE_S3_SECRET_ACCESS_KEY", "secret");
     ops.listBackups.mockResolvedValue([
       {
         name: "2026-11-29_0100",
@@ -175,5 +178,10 @@ describe("e-mail alerts", () => {
     expect(await runAlerts(clock)).toEqual(["restore", "offsite"]);
     clock += 3600_000;
     expect(await runAlerts(clock)).toEqual([]);
+    // Settings cleared: no more off-server alerts.
+    vi.stubEnv("OFFSITE_S3_BUCKET", "");
+    clock += 48 * 3600_000;
+    // (two days later the backup is old too)
+    expect(await runAlerts(clock)).toEqual(["backups", "restore"]);
   });
 });

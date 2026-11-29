@@ -1039,6 +1039,8 @@ jobs:
             "$A/auth/token?grant_type=password" | jq -r .access_token; }
           TOKEN=$(token)
           # Restore test of the newest backup: into a temporary database, compared, dropped.
+          # A database left by a test that was cut off must not block it.
+          docker compose exec -T db createdb -U postgres eahub_restore_test_1
           docker compose exec -T backup sh /backup/backup.sh verify
           curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | tee status.json \
             | jq -e '.checks.restoreTest.ok == true and .backups[0].verifyOk == true and (.backups[0].verifyDetail | test("tables"))'
@@ -1055,9 +1057,12 @@ jobs:
           # A backup older than 10 minutes (a fresh one waits for encryption to finish first).
           name=$(jq -r '.backups[0].name' status.json)
           docker compose exec -T backup cp -r "/backups/$name" /backups/2026-01-01_0100
+          # Over 64 MB: a real multipart upload.
+          docker compose exec -T backup sh -c 'head -c 70000000 /dev/urandom > /backups/2026-01-01_0100/storage.tar.gz'
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee copied.json | jq -e '.copied | index("2026-01-01_0100") != null'
           docker exec s3 ls -l /data/offsite/ea-hub-backups/2026-01-01_0100/
           cmp <(docker exec s3 cat /data/offsite/ea-hub-backups/2026-01-01_0100/database.dump) "backups/2026-01-01_0100/database.dump"
+          cmp <(docker exec s3 cat /data/offsite/ea-hub-backups/2026-01-01_0100/storage.tar.gz) "backups/2026-01-01_0100/storage.tar.gz"
           curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | jq -e '[.backups[] | select(.name == "2026-01-01_0100")][0].offsiteAt != null'
           # Again: nothing new to copy.
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | jq -e '.copied | index("2026-01-01_0100") == null'

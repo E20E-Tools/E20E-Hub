@@ -183,18 +183,39 @@ async function lock(): Promise<boolean> {
   );
   return rows.length > 0;
 }
+async function keepLock(): Promise<void> {
+  await db().unsafe(
+    "update selfhost.alerts set sent_at = now() where kind = 'job:offsite'",
+  );
+}
 async function unlock(): Promise<void> {
   await db().unsafe(
     "update selfhost.alerts set detail = 'idle' where kind = 'job:offsite'",
   );
 }
 
-/** One round: copies what is missing. Returns the backups copied in this round. */
-export async function runOffsite(now = Date.now()): Promise<string[]> {
+let running = false;
+
+/** Copies what is missing. `busy`: another round (here or on another replica) is copying. */
+export async function runOffsite(
+  now = Date.now(),
+): Promise<{ copied: string[]; busy: boolean }> {
+  if (running) return { copied: [], busy: true };
+  running = true;
+  try {
+    return await offsiteRound(now);
+  } finally {
+    running = false;
+  }
+}
+
+async function offsiteRound(
+  now: number,
+): Promise<{ copied: string[]; busy: boolean }> {
   const s = offsiteSettings();
-  if (!s || !backupDir()) return [];
+  if (!s || !backupDir()) return { copied: [], busy: false };
   const backups = await folderBackups();
-  if (!backups?.length) return [];
+  if (!backups?.length) return { copied: [], busy: false };
   const done = new Set(
     (
       await db().unsafe<{ name: string }[]>(
@@ -207,15 +228,20 @@ export async function runOffsite(now = Date.now()): Promise<string[]> {
       !done.has(b.name) &&
       now - Date.parse(b.takenAt) > SETTLE_MINUTES * 60_000,
   );
-  if (!todo.length || !(await lock())) return [];
+  if (!todo.length) return { copied: [], busy: false };
+  if (!(await lock())) return { copied: [], busy: true };
+  // With encryption on (BACKUP_PUBLIC_KEY), plain files never leave the server: a backup is
+  // copied once its *.enc files are there.
+  const encryptionOn = Boolean(process.env["BACKUP_PUBLIC_KEY"]?.trim());
   const copied: string[] = [];
   try {
     for (const b of todo) {
-      // With encryption on, only the encrypted files leave the server.
-      const encrypted = b.files.some((f) => f.name.endsWith(".enc"));
+      const encrypted =
+        encryptionOn || b.files.some((f) => f.name.endsWith(".enc"));
       const files = b.files.filter(
         (f) => f.name.endsWith(".enc") === encrypted,
       );
+      if (!files.length) continue; // not encrypted yet: the next round
       try {
         for (const f of files) {
           const key = `${s.prefix}/${b.name}/${f.name}`;
@@ -226,6 +252,7 @@ export async function runOffsite(now = Date.now()): Promise<string[]> {
               path.join(backupDir()!, b.name, f.name),
               f.size,
             );
+          await keepLock(); // a long copy keeps the other replicas out
         }
         await db().unsafe(
           `insert into selfhost.backups (name, taken_at, offsite_at) values ($1, $2::timestamptz, now())
@@ -249,7 +276,7 @@ export async function runOffsite(now = Date.now()): Promise<string[]> {
   } finally {
     await unlock();
   }
-  return copied;
+  return { copied, busy: false };
 }
 
 let timer: ReturnType<typeof setInterval> | undefined;

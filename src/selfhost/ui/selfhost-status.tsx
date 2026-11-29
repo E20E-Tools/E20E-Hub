@@ -132,7 +132,7 @@ export function SelfhostStatus() {
         here={report.backupsHere ?? true}
         ar={ar}
       />
-      <Integrations ar={ar} />
+      <Integrations ar={ar} backupsHere={report.backupsHere ?? true} />
       <ContentTransfer ar={ar} />
     </section>
   );

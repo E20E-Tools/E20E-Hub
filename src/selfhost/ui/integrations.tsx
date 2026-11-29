@@ -85,7 +85,14 @@ async function call(path: string, init?: RequestInit) {
   return body;
 }
 
-export function Integrations({ ar }: { ar: boolean }) {
+export function Integrations({
+  ar,
+  backupsHere = true,
+}: {
+  ar: boolean;
+  /** Off-server copies from the panel need the backups folder (Docker Compose). */
+  backupsHere?: boolean;
+}) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [states, setStates] = useState<State[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string | null>>({});
@@ -189,12 +196,17 @@ export function Integrations({ ar }: { ar: boolean }) {
       const copied = (body["copied"] as string[] | undefined) ?? [];
       setMessage({
         ok: true,
-        text: copied.length
-          ? t("نُسخت: ", "Copied: ") + copied.join(" · ")
-          : t(
-              "لا جديد للنسخ (كل النسخ موجودة خارج الخادم، أو أحدثها عمره أقل من 10 دقائق).",
-              "Nothing new to copy (all backups are already there, or the newest is under 10 minutes old).",
-            ),
+        text: body["busy"]
+          ? t(
+              "النسخ جارٍ بالفعل، وستظهر النتيجة بجانب كل نسخة عند انتهائه.",
+              "A copy is already running; the result shows next to each backup when it ends.",
+            )
+          : copied.length
+            ? t("نُسخت: ", "Copied: ") + copied.join(" · ")
+            : t(
+                "لا جديد للنسخ (كل النسخ موجودة خارج الخادم، أو أحدثها عمره أقل من 10 دقائق).",
+                "Nothing new to copy (all backups are already there, or the newest is under 10 minutes old).",
+              ),
       });
     } catch (e) {
       setMessage({
@@ -301,21 +313,25 @@ export function Integrations({ ar }: { ar: boolean }) {
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {KEYS.map(field)}
           </div>
-          <h4 className="mt-4 text-xs font-semibold uppercase text-muted-foreground">
-            {t(
-              "نسخ احتياطية خارج الخادم (S3)",
-              "Off-server backup copies (S3)",
-            )}
-          </h4>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t(
-              "تُنسخ كل نسخة احتياطية تلقائياً كل ساعة إلى تخزين S3 خارج الخادم (AWS أو Backblaze أو Cloudflare R2 أو Wasabi أو MinIO)، فتبقى إذا فُقد الخادم. اترك العنوان فارغاً لـ AWS.",
-              "Every backup is copied each hour to S3 storage outside this server (AWS, Backblaze, Cloudflare R2, Wasabi, MinIO), so it survives losing the server. Leave the endpoint empty for AWS.",
-            )}
-          </p>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {OFFSITE.map(field)}
-          </div>
+          {backupsHere && (
+            <>
+              <h4 className="mt-4 text-xs font-semibold uppercase text-muted-foreground">
+                {t(
+                  "نسخ احتياطية خارج الخادم (S3)",
+                  "Off-server backup copies (S3)",
+                )}
+              </h4>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t(
+                  "تُنسخ كل نسخة احتياطية تلقائياً كل ساعة إلى تخزين S3 خارج الخادم (AWS أو Backblaze أو Cloudflare R2 أو Wasabi أو MinIO)، فتبقى إذا فُقد الخادم. اترك العنوان فارغاً لـ AWS.",
+                  "Every backup is copied each hour to S3 storage outside this server (AWS, Backblaze, Cloudflare R2, Wasabi, MinIO), so it survives losing the server. Leave the endpoint empty for AWS.",
+                )}
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {OFFSITE.map(field)}
+              </div>
+            </>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
               type="button"
@@ -338,35 +354,39 @@ export function Integrations({ ar }: { ar: boolean }) {
                 ? t("جارٍ الإرسال…", "Sending…")
                 : t("إرسال رسالة تجريبية", "Send a test e-mail")}
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={
-                byKey.get("OFFSITE_S3_BUCKET")?.source == null ||
-                changed ||
-                busy !== null
-              }
-              onClick={() => void testStorage()}
-            >
-              <CloudUpload className="me-1 h-4 w-4" />
-              {busy === "offsite"
-                ? t("جارٍ الاختبار…", "Testing…")
-                : t("اختبار التخزين الخارجي", "Test off-server storage")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={
-                byKey.get("OFFSITE_S3_BUCKET")?.source == null ||
-                changed ||
-                busy !== null
-              }
-              onClick={() => void copyNow()}
-            >
-              {t("انسخ الآن", "Copy now")}
-            </Button>
+            {backupsHere && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={
+                  byKey.get("OFFSITE_S3_BUCKET")?.source == null ||
+                  changed ||
+                  busy !== null
+                }
+                onClick={() => void testStorage()}
+              >
+                <CloudUpload className="me-1 h-4 w-4" />
+                {busy === "offsite"
+                  ? t("جارٍ الاختبار…", "Testing…")
+                  : t("اختبار التخزين الخارجي", "Test off-server storage")}
+              </Button>
+            )}
+            {backupsHere && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={
+                  byKey.get("OFFSITE_S3_BUCKET")?.source == null ||
+                  changed ||
+                  busy !== null
+                }
+                onClick={() => void copyNow()}
+              >
+                {t("انسخ الآن", "Copy now")}
+              </Button>
+            )}
           </div>
         </>
       )}
