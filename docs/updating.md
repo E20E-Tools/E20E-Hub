@@ -2,27 +2,31 @@
 
 ## تحديث موقعك إلى آخر نسخة
 
-### Docker Compose
+### Docker Compose: أمر واحد
 
 ```bash
-cd ea-hub-selfhost
-git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"                      # آخر ملفات الإعداد والتوثيق
-docker compose pull           # آخر صورة للتطبيق
-docker compose up -d          # إعادة التشغيل بالنسخة الجديدة
+cd /opt/ea-hub        # مجلد التثبيت
+./update.sh           # أو: ./update.sh --check لمعرفة هل يوجد تحديث فقط
 ```
 
-إذا كنت تبني الصورة بنفسك، فاستبدل `docker compose pull` بالأمر `docker compose build`.
+يفعل السكربت بالترتيب:
+1. يأخذ نسخة احتياطية (قاعدة البيانات والملفات المرفوعة) ويعرض اسمها.
+2. ينقل ملفات التثبيت إلى آخر إصدار، ويضبط `EA_HUB_IMAGE` على صورة الإصدار نفسه.
+3. يُنزّل الصورة ويعيد التشغيل، فتطبّق خدمة `migrate` تحديثات قاعدة البيانات.
+4. ينتظر حتى يعمل الموقع. إن لم يعمل، يعيد تشغيل النسخة السابقة ويعرض أوامر استعادة النسخة الاحتياطية.
 
-تُطبَّق تحديثات قاعدة البيانات تلقائياً عبر خدمة `migrate` قبل أن يبدأ التطبيق. بياناتك وملفاتك تبقى كما هي.
+ملف `.env` والملفات المرفوعة والنسخ الاحتياطية لا تتغير. خيارات أخرى: `--version v1.4.1` لإصدار محدد، و`--yes` دون سؤال.
 
-> نصيحة: خذ نسخة احتياطية قبل كل تحديث كبير:
-> ```bash
-> docker compose exec backup sh /backup/backup.sh now
-> ```
+**تثبيت أقدم من v1.4.1** (لا يحتوي `update.sh`): نزّله مرة واحدة وشغّله على مجلد التثبيت:
 
-### تثبيت نسخة محددة بدلاً من الأحدث دائماً
+```bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh
+sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh
+```
 
-في `.env` استبدل `latest` برقم الإصدار، مثل `EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2`، ثم نفّذ `docker compose up -d`.
+### رقم إصدار الصورة
+
+يكتب معالج الإعداد في `.env` صورة الإصدار الذي ثبّتّه، مثل `EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.4.1`، فتبقى الصورة متوافقة مع ملفات التثبيت، ويغيّرها `update.sh` عند كل تحديث. إن وضعتَ صورة من سجلك الخاص فلا يغيّرها أيٌّ منهما.
 
 ### Helm
 
