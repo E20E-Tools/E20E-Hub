@@ -733,24 +733,27 @@ jobs:
         run: |
           # Use the image built above instead of the published one (the wizard keeps this value).
           printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\n' > .env
-          # address (empty = the address setup suggests: this server's IP), HTTP port, admin e-mail, password twice,
-          # Postgres password (empty = generate), SMTP? (no), OpenAI key, Turnstile key, start now? (yes)
-          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password wiz-contact@example.com '' '' n '' '' y | ./setup.sh
+          # The only questions: address (empty = the address setup suggests: this server's IP), HTTP port,
+          # admin e-mail, password twice, Postgres password (empty = generate). Then it starts by itself.
+          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
-          grep -q "^CONTACT_EMAIL='wiz-contact@example.com'" .env
+          grep -q "^CONTACT_EMAIL='wiz-admin@example.com'" .env   # the contact form goes to the admin
           grep -q '^SEED_CONTENT=true' .env
           # Enter at the address question takes this server's IP, not localhost.
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
           grep -qx "APP_URL='http://$ip:8080'" .env || { grep '^APP_URL' .env; exit 1; }
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
-          # address, port, e-mail (all kept), change admin password? (no), SMTP? (no), keys, start? (yes)
-          printf '%s\n' '' '' '' n '' '' n '' '' y | ./setup.sh
+          # address, port, e-mail (all kept), change admin password? (no). SMTP and keys in .env are kept.
+          printf 'SMTP_HOST=smtp.ci.test\nOPENAI_API_KEY=ci-kept-key\n' >> .env
+          printf '%s\n' '' '' '' n | ./setup.sh
+          grep -q "^SMTP_HOST='smtp.ci.test'" .env
+          grep -q "^OPENAI_API_KEY='ci-kept-key'" .env
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \

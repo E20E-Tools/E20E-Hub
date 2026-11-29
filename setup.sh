@@ -123,22 +123,10 @@ if [ -n "$ADMIN_PASSWORD" ] && ! yes_no "تغيير كلمة مرور المدي
 fi
 echo
 
-# ---------- 2b. site ----------
-bold "2b) الموقع / Site"
-info "رسائل نموذج "تواصل معنا" تصل إلى هذا البريد. Messages from the contact form go to this address."
-while :; do
-  ask CONTACT_EMAIL "بريد التواصل / contact e-mail" "$(old CONTACT_EMAIL "$ADMIN_EMAIL")"
-  [[ "$CONTACT_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] && break
-  warn "بريد غير صالح. Invalid e-mail."
-done
-info "موقع جديد يبدأ بتصميم E20E ومحتواه (الثيم والقائمة والشعار والمنتجات والصور)، وتعدّله من لوحة الإدارة."
-info "A new site starts with the E20E design and content (theme, menu, logo, products, images); change it in the admin."
-if yes_no "البدء بتصميم E20E ومحتواه؟ / Start with the E20E design and content?" "$( [ "$(old SEED_CONTENT true)" = false ] && echo n || echo y)"; then
-  SEED_CONTENT=true
-else
-  SEED_CONTENT=false
-fi
-echo
+# Contact-form messages go to the admin e-mail; a new site starts with the E20E design and content.
+# Both can be changed later in .env (CONTACT_EMAIL, SEED_CONTENT=false for an empty site).
+CONTACT_EMAIL=$(old CONTACT_EMAIL "$ADMIN_EMAIL")
+SEED_CONTENT=$(old SEED_CONTENT true)
 
 # ---------- 3. database ----------
 bold "3) قاعدة البيانات / Database"
@@ -154,36 +142,11 @@ APP_ENCRYPTION_KEY=$(old APP_ENCRYPTION_KEY "$(random_secret 32)")
 CRON_SECRET=$(old CRON_SECRET "$(random_secret 32)")
 echo
 
-# ---------- 4. mail ----------
-bold "4) البريد (اختياري) / E-mail (optional)"
-info "يلزم لاستعادة كلمة المرور والإشعارات. Needed for password reset and notifications."
+# E-mail (SMTP) and optional keys (OpenAI, Turnstile) are not asked: the site runs without them,
+# and what .env already has is kept. Set them in .env, then: docker compose up -d
 SMTP_HOST=$(old SMTP_HOST); SMTP_PORT=$(old SMTP_PORT 587); SMTP_USER=$(old SMTP_USER)
 SMTP_PASSWORD=$(old SMTP_PASSWORD); SMTP_FROM=$(old SMTP_FROM); SMTP_SECURE=$(old SMTP_SECURE)
-if yes_no "إعداد خادم SMTP الآن؟ / Configure SMTP now?" "$( [ -n "$SMTP_HOST" ] && echo y || echo n)"; then
-  ask SMTP_HOST "خادم SMTP / SMTP host" "$SMTP_HOST"
-  ask SMTP_PORT "المنفذ / port (587 or 465)" "$SMTP_PORT"
-  [ "$SMTP_PORT" = 465 ] && SMTP_SECURE=true || SMTP_SECURE=""
-  ask SMTP_USER "اسم المستخدم / user" "$SMTP_USER"
-  ask_secret NEW_SMTP_PASSWORD "كلمة المرور (Enter = إبقاء الحالية) / password (Enter = keep)"
-  [ -n "$NEW_SMTP_PASSWORD" ] && SMTP_PASSWORD=$NEW_SMTP_PASSWORD
-  ask SMTP_FROM "المرسل / From" "${SMTP_FROM:-EA-Hub <$SMTP_USER>}"
-else
-  SMTP_HOST=""
-fi
-echo
-
-# ---------- 5. optional keys ----------
-bold "5) مفاتيح اختيارية / Optional keys"
-info "كل ميزة تعمل تلقائياً فقط إذا أدخلت مفتاحها. Each feature turns on only if its key is set."
 OPENAI_API_KEY=$(old OPENAI_API_KEY); TURNSTILE_SITE_KEY=$(old TURNSTILE_SITE_KEY); TURNSTILE_SECRET_KEY=$(old TURNSTILE_SECRET_KEY)
-ask_secret K "OPENAI_API_KEY — البحث الدلالي / semantic search (Enter = $( [ -n "$OPENAI_API_KEY" ] && echo keep || echo skip))"
-[ -n "$K" ] && OPENAI_API_KEY=$K
-ask TURNSTILE_SITE_KEY "TURNSTILE_SITE_KEY — حماية من البوتات / bot protection (Enter = $( [ -n "$TURNSTILE_SITE_KEY" ] && echo keep || echo skip))" "$TURNSTILE_SITE_KEY"
-if [ -n "$TURNSTILE_SITE_KEY" ]; then
-  ask_secret K "TURNSTILE_SECRET_KEY (Enter = keep)"
-  [ -n "$K" ] && TURNSTILE_SECRET_KEY=$K
-fi
-echo
 
 q() { printf "'%s'" "$1"; }
 
@@ -287,7 +250,7 @@ if [ -n "$GENERATED_ADMIN" ]; then
 fi
 echo
 
-if yes_no "تشغيل EA-Hub الآن؟ / Start EA-Hub now?" y; then
+if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 only writes .env)
   info "تنزيل الصور أو بناؤها (قد يستغرق دقائق في أول مرة)… Getting images (first time takes a few minutes)…"
   if docker image inspect "$IMAGE" >/dev/null 2>&1 && ! docker pull "$IMAGE" >/dev/null 2>&1; then
     info "استخدام الصورة الموجودة محلياً (تثبيت دون إنترنت). Using the local image (offline install)."

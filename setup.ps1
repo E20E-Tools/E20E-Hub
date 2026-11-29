@@ -117,16 +117,10 @@ if (-not $adminPassword -or (Yes "تغيير كلمة مرور المدير ال
   }
 }
 
-# ---------- 2b. site ----------
-Title "2b) الموقع / Site"
-Say "رسائل نموذج التواصل تصل إلى هذا البريد. Messages from the contact form go to this address."
-do {
-  $contactEmail = Ask "بريد التواصل / contact e-mail" (Old 'CONTACT_EMAIL' $adminEmail)
-  $ok = $contactEmail -match '^[^\s@]+@[^\s@]+\.[^\s@]+$'
-  if (-not $ok) { Warn "بريد غير صالح. Invalid e-mail." }
-} until ($ok)
-Say "موقع جديد يبدأ بتصميم E20E ومحتواه، وتعدّله من لوحة الإدارة. A new site starts with the E20E design and content."
-$seedContent = if (Yes "البدء بتصميم E20E ومحتواه؟ / Start with the E20E design and content?" ((Old 'SEED_CONTENT' 'true') -ne 'false')) { 'true' } else { 'false' }
+# Contact-form messages go to the admin e-mail; a new site starts with the E20E design and content.
+# Both can be changed later in .env (CONTACT_EMAIL, SEED_CONTENT=false for an empty site).
+$contactEmail = Old 'CONTACT_EMAIL' $adminEmail
+$seedContent = Old 'SEED_CONTENT' 'true'
 
 # ---------- 3. database ----------
 Title "3) قاعدة البيانات / Database"
@@ -141,30 +135,11 @@ $appDbPassword = Old 'APP_DB_PASSWORD' (New-Secret 24)
 $encKey = Old 'APP_ENCRYPTION_KEY' (New-Secret 32)
 $cronSecret = Old 'CRON_SECRET' (New-Secret 32)
 
-# ---------- 4. mail ----------
-Title "4) البريد (اختياري) / E-mail (optional)"
-Say "يلزم لاستعادة كلمة المرور والإشعارات. Needed for password reset and notifications."
+# E-mail (SMTP) and optional keys (OpenAI, Turnstile) are not asked: the site runs without them,
+# and what .env already has is kept.
 $smtpHost = Old 'SMTP_HOST'; $smtpPort = Old 'SMTP_PORT' '587'; $smtpUser = Old 'SMTP_USER'
-$smtpPassword = Old 'SMTP_PASSWORD'; $smtpFrom = Old 'SMTP_FROM'; $smtpSecure = ''
-if (Yes "إعداد خادم SMTP الآن؟ / Configure SMTP now?" ([bool]$smtpHost)) {
-  $smtpHost = Ask "خادم SMTP / SMTP host" $smtpHost
-  $smtpPort = Ask "المنفذ / port (587 or 465)" $smtpPort
-  if ($smtpPort -eq '465') { $smtpSecure = 'true' }
-  $smtpUser = Ask "اسم المستخدم / user" $smtpUser
-  $p = Ask-Secret "كلمة المرور (Enter = إبقاء الحالية) / password (Enter = keep)"
-  if ($p) { $smtpPassword = $p }
-  $defFrom = if ($smtpFrom) { $smtpFrom } else { "EA-Hub <$smtpUser>" }
-  $smtpFrom = Ask "المرسل / From" $defFrom
-} else { $smtpHost = '' }
-
-# ---------- 5. optional keys ----------
-Title "5) مفاتيح اختيارية / Optional keys"
-Say "كل ميزة تعمل تلقائياً فقط إذا أدخلت مفتاحها. Each feature turns on only if its key is set."
+$smtpPassword = Old 'SMTP_PASSWORD'; $smtpFrom = Old 'SMTP_FROM'; $smtpSecure = Old 'SMTP_SECURE'
 $openai = Old 'OPENAI_API_KEY'; $tsSite = Old 'TURNSTILE_SITE_KEY'; $tsSecret = Old 'TURNSTILE_SECRET_KEY'
-$k = Ask-Secret "OPENAI_API_KEY — البحث الدلالي / semantic search (Enter = keep/skip)"
-if ($k) { $openai = $k }
-$tsSite = Ask "TURNSTILE_SITE_KEY — حماية من البوتات / bot protection (Enter = keep/skip)" $tsSite
-if ($tsSite) { $k = Ask-Secret "TURNSTILE_SECRET_KEY (Enter = keep)"; if ($k) { $tsSecret = $k } }
 
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
@@ -266,7 +241,7 @@ if ($generatedAdmin) {
   Write-Host "    $adminPassword"
 }
 
-if (Yes "تشغيل EA-Hub الآن؟ / Start EA-Hub now?" $true) {
+if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only writes .env)
   Say "تنزيل الصور أو بناؤها (قد يستغرق دقائق في أول مرة)… Getting images (first time takes a few minutes)…"
   docker image inspect $image *> $null
   $haveLocal = ($LASTEXITCODE -eq 0)
