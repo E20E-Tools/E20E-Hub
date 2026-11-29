@@ -72,7 +72,8 @@ verify() { # verify [NAME]
   fi
   pg_restore --no-owner --no-privileges --dbname="$tmp" "$dir/database.dump" 2>/tmp/verify.err || true
   # Compared with the dump's own table list, so an older backup (another schema) tests fine.
-  expected=$(pg_restore -l "$dir/database.dump" 2>/dev/null | grep -cE '^[0-9]+; [0-9]+ [0-9]+ TABLE ' || true)
+  # "<id>; <oid> <oid> TABLE <schema> <name> …" (not "TABLE DATA", the rows of each table).
+  expected=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA"' | wc -l | tr -d ' ')
   restored=$(psql -qAt -d "$tmp" -c "select count(*) from information_schema.tables
     where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')" 2>/dev/null || echo 0)
   products=$(psql -qAt -d "$tmp" -c "select count(*) from public.products" 2>/dev/null || echo "?")

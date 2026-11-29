@@ -260,9 +260,10 @@ template:
     {{- end }}
       - name: backup
         image: {{ include "ea-hub.postgresImage" . }}
-        # scheduled: the backup, plus the weekly restore test (backup.verifyDay); the
-        # pre-upgrade hook sets BACKUP_VERIFY_DAY=off so an upgrade never waits on it.
-        command: ["/bin/sh", "/backup/backup.sh", "scheduled"]
+        # Daily: the backup plus the weekly restore test (backup.verifyDay). The pre-upgrade
+        # hook runs before Helm updates the script's ConfigMap, so it uses "now", which every
+        # earlier backup.sh knows, and never waits on a restore test.
+        command: ["/bin/sh", "/backup/backup.sh", {{ if .hookRun }}"now"{{ else }}"scheduled"{{ end }}]
         {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 8 }}{{- end }}
         env:
           - name: PGHOST
