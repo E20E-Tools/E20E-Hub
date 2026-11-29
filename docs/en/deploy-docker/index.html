@@ -505,6 +505,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#in-the-admin-panel-settings-application-health" class="md-nav__link">
+    <span class="md-ellipsis">
+      In the admin panel (Settings → Application health)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rotate-secrets" class="md-nav__link">
     <span class="md-ellipsis">
       Rotate secrets
@@ -1251,6 +1260,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#in-the-admin-panel-settings-application-health" class="md-nav__link">
+    <span class="md-ellipsis">
+      In the admin panel (Settings → Application health)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rotate-secrets" class="md-nav__link">
     <span class="md-ellipsis">
       Rotate secrets
@@ -1548,6 +1566,14 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 <td>edit <code>.env</code> (or rerun the wizard, which keeps existing secrets), then <code>docker compose up -d</code></td>
 </tr>
 <tr>
+<td>Change the site address only</td>
+<td><code>sudo ./setup.sh --address hub.example.com</code>: no questions, HTTPS for a domain, everything else kept, restarts</td>
+</tr>
+<tr>
+<td>Update by itself</td>
+<td><code>sudo ./update.sh --auto weekly</code> (Sundays 03:17 server time, or <code>daily</code>); <code>--auto off</code> stops it. Each run backs up first and rolls back on failure; log in <code>/var/log/ea-hub-update.log</code></td>
+</tr>
+<tr>
 <td>Reset the admin password</td>
 <td>put the new password in <code>ADMIN_PASSWORD</code>, set <code>ADMIN_RESET_PASSWORD=true</code>, then run <code>docker compose up -d --force-recreate migrate app</code>; set it back to <code>false</code> afterwards</td>
 </tr>
@@ -1562,6 +1588,13 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 </tbody>
 </table>
 <p>Backups are written to <code>./backups</code> every day at <code>BACKUP_HOUR_UTC</code> (01:00 by default) and kept for <code>BACKUP_KEEP_DAYS</code> (14). <strong>Copy that folder and your <code>.env</code> off the machine regularly.</strong></p>
+<h3 id="in-the-admin-panel-settings-application-health">In the admin panel (Settings → Application health)<a class="headerlink" href="#in-the-admin-panel-settings-application-health" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Address and HTTPS warning:</strong> shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.</li>
+<li><strong>New release:</strong> a notice with the update command when a newer release is out (looked up on GitHub every 6 hours; <code>UPDATE_CHECK=false</code> turns it off on servers without internet).</li>
+<li><strong>Backups:</strong> the latest daily backups with their size, and download buttons for the database and the uploaded files (a link valid for 10 minutes).</li>
+<li><strong>E-mail alerts</strong> once mail is set: no backup in 26 hours, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). <code>ALERTS=false</code> turns them off.</li>
+</ul>
 <blockquote>
 <p><strong>Never change</strong> <code>APP_ENCRYPTION_KEY</code> or <code>POSTGRES_PASSWORD</code> after the first start.</p>
 </blockquote>
