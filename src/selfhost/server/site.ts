@@ -8,13 +8,13 @@
  *     this server's IP with no DNS work: a real Let's Encrypt certificate from the first minute
  *   - an administrator sets the real domain in Settings → Application health → Site address;
  *     the app checks its DNS, lets Caddy get the certificate, then moves the site to it
- *   - "New SSL certificate" deletes the stored certificate and restarts Caddy (its admin API on
- *     the internal network), which gets a new one on the next visit
+ *   - "New SSL certificate" asks Caddy to drop the stored certificate when it restarts (a file
+ *     in a shared folder) and restarts it through its admin API on the internal network
  * Requests that reach the site by another name or over plain HTTP are redirected to the address.
  * The chosen name is kept in selfhost.settings (site:host) and applied to APP_URL in every process.
  */
 import { resolve4, resolve6 } from "node:dns/promises";
-import { readdir, rm } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import tls from "node:tls";
 import { resetSelfhostConfig, selfhostConfig } from "./config";
@@ -310,18 +310,25 @@ export async function renewCertificate(): Promise<Certificate> {
   const host = currentHost();
   if (!host || !currentIsHttps())
     throw new SiteError("the site has no HTTPS address yet");
-  const data = process.env["CADDY_DATA"]?.trim() || "/caddy-data";
-  const issuers = path.join(data, "caddy", "certificates");
-  for (const issuer of await readdir(issuers).catch(() => [] as string[]))
-    await rm(path.join(issuers, issuer, host), {
-      recursive: true,
-      force: true,
-    });
+  // Caddy removes it when it starts (deploy/compose/caddy-start.sh): the app never reads
+  // Caddy's stored certificates and keys.
+  const control = process.env["CADDY_CONTROL"]?.trim() || "/caddy-control";
+  await writeFile(path.join(control, "renew"), `${host}\n`).catch(
+    (e: Error) => {
+      throw new SiteError(
+        `cannot ask Caddy for a new certificate: ${e.message}`,
+      );
+    },
+  );
   const admin = process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019";
-  await fetch(`${admin}/stop`, {
+  const stopped = await fetch(`${admin}/stop`, {
     method: "POST",
     signal: AbortSignal.timeout(10_000),
-  }).catch(() => undefined); // the connection closes as Caddy stops
+  }).catch(() => null); // the connection may close as Caddy stops
+  if (stopped && !stopped.ok)
+    throw new SiteError(
+      `Caddy refused to restart: HTTP ${stopped.status} ${await stopped.text().catch(() => "")}`.trim(),
+    );
   // Caddy comes back (restart: unless-stopped) and requests a new certificate on this visit.
   let last: Error | undefined;
   for (let i = 0; i < 30; i++) {

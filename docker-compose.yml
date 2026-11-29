@@ -157,13 +157,13 @@ services:
       # Site address and HTTPS certificate from the admin panel (site.ts): the bundled Caddy.
       CADDY_HOST: caddy
       CADDY_ADMIN: http://caddy:2019
-      CADDY_DATA: /caddy-data
+      CADDY_CONTROL: /caddy-control
       PUBLIC_HTTPS_PORT: ${HTTPS_PORT:-443}
     volumes:
       - storage-data:/data/storage
       - ./backups:/backups:ro
-      # "New SSL certificate" deletes the stored certificate of the site's address.
-      - caddy-data:/caddy-data
+      # "New SSL certificate": the name to replace, read by Caddy when it starts (caddy-start.sh).
+      - caddy-control:/caddy-control
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -171,6 +171,8 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    # Removes a certificate an administrator asked to replace, then starts Caddy.
+    entrypoint: ["/bin/sh", "/etc/caddy/caddy-start.sh"]
     environment:
       # acme (Let's Encrypt, default) or internal (Caddy's own authority: closed networks, tests).
       TLS_ISSUER: ${TLS_ISSUER:-acme}
@@ -180,7 +182,9 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
     volumes:
       - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/compose/caddy-start.sh:/etc/caddy/caddy-start.sh:ro
       - caddy-data:/data
+      - caddy-control:/control
       - caddy-config:/config
     depends_on:
       app:
@@ -268,4 +272,5 @@ volumes:
   db-data:
   storage-data:
   caddy-data:
+  caddy-control:
   caddy-config:
