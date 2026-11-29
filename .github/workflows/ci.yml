@@ -499,7 +499,7 @@ jobs:
           kind load docker-image ea-hub-selfhost:ci --name ea-hub
       - name: helm install with CloudNativePG (2 instances)
         run: |
-          helm upgrade --install ea-hub deploy/helm/ea-hub -n ea-hub --create-namespace             --set image.repository=ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never             --set appUrl=http://localhost:8080             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password             --set postgres.cloudnativepg.enabled=true --set postgres.cloudnativepg.instances=2             --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi             --timeout 10m
+          helm upgrade --install ea-hub deploy/helm/ea-hub -n ea-hub --create-namespace             --set image.repository=ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never             --set appUrl=http://localhost:8080             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password             --set postgres.cloudnativepg.enabled=true --set postgres.cloudnativepg.instances=2             --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi             --set backup.verifyDay=$(date -u +%w)             --timeout 10m
           kubectl -n ea-hub wait cluster/ea-hub-pg --for=condition=Ready --timeout=10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           kubectl -n ea-hub get pods
@@ -511,6 +511,12 @@ jobs:
           login
           kubectl -n ea-hub create job --from=cronjob/ea-hub-backup backup-now
           kubectl -n ea-hub wait --for=condition=complete job/backup-now --timeout=5m
+          # The backup and its restore test (today is the test day) are in the panel's history,
+          # though the app cannot see the backups volume here (no downloads on Kubernetes).
+          kubectl -n ea-hub logs job/backup-now -c backup | tail -5
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json'             -d '{"email":"kind-admin@example.com","password":"kind-admin-password"}'             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token)
+          curl -fsS -H "authorization: Bearer $TOKEN" http://localhost:8080/api/selfhost/status | tee status.json             | jq -e '.backupsHere == false and (.backups | length) >= 1 and .backups[0].verifiedAt != null
+                     and .backups[0].verifyOk != false and .checks.backups.ok == true and .checks.restoreTest != null'
           PRIMARY=$(kubectl -n ea-hub get cluster ea-hub-pg -o jsonpath='{.status.currentPrimary}')
           echo "deleting primary $PRIMARY"
           kubectl -n ea-hub delete pod "$PRIMARY" --wait=false
@@ -727,60 +733,97 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The Caddyfile is valid
+        run: docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Build this commit's image
         run: docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
       - name: ./setup.sh (first run)
         run: |
           # Use the image built above instead of the published one (the wizard keeps this value).
-          printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\n' > .env
-          # The only questions: address (empty = the address setup suggests: this server's IP), HTTP port,
-          # admin e-mail, password twice, Postgres password (empty = generate). Then it starts by itself.
-          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          # Ports 8080/8443, and Caddy's own certificate authority (no Let's Encrypt in CI).
+          printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\nHTTP_PORT=8080\nHTTPS_PORT=8443\nTLS_ISSUER=internal\n' > .env
+          # The only questions: address (this server's IP, which becomes its HTTPS temporary name;
+          # a private IP like the runner's is typed, not suggested), admin e-mail, password twice,
+          # Postgres password (empty = generate). Then it starts.
+          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          printf '%s\n' "$ip" wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          name="${ip//./-}.sslip.io"
+          grep -qx "APP_URL='https://$name:8443'" .env || { grep '^APP_URL' .env; exit 1; }
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          # HTTPS only: plain HTTP is redirected to the address; health checks are not.
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/about)" = "307 https://$name:8443/about"
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
-          curl -fsS -X POST -H 'content-type: application/json' \
-            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
-            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          https() { curl -fsS -k --resolve "$name:8443:127.0.0.1" "https://$name:8443$1" "${@:2}"; }
+          https /about -o /dev/null
+          https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -e '.access_token | length > 20'
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
           grep -q "^CONTACT_EMAIL='wiz-admin@example.com'" .env   # the contact form goes to the admin
           # A wizard install leaves mail and keys to the admin panel: nothing there is locked by .env
           # (docker-compose passes SMTP_PORT=587), and the port of a mail server can be saved.
-          WT=$(curl -fsS -X POST -H 'content-type: application/json' \
-            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
-            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token)
-          curl -fsS -H "authorization: Bearer $WT" http://localhost:8080/api/selfhost/settings/integrations \
+          WT=$(https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -r .access_token)
+          https /api/selfhost/settings/integrations -H "authorization: Bearer $WT" \
             | jq -e '[.settings[] | select(.source != null)] | length == 0'
-          curl -fsS -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
-            -d '{"values":{"SMTP_HOST":"smtp.wizard.test","SMTP_PORT":"465"}}' \
-            http://localhost:8080/api/selfhost/settings/integrations | jq -e '.saved | length == 2'
-          curl -fsS -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
-            -d '{"values":{"SMTP_HOST":null,"SMTP_PORT":null}}' http://localhost:8080/api/selfhost/settings/integrations >/dev/null
+          https /api/selfhost/settings/integrations -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d '{"values":{"SMTP_HOST":"smtp.wizard.test","SMTP_PORT":"465"}}' | jq -e '.saved | length == 2'
+          https /api/selfhost/settings/integrations -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d '{"values":{"SMTP_HOST":null,"SMTP_PORT":null}}' >/dev/null
           grep -q '^SEED_CONTENT=true' .env
-          # Enter at the address question takes this server's IP, not localhost.
+      - name: Site address and certificate from the admin panel
+        run: |
+          https() { curl -fsS -k --resolve "$1:8443:127.0.0.1" "https://$1:8443$2" "${@:3}"; }
+          WT=$(https "$NAME" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -r .access_token)
+          https "$NAME" /api/selfhost/settings/site -H "authorization: Bearer $WT" | tee site.json \
+            | jq -e '.managed == true and .https == true and .temporary == true and .certificate.validTo != null'
+          # Move the site to another name of this server (sslip.io: app.<ip>.sslip.io -> <ip>).
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-          grep -qx "APP_URL='http://$ip:8080'" .env || { grep '^APP_URL' .env; exit 1; }
+          new="app.$ip.sslip.io"
+          https "$NAME" /api/selfhost/settings/site -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d "{\"host\":\"$new\"}" | jq -e --arg u "https://$new:8443" '.url == $u'
+          sleep 2
+          # The new name serves the site; the temporary one redirects to it.
+          https "$new" /about -o /dev/null
+          test "$(curl -s -k --resolve "$NAME:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$NAME:8443/about")" = "307 https://$new:8443/about"
+          # A domain that does not point here is refused, with the reason.
+          code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o refused.json -w '%{http_code}' -X POST "https://$new:8443/api/selfhost/settings/site" \
+            -H "authorization: Bearer $WT" -H 'content-type: application/json' -d '{"host":"one.one.one.one"}')
+          test "$code" = 400 && jq -e '.message | test("not to this server|no DNS")' refused.json
+          # A new certificate: Caddy restarts and serves a fresh one (compared for the same name).
+          before=$(https "$new" /api/selfhost/settings/site -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom')
+          test -n "$before" && test "$before" != null
+          sleep 2
+          code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o renew.json -w '%{http_code}' -X POST \
+            "https://$new:8443/api/selfhost/settings/site/renew" -H "authorization: Bearer $WT")
+          cat renew.json; echo
+          test "$code" = 200 && jq -e '.certificate.validTo != null' renew.json
+          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
-          # address, port, e-mail (all kept), change admin password? (no). SMTP and keys in .env are kept.
+          # address, e-mail (both kept), change admin password? (no). SMTP and keys in .env are kept.
+          # (The address chosen in the panel stays: the .env address it was chosen against is unchanged.)
           printf 'SMTP_HOST=smtp.ci.test\nOPENAI_API_KEY=ci-kept-key\n' >> .env
-          printf '%s\n' '' '' '' n | ./setup.sh
+          printf '%s\n' '' '' n | ./setup.sh
           grep -q "^SMTP_HOST='smtp.ci.test'" .env
           grep -q "^OPENAI_API_KEY='ci-kept-key'" .env
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1
-          curl -fsS -X POST -H 'content-type: application/json' \
+          curl -fsS -k --resolve "$NAME:8443:127.0.0.1" -L -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
-            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+            "https://$NAME:8443/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
       - name: ./setup.sh --address changes only the address, without questions
         run: |
-          before=$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=)' .env | sha256sum)
+          before=$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=|TLS_ISSUER=)' .env | sha256sum)
           SETUP_NO_START=1 ./setup.sh --address 127.0.0.1 </dev/null
-          grep -qx "APP_URL='http://127.0.0.1:8080'" .env
-          test "$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=)' .env | sha256sum)" = "$before"
+          grep -qx "APP_URL='https://127-0-0-1.sslip.io:8443'" .env
+          test "$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=|TLS_ISSUER=)' .env | sha256sum)" = "$before"
           ! ./setup.sh --address 'not a host' </dev/null
-          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-          ./setup.sh --address "$ip" </dev/null
-          grep -qx "APP_URL='http://$ip:8080'" .env
+          ./setup.sh --address hub.wizard.test </dev/null
+          grep -qx "APP_URL='https://hub.wizard.test:8443'" .env
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          curl -fsS -k --resolve "hub.wizard.test:8443:127.0.0.1" https://hub.wizard.test:8443/about -o /dev/null
       - name: Diagnostics on failure
         if: failure()
         run: |
@@ -1024,6 +1067,44 @@ jobs:
           echo "$csp"
           ! grep -qi 'supabase' <<<"$csp"
           grep -q "connect-src 'self'" <<<"$csp"
+      - name: Restore test and off-server copies (S3) from the admin panel
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          A=http://localhost:8080/api/selfhost
+          token() { curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token; }
+          TOKEN=$(token)
+          # Restore test of the newest backup: into a temporary database, compared, dropped.
+          # A database left by a test that was cut off must not block it.
+          docker compose exec -T db createdb -U postgres eahub_restore_test_1
+          docker compose exec -T backup sh /backup/backup.sh verify
+          curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | tee status.json \
+            | jq -e '.checks.restoreTest.ok == true and .backups[0].verifyOk == true and (.backups[0].verifyDetail | test("tables"))'
+          test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select count(*) from pg_database where datname like 'eahub_restore_test_%'")" = 0
+          # S3-compatible storage on the app's network (rclone serve s3), bucket "offsite".
+          net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          docker run -d --name s3 --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 /data'
+          sleep 3
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"values":{"OFFSITE_S3_BUCKET":"offsite","OFFSITE_S3_REGION":"us-east-1","OFFSITE_S3_ENDPOINT":"http://s3:9000","OFFSITE_S3_ACCESS_KEY_ID":"ciaccesskey","OFFSITE_S3_SECRET_ACCESS_KEY":"cisecretkey123"}}' \
+            "$A/settings/integrations" | jq -e '.saved | length == 5'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/settings/integrations/test-offsite" | jq -e '.ok | test("offsite/ea-hub-backups/")'
+          # A backup older than 10 minutes (a fresh one waits for encryption to finish first).
+          name=$(jq -r '.backups[0].name' status.json)
+          docker compose exec -T backup cp -r "/backups/$name" /backups/2026-01-01_0100
+          # Over 64 MB: a real multipart upload.
+          docker compose exec -T backup sh -c 'head -c 70000000 /dev/urandom > /backups/2026-01-01_0100/storage.tar.gz'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee copied.json | jq -e '.copied | index("2026-01-01_0100") != null'
+          docker exec s3 ls -l /data/offsite/ea-hub-backups/2026-01-01_0100/
+          cmp <(docker exec s3 cat /data/offsite/ea-hub-backups/2026-01-01_0100/database.dump) "backups/2026-01-01_0100/database.dump"
+          cmp <(docker exec s3 cat /data/offsite/ea-hub-backups/2026-01-01_0100/storage.tar.gz) "backups/2026-01-01_0100/storage.tar.gz"
+          curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | jq -e '[.backups[] | select(.name == "2026-01-01_0100")][0].offsiteAt != null'
+          # Again: nothing new to copy.
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | jq -e '.copied | index("2026-01-01_0100") == null'
+          docker rm -f s3
+          docker compose exec -T backup rm -rf /backups/2026-01-01_0100
       - name: Admins export and import the site content; nothing is deleted
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR

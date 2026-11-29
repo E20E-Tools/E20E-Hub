@@ -3,6 +3,7 @@ import { CircleCheck, CircleMinus, CircleX, Server } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
 import { Integrations } from "./integrations";
+import { SiteAddress } from "./site-address";
 import {
   AddressCheck,
   Backups,
@@ -23,6 +24,7 @@ type Report = {
   appUrl: string;
   latest?: Release | null;
   backups?: Backup[] | null;
+  backupsHere?: boolean;
   checks: Record<string, Check>;
 };
 
@@ -36,6 +38,7 @@ const LABELS: Record<string, { en: string; ar: string }> = {
   metrics: { en: "Prometheus metrics", ar: "مقاييس Prometheus" },
   semanticSearch: { en: "Search by meaning", ar: "البحث بالمعنى" },
   backups: { en: "Backups", ar: "النسخ الاحتياطية" },
+  restoreTest: { en: "Restore test", ar: "اختبار الاستعادة" },
   diskStorage: { en: "Disk (uploads)", ar: "القرص (الملفات)" },
   diskBackups: { en: "Disk (backups)", ar: "القرص (النسخ)" },
 };
@@ -93,6 +96,7 @@ export function SelfhostStatus() {
         {duration(report.uptimeSeconds)}
       </p>
       <AddressCheck appUrl={report.appUrl} ar={ar} />
+      <SiteAddress ar={ar} />
       <VersionNotice latest={report.latest} current={report.version} ar={ar} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {Object.entries(report.checks).map(([key, check]) => {
@@ -125,8 +129,12 @@ export function SelfhostStatus() {
           );
         })}
       </ul>
-      <Backups backups={report.backups} ar={ar} />
-      <Integrations ar={ar} />
+      <Backups
+        backups={report.backups}
+        here={report.backupsHere ?? true}
+        ar={ar}
+      />
+      <Integrations ar={ar} backupsHere={report.backupsHere ?? true} />
       <ContentTransfer ar={ar} />
     </section>
   );

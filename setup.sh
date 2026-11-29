@@ -97,7 +97,12 @@ default_host=$(old APP_URL "http://localhost" | sed -E 's#^https?://##; s#:[0-9]
 if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
   server_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
   case "$server_ip" in
-    "" | 127.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) ;; # none, loopback, or a container bridge
+    "" | 127.*) ;;
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* | 100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].* | 169.254.*)
+       # A private address (most cloud servers sit behind NAT): its HTTPS name could not be
+       # reached from the internet, so nothing is suggested.
+       info "عنوان هذا الخادم الداخلي $server_ip: اكتب عنوان IP العام للخادم أو اسم النطاق."
+       info "This server's address $server_ip is private: type its public IP or a domain name." ;;
     *) default_host=$server_ip
        info "عنوان هذا الخادم $server_ip (اضغط Enter لاستخدامه، أو اكتب localhost للتجربة على هذا الجهاز فقط)."
        info "This server's address is $server_ip (Enter to use it, or type localhost to try it on this computer only)." ;;
@@ -108,20 +113,27 @@ ask HOST "العنوان / address" "$default_host"
 HOST=$(printf '%s' "$HOST" | sed -E 's#^https?://##; s#/.*$##')
 HTTP_PORT=$(old HTTP_PORT 80)
 HTTPS_PORT=$(old HTTPS_PORT 443)
-if [ -z "$HOST" ] || [ "$HOST" = localhost ] || [[ "$HOST" =~ ^[0-9.]+$ ]] || [[ "$HOST" != *.* ]]; then
-  HOST=${HOST:-localhost}
-  ask HTTP_PORT "منفذ HTTP / HTTP port" "$HTTP_PORT"
-  SITE_ADDRESS=":80"
-  APP_URL="http://$HOST$( [ "$HTTP_PORT" = 80 ] || echo ":$HTTP_PORT")"
-else
-  info "HTTPS مجاني وتلقائي يتطلب أن يشير النطاق إلى هذا الجهاز وأن يكون المنفذان 80 و443 مفتوحين."
-  info "Free automatic HTTPS needs DNS pointing here and ports 80 + 443 open."
-  if yes_no "تفعيل HTTPS تلقائياً؟ / Enable automatic HTTPS?" y; then
-    SITE_ADDRESS="$HOST"; APP_URL="https://$HOST"; HTTP_PORT=80; HTTPS_PORT=443
+port=$( [ "$HTTPS_PORT" = 443 ] || echo ":$HTTPS_PORT")
+SITE_ADDRESS=":80" # older Caddyfiles only; Caddy now serves the address the app approves
+TLS_ISSUER=$(old TLS_ISSUER acme)
+if [ -z "$HOST" ] || [ "$HOST" = localhost ]; then
+  # A trial on this computer only: no certificate authority can reach it.
+  HOST=localhost
+  APP_URL="http://localhost$( [ "$HTTP_PORT" = 80 ] || echo ":$HTTP_PORT")"
+elif [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  # An IP: HTTPS right away on its temporary name (sslip.io points it back to this IP).
+  APP_URL="https://${HOST//./-}.sslip.io$port"
+  if [[ "$HOST" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; then
+    TLS_ISSUER=internal # Let's Encrypt cannot reach a private network
+    info "شبكة داخلية: شهادة من Caddy نفسه، وسيحذّر المتصفح حتى تثبّت شهادته الجذرية."
+    info "Private network: Caddy's own certificate (browsers warn until its root is installed)."
   else
-    ask HTTP_PORT "منفذ HTTP / HTTP port" "$HTTP_PORT"
-    SITE_ADDRESS=":80"; APP_URL="http://$HOST$( [ "$HTTP_PORT" = 80 ] || echo ":$HTTP_PORT")"
+    info "عنوان مؤقت بشهادة HTTPS حقيقية حتى تضبط نطاقك من لوحة الإدارة (الإعدادات ← صحة التطبيق)."
+    info "A temporary HTTPS address until you set your domain in the admin panel (Settings → Application health)."
   fi
+else
+  APP_URL="https://$HOST$port"
+  info "يجب أن يشير النطاق إلى هذا الخادم وأن يكون المنفذان 80 و443 مفتوحين. DNS must point here; ports 80 + 443 open."
 fi
 info "→ $APP_URL"
 echo
@@ -270,6 +282,8 @@ BACKUP_KEEP_DAYS=$(old BACKUP_KEEP_DAYS 14)
 BACKUP_HOUR_UTC=$(old BACKUP_HOUR_UTC 1)
 ALERTS=$(old ALERTS)
 UPDATE_CHECK=$(old UPDATE_CHECK)
+BACKUP_VERIFY_DAY=$(old BACKUP_VERIFY_DAY)
+TLS_ISSUER=$(q "$TLS_ISSUER")
 ENV
 chmod 600 .env
 bold "✓ كُتب ملف .env / wrote .env"

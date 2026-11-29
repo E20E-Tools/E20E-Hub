@@ -14,6 +14,11 @@ export type Backup = {
   takenAt: string;
   size: number;
   files: { name: string; size: number }[];
+  verifyOk?: boolean | null;
+  verifiedAt?: string | null;
+  verifyDetail?: string | null;
+  offsiteAt?: string | null;
+  offsiteDetail?: string | null;
 };
 
 const isLocal = (host: string) =>
@@ -82,10 +87,9 @@ export function AddressCheck({ appUrl, ar }: { appUrl: string; ar: boolean }) {
         )}
       >
         {t(
-          "روابط استعادة كلمة المرور والدخول الموحد والرسائل تستخدم العنوان المضبوط. لتغييره، شغّل على الخادم:",
-          "Password reset, single sign-on and e-mail links use the configured address. To change it, run on the server:",
+          "روابط استعادة كلمة المرور والدخول الموحد والرسائل تستخدم العنوان المضبوط. غيّره أدناه في قسم عنوان الموقع.",
+          "Password reset, single sign-on and e-mail links use the configured address. Change it below, under Site address.",
         )}
-        <Cmd>{`cd /opt/ea-hub && sudo ./setup.sh --address ${here.host}`}</Cmd>
       </Note>,
     );
   if (configured.protocol === "http:" && !isLocal(configured.hostname))
@@ -97,10 +101,9 @@ export function AddressCheck({ appUrl, ar }: { appUrl: string; ar: boolean }) {
         title={t("الموقع يعمل دون HTTPS", "The site runs without HTTPS")}
       >
         {t(
-          "كلمات المرور تُرسل دون تشفير. اربط اسم نطاق بعنوان الخادم (سجل A)، وافتح المنفذين 80 و443، ثم شغّل:",
-          "Passwords travel unencrypted. Point a domain at this server (an A record), open ports 80 and 443, then run:",
+          "كلمات المرور تُرسل دون تشفير. فعّل HTTPS أدناه في قسم عنوان الموقع.",
+          "Passwords travel unencrypted. Turn on HTTPS below, under Site address.",
         )}
-        <Cmd>cd /opt/ea-hub && sudo ./setup.sh --address hub.example.com</Cmd>
         {t(
           "يُفعَّل HTTPS تلقائياً بشهادة مجانية.",
           "HTTPS turns on by itself with a free certificate.",
@@ -158,9 +161,12 @@ const size = (n: number) =>
 
 export function Backups({
   backups,
+  here = true,
   ar,
 }: {
   backups: Backup[] | null | undefined;
+  /** The backups folder is mounted in the app, so files can be downloaded. */
+  here?: boolean;
   ar: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
@@ -205,6 +211,14 @@ export function Backups({
         <ArchiveRestore className="size-4" aria-hidden="true" />
         {t("النسخ الاحتياطية", "Backups")}
       </h3>
+      {!here && backups?.length ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(
+            "في هذا التثبيت (Kubernetes) تُحفظ النسخ في وحدة تخزين خاصة بها: القائمة للمتابعة، والتنزيل والاستعادة بأوامر kubectl في دليل النسخ الاحتياطي.",
+            "On this installation (Kubernetes) backups live on their own volume: the list is for monitoring; download and restore with the kubectl commands in the backup guide.",
+          )}
+        </p>
+      ) : null}
       {backups === null ? (
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
@@ -233,8 +247,37 @@ export function Backups({
                 key={b.name}
                 className="flex flex-wrap items-center justify-between gap-2 p-2"
               >
-                <span dir="ltr">
-                  {b.name.replace("_", " ")} UTC · {size(b.size)}
+                <span>
+                  <span dir="ltr">
+                    {b.name.replace("_", " ")} UTC · {size(b.size)}
+                  </span>
+                  {b.verifiedAt && (
+                    <span
+                      className={`ms-2 text-xs ${b.verifyOk === false ? "text-destructive" : b.verifyOk ? "text-emerald-600" : "text-muted-foreground"}`}
+                      title={b.verifyDetail ?? ""}
+                    >
+                      {b.verifyOk === false
+                        ? t("· فشل اختبار الاستعادة", "· restore test failed")
+                        : b.verifyOk
+                          ? t(
+                              "· اختبار الاستعادة ناجح",
+                              "· restore test passed",
+                            )
+                          : t("· لم يُختبر", "· not tested")}
+                    </span>
+                  )}
+                  {b.offsiteAt ? (
+                    <span className="ms-2 text-xs text-emerald-600">
+                      {t("· منسوخة خارج الخادم", "· copied off-server")}
+                    </span>
+                  ) : b.offsiteDetail ? (
+                    <span
+                      className="ms-2 text-xs text-destructive"
+                      title={b.offsiteDetail}
+                    >
+                      {t("· فشل النسخ خارج الخادم", "· off-server copy failed")}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="flex flex-wrap gap-1">
                   {b.files.map((f) => (

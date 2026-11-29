@@ -7,12 +7,16 @@
 #
 # What it does (each step is skipped when already done, so running it again is safe):
 #   1. checks the server: Linux distribution, CPU architecture, memory, disk space
-#   2. installs the basics: curl, git, openssl, certificates
+#   2. installs the basics: curl, git, openssl, certificates; cron (automatic updates:
+#      update.sh --auto) and the NFS client (backups to an NFS share from the admin panel)
 #   3. installs Docker Engine + Docker Compose v2 from Docker's official repository
 #   4. keeps Docker's logs small (log rotation) and the clock synchronised (needed for HTTPS)
 #   5. adds swap on small servers (less than 4 GB of memory)
-#   6. opens ports 22, 80 and 443 in the firewall, if a firewall is active
-#   7. downloads EA-Hub (latest release) to /opt/ea-hub and offers to start the setup wizard
+#   6. opens ports 22, 80 and 443 (TCP, and UDP 443 for HTTP/3) in the firewall, if one is active
+#   7. turns on automatic security updates of the operating system
+#   8. checks what HTTPS needs: ports 80/443 free, Let's Encrypt and sslip.io reachable, and
+#      whether the server is behind NAT (then its public IP is typed in the wizard)
+#   9. downloads EA-Hub (latest release) to /opt/ea-hub and offers to start the setup wizard
 #
 # Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / AlmaLinux / CentOS Stream 8+, Fedora,
 # Amazon Linux 2023. amd64 (x86-64) or arm64.
@@ -24,6 +28,7 @@
 #   --no-clone       prepare the server only, do not download EA-Hub
 #   --no-firewall    do not change firewall rules
 #   --no-swap        do not create swap
+#   --no-os-updates  do not turn on automatic security updates of the operating system
 #   --setup          start the setup wizard at the end without asking
 #   --check          only check the server and show what would be done; change nothing
 set -euo pipefail
@@ -31,7 +36,7 @@ set -euo pipefail
 REPO_URL="https://github.com/E20E-Tools/ea-hub-selfhost.git"
 DIR=/opt/ea-hub
 EA_VERSION=""
-YES=0 CLONE=1 FIREWALL=1 SWAP=1 RUN_SETUP=0 CHECK=0
+YES=0 CLONE=1 FIREWALL=1 SWAP=1 RUN_SETUP=0 CHECK=0 OS_UPDATES=1
 
 bold() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 info() { printf '  %s\n' "$*"; }
@@ -47,9 +52,10 @@ while [ $# -gt 0 ]; do
     --no-clone) CLONE=0 ;;
     --no-firewall) FIREWALL=0 ;;
     --no-swap) SWAP=0 ;;
+    --no-os-updates) OS_UPDATES=0 ;;
     --setup) RUN_SETUP=1 ;;
     --check) CHECK=1 ;;
-    -h|--help) sed -n '2,32p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,38p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) fail "Unknown option: $1 (see --help)" ;;
   esac
   shift
@@ -141,6 +147,19 @@ for c in curl git openssl tar gzip; do command -v "$c" >/dev/null 2>&1 || NEED+=
 case "$FAMILY" in ubuntu|debian) [ -d /etc/ssl/certs ] && [ -f /etc/ssl/certs/ca-certificates.crt ] || NEED+=(ca-certificates) ;; esac
 if [ ${#NEED[@]} -eq 0 ]; then ok "curl, git, openssl, tar, gzip are installed"
 else info "Installing: ${NEED[*]}"; pkg_install "${NEED[@]}"; ok "Installed ${NEED[*]}"; fi
+# cron: automatic updates (update.sh --auto). NFS client: backups to an NFS share.
+case "$FAMILY" in
+  ubuntu|debian) CRON_PKG=cron; CRON_SVC=cron; NFS_PKG=nfs-common ;;
+  *) CRON_PKG=cronie; CRON_SVC=crond; NFS_PKG=nfs-utils ;;
+esac
+EXTRA=()
+[ -d /etc/cron.d ] && command -v crontab >/dev/null 2>&1 || EXTRA+=("$CRON_PKG")
+command -v mount.nfs >/dev/null 2>&1 || [ -x /sbin/mount.nfs ] || [ -x /usr/sbin/mount.nfs ] || EXTRA+=("$NFS_PKG")
+if [ ${#EXTRA[@]} -eq 0 ]; then ok "cron and the NFS client are installed"
+else info "Installing: ${EXTRA[*]}"; pkg_install "${EXTRA[@]}"; ok "Installed ${EXTRA[*]}"; fi
+if has_systemd && ! in_container; then
+  run systemctl enable --now "$CRON_SVC" >/dev/null 2>&1 || warn "Could not start $CRON_SVC (automatic updates need it)."
+fi
 
 # ---------------------------------------------------------------- 3. Docker
 bold "3. Docker Engine + Compose v2"
@@ -272,20 +291,79 @@ bold "6. Firewall / الجدار الناري"
 if [ "$FIREWALL" = 0 ]; then info "Skipped (--no-firewall)"
 elif command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
   run ufw allow OpenSSH >/dev/null 2>&1 || run ufw allow 22/tcp >/dev/null
-  run ufw allow 80/tcp >/dev/null; run ufw allow 443/tcp >/dev/null
-  ok "ufw: ports 22 (SSH), 80 and 443 are open"
+  run ufw allow 80/tcp >/dev/null; run ufw allow 443/tcp >/dev/null; run ufw allow 443/udp >/dev/null
+  ok "ufw: ports 22 (SSH), 80 and 443 (TCP, and UDP for HTTP/3) are open"
 elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
-  run firewall-cmd --permanent --add-service=ssh --add-service=http --add-service=https >/dev/null
+  run firewall-cmd --permanent --add-service=ssh --add-service=http --add-service=https --add-port=443/udp >/dev/null
   run firewall-cmd --reload >/dev/null
-  ok "firewalld: ssh, http and https are open"
+  ok "firewalld: ssh, http, https and 443/udp (HTTP/3) are open"
 else
   info "No active firewall found: nothing changed."
 fi
 info "Cloud servers (AWS, Azure, Google, Hetzner…) also have a firewall / security group in the"
 info "provider's console: allow TCP 80 and 443 there for HTTPS. افتح المنفذين 80 و443 في لوحة مزوّد الخادم أيضاً."
 
-# ---------------------------------------------------------------- 7. EA-Hub
-bold "7. EA-Hub"
+# ---------------------------------------------------------------- 7. OS security updates
+bold "7. Security updates / تحديثات الأمان للنظام"
+if [ "$OS_UPDATES" = 0 ]; then info "Skipped (--no-os-updates)"
+elif in_container || ! has_systemd; then info "Skipped (no systemd here)"
+else
+  case "$FAMILY" in
+    ubuntu|debian)
+      if dpkg -s unattended-upgrades >/dev/null 2>&1 && [ -f /etc/apt/apt.conf.d/20auto-upgrades ]; then
+        ok "Automatic security updates are on (unattended-upgrades)"
+      else
+        pkg_install unattended-upgrades
+        if [ "$CHECK" = 1 ]; then info "would write /etc/apt/apt.conf.d/20auto-upgrades"
+        else printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades; fi
+        ok "Turned on automatic security updates (unattended-upgrades; no automatic reboot)"
+      fi ;;
+    *)
+      if systemctl is-enabled dnf-automatic-install.timer >/dev/null 2>&1 || systemctl is-enabled dnf-automatic.timer >/dev/null 2>&1; then
+        ok "Automatic security updates are on (dnf-automatic)"
+      elif command -v dnf >/dev/null 2>&1; then
+        pkg_install dnf-automatic
+        if [ "$CHECK" = 1 ]; then info "would set upgrade_type = security and enable dnf-automatic-install.timer"
+        else
+          for f in /etc/dnf/automatic.conf /etc/dnf/dnf-automatic.conf; do
+            [ -f "$f" ] && sed -i 's/^upgrade_type *=.*/upgrade_type = security/' "$f"
+          done
+          systemctl enable --now dnf-automatic-install.timer >/dev/null 2>&1 \
+            || systemctl enable --now dnf-automatic.timer >/dev/null 2>&1 \
+            || warn "Could not enable dnf-automatic"
+        fi
+        ok "Turned on automatic security updates (dnf-automatic, security only)"
+      else info "No dnf here: keep the system updated yourself."; fi ;;
+  esac
+fi
+
+# ---------------------------------------------------------------- 8. HTTPS checks
+# EA-Hub serves HTTPS only (Caddy gets a free Let's Encrypt certificate). Check what that needs.
+bold "8. HTTPS checks / متطلبات HTTPS"
+BUSY=""
+if command -v ss >/dev/null 2>&1; then
+  for port in 80 443; do
+    owner=$(ss -ltnpH "sport = :$port" 2>/dev/null | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | head -n 1 || true)
+    if [ -n "$owner" ] && [ "$owner" != docker-proxy ]; then BUSY="$BUSY $port($owner)"; fi
+  done
+fi
+if [ -n "$BUSY" ]; then warn "Ports in use by another program:$BUSY. Stop it (e.g. sudo systemctl disable --now nginx apache2 httpd) or EA-Hub cannot get HTTPS."
+else ok "Ports 80 and 443 are free"; fi
+if curl -fsS -m 10 -o /dev/null https://acme-v02.api.letsencrypt.org/directory; then ok "Let's Encrypt is reachable (free HTTPS certificates)"
+else warn "Let's Encrypt is not reachable from this server: public certificates will fail (closed network: TLS_ISSUER=internal, see docs)."; fi
+if getent hosts 1-1-1-1.sslip.io >/dev/null 2>&1; then ok "sslip.io resolves (temporary HTTPS address before a domain is set)"
+else warn "sslip.io does not resolve here: set a domain name in the wizard instead of an IP."; fi
+LOCAL_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}' || true)
+case "$LOCAL_IP" in
+  10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*)
+    warn "This server's address $LOCAL_IP is private (behind NAT, like most cloud servers): in the wizard type its public IP or a domain."
+    warn "عنوان الخادم داخلي ($LOCAL_IP): اكتب في المعالج عنوان IP العام أو اسم النطاق." ;;
+  "") ;;
+  *) ok "Public address: $LOCAL_IP (the wizard suggests it; HTTPS at ${LOCAL_IP//./-}.sslip.io until a domain is set)" ;;
+esac
+
+# ---------------------------------------------------------------- 9. EA-Hub
+bold "9. EA-Hub"
 if [ "$CLONE" = 0 ]; then info "Skipped (--no-clone)"
 else
   if [ -z "$EA_VERSION" ]; then

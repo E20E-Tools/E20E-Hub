@@ -90,6 +90,15 @@ main() {
   [ -d .git ] || die "this folder is not a git clone: update it as described in docs/en/deploy-docker.md"
   command -v docker >/dev/null && docker compose version >/dev/null 2>&1 || die "docker compose is not available"
 
+  # Older guides had internal-name sites uncomment "tls internal" in the Caddyfile. The new
+  # Caddyfile reads TLS_ISSUER instead: carry the choice over and restore the file.
+  if ! git diff --quiet -- deploy/compose/Caddyfile 2>/dev/null &&
+     grep -qE '^[[:space:]]*tls internal' deploy/compose/Caddyfile; then
+    env_set TLS_ISSUER internal
+    git checkout -q -- deploy/compose/Caddyfile
+    info "Caddyfile: \"tls internal\" is now TLS_ISSUER=internal in .env"
+  fi
+
   bold "EA-Hub update"
   git fetch --tags -q origin || die "cannot reach the repository (offline? see selfhost/airgap/README.md)"
   local current target

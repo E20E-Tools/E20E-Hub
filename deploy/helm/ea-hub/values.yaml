@@ -229,6 +229,10 @@ backup:
   beforeUpgrade: true
   schedule: "0 1 * * *"
   keepDays: 14
+  # -- Weekly restore test after the backup: the newest backup is restored into a temporary
+  # database and compared with the live one (0 = Sunday … 6, "off" = never). The result is in
+  # the admin panel (Settings → Application health) and e-mailed to admins when it fails.
+  verifyDay: "0"
   storage:
     size: 20Gi
     storageClass: ""

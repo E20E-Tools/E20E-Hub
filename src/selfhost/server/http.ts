@@ -13,7 +13,15 @@ import {
   saveIntegrations,
 } from "./integrations";
 import { sendTestMail } from "./mail";
-import { backupLink, serveBackupFile } from "./ops";
+import { backupDir, backupLink, serveBackupFile } from "./ops";
+import { runOffsite, testOffsite } from "./offsite";
+import {
+  changeSite,
+  renewCertificate,
+  SiteError,
+  siteInfo,
+  tlsNameAllowed,
+} from "./site";
 import {
   exportContent,
   importContent,
@@ -253,6 +261,17 @@ async function integrations(
     return json({ message: "Cross-site request refused" }, 403);
   if (Number(request.headers.get("content-length") ?? 0) > 64 * 1024)
     return json({ message: "Request too large" }, 413);
+  if (route === "settings/integrations/test-offsite") {
+    try {
+      return json({ ok: await testOffsite() });
+    } catch (e) {
+      // The storage's own reason (bad key, no such bucket…), without secrets.
+      return json(
+        { message: String((e as Error)?.message ?? e).slice(0, 300) },
+        502,
+      );
+    }
+  }
   if (route === "settings/integrations/test") {
     const to = typeof claims["email"] === "string" ? claims["email"] : "";
     if (!to) return json({ message: "Your account has no e-mail" }, 400);
@@ -277,6 +296,41 @@ async function integrations(
     if (e instanceof IntegrationError) return json({ message: e.message }, 400);
     throw e;
   }
+}
+
+/**
+ * The site address and its certificate (site.ts), administrators only.
+ *   GET  settings/site          address, temporary or not, certificate and its expiry
+ *   POST settings/site          { host } moves the site to that domain (DNS check, certificate)
+ *   POST settings/site/renew    a new certificate for the current address
+ */
+async function siteRoutes(
+  request: Request,
+  route: string,
+  method: string,
+): Promise<Response> {
+  const token = bearer(request);
+  if (!token || !(await adminClaims(token)))
+    return json({ message: "Admins only" }, 403);
+  if (route === "settings/site" && method === "GET")
+    return json(await siteInfo());
+  if (method !== "POST") return json({ message: "Method not allowed" }, 405);
+  if (crossSite(request))
+    return json({ message: "Cross-site request refused" }, 403);
+  try {
+    if (route === "settings/site/renew")
+      return json({ certificate: await renewCertificate() });
+    if (route === "settings/site") {
+      const body = (await request.json().catch(() => ({}))) as {
+        host?: unknown;
+      };
+      return json(await changeSite(String(body.host ?? "")));
+    }
+  } catch (e) {
+    if (e instanceof SiteError) return json({ message: e.message }, 400);
+    throw e;
+  }
+  return json({ message: "Not found" }, 404);
 }
 
 export async function handleSelfhost(
@@ -333,9 +387,17 @@ export async function handleSelfhost(
       return await contentTransfer(request, route, method);
     if (
       route === "settings/integrations" ||
-      route === "settings/integrations/test"
+      route === "settings/integrations/test" ||
+      route === "settings/integrations/test-offsite"
     )
       return await integrations(request, route, method);
+    // Caddy asks before it requests a certificate for a name (on-demand TLS).
+    if (route === "tls/allowed" && method === "GET")
+      return tlsNameAllowed(url.searchParams.get("domain") ?? "")
+        ? new Response("ok")
+        : new Response("not this site", { status: 403 });
+    if (route.startsWith("settings/site"))
+      return await siteRoutes(request, route, method);
     // Backups: an admin asks for a link (POST), the browser downloads it (GET, signed).
     if (route === "backups/link" && method === "POST") {
       const token = bearer(request);
@@ -349,6 +411,30 @@ export async function handleSelfhost(
       };
       const link = backupLink(String(body.name ?? ""), String(body.file ?? ""));
       return link ? json({ url: link }) : json({ message: "Not found" }, 404);
+    }
+    // Copy backups off the server now instead of at the next hourly round.
+    if (route === "backups/offsite" && method === "POST") {
+      const token = bearer(request);
+      if (!token || !(await adminClaims(token)))
+        return json({ message: "Admins only" }, 403);
+      if (crossSite(request))
+        return json({ message: "Cross-site request refused" }, 403);
+      if (!backupDir())
+        return json(
+          {
+            message:
+              "Here the backup job copies backups off the server (Helm: backup.offsite).",
+          },
+          409,
+        );
+      try {
+        return json(await runOffsite());
+      } catch (e) {
+        return json(
+          { message: String((e as Error)?.message ?? e).slice(0, 300) },
+          502,
+        );
+      }
     }
     if (route === "backups/download" && method === "GET")
       return await serveBackupFile(url);

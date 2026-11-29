@@ -76,6 +76,11 @@ await step("settings show the Mail and keys and Backups sections", async (page) 
   await page
     .getByRole("heading", { name: /^(Backups|النسخ الاحتياطية)$/ })
     .waitFor({ timeout: 30_000 });
+  await page
+    .getByRole("heading", {
+      name: /^(Site address and HTTPS certificate|عنوان الموقع وشهادة HTTPS)$/,
+    })
+    .waitFor({ timeout: 30_000 });
   if (await page.getByText(/Could not load|تعذّر التحميل/).count())
     throw new Error("the Mail and keys section could not load its settings");
 });

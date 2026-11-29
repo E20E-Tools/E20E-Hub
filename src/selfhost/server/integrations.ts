@@ -59,6 +59,37 @@ export const INTEGRATION_FIELDS: readonly Field[] = [
     secret: true,
     check: (v) => /^[\x21-\x7e]{4,512}$/.test(v),
   },
+  // Off-server backup copies (offsite.ts): any S3-compatible storage.
+  {
+    key: "OFFSITE_S3_BUCKET",
+    secret: false,
+    check: (v) => /^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/.test(v),
+  },
+  {
+    key: "OFFSITE_S3_REGION",
+    secret: false,
+    check: (v) => /^[a-z0-9-]{1,40}$/.test(v),
+  },
+  {
+    key: "OFFSITE_S3_ENDPOINT",
+    secret: false,
+    check: (v) => /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[\w./-]*)?$/.test(v),
+  },
+  {
+    key: "OFFSITE_S3_ACCESS_KEY_ID",
+    secret: false,
+    check: (v) => /^[!-~]{4,256}$/.test(v),
+  },
+  {
+    key: "OFFSITE_S3_SECRET_ACCESS_KEY",
+    secret: true,
+    check: (v) => /^[!-~]{4,512}$/.test(v),
+  },
+  {
+    key: "OFFSITE_S3_PREFIX",
+    secret: false,
+    check: (v) => /^[A-Za-z0-9._/-]{1,200}$/.test(v) && !v.includes(".."),
+  },
 ];
 const KEYS = new Set(INTEGRATION_FIELDS.map((f) => f.key));
 

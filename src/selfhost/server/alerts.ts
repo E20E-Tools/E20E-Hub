@@ -14,13 +14,21 @@ import {
   diskSpace,
   isNewer,
   latestRelease,
+  latestRestoreTest,
   listBackups,
   LOW_DISK,
 } from "./ops";
 import { selfhostConfig } from "./config";
+import { offsiteSettings } from "./offsite";
 
 export type Alert = {
-  kind: "backups" | "disk:storage" | "disk:backups" | "version";
+  kind:
+    | "backups"
+    | "restore"
+    | "offsite"
+    | "disk:storage"
+    | "disk:backups"
+    | "version";
   /** What it is about; a new detail always sends, the same one repeats after `repeatHours`. */
   detail: string;
   repeatHours: number | null;
@@ -63,6 +71,45 @@ export async function currentAlerts(now = Date.now()): Promise<Alert[]> {
           "\nتحقّق من خدمة النسخ الاحتياطي: docker compose logs backup",
       });
   }
+
+  const test = latestRestoreTest(backups);
+  if (test?.verifyOk === false)
+    alerts.push({
+      kind: "restore",
+      detail: test.name,
+      repeatHours: 24,
+      subject:
+        "EA-Hub: a backup could not be restored / تعذّرت استعادة نسخة احتياطية",
+      text:
+        `The weekly restore test of backup ${test.name} failed: ${test.verifyDetail ?? ""}
+` +
+        `Check it now: docker compose exec backup sh /backup/backup.sh verify ${test.name}
+${link}
+
+` +
+        `فشل الاختبار الأسبوعي لاستعادة النسخة ${test.name}. افحصها بالأمر أعلاه.`,
+    });
+  // Only while copies are set: clearing the settings after a failure ends the alerts.
+  const failedCopy = offsiteSettings()
+    ? backups?.find((b) => !b.offsiteAt && b.offsiteDetail)
+    : undefined;
+  if (failedCopy)
+    alerts.push({
+      kind: "offsite",
+      // The backup, not the error text: changing errors must not re-send every hour.
+      detail: failedCopy.name,
+      repeatHours: 24,
+      subject:
+        "EA-Hub: off-server backup copy failed / فشل نسخ الاحتياطي خارج الخادم",
+      text:
+        `Copying backup ${failedCopy.name} off the server failed: ${failedCopy.offsiteDetail}
+` +
+        `Check Settings → Application health → Mail and keys (off-server copies).
+${link}
+
+` +
+        "فشل نسخ النسخ الاحتياطية خارج الخادم. راجع الإعدادات ← صحة التطبيق.",
+    });
 
   for (const d of await diskSpace()) {
     const share = d.total ? d.free / d.total : 1;

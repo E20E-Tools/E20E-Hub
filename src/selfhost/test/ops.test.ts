@@ -70,8 +70,8 @@ describe("backups", () => {
     await backup("2026-11-29_0100", { "database.dump.enc": "c" });
     await backup("2026-11-30_0100.partial", { "database.dump": "x" });
     await backup("notes", { "database.dump": "x" });
-    const { listBackups } = await import("../server/ops");
-    const list = await listBackups();
+    const { folderBackups } = await import("../server/ops");
+    const list = await folderBackups();
     expect(list?.map((b) => b.name)).toEqual([
       "2026-11-29_0100",
       "2026-11-28_0100",
@@ -81,7 +81,7 @@ describe("backups", () => {
       takenAt: "2026-11-28T01:00:00Z",
     });
     vi.stubEnv("BACKUP_DIR", "");
-    expect(await listBackups()).toBeNull();
+    expect(await folderBackups()).toBeNull();
   });
 
   it("downloads a file only with a valid, unexpired link", async () => {

@@ -502,6 +502,8 @@ CronJobs (backup, cleanup) read the Secret when they run, so they pick up new va
 
 ### Backup
 
+The daily backup job also records each backup in the database, so the admin panel (Settings → Application health) lists them and the e-mail alerts watch their age, although the app pods cannot read the backups volume (downloads and restores use the commands below). A weekly restore test runs after the backup on `backup.verifyDay` (0 = Sunday … 6, `"off"`): the newest backup is restored into a temporary database, compared with the live one and dropped (the database user needs CREATEDB, otherwise the test is reported as skipped).
+
 A backup runs every day at 01:00 UTC and keeps 14 days (`backup.schedule`, `backup.keepDays`). Each backup holds a database dump and the uploaded files. To take one now:
 
 ```bash

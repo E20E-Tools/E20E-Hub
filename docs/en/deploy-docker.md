@@ -78,7 +78,7 @@ The wizard asks:
 
 | Question | Example | Notes |
 |---|---|---|
-| Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's address; with a domain it offers automatic HTTPS |
+| Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's IP; always HTTPS (an IP gets its temporary `…sslip.io` name) |
 | Admin e-mail and password | `admin@company.com` | Press Enter to generate a password; it is shown once. Contact-form messages go to this e-mail |
 | Postgres password | Enter | Generated (recommended) |
 
@@ -138,14 +138,24 @@ Sign in with the admin e-mail and password:
 
 Afterwards, change the password under **My account**, then clear `ADMIN_PASSWORD` in `.env`. The account already exists, so the value is no longer needed.
 
-## 6. HTTPS options
+## 6. HTTPS
 
-| Situation | What to enter in the wizard |
+The site runs on HTTPS only, from the first start; the certificate is free and renews by itself (Let's Encrypt through Caddy's on-demand TLS: Caddy asks the app which names it may serve).
+
+| Situation | What happens |
 |---|---|
-| Public domain, internet access | the domain, answer **yes** to automatic HTTPS (Let's Encrypt via Caddy) |
-| Internal network, no domain | the server's IP address; the site runs on HTTP inside the network |
-| Internal name with HTTPS | the name, answer **no**; then set `SITE_ADDRESS=https://hub.corp.local` and `APP_URL=https://hub.corp.local` in `.env` and uncomment `tls internal` in `deploy/compose/Caddyfile` |
-| Port 80 already in use | enter another HTTP port (e.g. 8080) when asked |
+| New installation, no domain yet | a temporary address such as `https://5-222-5-198.sslip.io` (sslip.io points it back to this server's IP) with a real certificate; `http://<ip>` redirects there |
+| Your domain | add an **A** record pointing to the server, open ports 80 and 443, then in **Settings → Application health → Site address and HTTPS certificate** enter the domain: the app checks DNS, gets the certificate, moves, and redirects the old address. Or `sudo ./setup.sh --address hub.example.com`, which takes precedence |
+| New certificate | the **New SSL certificate** button deletes the stored one and restarts Caddy, which requests another (rarely needed; Let's Encrypt limits certificates per week) |
+| Installation still on `http://` | the same section offers **Turn on HTTPS** on the temporary address |
+| Internal network, no internet | the server's private IP: Caddy's own authority (`TLS_ISSUER=internal`); browsers warn until its root certificate is installed |
+| Ports 80/443 taken | `HTTP_PORT` / `HTTPS_PORT` in `.env` (public certificates need 80 and 443 reachable) |
+
+Limits to know:
+- The temporary name needs public DNS to resolve `sslip.io`; a closed network uses its own name (or `setup.sh --address` with an internal name and `TLS_ISSUER=internal`).
+- A cloud server behind NAT (Azure, Google Cloud) only knows its private IP: type its public IP or domain in the wizard.
+- After a move, sign in again on the new address; with single sign-on, register the new redirect URI (`<new address>/api/selfhost/auth/oidc/callback`) at the provider.
+- Behind Cloudflare (`TRUST_CLOUDFLARE=true`) or another TLS proxy, plain-HTTP visits are left to that proxy (no redirect loop).
 
 ## 7. Day-to-day operations
 
@@ -171,7 +181,9 @@ Backups are written to `./backups` every day at `BACKUP_HOUR_UTC` (01:00 by defa
 - **Address and HTTPS warning:** shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.
 - **New release:** a notice with the update command when a newer release is out (looked up on GitHub every 6 hours; `UPDATE_CHECK=false` turns it off on servers without internet).
 - **Backups:** the latest daily backups with their size, and download buttons for the database and the uploaded files (a link valid for 10 minutes).
-- **E-mail alerts** once mail is set: no backup in 26 hours, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). `ALERTS=false` turns them off.
+- **Restore test:** every Sunday after the backup (`BACKUP_VERIFY_DAY`: 0 = Sunday … 6, `off`), the newest backup is restored into a temporary database, compared with the live one and dropped; the result shows next to each backup. Run it now: `docker compose exec backup sh /backup/backup.sh verify`.
+- **Off-server copies:** under **Mail and keys → Off-server backup copies (S3)**: bucket, keys and (except for AWS) the endpoint of any S3-compatible storage (AWS, Backblaze B2, Cloudflare R2, Wasabi, MinIO). Every backup is copied each hour (large files in parts); **Test off-server storage** and **Copy now** buttons.
+- **E-mail alerts** once mail is set: no backup in 26 hours, a failed restore test, a failed off-server copy, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). `ALERTS=false` turns them off.
 
 > **Never change** `APP_ENCRYPTION_KEY` or `POSTGRES_PASSWORD` after the first start.
 

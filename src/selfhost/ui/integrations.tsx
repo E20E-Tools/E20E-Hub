@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Mail, Save, Send } from "lucide-react";
+import { CloudUpload, Mail, Save, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,30 @@ const MAIL = [
   "SMTP_FROM",
 ];
 const KEYS = ["OPENAI_API_KEY", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"];
+Object.assign(LABELS, {
+  OFFSITE_S3_BUCKET: ["الحاوية (Bucket)", "Bucket", "my-backups"],
+  OFFSITE_S3_REGION: ["المنطقة", "Region", "eu-central-1 / auto"],
+  OFFSITE_S3_ENDPOINT: [
+    "عنوان الخدمة (لغير AWS)",
+    "Endpoint (not for AWS)",
+    "https://<account>.r2.cloudflarestorage.com",
+  ],
+  OFFSITE_S3_ACCESS_KEY_ID: ["مفتاح الوصول", "Access key ID", ""],
+  OFFSITE_S3_SECRET_ACCESS_KEY: ["المفتاح السري", "Secret access key", ""],
+  OFFSITE_S3_PREFIX: [
+    "المجلد داخل الحاوية",
+    "Folder in the bucket",
+    "ea-hub-backups",
+  ],
+} satisfies Record<string, [string, string, string]>);
+const OFFSITE = [
+  "OFFSITE_S3_BUCKET",
+  "OFFSITE_S3_REGION",
+  "OFFSITE_S3_ENDPOINT",
+  "OFFSITE_S3_ACCESS_KEY_ID",
+  "OFFSITE_S3_SECRET_ACCESS_KEY",
+  "OFFSITE_S3_PREFIX",
+];
 
 async function call(path: string, init?: RequestInit) {
   const { data } = await supabase.auth.getSession();
@@ -61,11 +85,18 @@ async function call(path: string, init?: RequestInit) {
   return body;
 }
 
-export function Integrations({ ar }: { ar: boolean }) {
+export function Integrations({
+  ar,
+  backupsHere = true,
+}: {
+  ar: boolean;
+  /** Off-server copies from the panel need the backups folder (Docker Compose). */
+  backupsHere?: boolean;
+}) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [states, setStates] = useState<State[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string | null>>({});
-  const [busy, setBusy] = useState<"save" | "test" | null>(null);
+  const [busy, setBusy] = useState<"save" | "test" | "offsite" | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
@@ -125,6 +156,62 @@ export function Integrations({ ar }: { ar: boolean }) {
       setMessage({
         ok: false,
         text: t("تعذّر الإرسال: ", "Could not send: ") + (e as Error).message,
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function testStorage() {
+    setBusy("offsite");
+    setMessage(null);
+    try {
+      const body = await call("settings/integrations/test-offsite", {
+        method: "POST",
+      });
+      setMessage({
+        ok: true,
+        text:
+          t(
+            "الاتصال يعمل، وستُنسخ النسخ الاحتياطية كل ساعة إلى ",
+            "The connection works; backups are copied every hour to ",
+          ) + String(body["ok"]),
+      });
+    } catch (e) {
+      setMessage({
+        ok: false,
+        text:
+          t("تعذّر الاتصال: ", "Connection failed: ") + (e as Error).message,
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function copyNow() {
+    setBusy("offsite");
+    setMessage(null);
+    try {
+      const body = await call("backups/offsite", { method: "POST" });
+      const copied = (body["copied"] as string[] | undefined) ?? [];
+      setMessage({
+        ok: true,
+        text: body["busy"]
+          ? t(
+              "النسخ جارٍ بالفعل، وستظهر النتيجة بجانب كل نسخة عند انتهائه.",
+              "A copy is already running; the result shows next to each backup when it ends.",
+            )
+          : copied.length
+            ? t("نُسخت: ", "Copied: ") + copied.join(" · ")
+            : t(
+                "لا جديد للنسخ (كل النسخ موجودة خارج الخادم، أو أحدثها عمره أقل من 10 دقائق).",
+                "Nothing new to copy (all backups are already there, or the newest is under 10 minutes old).",
+              ),
+      });
+    } catch (e) {
+      setMessage({
+        ok: false,
+        text: t("تعذّر النسخ: ", "Copy failed: ") + (e as Error).message,
       });
     } finally {
       setBusy(null);
@@ -226,6 +313,25 @@ export function Integrations({ ar }: { ar: boolean }) {
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {KEYS.map(field)}
           </div>
+          {backupsHere && (
+            <>
+              <h4 className="mt-4 text-xs font-semibold uppercase text-muted-foreground">
+                {t(
+                  "نسخ احتياطية خارج الخادم (S3)",
+                  "Off-server backup copies (S3)",
+                )}
+              </h4>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t(
+                  "تُنسخ كل نسخة احتياطية تلقائياً كل ساعة إلى تخزين S3 خارج الخادم (AWS أو Backblaze أو Cloudflare R2 أو Wasabi أو MinIO)، فتبقى إذا فُقد الخادم. اترك العنوان فارغاً لـ AWS.",
+                  "Every backup is copied each hour to S3 storage outside this server (AWS, Backblaze, Cloudflare R2, Wasabi, MinIO), so it survives losing the server. Leave the endpoint empty for AWS.",
+                )}
+              </p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {OFFSITE.map(field)}
+              </div>
+            </>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
               type="button"
@@ -248,6 +354,39 @@ export function Integrations({ ar }: { ar: boolean }) {
                 ? t("جارٍ الإرسال…", "Sending…")
                 : t("إرسال رسالة تجريبية", "Send a test e-mail")}
             </Button>
+            {backupsHere && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={
+                  byKey.get("OFFSITE_S3_BUCKET")?.source == null ||
+                  changed ||
+                  busy !== null
+                }
+                onClick={() => void testStorage()}
+              >
+                <CloudUpload className="me-1 h-4 w-4" />
+                {busy === "offsite"
+                  ? t("جارٍ الاختبار…", "Testing…")
+                  : t("اختبار التخزين الخارجي", "Test off-server storage")}
+              </Button>
+            )}
+            {backupsHere && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={
+                  byKey.get("OFFSITE_S3_BUCKET")?.source == null ||
+                  changed ||
+                  busy !== null
+                }
+                onClick={() => void copyNow()}
+              >
+                {t("انسخ الآن", "Copy now")}
+              </Button>
+            )}
           </div>
         </>
       )}
