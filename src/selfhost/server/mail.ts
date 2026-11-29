@@ -26,6 +26,9 @@ function defaultFrom(): string {
     process.env["SMTP_FROM"]?.trim() ||
     process.env["NOTIFY_FROM"]?.trim() ||
     process.env["NEWSLETTER_FROM"]?.trim() ||
+    (process.env["SMTP_USER"]?.includes("@")
+      ? `EA-Hub <${process.env["SMTP_USER"]!.trim()}>`
+      : "") ||
     "EA-Hub <no-reply@localhost>"
   );
 }
@@ -35,13 +38,20 @@ type Transport = {
 };
 let transport: Promise<Transport> | undefined;
 
+/** Drops the cached SMTP connection: the next mail uses the current settings. */
+export function resetMailTransport(): void {
+  transport = undefined;
+}
+
 async function smtp(): Promise<Transport> {
   if (!transport) {
     transport = import("nodemailer").then((m) => {
       const port = Number(process.env["SMTP_PORT"] ?? 587) || 587;
+      // docker-compose passes SMTP_SECURE as "" when unset: empty means "from the port".
       const secure =
         (
-          process.env["SMTP_SECURE"] ?? (port === 465 ? "true" : "false")
+          process.env["SMTP_SECURE"]?.trim() ||
+          (port === 465 ? "true" : "false")
         ).toLowerCase() === "true";
       const user = process.env["SMTP_USER"]?.trim();
       return m.default.createTransport({
@@ -70,6 +80,18 @@ async function sendSmtp(mail: Mail): Promise<{ id: string }> {
     headers: mail.headers,
   });
   return { id: info.messageId ?? "smtp" };
+}
+
+/** Sends one test message over SMTP and throws with the server's reason when it fails. */
+export async function sendTestMail(to: string): Promise<void> {
+  if (!smtpConfigured()) throw new Error("SMTP is not set");
+  await sendSmtp({
+    to,
+    subject: "EA-Hub: test e-mail / رسالة تجريبية",
+    text:
+      "This test message shows that EA-Hub can send e-mail.\n" +
+      "هذه رسالة تجريبية تؤكد أن EA-Hub يستطيع إرسال البريد.",
+  });
 }
 
 /** Sends through SMTP, else through Resend when a real key is set. Returns false when neither is configured. */
@@ -104,10 +126,19 @@ export async function sendMail(mail: Mail): Promise<boolean> {
 export const SMTP_PLACEHOLDER = "selfhost-smtp";
 let originalFetch: typeof fetch = globalThis.fetch;
 
+let bridgeInstalled = false;
+
+/**
+ * Routes Resend API calls to SMTP while SMTP_HOST is set. Called at startup and again when
+ * the admin panel changes the mail settings; the bridge itself is installed only once and
+ * checks SMTP_HOST on every request.
+ */
 export function installResendBridge(): void {
   if (!smtpConfigured()) return;
   if (!process.env["RESEND_API_KEY"])
     process.env["RESEND_API_KEY"] = SMTP_PLACEHOLDER;
+  if (bridgeInstalled) return;
+  bridgeInstalled = true;
   originalFetch = globalThis.fetch;
   const bridged: typeof fetch = async (input, init) => {
     const url =
@@ -116,7 +147,11 @@ export function installResendBridge(): void {
         : input instanceof URL
           ? input.href
           : input.url;
-    if (url !== RESEND || (init?.method ?? "GET").toUpperCase() !== "POST")
+    if (
+      url !== RESEND ||
+      (init?.method ?? "GET").toUpperCase() !== "POST" ||
+      !smtpConfigured()
+    )
       return originalFetch(input, init);
     try {
       const body = JSON.parse(String(init?.body ?? "{}")) as {

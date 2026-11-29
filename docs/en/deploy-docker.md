@@ -78,13 +78,13 @@ The wizard asks:
 
 | Question | Example | Notes |
 |---|---|---|
-| Site address | `hub.example.com`, `192.168.1.10`, or empty | With a domain it offers automatic HTTPS |
-| Admin e-mail and password | `admin@company.com` | Press Enter to generate a password; it is shown once |
+| Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's address; with a domain it offers automatic HTTPS |
+| Admin e-mail and password | `admin@company.com` | Press Enter to generate a password; it is shown once. Contact-form messages go to this e-mail |
 | Postgres password | Enter | Generated (recommended) |
-| SMTP | optional | Needed for "forgot password" e-mails |
-| OpenAI / Turnstile keys | optional | Each feature turns on only if its key is set |
 
-It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords. Then it asks **"Start EA-Hub now?"**: answer yes.
+That is all. It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords, then starts EA-Hub right away with the E20E design and content.
+
+SMTP and the optional keys (`OPENAI_API_KEY`, Turnstile) are not asked: the site runs without them. Add them after it starts in the admin panel, under **Settings → Application health → Mail and keys**. They're stored encrypted and in use at once, and the section has a "Send a test e-mail" button. A value set in `.env` takes precedence: the panel shows it but can't change it. `CONTACT_EMAIL` in `.env` changes where contact-form messages go.
 
 The first start downloads or builds the image, which takes 3–10 minutes. If the published image cannot be downloaded, the wizard builds it on your machine automatically.
 
