@@ -733,60 +733,91 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The Caddyfile is valid
+        run: docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Build this commit's image
         run: docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
       - name: ./setup.sh (first run)
         run: |
           # Use the image built above instead of the published one (the wizard keeps this value).
-          printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\n' > .env
-          # The only questions: address (empty = the address setup suggests: this server's IP), HTTP port,
-          # admin e-mail, password twice, Postgres password (empty = generate). Then it starts by itself.
-          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          # Ports 8080/8443, and Caddy's own certificate authority (no Let's Encrypt in CI).
+          printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\nHTTP_PORT=8080\nHTTPS_PORT=8443\nTLS_ISSUER=internal\n' > .env
+          # The only questions: address (empty = this server's IP, which becomes its HTTPS temporary
+          # name), admin e-mail, password twice, Postgres password (empty = generate). Then it starts.
+          printf '%s\n' '' wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          name="${ip//./-}.sslip.io"
+          grep -qx "APP_URL='https://$name:8443'" .env || { grep '^APP_URL' .env; exit 1; }
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          # HTTPS only: plain HTTP is redirected to the address; health checks are not.
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/about)" = "308 https://$name:8443/about"
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
-          curl -fsS -X POST -H 'content-type: application/json' \
-            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
-            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          https() { curl -fsS -k --resolve "$name:8443:127.0.0.1" "https://$name:8443$1" "${@:2}"; }
+          https /about -o /dev/null
+          https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -e '.access_token | length > 20'
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
           grep -q "^CONTACT_EMAIL='wiz-admin@example.com'" .env   # the contact form goes to the admin
           # A wizard install leaves mail and keys to the admin panel: nothing there is locked by .env
           # (docker-compose passes SMTP_PORT=587), and the port of a mail server can be saved.
-          WT=$(curl -fsS -X POST -H 'content-type: application/json' \
-            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
-            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token)
-          curl -fsS -H "authorization: Bearer $WT" http://localhost:8080/api/selfhost/settings/integrations \
+          WT=$(https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -r .access_token)
+          https /api/selfhost/settings/integrations -H "authorization: Bearer $WT" \
             | jq -e '[.settings[] | select(.source != null)] | length == 0'
-          curl -fsS -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
-            -d '{"values":{"SMTP_HOST":"smtp.wizard.test","SMTP_PORT":"465"}}' \
-            http://localhost:8080/api/selfhost/settings/integrations | jq -e '.saved | length == 2'
-          curl -fsS -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
-            -d '{"values":{"SMTP_HOST":null,"SMTP_PORT":null}}' http://localhost:8080/api/selfhost/settings/integrations >/dev/null
+          https /api/selfhost/settings/integrations -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d '{"values":{"SMTP_HOST":"smtp.wizard.test","SMTP_PORT":"465"}}' | jq -e '.saved | length == 2'
+          https /api/selfhost/settings/integrations -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d '{"values":{"SMTP_HOST":null,"SMTP_PORT":null}}' >/dev/null
           grep -q '^SEED_CONTENT=true' .env
-          # Enter at the address question takes this server's IP, not localhost.
+      - name: Site address and certificate from the admin panel
+        run: |
+          https() { curl -fsS -k --resolve "$1:8443:127.0.0.1" "https://$1:8443$2" "${@:3}"; }
+          WT=$(https "$NAME" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -r .access_token)
+          https "$NAME" /api/selfhost/settings/site -H "authorization: Bearer $WT" | tee site.json \
+            | jq -e '.managed == true and .https == true and .temporary == true and .certificate.validTo != null'
+          # Move the site to another name of this server (sslip.io: app.<ip>.sslip.io -> <ip>).
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-          grep -qx "APP_URL='http://$ip:8080'" .env || { grep '^APP_URL' .env; exit 1; }
+          new="app.$ip.sslip.io"
+          https "$NAME" /api/selfhost/settings/site -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d "{\"host\":\"$new\"}" | jq -e --arg u "https://$new:8443" '.url == $u'
+          sleep 2
+          # The new name serves the site; the temporary one redirects to it.
+          https "$new" /about -o /dev/null
+          test "$(curl -s -k --resolve "$NAME:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$NAME:8443/about")" = "308 https://$new:8443/about"
+          # A domain that does not point here is refused, with the reason.
+          code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o refused.json -w '%{http_code}' -X POST "https://$new:8443/api/selfhost/settings/site" \
+            -H "authorization: Bearer $WT" -H 'content-type: application/json' -d '{"host":"one.one.one.one"}')
+          test "$code" = 400 && jq -e '.message | test("not to this server|no DNS")' refused.json
+          # A new certificate: Caddy restarts and serves a fresh one.
+          before=$(jq -r '.certificate.validFrom' site.json)
+          sleep 2
+          https "$new" /api/selfhost/settings/site/renew -X POST -H "authorization: Bearer $WT" | tee renew.json | jq -e '.certificate.validTo != null'
+          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
-          # address, port, e-mail (all kept), change admin password? (no). SMTP and keys in .env are kept.
+          # address, e-mail (both kept), change admin password? (no). SMTP and keys in .env are kept.
           printf 'SMTP_HOST=smtp.ci.test\nOPENAI_API_KEY=ci-kept-key\n' >> .env
-          printf '%s\n' '' '' '' n | ./setup.sh
+          printf '%s\n' '' '' n | ./setup.sh
           grep -q "^SMTP_HOST='smtp.ci.test'" .env
           grep -q "^OPENAI_API_KEY='ci-kept-key'" .env
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1
-          curl -fsS -X POST -H 'content-type: application/json' \
+          curl -fsS -k --resolve "$NAME:8443:127.0.0.1" -L -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
-            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+            "https://$NAME:8443/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
       - name: ./setup.sh --address changes only the address, without questions
         run: |
-          before=$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=)' .env | sha256sum)
+          before=$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=|TLS_ISSUER=)' .env | sha256sum)
           SETUP_NO_START=1 ./setup.sh --address 127.0.0.1 </dev/null
-          grep -qx "APP_URL='http://127.0.0.1:8080'" .env
-          test "$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=)' .env | sha256sum)" = "$before"
+          grep -qx "APP_URL='https://127-0-0-1.sslip.io:8443'" .env
+          test "$(grep -vE '^(#|APP_URL=|SITE_ADDRESS=|TLS_ISSUER=)' .env | sha256sum)" = "$before"
           ! ./setup.sh --address 'not a host' </dev/null
-          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-          ./setup.sh --address "$ip" </dev/null
-          grep -qx "APP_URL='http://$ip:8080'" .env
+          ./setup.sh --address hub.wizard.test </dev/null
+          grep -qx "APP_URL='https://hub.wizard.test:8443'" .env
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          curl -fsS -k --resolve "hub.wizard.test:8443:127.0.0.1" https://hub.wizard.test:8443/about -o /dev/null
       - name: Diagnostics on failure
         if: failure()
         run: |

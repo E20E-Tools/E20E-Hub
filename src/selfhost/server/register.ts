@@ -12,6 +12,7 @@ import { installResendBridge } from "./mail";
 import { startIntegrations } from "./integrations";
 import { startAlerts } from "./alerts";
 import { startOffsite } from "./offsite";
+import { siteRedirect, startSite } from "./site";
 export { selfhostResponse } from "./headers";
 import { handleSelfhost, withClientIp } from "./http";
 import { countRequest } from "./metrics";
@@ -46,6 +47,8 @@ startIntegrations();
 startAlerts();
 // Off-server copies of the backups, when set in the admin panel (Docker Compose).
 startOffsite();
+// The site address set in the admin panel (HTTPS through Caddy), applied to APP_URL.
+startSite();
 
 let warned = false;
 /** Handles /api/selfhost/* and /healthz; otherwise returns the request with a trusted client IP. */
@@ -66,6 +69,9 @@ export async function selfhostFetch(
   // Translate X-Forwarded-For first: the self-host auth routes rate-limit by client IP too,
   // and must never trust a cf-connecting-ip header sent by the client itself.
   const trusted = withClientIp(request);
+  // Plain HTTP or another name than the site address → the address (HTTPS).
+  const redirect = siteRedirect(trusted);
+  if (redirect) return { response: redirect };
   const response = await handleSelfhost(trusted);
   if (response) return { response: withApiSecurityHeaders(response) };
   return { request: trusted };

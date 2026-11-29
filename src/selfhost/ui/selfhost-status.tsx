@@ -3,6 +3,7 @@ import { CircleCheck, CircleMinus, CircleX, Server } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
 import { Integrations } from "./integrations";
+import { SiteAddress } from "./site-address";
 import {
   AddressCheck,
   Backups,
@@ -95,6 +96,7 @@ export function SelfhostStatus() {
         {duration(report.uptimeSeconds)}
       </p>
       <AddressCheck appUrl={report.appUrl} ar={ar} />
+      <SiteAddress ar={ar} />
       <VersionNotice latest={report.latest} current={report.version} ar={ar} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {Object.entries(report.checks).map(([key, check]) => {

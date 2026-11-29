@@ -87,10 +87,9 @@ export function AddressCheck({ appUrl, ar }: { appUrl: string; ar: boolean }) {
         )}
       >
         {t(
-          "روابط استعادة كلمة المرور والدخول الموحد والرسائل تستخدم العنوان المضبوط. لتغييره، شغّل على الخادم:",
-          "Password reset, single sign-on and e-mail links use the configured address. To change it, run on the server:",
+          "روابط استعادة كلمة المرور والدخول الموحد والرسائل تستخدم العنوان المضبوط. غيّره أدناه في قسم عنوان الموقع.",
+          "Password reset, single sign-on and e-mail links use the configured address. Change it below, under Site address.",
         )}
-        <Cmd>{`cd /opt/ea-hub && sudo ./setup.sh --address ${here.host}`}</Cmd>
       </Note>,
     );
   if (configured.protocol === "http:" && !isLocal(configured.hostname))
@@ -102,10 +101,9 @@ export function AddressCheck({ appUrl, ar }: { appUrl: string; ar: boolean }) {
         title={t("الموقع يعمل دون HTTPS", "The site runs without HTTPS")}
       >
         {t(
-          "كلمات المرور تُرسل دون تشفير. اربط اسم نطاق بعنوان الخادم (سجل A)، وافتح المنفذين 80 و443، ثم شغّل:",
-          "Passwords travel unencrypted. Point a domain at this server (an A record), open ports 80 and 443, then run:",
+          "كلمات المرور تُرسل دون تشفير. فعّل HTTPS أدناه في قسم عنوان الموقع.",
+          "Passwords travel unencrypted. Turn on HTTPS below, under Site address.",
         )}
-        <Cmd>cd /opt/ea-hub && sudo ./setup.sh --address hub.example.com</Cmd>
         {t(
           "يُفعَّل HTTPS تلقائياً بشهادة مجانية.",
           "HTTPS turns on by itself with a free certificate.",
