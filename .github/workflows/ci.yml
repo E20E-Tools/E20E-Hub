@@ -743,6 +743,18 @@ jobs:
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
           grep -q "^CONTACT_EMAIL='wiz-admin@example.com'" .env   # the contact form goes to the admin
+          # A wizard install leaves mail and keys to the admin panel: nothing there is locked by .env
+          # (docker-compose passes SMTP_PORT=587), and the port of a mail server can be saved.
+          WT=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token)
+          curl -fsS -H "authorization: Bearer $WT" http://localhost:8080/api/selfhost/settings/integrations \
+            | jq -e '[.settings[] | select(.source != null)] | length == 0'
+          curl -fsS -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d '{"values":{"SMTP_HOST":"smtp.wizard.test","SMTP_PORT":"465"}}' \
+            http://localhost:8080/api/selfhost/settings/integrations | jq -e '.saved | length == 2'
+          curl -fsS -X POST -H "authorization: Bearer $WT" -H 'content-type: application/json' \
+            -d '{"values":{"SMTP_HOST":null,"SMTP_PORT":null}}' http://localhost:8080/api/selfhost/settings/integrations >/dev/null
           grep -q '^SEED_CONTENT=true' .env
           # Enter at the address question takes this server's IP, not localhost.
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
@@ -940,6 +952,39 @@ jobs:
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+      - name: Mail and keys from the admin panel (stored encrypted, used at once, kept after a restart)
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
+          U=http://localhost:8080/api/selfhost/settings/integrations
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          token() { curl -fsS -X POST -H 'content-type: application/json'             -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}'             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token; }
+          TOKEN=$(token)
+          test "$(code "$U")" = 403
+          # A test mail server on the app's network.
+          net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          docker run -d --name mailpit --network "$net" -p 8025:8025 axllent/mailpit:v1.21.0
+          for _ in $(seq 1 30); do curl -fsS http://localhost:8025/api/v1/messages >/dev/null 2>&1 && break; sleep 1; done
+          # Saved by the app's own database role (eahub_app), encrypted, in use right away.
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json'             -d '{"values":{"SMTP_HOST":"mailpit","SMTP_PORT":"1025","SMTP_FROM":"EA-Hub <hub@ci.test>","OPENAI_API_KEY":"sk-ci-panel-key-123"}}' "$U" | jq -e '.saved | length == 4'
+          test "$(psql -d eahub -c "select count(*) from selfhost.settings where value like '%mailpit%' or value like '%sk-ci-panel%'")" = 0
+          curl -fsS -H "authorization: Bearer $TOKEN" "$U" | tee states.json | jq -e '
+            (.settings | map({(.key): .}) | add) as $s
+            | $s.SMTP_HOST.source == "panel" and $s.SMTP_HOST.value == "mailpit"
+            and $s.OPENAI_API_KEY.source == "panel" and $s.OPENAI_API_KEY.value == null'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$U/test" | jq -e '.sent == "seed-admin@example.com"'
+          curl -fsS http://localhost:8025/api/v1/messages | jq -e '.messages | map(select(.To[0].Address == "seed-admin@example.com")) | length == 1'
+          # After a restart the app loads them again from the database.
+          docker compose restart app
+          for _ in $(seq 1 60); do curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && break; sleep 2; done
+          TOKEN=$(token)
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$U/test" | jq -e '.sent'
+          curl -fsS http://localhost:8025/api/v1/messages | jq -e '.messages | length == 2'
+          # Cleared from the panel: gone from the table, and no mail can be sent.
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json'             -d '{"values":{"SMTP_HOST":null,"SMTP_PORT":null,"SMTP_FROM":null,"OPENAI_API_KEY":null}}' "$U" >/dev/null
+          test "$(psql -d eahub -c 'select count(*) from selfhost.settings')" = 0
+          test "$(code -X POST -H "authorization: Bearer $TOKEN" "$U/test")" = 502
+          docker rm -f mailpit
       - name: Admins export and import the site content; nothing is deleted
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR

@@ -60,6 +60,23 @@ await step("password sign-in reaches the admin console", async (page) => {
   await adminConsoleShown(page);
 });
 
+await step("settings show the Mail and keys section", async (page) => {
+  await page.goto(`${BASE}/admin`);
+  await page.fill("#admin-email", ADMIN_EMAIL);
+  await page.fill("#admin-password", ADMIN_PASSWORD);
+  await page.getByRole("button", { name: /^(Sign in|دخول)$/ }).click();
+  await adminConsoleShown(page);
+  await page.goto(`${BASE}/admin?section=settings&tab=health`);
+  await page
+    .getByRole("heading", { name: /^(Mail and keys|البريد والمفاتيح)$/ })
+    .waitFor({ timeout: 30_000 });
+  // Loaded from the server: the fields are there and no load error is shown.
+  await page.locator("#integration-SMTP_HOST").waitFor({ timeout: 30_000 });
+  await page.locator("#integration-OPENAI_API_KEY").waitFor();
+  if (await page.getByText(/Could not load|تعذّر التحميل/).count())
+    throw new Error("the Mail and keys section could not load its settings");
+});
+
 await step("SSO button is shown on the sign-in page", async (page) => {
   await page.goto(`${BASE}/admin`);
   await page

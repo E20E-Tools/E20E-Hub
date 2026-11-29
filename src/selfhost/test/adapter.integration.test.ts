@@ -518,4 +518,99 @@ suite("self-host adapter (live database)", () => {
     expect(miss.data).toBeNull();
     await admin.from("live_chats").delete().eq("id", c.id);
   });
+  it("keeps mail and keys from the admin panel encrypted and applies them", async () => {
+    const base = "http://app.test/api/selfhost/settings/integrations";
+    const login = await handleSelfhost(
+      new Request(
+        "http://app.test/api/selfhost/auth/token?grant_type=password",
+        { method: "POST", body: JSON.stringify({ email, password }) },
+      ),
+    );
+    const { access_token } = (await login!.json()) as { access_token: string };
+    const auth = { authorization: `Bearer ${access_token}` };
+    const post = (values: unknown) =>
+      handleSelfhost(
+        new Request(base, {
+          method: "POST",
+          headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify({ values }),
+        }),
+      );
+    type S = { key: string; source: string | null; value: string | null };
+    const states = async () => {
+      const res = await handleSelfhost(new Request(base, { headers: auth }));
+      expect(res!.status).toBe(200);
+      const body = (await res!.json()) as { settings: S[] };
+      return new Map(body.settings.map((x) => [x.key, x]));
+    };
+
+    // Administrators only, and never from another site.
+    expect((await handleSelfhost(new Request(base)))!.status).toBe(403);
+    const cross = await handleSelfhost(
+      new Request(base, {
+        method: "POST",
+        headers: { ...auth, "sec-fetch-site": "cross-site" },
+        body: "{}",
+      }),
+    );
+    expect(cross!.status).toBe(403);
+
+    const saved = await post({
+      SMTP_HOST: "smtp.panel.test",
+      SMTP_PORT: "2525",
+      SMTP_PASSWORD: "panel-secret-value",
+      OPENAI_API_KEY: "sk-panel-test-key-123",
+    });
+    expect(saved!.status).toBe(200);
+    // In use by this process right away (mail bridge, semantic search read process.env).
+    expect(process.env["SMTP_HOST"]).toBe("smtp.panel.test");
+    expect(process.env["OPENAI_API_KEY"]).toBe("sk-panel-test-key-123");
+    // Secrets are never sent back; plain settings are.
+    const s1 = await states();
+    expect(s1.get("SMTP_HOST")).toMatchObject({
+      source: "panel",
+      value: "smtp.panel.test",
+    });
+    expect(s1.get("SMTP_PASSWORD")).toMatchObject({
+      source: "panel",
+      value: null,
+    });
+    expect(s1.get("OPENAI_API_KEY")).toMatchObject({
+      source: "panel",
+      value: null,
+    });
+    expect(s1.get("TURNSTILE_SITE_KEY")).toMatchObject({ source: null });
+    // Stored encrypted: the plain text is nowhere in the table.
+    const { db } = await import("../server/db");
+    const rows = await db().unsafe<{ value: string }[]>(
+      "select value from selfhost.settings",
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(4);
+    for (const r of rows) {
+      expect(r.value).not.toContain("panel-secret-value");
+      expect(r.value).not.toContain("smtp.panel.test");
+    }
+
+    // Bad values and unknown keys are refused, nothing changes.
+    expect((await post({ SMTP_PORT: "70000" }))!.status).toBe(400);
+    expect((await post({ SMTP_HOST: "bad host" }))!.status).toBe(400);
+    expect((await post({ DATABASE_URL: "postgres://x" }))!.status).toBe(400);
+    expect(process.env["SMTP_HOST"]).toBe("smtp.panel.test");
+
+    // Clearing removes it from the table and from this process.
+    const cleared = await post({
+      SMTP_HOST: null,
+      SMTP_PORT: "",
+      SMTP_PASSWORD: null,
+      OPENAI_API_KEY: null,
+    });
+    expect(cleared!.status).toBe(200);
+    expect(process.env["SMTP_HOST"]).toBeFalsy();
+    expect(process.env["OPENAI_API_KEY"]).toBeFalsy();
+    expect((await states()).get("SMTP_HOST")).toMatchObject({ source: null });
+    const left = await db().unsafe<{ n: number }[]>(
+      "select count(*)::int as n from selfhost.settings",
+    );
+    expect(left[0]!.n).toBe(0);
+  });
 });

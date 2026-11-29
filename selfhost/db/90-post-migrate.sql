@@ -58,3 +58,13 @@ begin
   end loop;
 end
 $$;
+
+-- Mail (SMTP) and optional keys entered in the admin panel (Settings → Application health →
+-- Mail and keys). Values are encrypted by the app with APP_ENCRYPTION_KEY; only the server
+-- process reads this table, never the API roles.
+create table if not exists selfhost.settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+revoke all on selfhost.settings from public, anon, authenticated, service_role;
