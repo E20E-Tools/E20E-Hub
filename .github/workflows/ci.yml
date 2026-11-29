@@ -919,6 +919,37 @@ jobs:
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+      - name: Admins export and import the site content; nothing is deleted
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA "$@"; }
+          U=http://localhost:8080/api/selfhost/content
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token)
+          test "$(code "$U/export")" = 403
+          test "$(code -X POST -H 'content-type: application/json' -d '{}' "$U/import")" = 403
+          curl -fsS -H "authorization: Bearer $TOKEN" "$U/export" -o content.json
+          jq -e '.format == 1 and (.tables.products | length) == 6 and .tables.site_settings[0].display_title == "E20E Tools"' content.json
+          jq -e '[.files[].name] | index("branding/ffe71e30-df83-4376-ae4b-24aa38ecab5c.png") != null' content.json
+          # Only the listed public columns travel.
+          jq -e '[.tables.products[0] | keys[]] | (index("created_at") == null and index("updated_at") == null)' content.json
+          psql -d eahub -c "update public.site_settings set display_title = 'Changed again'"
+          psql -d eahub -c "insert into public.products select (jsonb_populate_record(null::public.products, to_jsonb(p) || '{\"id\":\"ci-extra\",\"name\":\"CI extra\"}')).* from public.products p where id = 'archone'"
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -H 'origin: http://localhost:8080' \
+            --data-binary @content.json "$U/import" | tee import.json
+          jq -e '.imported | map(select(startswith("products: 6"))) | length == 1' import.json
+          test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'E20E Tools'
+          test "$(psql -d eahub -c "select count(*) from public.products where id = 'ci-extra'")" = 1
+          # Refused before anything is written: other buckets, SVG, unknown format.
+          for bad in \
+            '{"format":1,"tables":{},"files":[{"bucket":"private","name":"x.png","content_type":"image/png","data":""}]}' \
+            '{"format":1,"tables":{},"files":[{"bucket":"library-assets","name":"x.svg","content_type":"image/svg+xml","data":""}]}' \
+            '{"format":1,"tables":{},"files":[{"bucket":"library-assets","name":"../x.png","content_type":"image/png","data":""}]}' \
+            '{"format":2,"tables":{}}'; do
+            test "$(code -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d "$bad" "$U/import")" = 400
+          done
       - name: Diagnostics on failure
         if: failure()
         run: |
