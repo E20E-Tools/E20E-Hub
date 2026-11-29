@@ -6,7 +6,7 @@
 
 ```bash
 cd ea-hub-selfhost
-git pull                      # آخر ملفات الإعداد والتوثيق
+git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"                      # آخر ملفات الإعداد والتوثيق
 docker compose pull           # آخر صورة للتطبيق
 docker compose up -d          # إعادة التشغيل بالنسخة الجديدة
 ```
@@ -22,12 +22,12 @@ docker compose up -d          # إعادة التشغيل بالنسخة الج�
 
 ### تثبيت نسخة محددة بدلاً من الأحدث دائماً
 
-في `.env` استبدل `latest` برقم الإصدار، مثل `EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.2.0`، ثم نفّذ `docker compose up -d`.
+في `.env` استبدل `latest` برقم الإصدار، مثل `EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2`، ثم نفّذ `docker compose up -d`.
 
 ### Helm
 
 ```bash
-git pull
+git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"
 helm upgrade ea-hub ./deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values
 ```
 

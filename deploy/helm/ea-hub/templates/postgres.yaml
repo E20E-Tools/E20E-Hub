@@ -45,6 +45,7 @@ spec:
       containers:
         - name: postgres
           image: {{ include "ea-hub.postgresImage" . }}
+          {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 10 }}{{- end }}
           ports:
             - name: postgres
               containerPort: 5432

@@ -146,6 +146,7 @@ local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsu
 ```bash
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 ```
 
 The two folders you need:
@@ -398,7 +399,7 @@ cp deploy/kubernetes/ea-hub.yaml ~/ea-hub.yaml
 sed -i 's#http://ea-hub.local#https://hub.example.com#g; s#ea-hub.local#hub.example.com#g' ~/ea-hub.yaml
 sed -i 's#admin@example.com#admin@yourcompany.com#g' ~/ea-hub.yaml
 # only if you use your own registry (Step 3, option 2):
-sed -i 's#ghcr.io/e20e-tools/ea-hub-selfhost:latest#registry.example.com/ea-hub-selfhost:1.0.0#g' ~/ea-hub.yaml
+sed -i -E 's#ghcr.io/e20e-tools/ea-hub-selfhost:[0-9.]+#registry.example.com/ea-hub-selfhost:1.3.2#g' ~/ea-hub.yaml
 ```
 
 If you need the `ghcr-pull` secret from Step 3, attach it to the namespace's default service account so every pod uses it:
@@ -470,7 +471,7 @@ After signing in you land on the dashboard:
 **Path A:**
 
 ```bash
-git pull
+git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"
 helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub -f my-values.yaml --set image.tag=<new-version>
 ```
 

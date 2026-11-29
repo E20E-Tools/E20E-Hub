@@ -61,6 +61,7 @@ Building locally avoids needing access to the published image.
 ```bash
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:local .
 ```
 

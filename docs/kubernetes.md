@@ -37,7 +37,7 @@
 اسحب أحدث نسخة من المستودع، ثم أعد تطبيق الملف:
 
 ```bash
-git pull
+git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"
 kubectl apply -n ea-hub -f deploy/kubernetes/ea-hub.yaml
 ```
 

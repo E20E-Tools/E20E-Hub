@@ -118,6 +118,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: Docs run only executable scripts; Chart.yaml follows the latest release
+        run: |
+          git fetch --tags -q origin
+          python3 selfhost/ci/check-docs-scripts.py
       - name: Backup script copies match
         run: cmp selfhost/backup/backup.sh deploy/helm/ea-hub/files/backup.sh
       - name: GitOps example values render
@@ -161,6 +165,9 @@ jobs:
         run: |
           helm lint deploy/helm/ea-hub --strict --set appUrl=https://hub.apps.example.com --set openshift.enabled=true
           helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.apps.example.com --set openshift.enabled=true > /tmp/os.yaml
+          # Every container meets Pod Security "restricted" in OpenShift mode (with backups, encryption, offsite).
+          helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.apps.example.com --set openshift.enabled=true             --set backup.offsite.enabled=true --set backup.offsite.path=bucket/ea-hub             --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk > /tmp/os-full.yaml
+          python3 selfhost/ci/check-restricted.py /tmp/os-full.yaml
           if grep -qE "runAsUser|fsGroup" /tmp/os.yaml; then echo "fixed UID in OpenShift mode"; exit 1; fi
           grep -q "kind: Route" /tmp/os.yaml
           grep -q "image: postgres:16$" /tmp/os.yaml
@@ -699,6 +706,128 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
 
+  # The setup wizard exactly as the docs run it (./setup.sh, answers typed at the prompts),
+  # twice: the second run must keep every secret and the admin account.
+  setup-wizard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build this commit's image
+        run: docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
+      - name: ./setup.sh (first run)
+        run: |
+          # Use the image built above instead of the published one (the wizard keeps this value).
+          printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\n' > .env
+          # address (empty = this computer), HTTP port, admin e-mail, password twice,
+          # Postgres password (empty = generate), SMTP? (no), OpenAI key, Turnstile key, start now? (yes)
+          printf '%s\n' '' 8080 wiz-admin@example.com wiz-admin-password wiz-admin-password '' n '' '' y | ./setup.sh
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
+          test "$(stat -c %a .env)" = 600
+      - name: ./setup.sh again keeps secrets and the admin account
+        run: |
+          # address, port, e-mail (all kept), change admin password? (no), SMTP? (no), keys, start? (yes)
+          printf '%s\n' '' '' '' n n '' '' y | ./setup.sh
+          grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          grep -vE 'PASSWORD|KEY|SECRET|TOKEN' .env || true
+          docker compose ps -a || true
+          docker compose logs --tail=60 migrate app || true
+
+  # Two more ways the docs install on Kubernetes, on one kind cluster:
+  #  - the plain YAML file (Path B of docs/en/deploy-kubernetes.md), step by step;
+  #  - OpenShift mode under OpenShift's rules: the restricted Pod Security level and a random,
+  #    non-root user ID with group 0 in every pod (what the restricted-v2 SCC assigns).
+  kind-plain-yaml-and-openshift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: ea-hub
+      - name: Build image and load it into kind
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
+          kind load docker-image ea-hub-selfhost:ci --name ea-hub
+      - name: Plain YAML (Path B), as documented
+        run: |
+          kubectl apply -f deploy/kubernetes/namespace.yaml
+          cp deploy/kubernetes/secret.example.yaml ~/ea-hub-secret.yaml
+          for k in postgres-password app-db-password app-encryption-key cron-secret; do
+            sed -i "s#^\(  $k:\) CHANGE_ME.*#\1 $(openssl rand -hex 32)#" ~/ea-hub-secret.yaml
+          done
+          sed -i 's#^\(  admin-password:\) CHANGE_ME.*#\1 plain-admin-password#' ~/ea-hub-secret.yaml
+          ! grep -n CHANGE_ME ~/ea-hub-secret.yaml
+          kubectl apply -f ~/ea-hub-secret.yaml
+          cp deploy/kubernetes/ea-hub.yaml ~/ea-hub.yaml
+          sed -i 's#http://ea-hub.local#http://localhost:8080#g; s#ea-hub.local#localhost#g' ~/ea-hub.yaml
+          sed -i 's#admin@example.com#plain-admin@example.com#g' ~/ea-hub.yaml
+          # the documented private-registry replacement (here: the image loaded into kind)
+          sed -i -E 's#ghcr.io/e20e-tools/ea-hub-selfhost:[0-9.]+#ea-hub-selfhost:ci#g' ~/ea-hub.yaml
+          ! grep -n 'ghcr.io/e20e-tools/ea-hub-selfhost' ~/ea-hub.yaml
+          kubectl apply -n ea-hub -f ~/ea-hub.yaml
+          kubectl -n ea-hub rollout status statefulset/ea-hub-postgres --timeout=10m
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
+          kubectl -n ea-hub port-forward svc/ea-hub 8080:80 >/dev/null 2>&1 &
+          sleep 5
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"plain-admin@example.com","password":"plain-admin-password"}' \
+            "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+      - name: OpenShift mode under OpenShift's security rules
+        run: |
+          kubectl create namespace ea-hub-os
+          kubectl label namespace ea-hub-os pod-security.kubernetes.io/enforce=restricted
+          helm template ea-hub deploy/helm/ea-hub -n ea-hub-os --skip-tests \
+            --set openshift.enabled=true --set openshift.route.enabled=false \
+            --set appUrl=http://localhost:8081 \
+            --set admin.email=os-admin@example.com --set admin.password=os-admin-password \
+            --set image.repository=ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never \
+            --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi \
+            --set backup.beforeUpgrade=false > /tmp/os.yaml
+          # OpenShift assigns the IDs itself: the chart must not set any.
+          ! grep -nE 'runAsUser|runAsGroup|fsGroup' /tmp/os.yaml
+          # ...then do what the restricted-v2 SCC does: a random UID from the project range, GID 0.
+          yq -i '
+            (select(.kind == "Deployment" or .kind == "StatefulSet" or .kind == "Job") | .spec.template.spec.securityContext) += {"runAsUser": 1000710000, "runAsGroup": 0, "fsGroup": 1000710000}
+            | (select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec.securityContext) += {"runAsUser": 1000710000, "runAsGroup": 0, "fsGroup": 1000710000}
+          ' /tmp/os.yaml
+          kubectl apply -n ea-hub-os -f /tmp/os.yaml 2>&1 | tee /tmp/os-apply.log
+          ! grep -i "violate\|forbidden" /tmp/os-apply.log
+          kubectl -n ea-hub-os rollout status statefulset/ea-hub-postgres --timeout=10m
+          kubectl -n ea-hub-os rollout status deploy/ea-hub --timeout=10m
+          test "$(kubectl -n ea-hub-os exec deploy/ea-hub -- node -e 'console.log(process.getuid())')" = 1000710000
+          kubectl -n ea-hub-os port-forward svc/ea-hub 8081:80 >/dev/null 2>&1 &
+          sleep 5
+          curl -fsS http://localhost:8081/healthz | grep '"ok":true'
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"os-admin@example.com","password":"os-admin-password"}' \
+            "http://localhost:8081/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          # A backup under the random UID (writes the dump and the uploads archive).
+          kubectl -n ea-hub-os create job --from=cronjob/ea-hub-backup backup-now
+          kubectl -n ea-hub-os wait --for=condition=complete job/backup-now --timeout=5m
+          kubectl -n ea-hub-os logs job/backup-now | grep '\[backup\].*saved'
+      - name: The OpenShift Route renders as a valid route.openshift.io/v1 object
+        run: |
+          helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.apps.example.com --set openshift.enabled=true \
+            --show-only templates/route.yaml | yq -e 'select(.kind == "Route") | .spec.to.name == "ea-hub" and .spec.tls.termination == "edge"'
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          for ns in ea-hub ea-hub-os; do kubectl -n $ns get all,events --sort-by=.lastTimestamp | tail -40 || true; done
+          kubectl -n ea-hub-os logs deploy/ea-hub -c migrate --tail=50 || true
+          kubectl -n ea-hub-os logs statefulset/ea-hub-postgres --tail=40 || true
+          kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=50 || true
+
   # One-click cloud templates: Bicep compiles (and the ARM file for the "Deploy to Azure"
   # button is regenerated on main), CloudFormation passes cfn-lint, Terraform validates.
   cloud-templates:
@@ -806,7 +935,10 @@ jobs:
         run: |
           PREV=$(git tag -l 'v*' --sort=-v:refname | head -1 | sed 's/^v//')
           echo "version=$PREV" >> "$GITHUB_OUTPUT"
-          helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version "$PREV" -n ea-hub --create-namespace \
+          # The classic repository is what Rancher and OpenShift use; the OCI copy must match it.
+          helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
+          helm show chart oci://ghcr.io/e20e-tools/charts/ea-hub --version "$PREV" | grep -q "^version: $PREV$"
+          helm install ea-hub ea-hub/ea-hub --version "$PREV" -n ea-hub --create-namespace \
             --set appUrl=http://localhost:8080 \
             --set admin.email=up-admin@example.com --set admin.password=up-admin-password --timeout 10m
           kubectl -n ea-hub rollout status statefulset/ea-hub-postgres --timeout=10m

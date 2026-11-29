@@ -31,6 +31,7 @@
 # 1) نزّل المشروع
 git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
 cd ea-hub-selfhost
+git checkout "$(git describe --tags --abbrev=0)"   # آخر إصدار منشور، وليس فرع التطوير
 
 # 2) شغّل معالج الإعداد وأجب عن الأسئلة (ويندوز: .\setup.ps1)
 ./setup.sh
