@@ -1065,7 +1065,9 @@ jobs:
           fetch-depth: 0
       - name: Previous release
         id: prev
-        run: echo "version=$(git tag -l 'v*' --sort=-v:refname | head -1 | sed 's/^v//')" >> "$GITHUB_OUTPUT"
+        # The newest tag not on this commit: on a release commit its own tag is not published yet
+        # (publish.yml is still building it), so the previous one is what users upgrade from.
+        run: echo "version=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1 | sed 's/^v//')" >> "$GITHUB_OUTPUT"
       - name: Start the previous release
         run: |
           echo "upgrading from ${{ steps.prev.outputs.version }}"
@@ -1129,7 +1131,7 @@ jobs:
       - name: Previous release, installed from a clone with the wizard
         id: prev
         run: |
-          prev=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          prev=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1)
           echo "tag=$prev" >> "$GITHUB_OUTPUT"
           git config --global user.email ci@example.com; git config --global user.name ci
           git tag -a v99.0.0 -m ci HEAD
@@ -1203,7 +1205,7 @@ jobs:
       - name: Install the previous release from the published chart
         id: prev
         run: |
-          PREV=$(git tag -l 'v*' --sort=-v:refname | head -1 | sed 's/^v//')
+          PREV=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1 | sed 's/^v//')
           echo "version=$PREV" >> "$GITHUB_OUTPUT"
           # The classic repository is what Rancher and OpenShift use; the OCI copy must match it.
           helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
@@ -1250,7 +1252,7 @@ jobs:
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Build the bundle (latest release, amd64)
         run: |
-          PREV=$(git tag -l 'v*' --sort=-v:refname | head -1 | sed 's/^v//')
+          PREV=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1 | sed 's/^v//')
           echo "PREV=$PREV" >> "$GITHUB_ENV"
           bash selfhost/airgap/build-bundle.sh "$PREV" amd64 dist
           ls -lh dist
