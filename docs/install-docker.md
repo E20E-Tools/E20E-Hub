@@ -132,6 +132,8 @@ docker compose run --rm --no-deps -e SEED_CONTENT=force migrate
 docker compose restart app
 ```
 
+**مقارنة موقعك بالموقع الأصلي صفحةً صفحة:** من GitHub افتح **Actions ← Compare sites ← Run workflow** وأدخل عنوان موقعك. يقارن كل الصفحات بالعربية والإنجليزية: العنوان والعناوين الفرعية والقائمة والنصوص والصور والخط والألوان، ويحفظ تقريراً وصوراً للشاشة. أو من جهازك: `node selfhost/scripts/compare-sites.mjs http://عنوان-موقعك https://www.e20e.tools`.
+
 ## الميزات الاختيارية
 
 | الميزة | ما يلزم في `.env` |

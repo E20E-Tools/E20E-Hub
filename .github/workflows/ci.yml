@@ -440,6 +440,9 @@ jobs:
       - name: Start EA-Hub and Keycloak
         run: |
           docker compose -f docker-compose.yml -f docker-compose.e2e.yml build
+          # Every DNS lookup from now on (containers and browser): none may be for Supabase.
+          sudo nohup tcpdump -i any -l -n -tttt udp port 53 or tcp port 53 > /tmp/dns.log 2>/tmp/tcpdump.err &
+          sleep 2
           docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d
           docker run -d --name keycloak --network ea-hub_default --network-alias keycloak -p 8180:8180             -v "$PWD/selfhost/e2e/keycloak-realm.json:/opt/keycloak/data/import/ea-hub.json:ro"             quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm --http-port 8180             --hostname http://keycloak:8180
           echo "127.0.0.1 keycloak" | sudo tee -a /etc/hosts
@@ -452,6 +455,17 @@ jobs:
           curl -fsS http://localhost:8080/api/selfhost/auth/settings | jq -e '.sso.enabled == true'
       - name: Browser checks (Playwright, Chromium)
         run: node selfhost/e2e/admin-sso.e2e.mjs
+      - name: No Supabase (browser requests and DNS lookups of the whole run)
+        run: |
+          node selfhost/e2e/no-supabase.e2e.mjs
+          # Scheduled jobs and mail also run in the app: give them a moment, then read the DNS log.
+          docker compose exec -T cron sh -c 'true' 2>/dev/null || true
+          sleep 5
+          sudo pkill tcpdump || true
+          sleep 1
+          test -s /tmp/dns.log || { cat /tmp/tcpdump.err; echo "::error::no DNS traffic recorded"; exit 1; }
+          echo "DNS names looked up: $(grep -oE '(A|AAAA)\? [^ ]+' /tmp/dns.log | awk '{print $2}' | sort -u | tr '\n' ' ')"
+          if grep -iE 'supabase\.(co|in|com|net)' /tmp/dns.log; then echo "::error::a Supabase host was looked up"; exit 1; fi
       - name: Screenshots and logs on failure
         if: failure()
         run: |

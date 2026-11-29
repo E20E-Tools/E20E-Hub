@@ -23,5 +23,15 @@ setup of a **new** database, `selfhost/scripts/migrate.mjs` loads this package i
 - **Contact e-mail.** Contact-form messages go to `CONTACT_EMAIL` / `content.contactEmail`
   (the setup wizard asks; default: the admin e-mail).
 
+## Keeping it current, checking an installation
+
+- **Refresh:** `node selfhost/scripts/refresh-content.mjs [https://www.e20e.tools]` rebuilds this
+  folder from the public pages in a real browser (playwright-core + Chromium); the *Refresh content
+  package* workflow runs it every Monday and opens a pull request when the site changed.
+- **Compare:** `node selfhost/scripts/compare-sites.mjs http://your-server https://www.e20e.tools`
+  checks every page (sitemap + main pages, Arabic and English): title, headings, menu, text,
+  images, font and colours, with screenshots and `report.md`. Also as the *Compare sites* workflow
+  (Actions → Compare sites → Run workflow).
+
 Source: the public pages of www.e20e.tools on 2026-11-29 (the data each page embeds for the
 browser, mapped back to the table columns), with the images they show.

@@ -1,0 +1,61 @@
+# Keeps the built-in content package (selfhost/content) in step with the public pages of the
+# reference site: rebuilds it (selfhost/scripts/refresh-content.mjs) and, when it changed, opens
+# or updates the pull request "Refresh the built-in content package".
+# Needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# A pull request opened with GITHUB_TOKEN starts no CI run: close and reopen it to run CI.
+name: Refresh content package
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      reference:
+        description: "Reference site"
+        default: "https://www.e20e.tools"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-content
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: npx playwright-core install --with-deps chromium
+      - name: Rebuild the package
+        env:
+          REFERENCE: ${{ inputs.reference || 'https://www.e20e.tools' }}
+        run: node selfhost/scripts/refresh-content.mjs "$REFERENCE" selfhost/content
+      - name: Pull request when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The date in "source" and README changes every run: only real content counts.
+          if git diff --quiet -I '"source":' -I '^Source: ' -- selfhost/content && [ -z "$(git status --porcelain -- selfhost/content)" ]; then
+            echo "the built-in content is the same as the site"; git checkout -- selfhost/content; exit 0
+          fi
+          git status --short -- selfhost/content
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B content-refresh
+          git add -A selfhost/content
+          git commit -qm "content: refresh the built-in package from the public pages"
+          git push -f origin content-refresh
+          if [ -z "$(gh pr list --head content-refresh --state open --json number -q '.[].number')" ]; then
+            gh pr create --head content-refresh --base main --title "Refresh the built-in content package" \
+              --body "The public pages of the reference site changed. This updates \`selfhost/content\` (rows and images), rebuilt by \`selfhost/scripts/refresh-content.mjs\`. New installations start with it; existing ones keep their content. Close and reopen this pull request to run CI."
+          fi

@@ -187,6 +187,8 @@ docker compose run --rm --no-deps -e SEED_CONTENT=force migrate
 docker compose restart app
 ```
 
+**Compare your site with the original, page by page:** on GitHub, **Actions → Compare sites → Run workflow** with your site's address. It checks every page in Arabic and English (title, headings, menu, text, images, font, colours) and keeps a report and screenshots. Or locally: `node selfhost/scripts/compare-sites.mjs http://your-server https://www.e20e.tools`.
+
 ## 8. Troubleshooting
 
 | Symptom | Fix |
