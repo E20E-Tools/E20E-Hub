@@ -82,11 +82,17 @@ export async function seedContent(sql, { fresh, contactEmail } = {}) {
       const unknown = [...present].filter((c) => !names.includes(c));
       if (unknown.length) counts.push(`${table}: columns not in this version, skipped: ${unknown.join(", ")}`);
       const list = names.map((n) => `"${n}"`).join(", ");
-      await tx.unsafe(`delete from public."${table}"`);
+      // A new database: the package replaces the default rows. An existing one (force): rows
+      // are added and updated by id, nothing is deleted (other tables refer to products, e.g.
+      // newsletter alerts, and would lose rows by cascade).
+      const merge = !fresh && names.includes("id");
+      if (!merge) await tx.unsafe(`delete from public."${table}"`);
+      const updates = names.filter((n) => n !== "id").map((n) => `"${n}" = excluded."${n}"`);
+      const conflict = merge ? ` on conflict ("id") do ${updates.length ? `update set ${updates.join(", ")}` : "nothing"}` : "";
       for (let i = 0; i < rows.length; i += 200)
         await tx.unsafe(
           `insert into public."${table}" (${list}) overriding system value
-           select ${list} from jsonb_populate_recordset(null::public."${table}", $1::text::jsonb)`,
+           select ${list} from jsonb_populate_recordset(null::public."${table}", $1::text::jsonb)${conflict}`,
           [JSON.stringify(rows.slice(i, i + 200))],
         );
       counts.push(`${table} ${rows.length}`);

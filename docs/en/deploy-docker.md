@@ -178,7 +178,7 @@ The script writes new random values to `.env` (the old file is kept as `.env.bak
 
 A new installation starts with the E20E design and content (theme, menu, logo, colours, products, partner pages and their images), loaded into its own PostgreSQL on the first start. Nothing is fetched from Supabase or any other service. Change anything later in the admin. The setup wizard asks two related questions: the **contact e-mail** that receives contact-form messages, and whether to **start with the E20E design** (`SEED_CONTENT=false` gives the plain default design). Both apply to a new database only; an existing installation keeps its own content. Details: [selfhost/content/README.md](../../selfhost/content/README.md).
 
-**On an existing installation** (its database was created before this feature, or with the plain design), apply the E20E design and content once. It replaces the site settings, products and partner pages; accounts, requests and messages stay:
+**On an existing installation** (its database was created before this feature, or with the plain design), apply the E20E design and content once. It writes the site settings, products and partner pages over the ones with the same id and adds the others; nothing is deleted, and accounts, requests and messages stay:
 
 ```bash
 cd /opt/ea-hub
@@ -188,6 +188,12 @@ docker compose restart app
 ```
 
 **Compare your site with the original, page by page:** on GitHub, **Actions → Compare sites → Run workflow** with your site's address. It checks every page in Arabic and English (title, headings, menu, text, images, font, colours) and keeps a report and screenshots. Or locally: `node selfhost/scripts/compare-sites.mjs http://your-server https://www.e20e.tools`.
+
+**Move content between installations:** in the admin panel, **Settings → Application health → Site content**.
+- **Export content** downloads one file with the design, menu, texts, products, partner pages, testimonials and their images.
+- **Import content** on another installation writes it over the content with the same id and adds the rest; nothing is deleted.
+
+The file never contains accounts, messages, requests or keys (64 MB at most). Take a backup before importing.
 
 ## 8. Troubleshooting
 

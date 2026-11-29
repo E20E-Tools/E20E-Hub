@@ -6,7 +6,13 @@ import * as auth from "./auth";
 import { serveObject, StorageBucket } from "./storage";
 import { realtimeStream, type Subscription } from "./realtime";
 import { metricsResponse } from "./metrics";
-import { statusResponse } from "./status";
+import { adminClaims, statusResponse } from "./status";
+import {
+  exportContent,
+  importContent,
+  MAX_IMPORT_BYTES,
+  type ContentFile,
+} from "./content-transfer";
 import {
   COOKIE as OIDC_COOKIE,
   cookieHeader as oidcCookieHeader,
@@ -170,6 +176,55 @@ async function health(): Promise<Response> {
   }
 }
 
+/**
+ * Site content export / import (content-transfer.ts), administrators only. The admin check
+ * comes before the body is read; the import body has its own size limit.
+ */
+async function contentTransfer(
+  request: Request,
+  route: string,
+  method: string,
+): Promise<Response> {
+  const token = bearer(request);
+  const claims = token ? await adminClaims(token) : null;
+  if (!claims) return json({ message: "Admins only" }, 403);
+  if (route === "content/export") {
+    if (method !== "GET") return json({ message: "Method not allowed" }, 405);
+    const host = new URL(selfhostConfig().appUrl || request.url).host;
+    const file = await exportContent(host);
+    const day = new Date().toISOString().slice(0, 10);
+    return new Response(JSON.stringify(file), {
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "content-disposition": `attachment; filename="ea-hub-content-${day}.json"`,
+      },
+    });
+  }
+  if (method !== "POST") return json({ message: "Method not allowed" }, 405);
+  if (crossSite(request))
+    return json({ message: "Cross-site request refused" }, 403);
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_IMPORT_BYTES)
+    return json({ message: "The file is larger than 64 MB" }, 413);
+  const text = await request.text();
+  if (text.length > MAX_IMPORT_BYTES)
+    return json({ message: "The file is larger than 64 MB" }, 413);
+  let pkg: ContentFile;
+  try {
+    pkg = JSON.parse(text) as ContentFile;
+  } catch {
+    return json({ message: "Not a JSON file" }, 400);
+  }
+  try {
+    const sub = typeof claims["sub"] === "string" ? claims["sub"] : null;
+    return json({ imported: await importContent(pkg, sub) });
+  } catch (e) {
+    const status = (e as { status?: number }).status;
+    if (status === 400) return json({ message: (e as Error).message }, 400);
+    throw e;
+  }
+}
+
 export async function handleSelfhost(
   request: Request,
 ): Promise<Response | null> {
@@ -220,6 +275,8 @@ export async function handleSelfhost(
       });
     }
     if (method === "GET" && route === "status") return statusResponse(request);
+    if (route === "content/export" || route === "content/import")
+      return await contentTransfer(request, route, method);
     if (method === "GET" && route === "auth/oidc/start") return oidcStart(url);
     if (method === "GET" && route === "auth/oidc/callback")
       return oidcCallback(request, url);

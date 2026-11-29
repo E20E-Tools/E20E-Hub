@@ -14,14 +14,21 @@ export type Check = { ok: boolean | null; detail: string };
 
 const started = Date.now();
 
-async function isAdmin(token: string): Promise<boolean> {
+/** The claims of a valid session of an administrator, or null. */
+export async function adminClaims(
+  token: string,
+): Promise<Record<string, unknown> | null> {
   const claims = await verifiedClaims(token);
-  if (!claims) return false;
+  if (!claims) return null;
   const rows = await db().unsafe(
     "select 1 from public.user_roles where user_id = $1 and role = 'admin' limit 1",
     [String(claims["sub"])],
   );
-  return rows.length > 0;
+  return rows.length > 0 ? claims : null;
+}
+
+async function isAdmin(token: string): Promise<boolean> {
+  return (await adminClaims(token)) !== null;
 }
 
 const set = (name: string) => Boolean(process.env[name]?.trim());
