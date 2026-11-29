@@ -91,6 +91,8 @@ try {
       grant all on all tables in schema public to ${role};
       grant usage, select on all sequences in schema public to ${role};
       grant execute on all functions in schema public to ${role};
+      grant usage on schema selfhost to ${role};
+      grant select, insert, update, delete on selfhost.settings to ${role};
       grant connect on database ${ident((await sql`select current_database() as d`)[0].d)} to ${role};
     `);
     log(`app role ${appUser} ready`);

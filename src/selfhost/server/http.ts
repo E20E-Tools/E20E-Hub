@@ -8,6 +8,12 @@ import { realtimeStream, type Subscription } from "./realtime";
 import { metricsResponse } from "./metrics";
 import { adminClaims, statusResponse } from "./status";
 import {
+  IntegrationError,
+  integrationStates,
+  saveIntegrations,
+} from "./integrations";
+import { sendTestMail } from "./mail";
+import {
   exportContent,
   importContent,
   MAX_IMPORT_BYTES,
@@ -225,6 +231,53 @@ async function contentTransfer(
   }
 }
 
+/**
+ * Mail and optional keys from the admin panel (integrations.ts), administrators only.
+ *   GET  settings/integrations        which keys are set, where, and non-secret values
+ *   POST settings/integrations        { values: { KEY: "text" | "" | null } }
+ *   POST settings/integrations/test   sends a test e-mail to the signed-in admin
+ */
+async function integrations(
+  request: Request,
+  route: string,
+  method: string,
+): Promise<Response> {
+  const token = bearer(request);
+  const claims = token ? await adminClaims(token) : null;
+  if (!claims) return json({ message: "Admins only" }, 403);
+  if (route === "settings/integrations" && method === "GET")
+    return json({ settings: await integrationStates() });
+  if (method !== "POST") return json({ message: "Method not allowed" }, 405);
+  if (crossSite(request))
+    return json({ message: "Cross-site request refused" }, 403);
+  if (Number(request.headers.get("content-length") ?? 0) > 64 * 1024)
+    return json({ message: "Request too large" }, 413);
+  if (route === "settings/integrations/test") {
+    const to = typeof claims["email"] === "string" ? claims["email"] : "";
+    if (!to) return json({ message: "Your account has no e-mail" }, 400);
+    try {
+      await sendTestMail(to);
+      return json({ sent: to });
+    } catch (e) {
+      // The SMTP server's own reason (auth failed, connection refused…), without secrets.
+      const reason = String((e as Error)?.message ?? e).slice(0, 300);
+      return json({ message: reason }, 502);
+    }
+  }
+  let body: { values?: unknown };
+  try {
+    body = (await request.json()) as { values?: unknown };
+  } catch {
+    return json({ message: "Not JSON" }, 400);
+  }
+  try {
+    return json({ saved: await saveIntegrations(body.values) });
+  } catch (e) {
+    if (e instanceof IntegrationError) return json({ message: e.message }, 400);
+    throw e;
+  }
+}
+
 export async function handleSelfhost(
   request: Request,
 ): Promise<Response | null> {
@@ -277,6 +330,11 @@ export async function handleSelfhost(
     if (method === "GET" && route === "status") return statusResponse(request);
     if (route === "content/export" || route === "content/import")
       return await contentTransfer(request, route, method);
+    if (
+      route === "settings/integrations" ||
+      route === "settings/integrations/test"
+    )
+      return await integrations(request, route, method);
     if (method === "GET" && route === "auth/oidc/start") return oidcStart(url);
     if (method === "GET" && route === "auth/oidc/callback")
       return oidcCallback(request, url);

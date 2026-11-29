@@ -143,7 +143,8 @@ CRON_SECRET=$(old CRON_SECRET "$(random_secret 32)")
 echo
 
 # E-mail (SMTP) and optional keys (OpenAI, Turnstile) are not asked: the site runs without them,
-# and what .env already has is kept. Set them in .env, then: docker compose up -d
+# and what .env already has is kept. Set them in the admin panel (Settings → Application health →
+# Mail and keys), or in .env (which takes precedence), then: docker compose up -d
 SMTP_HOST=$(old SMTP_HOST); SMTP_PORT=$(old SMTP_PORT 587); SMTP_USER=$(old SMTP_USER)
 SMTP_PASSWORD=$(old SMTP_PASSWORD); SMTP_FROM=$(old SMTP_FROM); SMTP_SECURE=$(old SMTP_SECURE)
 OPENAI_API_KEY=$(old OPENAI_API_KEY); TURNSTILE_SITE_KEY=$(old TURNSTILE_SITE_KEY); TURNSTILE_SECRET_KEY=$(old TURNSTILE_SECRET_KEY)

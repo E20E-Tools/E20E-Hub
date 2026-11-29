@@ -84,7 +84,7 @@ The wizard asks:
 
 That is all. It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords, then starts EA-Hub right away with the E20E design and content.
 
-SMTP and the optional keys (`OPENAI_API_KEY`, Turnstile) are not asked: the site runs without them. Add them to `.env` later, then `docker compose up -d`. `CONTACT_EMAIL` in `.env` changes where contact-form messages go.
+SMTP and the optional keys (`OPENAI_API_KEY`, Turnstile) are not asked: the site runs without them. Add them after it starts in the admin panel, under **Settings → Application health → Mail and keys**. They're stored encrypted and in use at once, and the section has a "Send a test e-mail" button. A value set in `.env` takes precedence: the panel shows it but can't change it. `CONTACT_EMAIL` in `.env` changes where contact-form messages go.
 
 The first start downloads or builds the image, which takes 3–10 minutes. If the published image cannot be downloaded, the wizard builds it on your machine automatically.
 

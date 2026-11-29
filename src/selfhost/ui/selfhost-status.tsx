@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CircleCheck, CircleMinus, CircleX, Server } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
+import { Integrations } from "./integrations";
 
 /**
  * Self-hosted server status for administrators (version, database, migrations, storage,
@@ -110,6 +111,7 @@ export function SelfhostStatus() {
           );
         })}
       </ul>
+      <Integrations ar={ar} />
       <ContentTransfer ar={ar} />
     </section>
   );
