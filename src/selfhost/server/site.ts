@@ -27,15 +27,9 @@ const HOST_KEY = "site:host";
  * `setup.sh --address` (a newer, explicit choice) then wins over the panel.
  */
 const deploymentUrl = (process.env["APP_URL"] ?? "").trim().replace(/\/+$/, "");
-const IPS_KEY = "site:ips";
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 const HOSTNAME =
   /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
-
-const isPrivateIp = (ip: string) =>
-  /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(
-    ip,
-  );
 
 /** The temporary name of an IPv4 address: 5.222.5.198 → 5-222-5-198.sslip.io */
 export function temporaryName(ip: string): string {
@@ -55,10 +49,17 @@ export function urlFor(host: string): string {
   return `https://${host}${httpsPort() === "443" ? "" : `:${httpsPort()}`}`;
 }
 
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+};
 /** The host of the configured address, without the port. */
 export function currentHost(): string {
   try {
-    return new URL(selfhostConfig().appUrl).hostname;
+    return hostOf(selfhostConfig().appUrl);
   } catch {
     return "";
   }
@@ -71,10 +72,12 @@ const currentIsHttps = () => {
   }
 };
 
-/** Public IPv4 addresses this server was reached at (the Host header of direct visits). */
-const serverIps = new Set<string>();
-let ipsSaved = "";
+type Saved = { host?: string; base?: string; previous?: string[] };
+/** Addresses an administrator chose before (their visits redirect to the current one). */
+let previous: string[] = [];
 let pending: string | null = null;
+/** No redirect until the saved address is known: a redirect to the .env one would be wrong. */
+let loaded = false;
 
 function applyHost(host: string): void {
   const url = urlFor(host);
@@ -86,38 +89,31 @@ function applyHost(host: string): void {
   resetSelfhostConfig();
 }
 
-/** Loads the saved address and known IPs (at startup, then every minute). */
+async function readSaved(): Promise<Saved> {
+  const rows = await db().unsafe<{ value: string }[]>(
+    "select value from selfhost.settings where key = $1",
+    [HOST_KEY],
+  );
+  try {
+    return rows[0] ? (JSON.parse(rows[0].value) as Saved) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Loads the saved address (at startup, then every minute). */
 export async function loadSite(): Promise<void> {
   try {
-    const rows = await db().unsafe<{ key: string; value: string }[]>(
-      "select key, value from selfhost.settings where key in ($1, $2)",
-      [HOST_KEY, IPS_KEY],
-    );
-    for (const r of rows) {
-      if (r.key === IPS_KEY)
-        for (const ip of r.value.split(","))
-          if (IPV4.test(ip)) serverIps.add(ip);
-      if (r.key === HOST_KEY) {
-        const saved = (() => {
-          try {
-            return JSON.parse(r.value) as { host?: string; base?: string };
-          } catch {
-            return {};
-          }
-        })();
-        if (
-          saved.host &&
-          HOSTNAME.test(saved.host) &&
-          saved.base === deploymentUrl
-        )
-          applyHost(saved.host);
-      }
-    }
-    // The temporary name of the installation (setup.sh) names this server's IP.
-    const ip = ipOfTemporaryName(currentHost());
-    if (ip) serverIps.add(ip);
+    const saved = await readSaved();
+    if (saved.base === deploymentUrl) {
+      if (saved.host && HOSTNAME.test(saved.host)) applyHost(saved.host);
+      previous = (saved.previous ?? []).filter((h) => HOSTNAME.test(h));
+    } else previous = [];
+    loaded = true;
   } catch (e) {
-    if ((e as { code?: string })?.code !== "42P01")
+    // 42P01: before the first migrate there is no table and nothing saved.
+    if ((e as { code?: string })?.code === "42P01") loaded = true;
+    else
       console.error(
         `[selfhost] could not load the site address: ${(e as Error)?.message ?? e}`,
       );
@@ -132,56 +128,56 @@ export function startSite(): void {
   timer.unref?.();
 }
 
-function noteServerIp(host: string): void {
-  if (!IPV4.test(host) || isPrivateIp(host) || serverIps.has(host)) return;
-  serverIps.add(host);
-  const value = [...serverIps].join(",");
-  if (value === ipsSaved) return;
-  ipsSaved = value;
-  void db()
-    .unsafe(
-      `insert into selfhost.settings (key, value, updated_at) values ($1, $2, now())
-       on conflict (key) do update set value = excluded.value, updated_at = now()`,
-      [IPS_KEY, value],
-    )
-    .catch(() => {});
-}
-
-/** Caddy's question before it requests a certificate for `name`. */
+/**
+ * Caddy's question before it requests a certificate. Only names an administrator chose: the
+ * current address, the one being moved to, earlier ones (so they can redirect) and the address
+ * the installation started with. Never a name taken from a visitor's request.
+ */
 export function tlsNameAllowed(name: string): boolean {
   const n = name.toLowerCase();
   if (!n) return false;
-  if (n === currentHost() || n === pending) return true;
-  const ip = ipOfTemporaryName(n);
-  return Boolean(ip && serverIps.has(ip));
+  return (
+    n === currentHost() ||
+    n === pending ||
+    n === hostOf(deploymentUrl) ||
+    previous.includes(n)
+  );
 }
 
 const NEVER_REDIRECT =
   /^\/(\.well-known\/acme-challenge\/|healthz$|api\/selfhost\/tls\/)/;
 
+/** Another TLS-terminating proxy in front of Caddy (Cloudflare, a load balancer). */
+const proxyInFront = () =>
+  process.env["TRUST_CLOUDFLARE"] === "true" ||
+  Number(process.env["TRUST_PROXY_HOPS"] ?? 1) > 1;
+
 /**
- * Visits through Caddy (X-Forwarded-Proto is set) by plain HTTP, or by another name than the
- * configured one, are redirected to the address. Off while the address is http:// (a local
- * test installation) and for calls that do not come through Caddy (cron, health checks).
+ * Visits through the bundled Caddy (X-Forwarded-Proto is set) by plain HTTP, or by another
+ * name than the configured one, are sent to the address. 307 and no-store: the address can
+ * change at runtime, and browsers keep a 308 forever. Off for a local http:// installation,
+ * for calls that do not come through Caddy (cron, health checks), and for plain-HTTP visits
+ * when another proxy terminates TLS in front of Caddy (it would loop).
  */
 export function siteRedirect(request: Request): Response | null {
   // Only behind the bundled Caddy: other proxies (Kubernetes ingress behind a cloud load
   // balancer) may say "http" for HTTPS visits, which would loop.
-  if (!process.env["CADDY_HOST"]) return null;
+  if (!process.env["CADDY_HOST"] || !loaded) return null;
   const proto = request.headers.get("x-forwarded-proto");
   if (!proto) return null;
   const url = new URL(request.url);
+  if (!currentIsHttps() || NEVER_REDIRECT.test(url.pathname)) return null;
+  if (proto !== "https" && proxyInFront()) return null;
   const host = (request.headers.get("host") ?? url.host)
     .replace(/:\d+$/, "")
     .toLowerCase();
-  noteServerIp(host);
-  if (!currentIsHttps() || NEVER_REDIRECT.test(url.pathname)) return null;
-  const target = currentHost();
-  if (proto === "https" && (host === target || host === pending)) return null;
+  if (proto === "https" && (host === currentHost() || host === pending))
+    return null;
   return new Response(null, {
-    status: 308,
+    status: 307,
     headers: {
       location: `${selfhostConfig().appUrl}${url.pathname}${url.search}`,
+      "cache-control": "no-store",
     },
   });
 }
@@ -236,7 +232,20 @@ export function certificateOf(
 
 export class SiteError extends Error {}
 
-/** Does `host` resolve to this server? Lists what it resolves to when not. */
+/** This server's IPv4 address, as the current address names it or resolves to. */
+export async function serverIp(): Promise<string | null> {
+  const host = currentHost();
+  if (IPV4.test(host)) return host;
+  const temp = ipOfTemporaryName(host);
+  if (temp) return temp;
+  const v4 = await resolve4(host).catch(() => [] as string[]);
+  return v4[0] ?? null;
+}
+
+/**
+ * Does `host` resolve to the same IP as the current address? (The certificate challenge is
+ * the real proof; this gives a clear message before it.)
+ */
 async function dnsCheck(host: string): Promise<void> {
   const v4 = await resolve4(host).catch(() => [] as string[]);
   const v6 = await resolve6(host).catch(() => [] as string[]);
@@ -244,10 +253,10 @@ async function dnsCheck(host: string): Promise<void> {
     throw new SiteError(
       `${host} has no DNS record yet: add an A record pointing to this server`,
     );
-  const here = [...serverIps];
-  if (here.length && !v4.some((ip) => serverIps.has(ip)))
+  const here = await serverIp();
+  if (here && v4.length && !v4.includes(here))
     throw new SiteError(
-      `${host} points to ${[...v4, ...v6].join(", ")}, not to this server (${here.join(", ")})`,
+      `${host} points to ${[...v4, ...v6].join(", ")}, not to this server (${here})`,
     );
 }
 
@@ -273,11 +282,19 @@ export async function changeSite(
         `no certificate for ${host} (${e.message}): ports 80 and 443 must reach this server`,
       );
     });
+    const before = currentHost();
+    const earlier = [before, ...previous]
+      .filter((h) => h && h !== host && HOSTNAME.test(h))
+      .slice(0, 10);
     await db().unsafe(
       `insert into selfhost.settings (key, value, updated_at) values ($1, $2, now())
        on conflict (key) do update set value = excluded.value, updated_at = now()`,
-      [HOST_KEY, JSON.stringify({ host, base: deploymentUrl })],
+      [
+        HOST_KEY,
+        JSON.stringify({ host, base: deploymentUrl, previous: earlier }),
+      ],
     );
+    previous = earlier;
     applyHost(host);
     return { url: urlFor(host), certificate };
   } finally {
@@ -330,7 +347,7 @@ export async function siteInfo(): Promise<Record<string, unknown>> {
     host,
     https,
     temporary: Boolean(ipOfTemporaryName(host)),
-    serverIps: [...serverIps],
+    serverIp: await serverIp(),
     certificate,
     // Without the bundled Caddy (Kubernetes ingress, own proxy) the panel cannot manage it.
     managed: Boolean(process.env["CADDY_ADMIN"] || process.env["CADDY_HOST"]),

@@ -32,7 +32,7 @@ type Site = {
   host: string;
   https: boolean;
   temporary: boolean;
-  serverIps: string[];
+  serverIp: string | null;
   certificate: Certificate | null;
   managed: boolean;
 };
@@ -123,9 +123,7 @@ export function SiteAddress({ ar }: { ar: boolean }) {
   }
 
   if (!site?.managed) return null;
-  const ip =
-    site.serverIps[0] ??
-    (/^\d+\.\d+\.\d+\.\d+$/.test(site.host) ? site.host : "");
+  const ip = site.serverIp ?? "";
   const tempName = ip ? `${ip.replace(/\./g, "-")}.sslip.io` : "";
 
   return (

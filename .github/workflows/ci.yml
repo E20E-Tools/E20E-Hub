@@ -742,15 +742,16 @@ jobs:
           # Use the image built above instead of the published one (the wizard keeps this value).
           # Ports 8080/8443, and Caddy's own certificate authority (no Let's Encrypt in CI).
           printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\nHTTP_PORT=8080\nHTTPS_PORT=8443\nTLS_ISSUER=internal\n' > .env
-          # The only questions: address (empty = this server's IP, which becomes its HTTPS temporary
-          # name), admin e-mail, password twice, Postgres password (empty = generate). Then it starts.
-          printf '%s\n' '' wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          # The only questions: address (this server's IP, which becomes its HTTPS temporary name;
+          # a private IP like the runner's is typed, not suggested), admin e-mail, password twice,
+          # Postgres password (empty = generate). Then it starts.
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          printf '%s\n' "$ip" wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
           name="${ip//./-}.sslip.io"
           grep -qx "APP_URL='https://$name:8443'" .env || { grep '^APP_URL' .env; exit 1; }
           echo "NAME=$name" >> "$GITHUB_ENV"
           # HTTPS only: plain HTTP is redirected to the address; health checks are not.
-          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/about)" = "308 https://$name:8443/about"
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/about)" = "307 https://$name:8443/about"
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           https() { curl -fsS -k --resolve "$name:8443:127.0.0.1" "https://$name:8443$1" "${@:2}"; }
           https /about -o /dev/null
@@ -785,13 +786,14 @@ jobs:
           sleep 2
           # The new name serves the site; the temporary one redirects to it.
           https "$new" /about -o /dev/null
-          test "$(curl -s -k --resolve "$NAME:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$NAME:8443/about")" = "308 https://$new:8443/about"
+          test "$(curl -s -k --resolve "$NAME:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$NAME:8443/about")" = "307 https://$new:8443/about"
           # A domain that does not point here is refused, with the reason.
           code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o refused.json -w '%{http_code}' -X POST "https://$new:8443/api/selfhost/settings/site" \
             -H "authorization: Bearer $WT" -H 'content-type: application/json' -d '{"host":"one.one.one.one"}')
           test "$code" = 400 && jq -e '.message | test("not to this server|no DNS")' refused.json
-          # A new certificate: Caddy restarts and serves a fresh one.
-          before=$(jq -r '.certificate.validFrom' site.json)
+          # A new certificate: Caddy restarts and serves a fresh one (compared for the same name).
+          before=$(https "$new" /api/selfhost/settings/site -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom')
+          test -n "$before" && test "$before" != null
           sleep 2
           https "$new" /api/selfhost/settings/site/renew -X POST -H "authorization: Bearer $WT" | tee renew.json | jq -e '.certificate.validTo != null'
           test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
@@ -799,6 +801,7 @@ jobs:
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
           # address, e-mail (both kept), change admin password? (no). SMTP and keys in .env are kept.
+          # (The address chosen in the panel stays: the .env address it was chosen against is unchanged.)
           printf 'SMTP_HOST=smtp.ci.test\nOPENAI_API_KEY=ci-kept-key\n' >> .env
           printf '%s\n' '' '' n | ./setup.sh
           grep -q "^SMTP_HOST='smtp.ci.test'" .env

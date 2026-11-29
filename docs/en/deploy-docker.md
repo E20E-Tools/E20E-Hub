@@ -151,6 +151,12 @@ The site runs on HTTPS only, from the first start; the certificate is free and r
 | Internal network, no internet | the server's private IP: Caddy's own authority (`TLS_ISSUER=internal`); browsers warn until its root certificate is installed |
 | Ports 80/443 taken | `HTTP_PORT` / `HTTPS_PORT` in `.env` (public certificates need 80 and 443 reachable) |
 
+Limits to know:
+- The temporary name needs public DNS to resolve `sslip.io`; a closed network uses its own name (or `setup.sh --address` with an internal name and `TLS_ISSUER=internal`).
+- A cloud server behind NAT (Azure, Google Cloud) only knows its private IP: type its public IP or domain in the wizard.
+- After a move, sign in again on the new address; with single sign-on, register the new redirect URI (`<new address>/api/selfhost/auth/oidc/callback`) at the provider.
+- Behind Cloudflare (`TRUST_CLOUDFLARE=true`) or another TLS proxy, plain-HTTP visits are left to that proxy (no redirect loop).
+
 ## 7. Day-to-day operations
 
 | Task | Command |

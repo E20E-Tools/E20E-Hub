@@ -97,7 +97,12 @@ default_host=$(old APP_URL "http://localhost" | sed -E 's#^https?://##; s#:[0-9]
 if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
   server_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
   case "$server_ip" in
-    "" | 127.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) ;; # none, loopback, or a container bridge
+    "" | 127.*) ;;
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* | 100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].* | 169.254.*)
+       # A private address (most cloud servers sit behind NAT): its HTTPS name could not be
+       # reached from the internet, so nothing is suggested.
+       info "عنوان هذا الخادم الداخلي $server_ip: اكتب عنوان IP العام للخادم أو اسم النطاق."
+       info "This server's address $server_ip is private: type its public IP or a domain name." ;;
     *) default_host=$server_ip
        info "عنوان هذا الخادم $server_ip (اضغط Enter لاستخدامه، أو اكتب localhost للتجربة على هذا الجهاز فقط)."
        info "This server's address is $server_ip (Enter to use it, or type localhost to try it on this computer only)." ;;
