@@ -44,9 +44,10 @@ jobs:
           bad=0
           grep -qx "version: $v" deploy/helm/ea-hub/Chart.yaml || { echo "::error::Chart.yaml version is not $v"; bad=1; }
           grep -qx "appVersion: \"$v\"" deploy/helm/ea-hub/Chart.yaml || { echo "::error::Chart.yaml appVersion is not $v"; bad=1; }
-          if grep -oE 'ghcr.io/e20e-tools/ea-hub-selfhost:[0-9][0-9.]*' deploy/helm/ea-hub/Chart.yaml deploy/kubernetes/ea-hub.yaml | grep -v ":$v\$"; then
+          if grep -oE 'ghcr.io/e20e-tools/ea-hub-selfhost:[0-9][0-9.]*' deploy/helm/ea-hub/Chart.yaml deploy/kubernetes/ea-hub.yaml deploy/cloud/azure/main.bicep deploy/cloud/azure/azuredeploy.json deploy/cloud/aws/ea-hub.cfn.yaml | grep -v ":$v\$"; then
             echo "::error::an image above is not $v"; bad=1
           fi
+          grep -A3 'variable "image_tag"' deploy/cloud/gcp/main.tf | grep -q "default = \"$v\"" || { echo "::error::deploy/cloud/gcp image_tag is not $v"; bad=1; }
           [ "$bad" = 0 ] || { echo "::error::run selfhost/scripts/set-version.sh $v, merge, and tag that commit"; exit 1; }
       - name: Names
         id: name
@@ -217,8 +218,18 @@ jobs:
           # Keep the Artifact Hub image list on the released image tag.
           sed -i "s|ghcr.io/e20e-tools/ea-hub-selfhost:[0-9][0-9.]*|ghcr.io/e20e-tools/ea-hub-selfhost:$version|" deploy/helm/ea-hub/Chart.yaml
           helm package deploy/helm/ea-hub --version "$version" --app-version "$version"
-          helm push "ea-hub-$version.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts" 2>&1 | tee /tmp/push.log
+          # GHCR sometimes answers "failed to perform Tag ... not found" right after the upload: retry,
+          # and only go on once the chart can be pulled back by its version.
+          ok=0
+          for i in 1 2 3 4 5; do
+            if helm push "ea-hub-$version.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts" > /tmp/push.log 2>&1               && helm show chart "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/ea-hub" --version "$version" > /dev/null 2>&1; then
+              ok=1; cat /tmp/push.log; break
+            fi
+            cat /tmp/push.log; echo "push attempt $i failed, retrying"; sleep $((i * 10))
+          done
+          [ "$ok" = 1 ] || { echo "::error::the chart $version is not in oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"; exit 1; }
           digest="$(grep -o 'sha256:[0-9a-f]*' /tmp/push.log | head -1)"
+          [ -n "$digest" ] || { echo "::error::no digest in the helm push output"; exit 1; }
           echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
           cosign sign --yes "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/ea-hub@${digest}"
       - name: Artifact Hub metadata for the OCI repository
