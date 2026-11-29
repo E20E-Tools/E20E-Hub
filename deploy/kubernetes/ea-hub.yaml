@@ -12,9 +12,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
 data:
   # Same file as selfhost/backup/backup.sh (CI checks they match).
   backup.sh: |
@@ -111,9 +111,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
   annotations:
     helm.sh/resource-policy: keep
 spec:
@@ -131,9 +131,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
   annotations:
     helm.sh/resource-policy: keep
 spec:
@@ -151,9 +151,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: database
 spec:
   selector:
@@ -174,9 +174,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
 spec:
   type: ClusterIP
   selector:
@@ -197,9 +197,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: web
 spec:
   replicas: 1
@@ -229,7 +229,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2
+          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.0
           imagePullPolicy: IfNotPresent
           command: ["node", "selfhost/scripts/migrate.mjs"]
           env:
@@ -263,6 +263,10 @@ spec:
                   optional: true
             - name: ADMIN_RESET_PASSWORD
               value: "false"
+            - name: SEED_CONTENT
+              value: "true"
+            - name: CONTACT_EMAIL
+              value: ""
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -272,7 +276,7 @@ spec:
             limits: { memory: 512Mi }
       containers:
         - name: app
-          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2
+          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -395,9 +399,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: database
 spec:
   serviceName: ea-hub-postgres
@@ -473,9 +477,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: backup
 spec:
   schedule: "0 1 * * *"
@@ -495,6 +499,9 @@ spec:
             app.kubernetes.io/component: backup
         spec:
           restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
           # The uploads volume is ReadWriteOnce: run next to the web pod to read it.
           affinity:
             podAffinity:
@@ -553,9 +560,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: cron
 spec:
   schedule: "30 2 * * *"
@@ -582,7 +589,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: job
-              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2
+              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.0
               imagePullPolicy: IfNotPresent
               command: ["node", "selfhost/scripts/run-job.mjs", "daily-cleanup"]
               env:
@@ -610,9 +617,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: cron
 spec:
   schedule: "0 6 * * *"
@@ -639,7 +646,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: job
-              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2
+              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.0
               imagePullPolicy: IfNotPresent
               command: ["node", "selfhost/scripts/run-job.mjs", "newsletter"]
               env:
@@ -667,9 +674,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
     app.kubernetes.io/component: cron
 spec:
   schedule: "15 3 * * *"
@@ -696,7 +703,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: job
-              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.3.2
+              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.0
               imagePullPolicy: IfNotPresent
               command: ["node", "selfhost/scripts/run-job.mjs", "semantic-index"]
               env:
@@ -724,9 +731,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.3.2"
+    app.kubernetes.io/version: "1.4.0"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.3.2
+    helm.sh/chart: ea-hub-1.4.0
 spec:
   rules:
     - host: "ea-hub.local"
