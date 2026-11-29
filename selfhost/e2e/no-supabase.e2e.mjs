@@ -1,7 +1,9 @@
 // Proves the self-hosted app needs no Supabase: a real browser opens the public pages and the
 // admin sign-in, and no request may go to a Supabase host (*.supabase.co / *.supabase.in).
+// It also requires every image of the public pages to load. CI opens the site at 127.0.0.1 while
+// APP_URL says localhost, as when a server is reached by an address other than the one set up.
 // Run by CI (job "browser-e2e"), which also records the DNS lookups of the containers:
-//   E2E_BASE_URL=http://localhost:8080 node selfhost/e2e/no-supabase.e2e.mjs
+//   E2E_BASE_URL=http://127.0.0.1:8080 node selfhost/e2e/no-supabase.e2e.mjs
 import { chromium } from "playwright-core";
 
 const BASE = (process.env.E2E_BASE_URL ?? "http://localhost:8080").replace(
@@ -58,6 +60,27 @@ for (const lang of ["ar", "en"]) {
       );
     } else console.log(`ok   ${lang} ${p} (${res.status()})`);
     await page.waitForTimeout(1500);
+    if (p !== "/admin") {
+      await page.evaluate(async () => {
+        for (const img of document.images) {
+          img.loading = "eager";
+          img.scrollIntoView();
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        window.scrollTo(0, 0);
+      });
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const broken = await page.evaluate(() =>
+        [...document.images]
+          .filter((i) => i.currentSrc || i.src)
+          .filter((i) => !(i.complete && i.naturalWidth > 0))
+          .map((i) => i.currentSrc || i.src),
+      );
+      for (const src of broken) {
+        failed = true;
+        console.error(`FAIL ${lang} ${p}: image did not load: ${src.slice(0, 140)}`);
+      }
+    }
   }
   await context.close();
 }

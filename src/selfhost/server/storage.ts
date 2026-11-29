@@ -279,7 +279,7 @@ export class StorageBucket {
     const key = safeObjectPath(name) ?? "";
     return {
       data: {
-        publicUrl: `${selfhostConfig().appUrl}/api/selfhost/storage/object/public/${this.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`,
+        publicUrl: `/api/selfhost/storage/object/public/${this.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`,
       },
     };
   }
@@ -306,7 +306,9 @@ function signedUrl(
     token: `${exp}.${signature(bucket, key, exp)}`,
   });
   if (download) q.set("download", typeof download === "string" ? download : "");
-  return `${selfhostConfig().appUrl}/api/selfhost/storage/object/sign/${bucket}/${encoded}?${q.toString()}`;
+  // Relative to the site: the browser loads it from the address it is on, even when APP_URL
+  // names another one (an empty address at setup is "localhost"; a site reached by IP and name).
+  return `/api/selfhost/storage/object/sign/${bucket}/${encoded}?${q.toString()}`;
 }
 
 /** GET /api/selfhost/storage/object/{sign|public}/<bucket>/<path> */

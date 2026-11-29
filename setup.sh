@@ -68,6 +68,17 @@ info "اكتب اسم النطاق (مثل hub.example.com)، أو عنوان IP
 info "Domain (hub.example.com), an IP address, or empty to try it on this computer."
 default_host=$(old APP_URL "http://localhost" | sed -E 's#^https?://##; s#:[0-9]+$##')
 [ "$default_host" = "localhost" ] && default_host=""
+# On a server, suggest its own address: an empty answer means "localhost", and then links the
+# app sends by e-mail or SSO point at the visitor's own computer.
+if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
+  server_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+  case "$server_ip" in
+    "" | 127.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) ;; # none, loopback, or a container bridge
+    *) default_host=$server_ip
+       info "عنوان هذا الخادم $server_ip (اضغط Enter لاستخدامه، أو اكتب localhost للتجربة على هذا الجهاز فقط)."
+       info "This server's address is $server_ip (Enter to use it, or type localhost to try it on this computer only)." ;;
+  esac
+fi
 ask HOST "العنوان / address" "$default_host"
 HOST=$(printf '%s' "$HOST" | sed -E 's#^https?://##; s#/.*$##')
 HTTP_PORT=$(old HTTP_PORT 80)

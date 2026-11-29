@@ -433,13 +433,14 @@ suite("self-host adapter (live database)", () => {
     expect(up.error).toBeNull();
     const signed = await bucket.createSignedUrl("tests/hello.txt", 60);
     expect(signed.data?.signedUrl).toMatch(
-      /^http:\/\/app\.test\/api\/selfhost\/storage\/object\/sign\/library-assets\/tests\/hello\.txt\?token=/,
+      /^\/api\/selfhost\/storage\/object\/sign\/library-assets\/tests\/hello\.txt\?token=/,
     );
-    const res = await handleSelfhost(new Request(signed.data!.signedUrl));
+    const url = new URL(signed.data!.signedUrl, "http://app.test").href;
+    const res = await handleSelfhost(new Request(url));
     expect(res!.status).toBe(200);
     expect(await res!.text()).toBe("hi");
     const tampered = await handleSelfhost(
-      new Request(signed.data!.signedUrl.replace("hello", "other")),
+      new Request(url.replace("hello", "other")),
     );
     expect(tampered!.status).toBe(400);
     const anonSign = await anon.storage
