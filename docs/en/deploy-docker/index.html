@@ -1580,12 +1580,16 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 <p>The script writes new random values to <code>.env</code> (the old file is kept as <code>.env.bak-&lt;time&gt;</code>), changes the database passwords in PostgreSQL, and recreates the containers that use them. Nothing is printed. After rotating <code>metrics</code>, copy the new <code>METRICS_TOKEN</code> from <code>.env</code> into your Prometheus scrape config. <code>APP_ENCRYPTION_KEY</code> is never rotated.</p>
 <h3 id="the-built-in-e20e-design-and-content">The built-in E20E design and content<a class="headerlink" href="#the-built-in-e20e-design-and-content" title="Permanent link">&para;</a></h3>
 <p>A new installation starts with the E20E design and content (theme, menu, logo, colours, products, partner pages and their images), loaded into its own PostgreSQL on the first start. Nothing is fetched from Supabase or any other service. Change anything later in the admin. The setup wizard asks two related questions: the <strong>contact e-mail</strong> that receives contact-form messages, and whether to <strong>start with the E20E design</strong> (<code>SEED_CONTENT=false</code> gives the plain default design). Both apply to a new database only; an existing installation keeps its own content. Details: <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/selfhost/content/README.md">selfhost/content/README.md</a>.</p>
-<p><strong>On an existing installation</strong> (its database was created before this feature, or with the plain design), apply the E20E design and content once. It replaces the site settings, products and partner pages; accounts, requests and messages stay:</p>
+<p><strong>On an existing installation</strong> (its database was created before this feature, or with the plain design), apply the E20E design and content once. It writes the site settings, products and partner pages over the ones with the same id and adds the others; nothing is deleted, and accounts, requests and messages stay:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>now<span class="w">           </span><span class="c1"># backup first</span>
 docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--no-deps<span class="w"> </span>-e<span class="w"> </span><span class="nv">SEED_CONTENT</span><span class="o">=</span>force<span class="w"> </span>migrate
 docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>app
 </code></pre></div>
+<p><strong>Move content between installations:</strong> in the admin panel, <strong>Settings → Application health → Site content</strong>.
+- <strong>Export content</strong> downloads one file with the design, menu, texts, products, partner pages, testimonials and their images.
+- <strong>Import content</strong> on another installation writes it over the content with the same id and adds the rest; nothing is deleted.</p>
+<p>The file never contains accounts, messages, requests or keys (64 MB at most). Take a backup before importing.</p>
 <h2 id="8-troubleshooting">8. Troubleshooting<a class="headerlink" href="#8-troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
