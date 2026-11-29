@@ -1006,8 +1006,10 @@ jobs:
       - name: Data, files and sign-in survived; a backup was taken first
         run: |
           test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select v from public.ci_upgrade_marker')" = kept
-          # The built-in content is for new databases only: this one keeps its own.
-          docker compose exec -T db psql -U postgres -d eahub -tAc 'select note from selfhost.content_seed' | grep -q 'existing installation'
+          # The built-in content is for new databases only: an upgrade never loads it again (a
+          # previous release older than the package marks the database as an existing one).
+          docker compose exec -T db psql -U postgres -d eahub -tAc 'select note from selfhost.content_seed' | grep -qE 'existing installation|^loaded '
+          ! docker compose logs migrate | grep -q 'content: loaded'
           test "$(docker compose exec -T backup cat /data/storage/ci-upgrade-file.txt | tr -d '\r')" = kept
           echo "migrations before: $(cat /tmp/before.txt) after: $(docker compose exec -T db psql -U postgres -d eahub -tAc 'select count(*) from drizzle.__drizzle_migrations')"
           docker compose logs backup-before-migrate | grep '\[backup\].*saved'
@@ -1076,7 +1078,8 @@ jobs:
       - name: A release that does not start is rolled back
         working-directory: /tmp/inst
         run: |
-          (cd "$GITHUB_WORKSPACE" && git tag -a v99.0.1 -m ci HEAD)
+          # On a commit of its own: two tags on one commit would make both the installed version.
+          (cd "$GITHUB_WORKSPACE" && git commit -q --allow-empty -m "ci: broken release" && git tag -a v99.0.1 -m ci HEAD)
           printf 'FROM busybox:1.37\nCMD ["false"]\n' | docker build -q -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.1 -
           if UPDATE_WAIT_SECONDS=60 ./update.sh --yes > fail.txt 2>&1; then cat fail.txt; echo "expected a failure"; exit 1; fi
           cat fail.txt
