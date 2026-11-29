@@ -320,27 +320,34 @@ export async function renewCertificate(): Promise<Certificate> {
       );
     },
   );
+  const before = await certificateOf(host, 15_000).catch(() => null);
   const admin = process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019";
-  const stopped = await fetch(`${admin}/stop`, {
+  // The connection may close or answer oddly as Caddy stops: the result below is what counts.
+  await fetch(`${admin}/stop`, {
     method: "POST",
     signal: AbortSignal.timeout(10_000),
-  }).catch(() => null); // the connection may close as Caddy stops
-  if (stopped && !stopped.ok)
-    throw new SiteError(
-      `Caddy refused to restart: HTTP ${stopped.status} ${await stopped.text().catch(() => "")}`.trim(),
-    );
+  })
+    .then((r) => r.body?.cancel())
+    .catch(() => undefined);
   // Caddy comes back (restart: unless-stopped) and requests a new certificate on this visit.
   let last: Error | undefined;
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 3000));
     try {
-      return await certificateOf(host, 60_000);
+      const now = await certificateOf(host, 60_000);
+      if (
+        !before ||
+        now.validFrom !== before.validFrom ||
+        now.validTo !== before.validTo
+      )
+        return now;
+      last = new Error("still the previous certificate");
     } catch (e) {
       last = e as Error;
     }
   }
   throw new SiteError(
-    `Caddy did not come back with a certificate: ${last?.message ?? ""}`,
+    `no new certificate after restarting Caddy: ${last?.message ?? ""}`,
   );
 }
 

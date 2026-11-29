@@ -795,7 +795,10 @@ jobs:
           before=$(https "$new" /api/selfhost/settings/site -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom')
           test -n "$before" && test "$before" != null
           sleep 2
-          https "$new" /api/selfhost/settings/site/renew -X POST -H "authorization: Bearer $WT" | tee renew.json | jq -e '.certificate.validTo != null'
+          code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o renew.json -w '%{http_code}' -X POST \
+            "https://$new:8443/api/selfhost/settings/site/renew" -H "authorization: Bearer $WT")
+          cat renew.json; echo
+          test "$code" = 200 && jq -e '.certificate.validTo != null' renew.json
           test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
           https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
