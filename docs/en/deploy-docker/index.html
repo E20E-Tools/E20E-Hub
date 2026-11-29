@@ -1586,6 +1586,7 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
 docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--no-deps<span class="w"> </span>-e<span class="w"> </span><span class="nv">SEED_CONTENT</span><span class="o">=</span>force<span class="w"> </span>migrate
 docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>app
 </code></pre></div>
+<p><strong>Compare your site with the original, page by page:</strong> on GitHub, <strong>Actions → Compare sites → Run workflow</strong> with your site's address. It checks every page in Arabic and English (title, headings, menu, text, images, font, colours) and keeps a report and screenshots. Or locally: <code>node selfhost/scripts/compare-sites.mjs http://your-server https://www.e20e.tools</code>.</p>
 <p><strong>Move content between installations:</strong> in the admin panel, <strong>Settings → Application health → Site content</strong>.
 - <strong>Export content</strong> downloads one file with the design, menu, texts, products, partner pages, testimonials and their images.
 - <strong>Import content</strong> on another installation writes it over the content with the same id and adds the rest; nothing is deleted.</p>
