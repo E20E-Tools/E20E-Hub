@@ -78,7 +78,7 @@ The wizard asks:
 
 | Question | Example | Notes |
 |---|---|---|
-| Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's address; with a domain it offers automatic HTTPS |
+| Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's IP; always HTTPS (an IP gets its temporary `…sslip.io` name) |
 | Admin e-mail and password | `admin@company.com` | Press Enter to generate a password; it is shown once. Contact-form messages go to this e-mail |
 | Postgres password | Enter | Generated (recommended) |
 
@@ -138,14 +138,24 @@ Sign in with the admin e-mail and password:
 
 Afterwards, change the password under **My account**, then clear `ADMIN_PASSWORD` in `.env`. The account already exists, so the value is no longer needed.
 
-## 6. HTTPS options
+## 6. HTTPS
 
-| Situation | What to enter in the wizard |
+The site runs on HTTPS only, from the first start; the certificate is free and renews by itself (Let's Encrypt through Caddy's on-demand TLS: Caddy asks the app which names it may serve).
+
+| Situation | What happens |
 |---|---|
-| Public domain, internet access | the domain, answer **yes** to automatic HTTPS (Let's Encrypt via Caddy) |
-| Internal network, no domain | the server's IP address; the site runs on HTTP inside the network |
-| Internal name with HTTPS | the name, answer **no**; then set `SITE_ADDRESS=https://hub.corp.local` and `APP_URL=https://hub.corp.local` in `.env` and uncomment `tls internal` in `deploy/compose/Caddyfile` |
-| Port 80 already in use | enter another HTTP port (e.g. 8080) when asked |
+| New installation, no domain yet | a temporary address such as `https://5-222-5-198.sslip.io` (sslip.io points it back to this server's IP) with a real certificate; `http://<ip>` redirects there |
+| Your domain | add an **A** record pointing to the server, open ports 80 and 443, then in **Settings → Application health → Site address and HTTPS certificate** enter the domain: the app checks DNS, gets the certificate, moves, and redirects the old address. Or `sudo ./setup.sh --address hub.example.com`, which takes precedence |
+| New certificate | the **New SSL certificate** button deletes the stored one and restarts Caddy, which requests another (rarely needed; Let's Encrypt limits certificates per week) |
+| Installation still on `http://` | the same section offers **Turn on HTTPS** on the temporary address |
+| Internal network, no internet | the server's private IP: Caddy's own authority (`TLS_ISSUER=internal`); browsers warn until its root certificate is installed |
+| Ports 80/443 taken | `HTTP_PORT` / `HTTPS_PORT` in `.env` (public certificates need 80 and 443 reachable) |
+
+Limits to know:
+- The temporary name needs public DNS to resolve `sslip.io`; a closed network uses its own name (or `setup.sh --address` with an internal name and `TLS_ISSUER=internal`).
+- A cloud server behind NAT (Azure, Google Cloud) only knows its private IP: type its public IP or domain in the wizard.
+- After a move, sign in again on the new address; with single sign-on, register the new redirect URI (`<new address>/api/selfhost/auth/oidc/callback`) at the provider.
+- Behind Cloudflare (`TRUST_CLOUDFLARE=true`) or another TLS proxy, plain-HTTP visits are left to that proxy (no redirect loop).
 
 ## 7. Day-to-day operations
 

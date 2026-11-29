@@ -97,20 +97,25 @@ if ($Address) { $defHost = ($Address -replace ':\d+$', '') }
 $hostName = (Ask "العنوان / address" $defHost) -replace '^https?://', '' -replace '/.*$', ''
 $httpPort = Old 'HTTP_PORT' '80'
 $httpsPort = Old 'HTTPS_PORT' '443'
-if (-not $hostName -or $hostName -eq 'localhost' -or $hostName -match '^[0-9.]+$' -or $hostName -notmatch '\.') {
-  if (-not $hostName) { $hostName = 'localhost' }
-  $httpPort = Ask "منفذ HTTP / HTTP port" $httpPort
-  $siteAddress = ':80'
-  $appUrl = "http://$hostName" + $(if ($httpPort -ne '80') { ":$httpPort" } else { '' })
-} else {
-  Say "HTTPS مجاني وتلقائي يتطلب أن يشير النطاق إلى هذا الجهاز وأن يكون المنفذان 80 و443 مفتوحين."
-  if (Yes "تفعيل HTTPS تلقائياً؟ / Enable automatic HTTPS?" $true) {
-    $siteAddress = $hostName; $appUrl = "https://$hostName"; $httpPort = '80'; $httpsPort = '443'
+$port = if ($httpsPort -ne '443') { ":$httpsPort" } else { '' }
+$siteAddress = ':80'  # older Caddyfiles only; Caddy now serves the address the app approves
+$tlsIssuer = Old 'TLS_ISSUER' 'acme'
+if (-not $hostName -or $hostName -eq 'localhost') {
+  # A trial on this computer only: no certificate authority can reach it.
+  $hostName = 'localhost'
+  $appUrl = "http://localhost" + $(if ($httpPort -ne '80') { ":$httpPort" } else { '' })
+} elseif ($hostName -match '^\d+\.\d+\.\d+\.\d+$') {
+  # An IP: HTTPS right away on its temporary name (sslip.io points it back to this IP).
+  $appUrl = "https://$($hostName -replace '\.', '-').sslip.io$port"
+  if ($hostName -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)') {
+    $tlsIssuer = 'internal'
+    Say "شبكة داخلية: شهادة من Caddy نفسه. Private network: Caddy's own certificate (browsers warn)."
   } else {
-    $httpPort = Ask "منفذ HTTP / HTTP port" $httpPort
-    $siteAddress = ':80'
-    $appUrl = "http://$hostName" + $(if ($httpPort -ne '80') { ":$httpPort" } else { '' })
+    Say "عنوان مؤقت بشهادة HTTPS حتى تضبط نطاقك من لوحة الإدارة. A temporary HTTPS address until you set your domain in the admin panel."
   }
+} else {
+  $appUrl = "https://$hostName$port"
+  Say "يجب أن يشير النطاق إلى هذا الخادم والمنفذان 80 و443 مفتوحان. DNS must point here; ports 80 + 443 open."
 }
 Say "→ $appUrl"
 
@@ -254,6 +259,7 @@ BACKUP_HOUR_UTC=$(Old 'BACKUP_HOUR_UTC' '1')
 ALERTS=$(Old 'ALERTS')
 UPDATE_CHECK=$(Old 'UPDATE_CHECK')
 BACKUP_VERIFY_DAY=$(Old 'BACKUP_VERIFY_DAY')
+TLS_ISSUER=$(Q $tlsIssuer)
 "@
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), $envText, $utf8)
 Write-Host "✓ كُتب ملف .env / wrote .env" -ForegroundColor Green

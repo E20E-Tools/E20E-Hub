@@ -16,6 +16,13 @@ import { sendTestMail } from "./mail";
 import { backupDir, backupLink, serveBackupFile } from "./ops";
 import { runOffsite, testOffsite } from "./offsite";
 import {
+  changeSite,
+  renewCertificate,
+  SiteError,
+  siteInfo,
+  tlsNameAllowed,
+} from "./site";
+import {
   exportContent,
   importContent,
   MAX_IMPORT_BYTES,
@@ -291,6 +298,41 @@ async function integrations(
   }
 }
 
+/**
+ * The site address and its certificate (site.ts), administrators only.
+ *   GET  settings/site          address, temporary or not, certificate and its expiry
+ *   POST settings/site          { host } moves the site to that domain (DNS check, certificate)
+ *   POST settings/site/renew    a new certificate for the current address
+ */
+async function siteRoutes(
+  request: Request,
+  route: string,
+  method: string,
+): Promise<Response> {
+  const token = bearer(request);
+  if (!token || !(await adminClaims(token)))
+    return json({ message: "Admins only" }, 403);
+  if (route === "settings/site" && method === "GET")
+    return json(await siteInfo());
+  if (method !== "POST") return json({ message: "Method not allowed" }, 405);
+  if (crossSite(request))
+    return json({ message: "Cross-site request refused" }, 403);
+  try {
+    if (route === "settings/site/renew")
+      return json({ certificate: await renewCertificate() });
+    if (route === "settings/site") {
+      const body = (await request.json().catch(() => ({}))) as {
+        host?: unknown;
+      };
+      return json(await changeSite(String(body.host ?? "")));
+    }
+  } catch (e) {
+    if (e instanceof SiteError) return json({ message: e.message }, 400);
+    throw e;
+  }
+  return json({ message: "Not found" }, 404);
+}
+
 export async function handleSelfhost(
   request: Request,
 ): Promise<Response | null> {
@@ -349,6 +391,13 @@ export async function handleSelfhost(
       route === "settings/integrations/test-offsite"
     )
       return await integrations(request, route, method);
+    // Caddy asks before it requests a certificate for a name (on-demand TLS).
+    if (route === "tls/allowed" && method === "GET")
+      return tlsNameAllowed(url.searchParams.get("domain") ?? "")
+        ? new Response("ok")
+        : new Response("not this site", { status: 403 });
+    if (route.startsWith("settings/site"))
+      return await siteRoutes(request, route, method);
     // Backups: an admin asks for a link (POST), the browser downloads it (GET, signed).
     if (route === "backups/link" && method === "POST") {
       const token = bearer(request);

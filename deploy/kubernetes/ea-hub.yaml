@@ -12,9 +12,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
 data:
   # Same file as selfhost/backup/backup.sh (CI checks they match).
   backup.sh: |
@@ -81,23 +81,28 @@ data:
         verify_result "$name" null "encrypted (or no database dump): test it where the private key is, see docs/backup.md"
         return 0
       fi
-      tmp="eahub_restore_test_$$"
+      # A test cut off earlier (restart, update) leaves its database behind: drop those first.
+      psql -qAt -c "select datname from pg_database where datname like 'eahub_restore_test_%'" 2>/dev/null |
+        while read -r old; do dropdb --if-exists "$old" >/dev/null 2>&1 || true; done
+      tmp="eahub_restore_test_$(date -u +%s)"
       if ! createdb "$tmp" 2>/tmp/verify.err; then
         verify_result "$name" null "skipped: this database user cannot create a test database ($(head -c 150 /tmp/verify.err | tr '
     ' ' '))"
         return 0
       fi
       pg_restore --no-owner --no-privileges --dbname="$tmp" "$dir/database.dump" 2>/tmp/verify.err || true
-      count="select count(*) from information_schema.tables where table_schema in ('public', 'auth', 'storage')"
-      live=$(psql -qAt -c "$count" 2>/dev/null || echo "?")
-      restored=$(psql -qAt -d "$tmp" -c "$count" 2>/dev/null || echo 0)
+      # Compared with the dump's own table list, so an older backup (another schema) tests fine.
+      # "<id>; <oid> <oid> TABLE <schema> <name> …" (not "TABLE DATA", the rows of each table).
+      expected=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA"' | wc -l | tr -d ' ')
+      restored=$(psql -qAt -d "$tmp" -c "select count(*) from information_schema.tables
+        where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')" 2>/dev/null || echo 0)
       products=$(psql -qAt -d "$tmp" -c "select count(*) from public.products" 2>/dev/null || echo "?")
       users=$(psql -qAt -d "$tmp" -c "select count(*) from auth.users" 2>/dev/null || echo "?")
       dropdb --if-exists "$tmp" >/dev/null 2>&1 || log "could not drop $tmp"
-      if [ "$restored" != 0 ] && [ "$restored" = "$live" ] && [ "$products" != "?" ] && [ "$users" != "?" ]; then
+      if [ "$restored" != 0 ] && [ "$restored" = "$expected" ] && [ "$products" != "?" ] && [ "$users" != "?" ]; then
         verify_result "$name" true "$restored tables, $products products, $users accounts restored"
       else
-        verify_result "$name" false "restored $restored of $live tables; $(head -c 200 /tmp/verify.err | tr '
+        verify_result "$name" false "restored $restored of $expected tables; $(head -c 200 /tmp/verify.err | tr '
     ' ' ')"
       fi
     }
@@ -186,9 +191,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
   annotations:
     helm.sh/resource-policy: keep
 spec:
@@ -206,9 +211,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
   annotations:
     helm.sh/resource-policy: keep
 spec:
@@ -226,9 +231,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: database
 spec:
   selector:
@@ -249,9 +254,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
 spec:
   type: ClusterIP
   selector:
@@ -272,9 +277,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: web
 spec:
   replicas: 1
@@ -304,7 +309,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.6
+          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7
           imagePullPolicy: IfNotPresent
           command: ["node", "selfhost/scripts/migrate.mjs"]
           env:
@@ -351,7 +356,7 @@ spec:
             limits: { memory: 512Mi }
       containers:
         - name: app
-          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.6
+          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -474,9 +479,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: database
 spec:
   serviceName: ea-hub-postgres
@@ -552,9 +557,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: backup
 spec:
   schedule: "0 1 * * *"
@@ -590,8 +595,9 @@ spec:
           containers:
             - name: backup
               image: postgres:16-alpine
-              # scheduled: the backup, plus the weekly restore test (backup.verifyDay); the
-              # pre-upgrade hook sets BACKUP_VERIFY_DAY=off so an upgrade never waits on it.
+              # Daily: the backup plus the weekly restore test (backup.verifyDay). The pre-upgrade
+              # hook runs before Helm updates the script's ConfigMap, so it uses "now", which every
+              # earlier backup.sh knows, and never waits on a restore test.
               command: ["/bin/sh", "/backup/backup.sh", "scheduled"]
               env:
                 - name: PGHOST
@@ -639,9 +645,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: cron
 spec:
   schedule: "30 2 * * *"
@@ -668,7 +674,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: job
-              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.6
+              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7
               imagePullPolicy: IfNotPresent
               command: ["node", "selfhost/scripts/run-job.mjs", "daily-cleanup"]
               env:
@@ -696,9 +702,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: cron
 spec:
   schedule: "0 6 * * *"
@@ -725,7 +731,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: job
-              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.6
+              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7
               imagePullPolicy: IfNotPresent
               command: ["node", "selfhost/scripts/run-job.mjs", "newsletter"]
               env:
@@ -753,9 +759,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
     app.kubernetes.io/component: cron
 spec:
   schedule: "15 3 * * *"
@@ -782,7 +788,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: job
-              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.6
+              image: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7
               imagePullPolicy: IfNotPresent
               command: ["node", "selfhost/scripts/run-job.mjs", "semantic-index"]
               env:
@@ -810,9 +816,9 @@ metadata:
   labels:
     app.kubernetes.io/name: ea-hub
     app.kubernetes.io/instance: ea-hub
-    app.kubernetes.io/version: "1.4.6"
+    app.kubernetes.io/version: "1.4.7"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: ea-hub-1.4.6
+    helm.sh/chart: ea-hub-1.4.7
 spec:
   rules:
     - host: "ea-hub.local"
