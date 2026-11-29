@@ -893,7 +893,7 @@
           <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      الاستعادة على الخادم نفسه
+      اختبار الاستعادة الأسبوعي
     </span>
   </a>
   
@@ -901,6 +901,15 @@
         
           <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      الاستعادة على الخادم نفسه
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       النقل إلى خادم جديد
     </span>
@@ -923,7 +932,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       تشفير النسخ الاحتياطية
     </span>
@@ -932,7 +941,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       نسخ احتياطي خارج الخادم (موصى به)
     </span>
@@ -1067,7 +1076,7 @@
           <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      الاستعادة على الخادم نفسه
+      اختبار الاستعادة الأسبوعي
     </span>
   </a>
   
@@ -1075,6 +1084,15 @@
         
           <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      الاستعادة على الخادم نفسه
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       النقل إلى خادم جديد
     </span>
@@ -1097,7 +1115,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       تشفير النسخ الاحتياطية
     </span>
@@ -1106,7 +1124,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       نسخ احتياطي خارج الخادم (موصى به)
     </span>
@@ -1174,16 +1192,23 @@
 <td>عرض النسخ</td>
 <td><code>docker compose exec backup sh /backup/backup.sh list</code></td>
 </tr>
+<tr>
+<td>اختبار الاستعادة الآن</td>
+<td><code>docker compose exec backup sh /backup/backup.sh verify</code></td>
+</tr>
 </tbody>
 </table>
+<p>تظهر النسخ أيضاً في لوحة الإدارة (<strong>الإعدادات ← صحة التطبيق ← النسخ الاحتياطية</strong>)، مع زر لتنزيل كل ملف.</p>
+<h3 id="_3">اختبار الاستعادة الأسبوعي<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<p>كل يوم أحد بعد النسخة اليومية (<code>BACKUP_VERIFY_DAY</code>: 0 = الأحد … 6، أو <code>off</code> لإيقافه) تُستعاد أحدث نسخة في قاعدة بيانات مؤقتة، وتُقارن بالقاعدة الحالية، ثم تُحذف المؤقتة. لا يمسّ الاختبار بياناتك. تظهر النتيجة في لوحة الإدارة بجانب كل نسخة، ويصل المديرين بريد إذا فشل. النسخ المشفرة لا تُختبر على الخادم، لأن المفتاح الخاص ليس عليه.</p>
 <p><strong>انسخ المجلد <code>backups/</code> دورياً إلى مكان آخر</strong>، مثل قرص خارجي أو تخزين سحابي. النسخة على الخادم نفسه لا تحميك إذا تعطل الخادم.</p>
-<h3 id="_3">الاستعادة على الخادم نفسه<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<h3 id="_4">الاستعادة على الخادم نفسه<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>stop<span class="w"> </span>app<span class="w"> </span>cron<span class="w">                              </span><span class="c1"># أوقف الموقع مؤقتاً</span>
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>list<span class="w">      </span><span class="c1"># اختر اسم النسخة</span>
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span><span class="m">2026</span>-12-01_0100
 docker<span class="w"> </span>compose<span class="w"> </span>start<span class="w"> </span>app<span class="w"> </span>cron
 </code></pre></div>
-<h3 id="_4">النقل إلى خادم جديد<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<h3 id="_5">النقل إلى خادم جديد<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <ol>
 <li>على الخادم الجديد: ثبّت Docker، ونزّل المشروع، وانسخ إليه ملف <code>.env</code> القديم <strong>كما هو</strong> ومجلد <code>backups/</code>.</li>
 <li>جهّز قاعدة فارغة:
@@ -1199,7 +1224,7 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
 </code></pre></div></li>
 </ol>
 <h2 id="helm-kubernetes">Helm / Kubernetes<a class="headerlink" href="#helm-kubernetes" title="Permanent link">&para;</a></h2>
-<p>يعمل CronJob باسم <code>ea-hub-backup</code> يومياً، ويحفظ النسخ على قرص <code>ea-hub-backups</code>.</p>
+<p>يعمل CronJob باسم <code>ea-hub-backup</code> يومياً، ويحفظ النسخ على قرص <code>ea-hub-backups</code>. تظهر قائمة النسخ ونتيجة اختبار الاستعادة الأسبوعي (<code>backup.verifyDay</code>) في لوحة الإدارة وتنبيهات البريد، أما التنزيل والاستعادة فبالأوامر أدناه.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># نسخة الآن</span>
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>create<span class="w"> </span>job<span class="w"> </span>--from<span class="o">=</span>cronjob/ea-hub-backup<span class="w"> </span>backup-now
 <span class="c1"># استعادة: أوقف التطبيق، ثم شغّل حاوية استعادة على القرص نفسه</span>
@@ -1214,7 +1239,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>scale<span class="w"> </span>deploy/ea-hub<span class="w"> </span>--replicas<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
 <p>لنسخ ملف النسخة إلى جهازك، استخدم <code>kubectl cp</code> من حاوية تربط القرص <code>ea-hub-backups</code>.</p>
-<h2 id="_5">تشفير النسخ الاحتياطية<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_6">تشفير النسخ الاحتياطية<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <p>يمكن تشفير كل نسخة احتياطية بمفتاح عام، فلا يقرؤها إلا من يملك المفتاح الخاص، حتى لو تسرّب الخادم أو التخزين الخارجي.</p>
 <ol>
 <li><strong>أنشئ زوج مفاتيح مرة واحدة:</strong>
@@ -1231,9 +1256,10 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
 </code></pre></div></li>
 </ol>
 <p>يستخدم التشفير X25519 وAES-256-GCM، ويكشف أي تعديل على الملف أو اقتطاع منه.</p>
-<h2 id="_6">نسخ احتياطي خارج الخادم (موصى به)<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
-<p>النسخ المحفوظة على الخادم نفسه تضيع إذا ضاع الخادم. لذلك يمكن نسخ كل نسخة تلقائياً إلى تخزين كائنات خارجي، مثل S3 أو MinIO أو Azure Blob أو Google Cloud Storage، باستخدام أداة rclone.</p>
-<p><strong>Docker Compose:</strong> أضف إلى <code>.env</code>:</p>
+<h2 id="_7">نسخ احتياطي خارج الخادم (موصى به)<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<p>النسخ المحفوظة على الخادم نفسه تضيع إذا ضاع الخادم. لذلك يمكن نسخ كل نسخة تلقائياً إلى تخزين خارجي.</p>
+<p><strong>الأسهل، من لوحة الإدارة (Docker Compose):</strong> <strong>الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← نسخ احتياطية خارج الخادم (S3)</strong>. أدخل الحاوية والمفتاحين (والعنوان لغير AWS)، ثم اضغط "اختبار التخزين الخارجي". يعمل مع أي تخزين متوافق مع S3: AWS وBackblaze B2 وCloudflare R2 وWasabi وMinIO. تُنسخ كل نسخة كل ساعة، والملفات الكبيرة على أجزاء، ويظهر "منسوخة خارج الخادم" بجانبها، ويصل بريد إذا فشل النسخ. زر "انسخ الآن" ينسخ فوراً. لا تحذف اللوحة النسخ القديمة من التخزين الخارجي: اضبط فيه قاعدة حذف تلقائي (lifecycle)، مثلاً بعد 90 يوماً، ومعها حذف الرفع غير المكتمل (incomplete multipart uploads) بعد 7 أيام. وإذا كان تشفير النسخ مفعّلاً، تُرسل الملفات المشفرة فقط.</p>
+<p><strong>أو بأداة rclone (Docker Compose، ولخدمات غير S3 مثل Azure Blob):</strong> أضف إلى <code>.env</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">COMPOSE_PROFILES</span><span class="o">=</span>offsite
 <span class="nv">OFFSITE_PATH</span><span class="o">=</span>my-bucket/ea-hub
 <span class="nv">OFFSITE_TYPE</span><span class="o">=</span>s3

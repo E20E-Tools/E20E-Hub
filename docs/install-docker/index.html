@@ -691,11 +691,11 @@
         <li class="md-nav__item">
   <a href="#https" class="md-nav__link">
     <span class="md-ellipsis">
-      الحصول على HTTPS باسم نطاق حقيقي
+      HTTPS: يعمل من البداية تلقائياً
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="الحصول على HTTPS باسم نطاق حقيقي">
+    <nav class="md-nav" aria-label="HTTPS: يعمل من البداية تلقائياً">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1231,11 +1231,11 @@
         <li class="md-nav__item">
   <a href="#https" class="md-nav__link">
     <span class="md-ellipsis">
-      الحصول على HTTPS باسم نطاق حقيقي
+      HTTPS: يعمل من البداية تلقائياً
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="الحصول على HTTPS باسم نطاق حقيقي">
+    <nav class="md-nav" aria-label="HTTPS: يعمل من البداية تلقائياً">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1441,24 +1441,19 @@ git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</s
 </ul>
 <p>بعد أول دخول ناجح، يُستحسن أن تحذف قيمة <code>ADMIN_PASSWORD</code> من ملف <code>.env</code> وتبقي السطر فارغاً، وأن تغيّر كلمة المرور من لوحة الإدارة ← حسابي.</p>
 <hr />
-<h2 id="https">الحصول على HTTPS باسم نطاق حقيقي<a class="headerlink" href="#https" title="Permanent link">&para;</a></h2>
-<ol>
-<li>اشترِ اسم نطاق، أو استخدم نطاقاً فرعياً من نطاق شركتك، مثل <code>hub.company.com</code>.</li>
-<li>في لوحة DNS أضف سجلاً من نوع <strong>A</strong> يشير إلى عنوان IP العام للخادم.</li>
-<li>افتح المنفذين <strong>80</strong> و<strong>443</strong> في جدار الحماية:
-   <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </span><span class="m">80</span>,443/tcp
-</code></pre></div></li>
-<li>غيّر عنوان الموقع إلى النطاق بأمر واحد دون أسئلة (يُفعَّل HTTPS تلقائياً، وتبقى بقية الإعدادات كما هي):
-   <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>./setup.sh<span class="w"> </span>--address<span class="w"> </span>hub.company.com
-</code></pre></div></li>
-</ol>
-<p>تنبّهك لوحة الإدارة (الإعدادات ← صحة التطبيق) عندما يعمل الموقع دون HTTPS، أو عندما تفتحه بعنوان غير العنوان المضبوط، وتعرض الأمر المناسب.</p>
-<p>يحصل Caddy على الشهادة ويجددها تلقائياً من Let's Encrypt دون أي تدخل منك.</p>
-<h3 id="_2">داخل شبكة الشركة فقط (بدون إنترنت)<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
+<h2 id="https">HTTPS: يعمل من البداية تلقائياً<a class="headerlink" href="#https" title="Permanent link">&para;</a></h2>
+<p>لا يعمل الموقع إلا عبر HTTPS، والشهادة مجانية وتتجدد تلقائياً (Let's Encrypt عبر Caddy):</p>
 <ul>
-<li><strong>أبسط خيار:</strong> اكتب عنوان IP للخادم (مثل <code>192.168.1.10</code>). سيعمل الموقع على HTTP داخل الشبكة.</li>
-<li><strong>باسم داخلي مع HTTPS:</strong> اكتب الاسم (مثل <code>hub.corp.local</code>) وارفض HTTPS التلقائي في المعالج. بعدها عدّل <code>.env</code> بحيث يصبح <code>SITE_ADDRESS=https://hub.corp.local</code> و<code>APP_URL=https://hub.corp.local</code>، وأزل علامة <code>#</code> من سطر <code>tls internal</code> في <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/compose/Caddyfile"><code>deploy/compose/Caddyfile</code></a>. سيصدر Caddy شهادة داخلية، ويمكن لقسم تقنية المعلومات توزيع جذرها على الأجهزة.</li>
+<li><strong>بعد التثبيت مباشرة، دون نطاق:</strong> يعمل الموقع على عنوان مؤقت مثل <code>https://5-222-5-198.sslip.io</code>، وهو يشير تلقائياً إلى عنوان IP الخادم، وشهادته حقيقية. فتح <code>http://5.222.5.198</code> يحوّل إليه.</li>
+<li><strong>ربط نطاقك (FQDN) من لوحة الإدارة:</strong> في لوحة DNS أضف سجلاً من نوع <strong>A</strong> يشير إلى عنوان IP الخادم، وافتح المنفذين <strong>80</strong> و<strong>443</strong> (<code>sudo ufw allow 80,443/tcp</code>)، ثم من <strong>الإعدادات ← صحة التطبيق ← عنوان الموقع وشهادة HTTPS</strong> اكتب النطاق واضغط "انقل الموقع إلى هذا النطاق". يتحقق الموقع من DNS، ويطلب الشهادة، ثم ينتقل، ويحوّل العنوان القديم تلقائياً.</li>
+<li><strong>شهادة SSL جديدة:</strong> زر في القسم نفسه يحذف الشهادة الحالية ويطلب أخرى فوراً (لا تحتاجه عادةً، فالتجديد تلقائي). ويعرض القسم جهة الإصدار وتاريخ الانتهاء.</li>
+<li><strong>تثبيت أقدم ما زال على <code>http://</code>:</strong> يظهر في القسم زر "تفعيل HTTPS على العنوان المؤقت".</li>
+<li><strong>من سطر الأوامر:</strong> <code>sudo ./setup.sh --address hub.company.com</code> (وله الأولوية على ما اختير في اللوحة).</li>
+<li><strong>بعد نقل الموقع:</strong> سجّل الدخول من جديد على العنوان الجديد، وإن كنت تستخدم الدخول الموحد (SSO) فسجّل رابط العودة الجديد لدى مزوّد الهوية.</li>
+<li><strong>حدود:</strong> العنوان المؤقت يحتاج DNS عاماً يحلّ <code>sslip.io</code>. والخادم السحابي خلف NAT (مثل Azure وGoogle Cloud) لا يعرف إلا عنوانه الداخلي، فاكتب عنوان IP العام أو النطاق في المعالج.</li>
 </ul>
+<h3 id="_2">داخل شبكة الشركة فقط (بدون إنترنت)<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
+<p>اكتب عنوان IP الداخلي للخادم (مثل <code>192.168.1.10</code>). يعمل الموقع على HTTPS بشهادة يصدرها Caddy نفسه (<code>TLS_ISSUER=internal</code> في <code>.env</code>)، فيحذّر المتصفح حتى يوزّع قسم تقنية المعلومات شهادته الجذرية على الأجهزة.</p>
 <h2 id="_3">الإدارة اليومية من لوحة الإدارة<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>في <strong>الإعدادات ← صحة التطبيق</strong>:</p>
 <ul>

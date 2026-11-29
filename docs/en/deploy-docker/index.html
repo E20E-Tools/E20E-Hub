@@ -486,9 +486,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-https-options" class="md-nav__link">
+  <a href="#6-https" class="md-nav__link">
     <span class="md-ellipsis">
-      6. HTTPS options
+      6. HTTPS
     </span>
   </a>
   
@@ -1241,9 +1241,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-https-options" class="md-nav__link">
+  <a href="#6-https" class="md-nav__link">
     <span class="md-ellipsis">
-      6. HTTPS options
+      6. HTTPS
     </span>
   </a>
   
@@ -1454,7 +1454,7 @@ git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</s
 <tr>
 <td>Site address</td>
 <td><code>hub.example.com</code> or <code>192.168.1.10</code></td>
-<td>Suggests this server's address; with a domain it offers automatic HTTPS</td>
+<td>Suggests this server's IP; always HTTPS (an IP gets its temporary <code>…sslip.io</code> name)</td>
 </tr>
 <tr>
 <td>Admin e-mail and password</td>
@@ -1501,33 +1501,47 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 <p>Sign in with the admin e-mail and password:</p>
 <p><img alt="Admin dashboard" src="../images/admin-dashboard.jpg" /></p>
 <p>Afterwards, change the password under <strong>My account</strong>, then clear <code>ADMIN_PASSWORD</code> in <code>.env</code>. The account already exists, so the value is no longer needed.</p>
-<h2 id="6-https-options">6. HTTPS options<a class="headerlink" href="#6-https-options" title="Permanent link">&para;</a></h2>
+<h2 id="6-https">6. HTTPS<a class="headerlink" href="#6-https" title="Permanent link">&para;</a></h2>
+<p>The site runs on HTTPS only, from the first start; the certificate is free and renews by itself (Let's Encrypt through Caddy's on-demand TLS: Caddy asks the app which names it may serve).</p>
 <table>
 <thead>
 <tr>
 <th>Situation</th>
-<th>What to enter in the wizard</th>
+<th>What happens</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Public domain, internet access</td>
-<td>the domain, answer <strong>yes</strong> to automatic HTTPS (Let's Encrypt via Caddy)</td>
+<td>New installation, no domain yet</td>
+<td>a temporary address such as <code>https://5-222-5-198.sslip.io</code> (sslip.io points it back to this server's IP) with a real certificate; <code>http://&lt;ip&gt;</code> redirects there</td>
 </tr>
 <tr>
-<td>Internal network, no domain</td>
-<td>the server's IP address; the site runs on HTTP inside the network</td>
+<td>Your domain</td>
+<td>add an <strong>A</strong> record pointing to the server, open ports 80 and 443, then in <strong>Settings → Application health → Site address and HTTPS certificate</strong> enter the domain: the app checks DNS, gets the certificate, moves, and redirects the old address. Or <code>sudo ./setup.sh --address hub.example.com</code>, which takes precedence</td>
 </tr>
 <tr>
-<td>Internal name with HTTPS</td>
-<td>the name, answer <strong>no</strong>; then set <code>SITE_ADDRESS=https://hub.corp.local</code> and <code>APP_URL=https://hub.corp.local</code> in <code>.env</code> and uncomment <code>tls internal</code> in <code>deploy/compose/Caddyfile</code></td>
+<td>New certificate</td>
+<td>the <strong>New SSL certificate</strong> button deletes the stored one and restarts Caddy, which requests another (rarely needed; Let's Encrypt limits certificates per week)</td>
 </tr>
 <tr>
-<td>Port 80 already in use</td>
-<td>enter another HTTP port (e.g. 8080) when asked</td>
+<td>Installation still on <code>http://</code></td>
+<td>the same section offers <strong>Turn on HTTPS</strong> on the temporary address</td>
+</tr>
+<tr>
+<td>Internal network, no internet</td>
+<td>the server's private IP: Caddy's own authority (<code>TLS_ISSUER=internal</code>); browsers warn until its root certificate is installed</td>
+</tr>
+<tr>
+<td>Ports 80/443 taken</td>
+<td><code>HTTP_PORT</code> / <code>HTTPS_PORT</code> in <code>.env</code> (public certificates need 80 and 443 reachable)</td>
 </tr>
 </tbody>
 </table>
+<p>Limits to know:
+- The temporary name needs public DNS to resolve <code>sslip.io</code>; a closed network uses its own name (or <code>setup.sh --address</code> with an internal name and <code>TLS_ISSUER=internal</code>).
+- A cloud server behind NAT (Azure, Google Cloud) only knows its private IP: type its public IP or domain in the wizard.
+- After a move, sign in again on the new address; with single sign-on, register the new redirect URI (<code>&lt;new address&gt;/api/selfhost/auth/oidc/callback</code>) at the provider.
+- Behind Cloudflare (<code>TRUST_CLOUDFLARE=true</code>) or another TLS proxy, plain-HTTP visits are left to that proxy (no redirect loop).</p>
 <h2 id="7-day-to-day-operations">7. Day-to-day operations<a class="headerlink" href="#7-day-to-day-operations" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1593,7 +1607,9 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 <li><strong>Address and HTTPS warning:</strong> shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.</li>
 <li><strong>New release:</strong> a notice with the update command when a newer release is out (looked up on GitHub every 6 hours; <code>UPDATE_CHECK=false</code> turns it off on servers without internet).</li>
 <li><strong>Backups:</strong> the latest daily backups with their size, and download buttons for the database and the uploaded files (a link valid for 10 minutes).</li>
-<li><strong>E-mail alerts</strong> once mail is set: no backup in 26 hours, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). <code>ALERTS=false</code> turns them off.</li>
+<li><strong>Restore test:</strong> every Sunday after the backup (<code>BACKUP_VERIFY_DAY</code>: 0 = Sunday … 6, <code>off</code>), the newest backup is restored into a temporary database, compared with the live one and dropped; the result shows next to each backup. Run it now: <code>docker compose exec backup sh /backup/backup.sh verify</code>.</li>
+<li><strong>Off-server copies:</strong> under <strong>Mail and keys → Off-server backup copies (S3)</strong>: bucket, keys and (except for AWS) the endpoint of any S3-compatible storage (AWS, Backblaze B2, Cloudflare R2, Wasabi, MinIO). Every backup is copied each hour (large files in parts); <strong>Test off-server storage</strong> and <strong>Copy now</strong> buttons.</li>
+<li><strong>E-mail alerts</strong> once mail is set: no backup in 26 hours, a failed restore test, a failed off-server copy, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). <code>ALERTS=false</code> turns them off.</li>
 </ul>
 <blockquote>
 <p><strong>Never change</strong> <code>APP_ENCRYPTION_KEY</code> or <code>POSTGRES_PASSWORD</code> after the first start.</p>
