@@ -73,6 +73,6 @@ metadata:
     "helm.sh/hook-weight": "-10"
     "helm.sh/hook-delete-policy": before-hook-creation
 spec:
-  {{- include "ea-hub.backupJobSpec" . | nindent 2 }}
+  {{- include "ea-hub.backupJobSpec" (merge (dict "hookRun" true) .) | nindent 2 }}
 {{- end }}
 {{- end }}

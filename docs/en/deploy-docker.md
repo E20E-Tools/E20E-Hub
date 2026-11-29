@@ -171,7 +171,9 @@ Backups are written to `./backups` every day at `BACKUP_HOUR_UTC` (01:00 by defa
 - **Address and HTTPS warning:** shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.
 - **New release:** a notice with the update command when a newer release is out (looked up on GitHub every 6 hours; `UPDATE_CHECK=false` turns it off on servers without internet).
 - **Backups:** the latest daily backups with their size, and download buttons for the database and the uploaded files (a link valid for 10 minutes).
-- **E-mail alerts** once mail is set: no backup in 26 hours, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). `ALERTS=false` turns them off.
+- **Restore test:** every Sunday after the backup (`BACKUP_VERIFY_DAY`: 0 = Sunday … 6, `off`), the newest backup is restored into a temporary database, compared with the live one and dropped; the result shows next to each backup. Run it now: `docker compose exec backup sh /backup/backup.sh verify`.
+- **Off-server copies:** under **Mail and keys → Off-server backup copies (S3)**: bucket, keys and (except for AWS) the endpoint of any S3-compatible storage (AWS, Backblaze B2, Cloudflare R2, Wasabi, MinIO). Every backup is copied each hour (large files in parts); **Test off-server storage** and **Copy now** buttons.
+- **E-mail alerts** once mail is set: no backup in 26 hours, a failed restore test, a failed off-server copy, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). `ALERTS=false` turns them off.
 
 > **Never change** `APP_ENCRYPTION_KEY` or `POSTGRES_PASSWORD` after the first start.
 

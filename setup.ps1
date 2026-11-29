@@ -3,9 +3,12 @@
 #
 #   .\setup.ps1          Docker Compose (.env)
 #   .\setup.ps1 -Helm    Helm values (ea-hub-values.yaml)
+#   .\setup.ps1 -Address hub.example.com
+#                        change only the site address of an existing installation
+#                        (no questions; HTTPS for a domain), then restart
 #
 # If Windows blocks the script:  powershell -ExecutionPolicy Bypass -File .\setup.ps1
-param([switch]$Helm)
+param([switch]$Helm, [string]$Address = '')
 $ErrorActionPreference = 'Stop'
 Set-Location -Path $PSScriptRoot
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -13,6 +16,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 function Say([string]$t) { Write-Host "  $t" }
 function Title([string]$t) { Write-Host ""; Write-Host $t -ForegroundColor Cyan }
 function Warn([string]$t) { Write-Host "! $t" -ForegroundColor Yellow }
+function Fail([string]$t) { Write-Host "x $t" -ForegroundColor Red; exit 1 }
 
 function New-Secret([int]$bytes = 32) {
   $b = New-Object byte[] $bytes
@@ -33,7 +37,9 @@ if (Test-Path .env) {
 }
 function Old([string]$k, [string]$d = '') { if ($old.ContainsKey($k) -and $old[$k]) { return $old[$k] } else { return $d } }
 
+$script:NonInteractive = $false
 function Ask([string]$q, [string]$def = '') {
+  if ($script:NonInteractive) { return $def }
   while ($true) {
     $p = if ($def) { "  $q [$def]" } else { "  $q" }
     $a = Read-Host $p
@@ -43,6 +49,7 @@ function Ask([string]$q, [string]$def = '') {
   }
 }
 function Ask-Secret([string]$q) {
+  if ($script:NonInteractive) { return '' }
   while ($true) {
     $s = Read-Host "  $q" -AsSecureString
     $a = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
@@ -51,6 +58,7 @@ function Ask-Secret([string]$q) {
   }
 }
 function Yes([string]$q, [bool]$def = $true) {
+  if ($script:NonInteractive) { return $def }
   $hint = if ($def) { 'Y/n' } else { 'y/N' }
   $a = Read-Host "  $q [$hint]"
   if (-not $a) { return $def }
@@ -71,12 +79,21 @@ if (-not $Helm) {
   if ($LASTEXITCODE -ne 0) { Warn "Docker Compose v2 غير متوفر. حدّث Docker Desktop."; exit 1 }
 }
 
+if ($Address) {
+  # Change the address only: every other answer is kept from .env, nothing is asked.
+  $Address = $Address -replace '^https?://', '' -replace '/.*$', ''
+  if ($Address -notmatch '^[A-Za-z0-9.:-]+$') { Fail "not a domain or IP: $Address" }
+  if (-not (Old 'ADMIN_EMAIL')) { Fail "no installation here yet: run .\setup.ps1 first (ما زال التثبيت غير موجود)" }
+  $script:NonInteractive = $true
+}
+
 # ---------- 1. address ----------
 Title "1) عنوان الموقع / Site address"
 Say "اكتب اسم النطاق (مثل hub.example.com)، أو عنوان IP، أو اتركه فارغاً للتجربة على هذا الجهاز."
 Say "Domain (hub.example.com), an IP address, or empty to try it on this computer."
 $defHost = (Old 'APP_URL' 'http://localhost') -replace '^https?://', '' -replace ':\d+$', ''
 if ($defHost -eq 'localhost') { $defHost = '' }
+if ($Address) { $defHost = ($Address -replace ':\d+$', '') }
 $hostName = (Ask "العنوان / address" $defHost) -replace '^https?://', '' -replace '/.*$', ''
 $httpPort = Old 'HTTP_PORT' '80'
 $httpsPort = Old 'HTTPS_PORT' '443'
@@ -102,11 +119,12 @@ Title "2) حساب المدير / Admin account"
 do {
   $adminEmail = Ask "البريد الإلكتروني للمدير (اسم الدخول) / admin e-mail" (Old 'ADMIN_EMAIL')
   $ok = $adminEmail -match '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+  if (-not $ok -and $script:NonInteractive) { Fail "ADMIN_EMAIL in .env is not valid: run .\setup.ps1" }
   if (-not $ok) { Warn "بريد غير صالح. Invalid e-mail." }
 } until ($ok)
 $adminPassword = Old 'ADMIN_PASSWORD'
 $generatedAdmin = $false
-if (-not $adminPassword -or (Yes "تغيير كلمة مرور المدير المحفوظة؟ / Change the saved admin password?" $false)) {
+if (-not $script:NonInteractive -and (-not $adminPassword -or (Yes "تغيير كلمة مرور المدير المحفوظة؟ / Change the saved admin password?" $false))) {
   while ($true) {
     $adminPassword = Ask-Secret "كلمة المرور (10 أحرف على الأقل، Enter = توليد تلقائي) / password (10+ chars, Enter = generate)"
     if (-not $adminPassword) { $adminPassword = New-Secret 9; $generatedAdmin = $true; break }
@@ -235,6 +253,7 @@ BACKUP_KEEP_DAYS=$(Old 'BACKUP_KEEP_DAYS' '14')
 BACKUP_HOUR_UTC=$(Old 'BACKUP_HOUR_UTC' '1')
 ALERTS=$(Old 'ALERTS')
 UPDATE_CHECK=$(Old 'UPDATE_CHECK')
+BACKUP_VERIFY_DAY=$(Old 'BACKUP_VERIFY_DAY')
 "@
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), $envText, $utf8)
 Write-Host "✓ كُتب ملف .env / wrote .env" -ForegroundColor Green

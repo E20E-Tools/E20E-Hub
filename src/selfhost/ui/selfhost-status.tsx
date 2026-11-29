@@ -23,6 +23,7 @@ type Report = {
   appUrl: string;
   latest?: Release | null;
   backups?: Backup[] | null;
+  backupsHere?: boolean;
   checks: Record<string, Check>;
 };
 
@@ -36,6 +37,7 @@ const LABELS: Record<string, { en: string; ar: string }> = {
   metrics: { en: "Prometheus metrics", ar: "مقاييس Prometheus" },
   semanticSearch: { en: "Search by meaning", ar: "البحث بالمعنى" },
   backups: { en: "Backups", ar: "النسخ الاحتياطية" },
+  restoreTest: { en: "Restore test", ar: "اختبار الاستعادة" },
   diskStorage: { en: "Disk (uploads)", ar: "القرص (الملفات)" },
   diskBackups: { en: "Disk (backups)", ar: "القرص (النسخ)" },
 };
@@ -125,7 +127,11 @@ export function SelfhostStatus() {
           );
         })}
       </ul>
-      <Backups backups={report.backups} ar={ar} />
+      <Backups
+        backups={report.backups}
+        here={report.backupsHere ?? true}
+        ar={ar}
+      />
       <Integrations ar={ar} />
       <ContentTransfer ar={ar} />
     </section>

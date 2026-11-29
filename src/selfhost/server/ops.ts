@@ -92,7 +92,15 @@ export type Backup = {
   /** When it was taken (from the folder name, UTC). */
   takenAt: string;
   size: number;
+  /** Files in the backups folder here, which an admin can download (empty on Kubernetes). */
   files: { name: string; size: number }[];
+  /** Weekly restore test (backup.sh verify): true passed, false failed, null not tested/skipped. */
+  verifyOk?: boolean | null;
+  verifiedAt?: string | null;
+  verifyDetail?: string | null;
+  /** When the off-server copy finished (offsite.ts), or why it did not. */
+  offsiteAt?: string | null;
+  offsiteDetail?: string | null;
 };
 
 export function backupDir(): string | null {
@@ -104,8 +112,8 @@ function takenAt(name: string): string {
   return `${d}T${t!.slice(0, 2)}:${t!.slice(2)}:00Z`;
 }
 
-/** Finished backups, newest first. null when the backups folder is not mounted here. */
-export async function listBackups(): Promise<Backup[] | null> {
+/** Finished backups in the folder, newest first. null when the folder is not mounted here. */
+export async function folderBackups(): Promise<Backup[] | null> {
   const dir = backupDir();
   if (!dir) return null;
   let names: string[];
@@ -134,6 +142,71 @@ export async function listBackups(): Promise<Backup[] | null> {
       });
   }
   return out.sort((a, b) => b.name.localeCompare(a.name));
+}
+
+type BackupRow = {
+  name: string;
+  taken_at: string;
+  size_bytes: string | number | null;
+  verified_at: string | null;
+  verify_ok: boolean | null;
+  verify_detail: string | null;
+  offsite_at: string | null;
+  offsite_detail: string | null;
+};
+
+/** The history backup.sh records (selfhost.backups); null when it cannot be read. */
+export async function databaseBackups(): Promise<BackupRow[] | null> {
+  try {
+    const { db } = await import("./db");
+    return await db().unsafe<BackupRow[]>(
+      `select name, taken_at::text, size_bytes, verified_at::text, verify_ok, verify_detail, offsite_at::text, offsite_detail
+         from selfhost.backups order by name desc limit 60`,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** The folder (downloadable files) and the database history, newest first. */
+export function mergeBackups(
+  folder: Backup[] | null,
+  rows: BackupRow[] | null,
+): Backup[] | null {
+  if (!folder && !rows) return null;
+  const byName = new Map<string, Backup>();
+  for (const b of folder ?? []) byName.set(b.name, { ...b });
+  for (const r of rows ?? []) {
+    if (!BACKUP_NAME.test(r.name)) continue;
+    const here = byName.get(r.name);
+    // On a server with the folder, a backup that is gone from it (kept days passed) is gone.
+    if (folder && !here) continue;
+    byName.set(r.name, {
+      name: r.name,
+      takenAt: here?.takenAt ?? takenAt(r.name),
+      size: here?.size ?? Number(r.size_bytes ?? 0),
+      files: here?.files ?? [],
+      verifyOk: r.verify_ok,
+      verifiedAt: r.verified_at,
+      verifyDetail: r.verify_detail,
+      offsiteAt: r.offsite_at,
+      offsiteDetail: r.offsite_detail,
+    });
+  }
+  return [...byName.values()].sort((a, b) => b.name.localeCompare(a.name));
+}
+
+/**
+ * All known backups, newest first: the folder where it is mounted (Docker Compose) and the
+ * history backup.sh records in the database (also on Kubernetes). null when neither is there.
+ */
+export async function listBackups(): Promise<Backup[] | null> {
+  return mergeBackups(await folderBackups(), await databaseBackups());
+}
+
+/** The newest restore test, or null when none has run. */
+export function latestRestoreTest(backups: Backup[] | null): Backup | null {
+  return backups?.find((b) => b.verifiedAt) ?? null;
 }
 
 const LINK_SECONDS = 600;

@@ -7,7 +7,9 @@ import {
   BACKUP_MAX_AGE_HOURS,
   diskSpace,
   isNewer,
+  backupDir,
   latestRelease,
+  latestRestoreTest,
   listBackups,
   LOW_DISK,
 } from "./ops";
@@ -141,6 +143,17 @@ export async function statusReport(): Promise<Record<string, unknown>> {
         : "none yet",
     };
   }
+  const test = latestRestoreTest(backups);
+  if (test)
+    checks["restoreTest"] = {
+      ok: test.verifyOk ?? null,
+      detail: `${test.name.replace("_", " ")} UTC · ${test.verifyDetail ?? ""}`,
+    };
+  else if (backups)
+    checks["restoreTest"] = {
+      ok: null,
+      detail: "weekly (Sunday after the backup): not run yet",
+    };
   const disk = await diskSpace();
   for (const d of disk) {
     const share = d.total ? d.free / d.total : 1;
@@ -159,6 +172,8 @@ export async function statusReport(): Promise<Record<string, unknown>> {
     appUrl: cfg.appUrl,
     latest: latest && isNewer(latest.version, version) ? latest : null,
     backups: backups ? backups.slice(0, 10) : null,
+    // Files can be downloaded only where the backups folder is mounted (Docker Compose).
+    backupsHere: Boolean(backupDir()),
     checks,
   };
 }

@@ -157,4 +157,23 @@ describe("e-mail alerts", () => {
     }
     expect(mail.sendMail).toHaveBeenCalledTimes(2);
   });
+  it("warns when the restore test failed or an off-server copy failed", async () => {
+    ops.listBackups.mockResolvedValue([
+      {
+        name: "2026-11-29_0100",
+        takenAt: "2026-11-29T01:00:00Z",
+        size: 1,
+        files: [{ name: "database.dump", size: 1 }],
+        verifyOk: false,
+        verifiedAt: "2026-11-29T01:05:00Z",
+        verifyDetail: "restored 10 of 80 tables",
+        offsiteAt: null,
+        offsiteDetail: "upload: HTTP 403 AccessDenied",
+      },
+    ]);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["restore", "offsite"]);
+    clock += 3600_000;
+    expect(await runAlerts(clock)).toEqual([]);
+  });
 });

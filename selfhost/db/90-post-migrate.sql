@@ -77,3 +77,19 @@ create table if not exists selfhost.alerts (
   sent_at timestamptz not null default now()
 );
 revoke all on selfhost.alerts from public, anon, authenticated, service_role;
+
+-- Backup history (written by selfhost/backup/backup.sh, which connects as the database owner):
+-- each backup, the weekly restore test and the off-server copy. The admin panel and the
+-- e-mail alerts read it, also where the app cannot see the backups folder (Kubernetes).
+create table if not exists selfhost.backups (
+  name text primary key,
+  taken_at timestamptz not null default now(),
+  size_bytes bigint,
+  files text,
+  verified_at timestamptz,
+  verify_ok boolean,
+  verify_detail text,
+  offsite_at timestamptz,
+  offsite_detail text
+);
+revoke all on selfhost.backups from public, anon, authenticated, service_role;

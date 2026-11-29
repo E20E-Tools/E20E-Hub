@@ -499,7 +499,7 @@ jobs:
           kind load docker-image ea-hub-selfhost:ci --name ea-hub
       - name: helm install with CloudNativePG (2 instances)
         run: |
-          helm upgrade --install ea-hub deploy/helm/ea-hub -n ea-hub --create-namespace             --set image.repository=ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never             --set appUrl=http://localhost:8080             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password             --set postgres.cloudnativepg.enabled=true --set postgres.cloudnativepg.instances=2             --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi             --timeout 10m
+          helm upgrade --install ea-hub deploy/helm/ea-hub -n ea-hub --create-namespace             --set image.repository=ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never             --set appUrl=http://localhost:8080             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password             --set postgres.cloudnativepg.enabled=true --set postgres.cloudnativepg.instances=2             --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi             --set backup.verifyDay=$(date -u +%w)             --timeout 10m
           kubectl -n ea-hub wait cluster/ea-hub-pg --for=condition=Ready --timeout=10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           kubectl -n ea-hub get pods
@@ -511,6 +511,12 @@ jobs:
           login
           kubectl -n ea-hub create job --from=cronjob/ea-hub-backup backup-now
           kubectl -n ea-hub wait --for=condition=complete job/backup-now --timeout=5m
+          # The backup and its restore test (today is the test day) are in the panel's history,
+          # though the app cannot see the backups volume here (no downloads on Kubernetes).
+          kubectl -n ea-hub logs job/backup-now -c backup | tail -5
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json'             -d '{"email":"kind-admin@example.com","password":"kind-admin-password"}'             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -r .access_token)
+          curl -fsS -H "authorization: Bearer $TOKEN" http://localhost:8080/api/selfhost/status | tee status.json             | jq -e '.backupsHere == false and (.backups | length) >= 1 and .backups[0].verifiedAt != null
+                     and .backups[0].verifyOk != false and .checks.backups.ok == true and .checks.restoreTest != null'
           PRIMARY=$(kubectl -n ea-hub get cluster ea-hub-pg -o jsonpath='{.status.currentPrimary}')
           echo "deleting primary $PRIMARY"
           kubectl -n ea-hub delete pod "$PRIMARY" --wait=false
@@ -1024,6 +1030,39 @@ jobs:
           echo "$csp"
           ! grep -qi 'supabase' <<<"$csp"
           grep -q "connect-src 'self'" <<<"$csp"
+      - name: Restore test and off-server copies (S3) from the admin panel
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          A=http://localhost:8080/api/selfhost
+          token() { curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token; }
+          TOKEN=$(token)
+          # Restore test of the newest backup: into a temporary database, compared, dropped.
+          docker compose exec -T backup sh /backup/backup.sh verify
+          curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | tee status.json \
+            | jq -e '.checks.restoreTest.ok == true and .backups[0].verifyOk == true and (.backups[0].verifyDetail | test("tables"))'
+          test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select count(*) from pg_database where datname like 'eahub_restore_test_%'")" = 0
+          # S3-compatible storage on the app's network (rclone serve s3), bucket "offsite".
+          net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          docker run -d --name s3 --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 /data'
+          sleep 3
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"values":{"OFFSITE_S3_BUCKET":"offsite","OFFSITE_S3_REGION":"us-east-1","OFFSITE_S3_ENDPOINT":"http://s3:9000","OFFSITE_S3_ACCESS_KEY_ID":"ciaccesskey","OFFSITE_S3_SECRET_ACCESS_KEY":"cisecretkey123"}}' \
+            "$A/settings/integrations" | jq -e '.saved | length == 5'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/settings/integrations/test-offsite" | jq -e '.ok | test("offsite/ea-hub-backups/")'
+          # A backup older than 10 minutes (a fresh one waits for encryption to finish first).
+          name=$(jq -r '.backups[0].name' status.json)
+          docker compose exec -T backup cp -r "/backups/$name" /backups/2026-01-01_0100
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee copied.json | jq -e '.copied | index("2026-01-01_0100") != null'
+          docker exec s3 ls -l /data/offsite/ea-hub-backups/2026-01-01_0100/
+          cmp <(docker exec s3 cat /data/offsite/ea-hub-backups/2026-01-01_0100/database.dump) "backups/2026-01-01_0100/database.dump"
+          curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | jq -e '[.backups[] | select(.name == "2026-01-01_0100")][0].offsiteAt != null'
+          # Again: nothing new to copy.
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | jq -e '.copied | index("2026-01-01_0100") == null'
+          docker rm -f s3
+          docker compose exec -T backup rm -rf /backups/2026-01-01_0100
       - name: Admins export and import the site content; nothing is deleted
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR

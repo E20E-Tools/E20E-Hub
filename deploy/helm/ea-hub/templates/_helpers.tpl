@@ -260,7 +260,9 @@ template:
     {{- end }}
       - name: backup
         image: {{ include "ea-hub.postgresImage" . }}
-        command: ["/bin/sh", "/backup/backup.sh", "now"]
+        # scheduled: the backup, plus the weekly restore test (backup.verifyDay); the
+        # pre-upgrade hook sets BACKUP_VERIFY_DAY=off so an upgrade never waits on it.
+        command: ["/bin/sh", "/backup/backup.sh", "scheduled"]
         {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 8 }}{{- end }}
         env:
           - name: PGHOST
@@ -278,6 +280,8 @@ template:
           {{- end }}
           - name: BACKUP_KEEP_DAYS
             value: {{ .Values.backup.keepDays | quote }}
+          - name: BACKUP_VERIFY_DAY
+            value: {{ if .hookRun }}"off"{{ else }}{{ dig "verifyDay" "0" .Values.backup | toString | quote }}{{ end }}
         volumeMounts:
           - name: script
             mountPath: /backup

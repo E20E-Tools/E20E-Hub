@@ -14,6 +14,11 @@ export type Backup = {
   takenAt: string;
   size: number;
   files: { name: string; size: number }[];
+  verifyOk?: boolean | null;
+  verifiedAt?: string | null;
+  verifyDetail?: string | null;
+  offsiteAt?: string | null;
+  offsiteDetail?: string | null;
 };
 
 const isLocal = (host: string) =>
@@ -158,9 +163,12 @@ const size = (n: number) =>
 
 export function Backups({
   backups,
+  here = true,
   ar,
 }: {
   backups: Backup[] | null | undefined;
+  /** The backups folder is mounted in the app, so files can be downloaded. */
+  here?: boolean;
   ar: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
@@ -205,6 +213,14 @@ export function Backups({
         <ArchiveRestore className="size-4" aria-hidden="true" />
         {t("النسخ الاحتياطية", "Backups")}
       </h3>
+      {!here && backups?.length ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(
+            "في هذا التثبيت (Kubernetes) تُحفظ النسخ في وحدة تخزين خاصة بها: القائمة للمتابعة، والتنزيل والاستعادة بأوامر kubectl في دليل النسخ الاحتياطي.",
+            "On this installation (Kubernetes) backups live on their own volume: the list is for monitoring; download and restore with the kubectl commands in the backup guide.",
+          )}
+        </p>
+      ) : null}
       {backups === null ? (
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
@@ -233,8 +249,37 @@ export function Backups({
                 key={b.name}
                 className="flex flex-wrap items-center justify-between gap-2 p-2"
               >
-                <span dir="ltr">
-                  {b.name.replace("_", " ")} UTC · {size(b.size)}
+                <span>
+                  <span dir="ltr">
+                    {b.name.replace("_", " ")} UTC · {size(b.size)}
+                  </span>
+                  {b.verifiedAt && (
+                    <span
+                      className={`ms-2 text-xs ${b.verifyOk === false ? "text-destructive" : b.verifyOk ? "text-emerald-600" : "text-muted-foreground"}`}
+                      title={b.verifyDetail ?? ""}
+                    >
+                      {b.verifyOk === false
+                        ? t("· فشل اختبار الاستعادة", "· restore test failed")
+                        : b.verifyOk
+                          ? t(
+                              "· اختبار الاستعادة ناجح",
+                              "· restore test passed",
+                            )
+                          : t("· لم يُختبر", "· not tested")}
+                    </span>
+                  )}
+                  {b.offsiteAt ? (
+                    <span className="ms-2 text-xs text-emerald-600">
+                      {t("· منسوخة خارج الخادم", "· copied off-server")}
+                    </span>
+                  ) : b.offsiteDetail ? (
+                    <span
+                      className="ms-2 text-xs text-destructive"
+                      title={b.offsiteDetail}
+                    >
+                      {t("· فشل النسخ خارج الخادم", "· off-server copy failed")}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="flex flex-wrap gap-1">
                   {b.files.map((f) => (
