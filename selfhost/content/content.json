@@ -4,31 +4,7 @@
  "tables": {
   "site_settings": [
    {
-    "id": true,
     "display_title": "E20E Tools",
-    "arabic_title": "",
-    "description": "أدوات للبنية المؤسسية صنعها معماريون مؤسسيون، لزملائهم المعماريين.",
-    "logo_url": "branding/ffe71e30-df83-4376-ae4b-24aa38ecab5c.png",
-    "heading_font": "Cairo",
-    "body_font": "Cairo",
-    "colors": {
-     "--primary": "oklch(45% 0.12 160)",
-     "--primary-foreground": "oklch(1 0 0)"
-    },
-    "categories": {
-     "platform": "المنصات المتكاملة",
-     "technology": "إدارة التقنيات",
-     "architecture": "البنية المؤسسية"
-    },
-    "footer_text": "صُنع بحب ♥ بواسطة TAQNIA.ME و DT.Guide",
-    "description_en": "Enterprise architecture tools built by architects, for architects.",
-    "categories_en": {
-     "platform": "Integrated Platforms",
-     "technology": "Technology Management",
-     "architecture": "Enterprise Architecture"
-    },
-    "display_title_en": "E20E Tools",
-    "footer_text_en": "Built with ♥ by TAQNIA.ME & DT.Guide",
     "navigation_items": [
      {
       "id": "77e94a3c-5189-4536-9eda-022a8790baf5",
@@ -191,6 +167,38 @@
       "cta": false
      }
     ],
+    "arabic_title": "",
+    "description": "أدوات للبنية المؤسسية صنعها معماريون مؤسسيون، لزملائهم المعماريين.",
+    "footer_text": "صُنع بحب ♥ بواسطة TAQNIA.ME و DT.Guide",
+    "footer_links": [
+     {
+      "name": "TAQNIA.ME",
+      "url": "https://TAQNIA.ME"
+     },
+     {
+      "name": "DT.Guide",
+      "url": "https://DT.Guide"
+     }
+    ],
+    "heading_font": "Cairo",
+    "body_font": "Cairo",
+    "categories": {
+     "platform": "المنصات المتكاملة",
+     "technology": "إدارة التقنيات",
+     "architecture": "البنية المؤسسية"
+    },
+    "colors": {
+     "--primary": "oklch(45% 0.12 160)",
+     "--primary-foreground": "oklch(1 0 0)"
+    },
+    "description_en": "Enterprise architecture tools built by architects, for architects.",
+    "categories_en": {
+     "platform": "Integrated Platforms",
+     "technology": "Technology Management",
+     "architecture": "Enterprise Architecture"
+    },
+    "display_title_en": "E20E Tools",
+    "footer_text_en": "Built with ♥ by TAQNIA.ME & DT.Guide",
     "tagline": "أدوات البنية المؤسسية، من معماريين لمعماريين",
     "tagline_en": "EA Tools built by EA, for EA",
     "nav_style": "gradient",
@@ -236,16 +244,6 @@
      "intensity": "medium",
      "productLayout": "mission"
     },
-    "footer_links": [
-     {
-      "name": "TAQNIA.ME",
-      "url": "https://TAQNIA.ME"
-     },
-     {
-      "name": "DT.Guide",
-      "url": "https://DT.Guide"
-     }
-    ],
     "theme_customizations": {
      "classic": {
       "colors": {},
@@ -359,11 +357,6 @@
       }
      }
     },
-    "terms_content": {
-     "ar": "## 1. القبول\nباستخدامك منصة E20E Tools (الموقع والأدوات والنماذج) فإنك توافق على هذه الشروط. إذا لم توافق عليها فيُرجى عدم استخدام المنصة.\n\n## 2. الخدمات\nتعرض المنصة أدوات متخصصة في البنية المؤسسية وإدارة التقنيات، وتستقبل طلبات الأدوات والتحسينات والدعم وخدمات المؤسسات. وصف الأدوات ومواعيد إطلاقها للعلم فقط وقد تتغير.\n\n## 3. الطلبات والنماذج\nعند إرسال طلب تلتزم بأن تكون البيانات صحيحة وأن تملك حق مشاركتها. إرسال الطلب لا يعني قبوله؛ يتواصل معك الفريق لتحديد النطاق والتكلفة والمدة كتابيًا قبل أي التزام.\n\n## 4. خدمات المؤسسات\nتُنفَّذ خدمات التنفيذ والتطبيق والتدريب والدعم الفني وفق اتفاق أو عرض مكتوب منفصل يحدد النطاق والمقابل، ويغلب ذلك الاتفاق على هذه الشروط عند التعارض.\n\n## 5. الاستخدام المقبول\nيُمنع إساءة استخدام المنصة، أو محاولة الوصول غير المصرّح به، أو تعطيلها، أو رفع محتوى مخالف أو ضار.\n\n## 6. الملكية الفكرية\nالأدوات والشعارات والمحتوى ملك لأصحابها. لا يحق نسخها أو إعادة نشرها إلا بإذن أو وفق ترخيص الأداة المعلن.\n\n## 7. البيانات الشخصية\nنستخدم البيانات التي ترسلها للرد على طلبك وتقديم الخدمة فقط، ولا نبيعها لأي طرف، وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية.\n\n## 8. حدود المسؤولية\nتُقدَّم المنصة «كما هي». لا نتحمل مسؤولية الأضرار غير المباشرة الناتجة عن استخدامها، في حدود ما يسمح به النظام.\n\n## 9. التعديلات\nقد نحدّث هذه الشروط، ويظهر تاريخ آخر تحديث أعلى الصفحة. استمرارك في الاستخدام يعني قبول التحديث.\n\n## 10. النظام الحاكم\nتخضع هذه الشروط لأنظمة المملكة العربية السعودية، وتختص محاكمها بأي نزاع ينشأ عنها.",
-     "en": "## 1. Acceptance\nBy using E20E Tools (the website, tools and forms) you agree to these terms. If you do not agree, please do not use the platform.\n\n## 2. Services\nThe platform presents specialised enterprise architecture and technology management tools, and receives requests for tools, improvements, support and enterprise services. Tool descriptions and launch dates are for information and may change.\n\n## 3. Requests and forms\nWhen you send a request, the information must be accurate and yours to share. Sending a request does not mean it is accepted; the team will agree scope, cost and timing with you in writing before any commitment.\n\n## 4. Enterprise services\nImplementation, rollout, training and technical support are delivered under a separate written agreement or quotation that sets scope and fees; that agreement prevails over these terms if they conflict.\n\n## 5. Acceptable use\nDo not misuse the platform, attempt unauthorised access, disrupt it, or upload unlawful or harmful content.\n\n## 6. Intellectual property\nTools, logos and content belong to their owners. They may not be copied or republished without permission or the tool's published licence.\n\n## 7. Personal data\nWe use the information you send only to answer your request and deliver the service, never sell it, and handle it under the Personal Data Protection Law of the Kingdom of Saudi Arabia.\n\n## 8. Limitation of liability\nThe platform is provided \"as is\". To the extent the law allows, we are not liable for indirect damages arising from its use.\n\n## 9. Changes\nWe may update these terms; the last-updated date appears at the top of the page. Continuing to use the platform means you accept the update.\n\n## 10. Governing law\nThese terms are governed by the laws of the Kingdom of Saudi Arabia, and its courts have jurisdiction over any dispute.",
-     "updatedAt": "2026-11-11T13:12:27.668Z"
-    },
     "archy_greeting": {
      "ar": "",
      "en": "",
@@ -372,7 +365,14 @@
      "pitch": 1.02,
      "autoGuide": true,
      "guideDelay": 3
-    }
+    },
+    "logo_url": "branding/ffe71e30-df83-4376-ae4b-24aa38ecab5c.png",
+    "terms_content": {
+     "ar": "## 1. القبول\nباستخدامك منصة E20E Tools (الموقع والأدوات والنماذج) فإنك توافق على هذه الشروط. إذا لم توافق عليها فيُرجى عدم استخدام المنصة.\n\n## 2. الخدمات\nتعرض المنصة أدوات متخصصة في البنية المؤسسية وإدارة التقنيات، وتستقبل طلبات الأدوات والتحسينات والدعم وخدمات المؤسسات. وصف الأدوات ومواعيد إطلاقها للعلم فقط وقد تتغير.\n\n## 3. الطلبات والنماذج\nعند إرسال طلب تلتزم بأن تكون البيانات صحيحة وأن تملك حق مشاركتها. إرسال الطلب لا يعني قبوله؛ يتواصل معك الفريق لتحديد النطاق والتكلفة والمدة كتابيًا قبل أي التزام.\n\n## 4. خدمات المؤسسات\nتُنفَّذ خدمات التنفيذ والتطبيق والتدريب والدعم الفني وفق اتفاق أو عرض مكتوب منفصل يحدد النطاق والمقابل، ويغلب ذلك الاتفاق على هذه الشروط عند التعارض.\n\n## 5. الاستخدام المقبول\nيُمنع إساءة استخدام المنصة، أو محاولة الوصول غير المصرّح به، أو تعطيلها، أو رفع محتوى مخالف أو ضار.\n\n## 6. الملكية الفكرية\nالأدوات والشعارات والمحتوى ملك لأصحابها. لا يحق نسخها أو إعادة نشرها إلا بإذن أو وفق ترخيص الأداة المعلن.\n\n## 7. البيانات الشخصية\nنستخدم البيانات التي ترسلها للرد على طلبك وتقديم الخدمة فقط، ولا نبيعها لأي طرف، وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية.\n\n## 8. حدود المسؤولية\nتُقدَّم المنصة «كما هي». لا نتحمل مسؤولية الأضرار غير المباشرة الناتجة عن استخدامها، في حدود ما يسمح به النظام.\n\n## 9. التعديلات\nقد نحدّث هذه الشروط، ويظهر تاريخ آخر تحديث أعلى الصفحة. استمرارك في الاستخدام يعني قبول التحديث.\n\n## 10. النظام الحاكم\nتخضع هذه الشروط لأنظمة المملكة العربية السعودية، وتختص محاكمها بأي نزاع ينشأ عنها.",
+     "en": "## 1. Acceptance\nBy using E20E Tools (the website, tools and forms) you agree to these terms. If you do not agree, please do not use the platform.\n\n## 2. Services\nThe platform presents specialised enterprise architecture and technology management tools, and receives requests for tools, improvements, support and enterprise services. Tool descriptions and launch dates are for information and may change.\n\n## 3. Requests and forms\nWhen you send a request, the information must be accurate and yours to share. Sending a request does not mean it is accepted; the team will agree scope, cost and timing with you in writing before any commitment.\n\n## 4. Enterprise services\nImplementation, rollout, training and technical support are delivered under a separate written agreement or quotation that sets scope and fees; that agreement prevails over these terms if they conflict.\n\n## 5. Acceptable use\nDo not misuse the platform, attempt unauthorised access, disrupt it, or upload unlawful or harmful content.\n\n## 6. Intellectual property\nTools, logos and content belong to their owners. They may not be copied or republished without permission or the tool's published licence.\n\n## 7. Personal data\nWe use the information you send only to answer your request and deliver the service, never sell it, and handle it under the Personal Data Protection Law of the Kingdom of Saudi Arabia.\n\n## 8. Limitation of liability\nThe platform is provided \"as is\". To the extent the law allows, we are not liable for indirect damages arising from its use.\n\n## 9. Changes\nWe may update these terms; the last-updated date appears at the top of the page. Continuing to use the platform means you accept the update.\n\n## 10. Governing law\nThese terms are governed by the laws of the Kingdom of Saudi Arabia, and its courts have jurisdiction over any dispute.",
+     "updatedAt": "2026-11-11T13:12:27.668Z"
+    },
+    "id": true
    }
   ],
   "products": [
@@ -391,14 +391,14 @@
      "تصدير النماذج صورًا ومراجعات",
      "سجل تعديلات يوضّح من غيّر وماذا"
     ],
-    "url": "https://archone.e20e.tools/",
-    "keywords": "نمذجة قدرات عمليات توثيق architecture modeling البنية المؤسسية",
-    "coming_soon": false,
-    "image_url": "products/archone.jpg",
-    "image_alt": "صورة ArchONE",
-    "sort_order": 10,
     "version": "1.0",
     "whats_new": "",
+    "url": "https://archone.e20e.tools/",
+    "keywords": "نمذجة قدرات عمليات توثيق architecture modeling البنية المؤسسية",
+    "services_enabled": true,
+    "publication_date": "2026-11-19",
+    "image_alt": "صورة ArchONE",
+    "sort_order": 10,
     "label_en": "Enterprise Architecture",
     "description_en": "Model and document your enterprise architecture, capabilities and processes.",
     "overview_en": "ArchONE builds a clear model of your enterprise with your team: capabilities, processes, applications and the relationships between them in one space, so meetings end with a documented decision instead of open discussion.",
@@ -413,7 +413,6 @@
     "image_alt_en": "",
     "whats_new_en": "",
     "github_url": "https://github.com/e20etools/",
-    "publication_date": "2026-11-19",
     "beneficiary_details": {
      "operations": {
       "account": {
@@ -502,7 +501,8 @@
      "eaLayer": "",
      "screenshots": []
     },
-    "services_enabled": true
+    "image_url": "products/archone.jpg",
+    "coming_soon": false
    },
    {
     "id": "landscape",
@@ -519,14 +519,14 @@
      "بحث وتصفية سريعة حسب الطبقة",
      "تصدير الخريطة للاجتماعات والقرارات"
     ],
-    "url": "https://apm.e20e.tools",
-    "keywords": "خريطة تطبيقات علاقات استكشاف technology map applications",
-    "coming_soon": false,
-    "image_url": "products/landscape.jpg",
-    "image_alt": "صورة Landscape",
-    "sort_order": 20,
     "version": "",
     "whats_new": "",
+    "url": "https://apm.e20e.tools",
+    "keywords": "خريطة تطبيقات علاقات استكشاف technology map applications",
+    "services_enabled": true,
+    "publication_date": null,
+    "image_alt": "صورة Landscape",
+    "sort_order": 20,
     "label_en": "Application Landscape",
     "description_en": "Explore your technology landscape, applications and the relationships between them.",
     "overview_en": "Landscape draws a live picture of your applications and how they relate, so you instantly see what is running, what is duplicated, what is nearing end of life, and who owns each part.",
@@ -541,7 +541,6 @@
     "image_alt_en": "Landscape product image",
     "whats_new_en": "",
     "github_url": "https://github.com/e20etools/",
-    "publication_date": null,
     "beneficiary_details": {
      "operations": {
       "account": {
@@ -630,7 +629,8 @@
      "eaLayer": "",
      "screenshots": []
     },
-    "services_enabled": true
+    "image_url": "products/landscape.jpg",
+    "coming_soon": false
    },
    {
     "id": "radar",
@@ -647,14 +647,14 @@
      "توصيات مرتبطة بحالة التقنية",
      "تصدير الرادار للعروض"
     ],
-    "url": "https://radar.e20e.tools/",
-    "keywords": "رادار تقييم تبني تجربة تصنيف radar assessment",
-    "coming_soon": false,
-    "image_url": "products/radar.jpg",
-    "image_alt": "صورة Tech Radar",
-    "sort_order": 30,
     "version": "",
     "whats_new": "",
+    "url": "https://radar.e20e.tools/",
+    "keywords": "رادار تقييم تبني تجربة تصنيف radar assessment",
+    "services_enabled": true,
+    "publication_date": null,
+    "image_alt": "صورة Tech Radar",
+    "sort_order": 30,
     "label_en": "Technology Assessment",
     "description_en": "Assess and classify technologies: adopt, trial, assess, hold.",
     "overview_en": "Tech Radar turns technology decisions into a recurring practice: every technology sits in a clear place on the radar, with its reason and date, so the review repeats in a single session.",
@@ -669,7 +669,6 @@
     "image_alt_en": "Tech Radar product image",
     "whats_new_en": "",
     "github_url": "https://github.com/e20etools/",
-    "publication_date": null,
     "beneficiary_details": {
      "operations": {
       "account": {
@@ -757,7 +756,8 @@
      "eaLayer": "",
      "screenshots": []
     },
-    "services_enabled": true
+    "image_url": "products/radar.jpg",
+    "coming_soon": false
    },
    {
     "id": "platform",
@@ -774,14 +774,14 @@
      "سجل قرارات وتاريخ مراجعات",
      "تكامل مع أدوات التصميم والإدارة"
     ],
-    "url": "https://platform.e20e.tools/",
-    "keywords": "منصة إدارة معمارية enterprise platform e20e البنية المؤسسية",
-    "coming_soon": true,
-    "image_url": "products/platform.jpg",
-    "image_alt": "صورة EA Tool",
-    "sort_order": 40,
     "version": "",
     "whats_new": "",
+    "url": "https://platform.e20e.tools/",
+    "keywords": "منصة إدارة معمارية enterprise platform e20e البنية المؤسسية",
+    "services_enabled": true,
+    "publication_date": null,
+    "image_alt": "صورة EA Tool",
+    "sort_order": 40,
     "label_en": "Integrated Platform",
     "description_en": "The integrated E20E platform for managing enterprise architecture.",
     "overview_en": "EA Tool brings the enterprise model, technology landscape and radar into one platform: start from a single picture and end with a documented decision. Launching soon.",
@@ -796,7 +796,6 @@
     "image_alt_en": "EA Tool product image",
     "whats_new_en": "",
     "github_url": "https://github.com/e20etools/",
-    "publication_date": null,
     "beneficiary_details": {
      "goals": [
       "architecture",
@@ -870,7 +869,8 @@
      "eaLayer": "",
      "screenshots": []
     },
-    "services_enabled": true
+    "coming_soon": true,
+    "image_url": "products/platform.jpg"
    },
    {
     "id": "innovation",
@@ -887,14 +887,14 @@
      "قياس الأثر بعد التشغيل",
      "لوحة حالة للبرامج والمبادرات الجارية"
     ],
-    "url": "",
-    "keywords": "أفكار مبادرات ابتكار تقييم أثر ideas innovation",
-    "coming_soon": true,
-    "image_url": "products/innovation.jpg",
-    "image_alt": "تصور توضيحي لمسار الأفكار من الجمع إلى التقييم في Innovation",
-    "sort_order": 100,
     "version": "",
     "whats_new": "",
+    "url": "",
+    "keywords": "أفكار مبادرات ابتكار تقييم أثر ideas innovation",
+    "services_enabled": true,
+    "publication_date": null,
+    "image_alt": "تصور توضيحي لمسار الأفكار من الجمع إلى التقييم في Innovation",
+    "sort_order": 100,
     "label_en": "Innovation Management",
     "description_en": "Collect and assess ideas, and follow them through into initiatives.",
     "overview_en": "Innovation turns scattered ideas into a single track: ideas are collected from every department, assessed against one set of criteria, then their initiatives are followed from idea to live service with measured impact.",
@@ -909,7 +909,6 @@
     "image_alt_en": "Illustration of the idea flow from collection to assessment in Innovation",
     "whats_new_en": "",
     "github_url": "https://github.com/e20etools/",
-    "publication_date": null,
     "beneficiary_details": {
      "goals": [
       "innovation",
@@ -982,7 +981,8 @@
      "eaLayer": "",
      "screenshots": []
     },
-    "services_enabled": true
+    "coming_soon": true,
+    "image_url": "products/innovation.jpg"
    },
    {
     "id": "itfm",
@@ -999,14 +999,14 @@
      "تحليل الانحراف بين الميزانية المعتمدة والصرف الفعلي",
      "تقارير تكلفة جاهزة للإدارة وللمالية"
     ],
-    "url": "",
-    "keywords": "تكاليف ميزانية تقنية مالية ترشيد cost financial budget itfm",
-    "coming_soon": true,
-    "image_url": "products/itfm.jpg",
-    "image_alt": "تصور توضيحي لتوزيع تكاليف التقنية على الخدمات في ITFM",
-    "sort_order": 100,
     "version": "",
     "whats_new": "",
+    "url": "",
+    "keywords": "تكاليف ميزانية تقنية مالية ترشيد cost financial budget itfm",
+    "services_enabled": true,
+    "publication_date": null,
+    "image_alt": "تصور توضيحي لتوزيع تكاليف التقنية على الخدمات في ITFM",
+    "sort_order": 100,
     "label_en": "Technology Cost Management",
     "description_en": "Track technology costs and link them to services and decisions.",
     "overview_en": "ITFM shows where the technology budget is spent: the cost of every service, application and resource, and how it is spread across departments, so rationalisation and investment decisions rest on clear numbers instead of rough estimates.",
@@ -1021,7 +1021,6 @@
     "image_alt_en": "Illustration of technology cost allocation across services in ITFM",
     "whats_new_en": "",
     "github_url": "https://github.com/e20etools/",
-    "publication_date": null,
     "beneficiary_details": {
      "goals": [
       "cost",
@@ -1094,7 +1093,8 @@
      "eaLayer": "",
      "screenshots": []
     },
-    "services_enabled": true
+    "coming_soon": true,
+    "image_url": "products/itfm.jpg"
    }
   ],
   "affiliates": [
@@ -1104,8 +1104,8 @@
     "title_en": "Consultations",
     "description_ar": "تعرّف على خدمات الاستشارات التقنية عبر DT Guide.",
     "description_en": "Explore technology consulting services through DT Guide.",
-    "image_url": "affiliates/consultations.jpg",
     "url": "https://www.dt.guide/itconsultations/",
+    "image_url": "affiliates/consultations.jpg",
     "sort_order": 10
    },
    {
@@ -1114,8 +1114,8 @@
     "title_en": "Courses",
     "description_ar": "استعرض الدورات والبرامج التعليمية عبر DT Guide.",
     "description_en": "Browse courses and learning programmes through DT Guide.",
-    "image_url": "affiliates/courses.jpg",
     "url": "https://www.dt.guide/courses/",
+    "image_url": "affiliates/courses.jpg",
     "sort_order": 20
    }
   ],
