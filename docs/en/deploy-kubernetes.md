@@ -399,7 +399,7 @@ cp deploy/kubernetes/ea-hub.yaml ~/ea-hub.yaml
 sed -i 's#http://ea-hub.local#https://hub.example.com#g; s#ea-hub.local#hub.example.com#g' ~/ea-hub.yaml
 sed -i 's#admin@example.com#admin@yourcompany.com#g' ~/ea-hub.yaml
 # only if you use your own registry (Step 3, option 2):
-sed -i -E 's#ghcr.io/e20e-tools/ea-hub-selfhost:[0-9.]+#registry.example.com/ea-hub-selfhost:1.3.2#g' ~/ea-hub.yaml
+sed -i -E 's#ghcr.io/e20e-tools/ea-hub-selfhost:[0-9.]+#registry.example.com/ea-hub-selfhost:1.4.1#g' ~/ea-hub.yaml
 ```
 
 If you need the `ghcr-pull` secret from Step 3, attach it to the namespace's default service account so every pod uses it:
