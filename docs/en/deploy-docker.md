@@ -187,6 +187,8 @@ docker compose run --rm --no-deps -e SEED_CONTENT=force migrate
 docker compose restart app
 ```
 
+**Compare your site with the original, page by page:** on GitHub, **Actions → Compare sites → Run workflow** with your site's address. It checks every page in Arabic and English (title, headings, menu, text, images, font, colours) and keeps a report and screenshots. Or locally: `node selfhost/scripts/compare-sites.mjs http://your-server https://www.e20e.tools`.
+
 **Move content between installations:** in the admin panel, **Settings → Application health → Site content**.
 - **Export content** downloads one file with the design, menu, texts, products, partner pages, testimonials and their images.
 - **Import content** on another installation writes it over the content with the same id and adds the rest; nothing is deleted.
