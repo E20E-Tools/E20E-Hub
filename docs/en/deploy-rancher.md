@@ -4,19 +4,9 @@ Rancher manages Kubernetes clusters (RKE2, K3s, or imported AKS/EKS/GKE). EA-Hub
 
 ## 1. Requirements
 
-> **Not on the built-in `local` cluster of a Rancher started with `docker run`.** That cluster runs inside Rancher's own container: it has no StorageClass, no Ingress controller, and no ports open to the outside, so EA-Hub's volumes would wait forever (`Pending`) and the site could not be reached. Use one of these instead:
+> **Which cluster:** one that Rancher manages and that has a default StorageClass and an Ingress controller: a downstream cluster (RKE2, K3s, AKS, EKS, GKE…), or the `local` cluster of a Rancher installed with Helm on K3s/RKE2.
 >
-> - **A downstream cluster** (recommended): Rancher → **Cluster Management → Create** (RKE2/K3s on your servers) or **Import Existing**.
-> - **Rancher installed with Helm on a K3s or RKE2 cluster** (Rancher's supported production setup): its `local` cluster is then a real cluster with storage (`local-path` on K3s) and an Ingress controller, and EA-Hub can run there next to Rancher, on its own host name.
->
-> **On one server, one script** does all of it: K3s (at a version Rancher supports), cert-manager, Rancher with Helm on `rancher.<your-ip>.sslip.io`, and EA-Hub on `ea-hub.<your-ip>.sslip.io`, both with Let's Encrypt certificates through K3s's Traefik on ports 80/443. A Rancher container started with `docker run` that holds those ports is stopped (kept, not removed), after asking.
->
-> ```bash
-> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/rancher/install-k3s-rancher.sh -o install.sh
-> sudo bash install.sh --email you@example.com
-> ```
->
-> It prints both addresses, Rancher's first password, and the command that shows EA-Hub's admin password. Options: `--rancher-host` / `--ea-hub-host` for your own domains, `--no-ea-hub`, `--self-signed` for closed networks (see `--help`).
+> **Not the built-in `local` cluster of a Rancher started with `docker run`.** That cluster runs inside Rancher's own container: it has no StorageClass, no Ingress controller and no ports open to the outside. EA-Hub's volumes would stay `Pending` and the site could not be reached. Add a downstream cluster instead (**Cluster Management → Create**, or **Import Existing**).
 
 ### Downstream cluster (where EA-Hub runs)
 
@@ -110,6 +100,8 @@ kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
 In the Rancher UI, under Explore → **Apps → Installed Apps**, the release `ea-hub` appears with its status. **Workloads** shows the `ea-hub` Deployment, the `ea-hub-postgres` StatefulSet and the CronJobs.
 
 ### Alternatives inside Rancher
+
+The quickest way is **Apps → Charts**, with no CLI (first row below). Rancher installs with `--wait`: since 1.4.10 every volume is bound during the install, so the app reaches *Deployed* without waiting for the first backup.
 
 | Method | When | How |
 |---|---|---|
