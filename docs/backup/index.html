@@ -1265,7 +1265,52 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
 <p>يستخدم التشفير X25519 وAES-256-GCM، ويكشف أي تعديل على الملف أو اقتطاع منه.</p>
 <h2 id="_7">نسخ احتياطي خارج الخادم (موصى به)<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <p>النسخ المحفوظة على الخادم نفسه تضيع إذا ضاع الخادم. لذلك يمكن نسخ كل نسخة تلقائياً إلى تخزين خارجي.</p>
-<p><strong>الأسهل، من لوحة الإدارة (Docker Compose):</strong> <strong>الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← نسخ احتياطية خارج الخادم (S3)</strong>. أدخل الحاوية والمفتاحين (والعنوان لغير AWS)، ثم اضغط "اختبار التخزين الخارجي". يعمل مع أي تخزين متوافق مع S3: AWS وBackblaze B2 وCloudflare R2 وWasabi وMinIO. تُنسخ كل نسخة كل ساعة، والملفات الكبيرة على أجزاء، ويظهر "منسوخة خارج الخادم" بجانبها، ويصل بريد إذا فشل النسخ. زر "انسخ الآن" ينسخ فوراً. لا تحذف اللوحة النسخ القديمة من التخزين الخارجي: اضبط فيه قاعدة حذف تلقائي (lifecycle)، مثلاً بعد 90 يوماً، ومعها حذف الرفع غير المكتمل (incomplete multipart uploads) بعد 7 أيام. وإذا كان تشفير النسخ مفعّلاً، تُرسل الملفات المشفرة فقط.</p>
+<p><strong>الأسهل، من لوحة الإدارة (Docker Compose):</strong> <strong>الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← نسخ احتياطية خارج الخادم</strong>. اختر <strong>المكان</strong>، ثم أدخل إعداداته واضغط "حفظ" ثم "اختبار التخزين الخارجي". الأماكن المتاحة:</p>
+<table>
+<thead>
+<tr>
+<th>المكان</th>
+<th>ما تدخله</th>
+<th>ملاحظة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>تخزين S3</td>
+<td>الحاوية والمفتاحان (والعنوان لغير AWS)</td>
+<td>AWS وBackblaze B2 وCloudflare R2 وWasabi وMinIO</td>
+</tr>
+<tr>
+<td>SFTP (خادم SSH)</td>
+<td>الخادم والمنفذ واسم المستخدم، وكلمة مرور أو مفتاح SSH، والمجلد</td>
+<td>عند أول اختبار يظهر <strong>مفتاح الخادم</strong> وبصمته (SHA256). قارنها مع مسؤول الخادم ثم اضغط <strong>ثق بهذا المفتاح</strong>. لا يُرسل شيء قبل ذلك، وإذا تغيّر مفتاح الخادم يتوقف النسخ وتُنبَّه</td>
+</tr>
+<tr>
+<td>SMB (مشاركة Windows أو NAS)</td>
+<td>الخادم واسم المستخدم وكلمة المرور، والنطاق إن لزم، و<code>المشاركة/المجلد</code></td>
+<td>Synology وQNAP ومشاركات Windows</td>
+</tr>
+<tr>
+<td>WebDAV</td>
+<td>العنوان، واسم المستخدم وكلمة المرور، والمجلد</td>
+<td>Nextcloud وownCloud: العنوان <code>https://&lt;server&gt;/remote.php/dav/files/&lt;user&gt;</code>، ويُفضَّل كلمة مرور تطبيق</td>
+</tr>
+<tr>
+<td>مجلد على الخادم (NFS أو قرص ثانٍ)</td>
+<td>المجلد داخل المجلد المركّب (اختياري)</td>
+<td>ركّب المشاركة مرة واحدة على الخادم (انظر أدناه). يُرفض المجلد إن كان على قرص النسخ نفسه، فلا تُحسب نسخة «خارج الخادم» وهي بجانب الأصل</td>
+</tr>
+</tbody>
+</table>
+<p><strong>تركيب NFS (أو قرص ثانٍ) مرة واحدة</strong> من مجلد EA-Hub على الخادم:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>nfs<span class="w"> </span><span class="m">10</span>.0.0.5:/exports/backups<span class="w">   </span><span class="c1"># مشاركة NFS</span>
+sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>disk<span class="w"> </span>/dev/sdb1<span class="w">                  </span><span class="c1"># أو قرص ثانٍ</span>
+sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>status<span class="w">                          </span><span class="c1"># الحالة</span>
+sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>remove<span class="w">                          </span><span class="c1"># الإزالة</span>
+</code></pre></div>
+<p>يركّب السكربت المشاركة في <code>./offsite-folder</code>، ويضيفها إلى <code>/etc/fstab</code> (مع <code>nofail</code>، فيبدأ الخادم وإن غابت المشاركة)، ويتأكد أن التطبيق (المستخدم 1000) يكتب فيها، ثم يعيد تشغيل التطبيق ليراها. على خادم NFS اجعل مجلد المشاركة ملكاً للمستخدم 1000، أو صدّره بـ <code>rw,all_squash,anonuid=1000,anongid=0</code>. ثم اختر في اللوحة <strong>مجلد على الخادم</strong> واضغط "اختبار التخزين الخارجي".</p>
+<p>لا تحذف اللوحة النسخ القديمة من SFTP أو SMB أو WebDAV أو مجلد NFS: احذف القديم منها بنفسك أو بمهمة مجدولة على ذلك الخادم (مثلاً ما مضى عليه 90 يوماً).</p>
+<p>عند تغيير المكان تُحسب كل النسخ غير منسوخة إليه، فتُنسخ كلها إلى المكان الجديد في الجولة التالية (أو بزر "انسخ الآن"). يعمل مع أي تخزين متوافق مع S3: AWS وBackblaze B2 وCloudflare R2 وWasabi وMinIO. تُنسخ كل نسخة كل ساعة، والملفات الكبيرة على أجزاء، ويظهر "منسوخة خارج الخادم" بجانبها، ويصل بريد إذا فشل النسخ. زر "انسخ الآن" ينسخ فوراً. لا تحذف اللوحة النسخ القديمة من التخزين الخارجي: اضبط فيه قاعدة حذف تلقائي (lifecycle)، مثلاً بعد 90 يوماً، ومعها حذف الرفع غير المكتمل (incomplete multipart uploads) بعد 7 أيام. وإذا كان تشفير النسخ مفعّلاً، تُرسل الملفات المشفرة فقط.</p>
 <p><strong>أو بأداة rclone (Docker Compose، ولخدمات غير S3 مثل Azure Blob):</strong> أضف إلى <code>.env</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">COMPOSE_PROFILES</span><span class="o">=</span>offsite
 <span class="nv">OFFSITE_PATH</span><span class="o">=</span>my-bucket/ea-hub
