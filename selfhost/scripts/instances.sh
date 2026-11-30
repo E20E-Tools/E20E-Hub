@@ -546,6 +546,7 @@ cmd_migrate() {
     env_set "$d/.env" OFFSITE_FOLDER "$ROOT/offsite-folder"
   fi
   instance_keys "$d/.env" "$n" ea-hub
+  chmod 600 "$d/.env" # secrets: only its owner reads them
 
   # 3. Gateway and site.
   ensure_network "$n"
