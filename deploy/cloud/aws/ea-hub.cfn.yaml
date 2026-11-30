@@ -297,7 +297,8 @@ Resources:
       # A new VPC: created after its internet route (an internet-facing load balancer needs it).
       Tags:
         - Key: network
-          Value: !If [CreateVpc, !Ref PublicDefaultRoute, existing]
+          # A route's Ref is "rtb-…|0.0.0.0/0" and "|" is not allowed in a tag: keep the table id.
+          Value: !If [CreateVpc, !Select [0, !Split ["|", !Ref PublicDefaultRoute]], existing]
       Subnets: !If [CreateVpc, [!Ref PublicSubnetA, !Ref PublicSubnetB], !Ref PublicSubnets]
       SecurityGroups: [!Ref AlbSg]
       LoadBalancerAttributes:

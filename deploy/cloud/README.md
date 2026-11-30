@@ -31,20 +31,19 @@ az deployment group show -g ea-hub-rg -n main --query properties.outputs.url.val
 
 ## AWS
 
-You need a VPC with 2 public subnets and 2 private subnets (with NAT), plus an ACM certificate for your domain:
+**A new account, nothing to prepare** (the template creates a VPC with a NAT gateway, and CloudFront gives HTTPS on its own `*.cloudfront.net` address):
 
 ```bash
 aws cloudformation deploy --stack-name ea-hub --template-file deploy/cloud/aws/ea-hub.cfn.yaml \
-  --capabilities CAPABILITY_IAM --parameter-overrides \
-  VpcId=vpc-… PublicSubnets=subnet-a,subnet-b PrivateSubnets=subnet-c,subnet-d \
-  CertificateArn=arn:aws:acm:… DomainName=hub.example.com \
-  AdminEmail=you@example.com
+  --capabilities CAPABILITY_IAM --parameter-overrides AdminEmail=you@example.com
 aws cloudformation describe-stacks --stack-name ea-hub --query 'Stacks[0].Outputs'
 ```
 
-Next:
-- Point `hub.example.com` to the `LoadBalancerDns` output.
-- Read the generated first admin password: `aws secretsmanager get-secret-value --secret-id <AdminPassword output> --query SecretString --output text`.
+The `Url` output is the site's admin page. Read the first admin password with `aws secretsmanager get-secret-value --secret-id <AdminPassword output> --query SecretString --output text`. In the console: **CloudFormation → Create stack → Upload a template file**, the same parameters. Creating it takes 15–25 minutes (the database and CloudFront).
+
+**Your own domain and network** (optional): add `DomainName=hub.example.com CertificateArn=arn:aws:acm:…` (an ACM certificate in the same region; then point the domain to the `LoadBalancerDns` output), and/or `VpcId=vpc-… PublicSubnets=subnet-a,subnet-b PrivateSubnets=subnet-c,subnet-d` (the private ones need a NAT gateway).
+
+**Deleting a test stack:** deploy it with `DatabaseDeletionProtection=false`, or change that parameter before `aws cloudformation delete-stack`. A final database snapshot and the EFS file system are kept on purpose: delete them in RDS → Snapshots and EFS when you no longer need them.
 
 The database runs RDS PostgreSQL 17, and RDS manages its password in Secrets Manager.
 
