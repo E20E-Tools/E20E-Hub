@@ -5,7 +5,9 @@ Description: >-
   a VPC it creates one (2 public and 2 private subnets, a NAT gateway), and without a domain it serves
   HTTPS through CloudFront on its own *.cloudfront.net address.
   aws cloudformation deploy --stack-name ea-hub --template-file deploy/cloud/aws/ea-hub.cfn.yaml
-    --capabilities CAPABILITY_IAM --parameter-overrides AdminEmail=you@example.com
+    --capabilities CAPABILITY_IAM
+  The first admin is created in the browser at <Url>/setup with a one-time code (the SetupCode
+  output says how to read it), unless AdminEmail is given.
 
 Metadata:
   cfn-lint:
@@ -24,8 +26,11 @@ Metadata:
 Parameters:
   AdminEmail:
     Type: String
-    Description: The first admin's e-mail (its password is generated, see the AdminPassword output).
-    AllowedPattern: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+    Default: ""
+    Description: >-
+      Optional. Empty: create the admin in the browser at <Url>/setup (see the SetupCode output).
+      Given: the admin is created during the deployment, its password generated (AdminPassword output).
+    AllowedPattern: "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
   Image:
     Type: String
     Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.5.0
@@ -76,6 +81,8 @@ Conditions:
   CreateVpc: !Equals [!Ref VpcId, ""]
   OwnDomain: !Not [!Equals [!Ref DomainName, ""]]
   UseCloudFront: !Equals [!Ref DomainName, ""]
+  AdminDuringDeploy: !Not [!Equals [!Ref AdminEmail, ""]]
+  NoAdminDuringDeploy: !Equals [!Ref AdminEmail, ""]
 
 Rules:
   DomainNeedsCertificate:
@@ -198,6 +205,7 @@ Resources:
       GenerateSecretString: { PasswordLength: 48, ExcludePunctuation: true }
   AdminPasswordSecret:
     Type: AWS::SecretsManager::Secret
+    Condition: AdminDuringDeploy
     Properties:
       Description: First EA-Hub admin password (read it once, change it after signing in)
       GenerateSecretString: { PasswordLength: 20, ExcludePunctuation: true }
@@ -411,7 +419,11 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
-                Resource: [!Ref EncryptionKey, !Ref CronSecret, !Ref AdminPasswordSecret, !GetAtt Database.MasterUserSecret.SecretArn]
+                Resource:
+                  - !Ref EncryptionKey
+                  - !Ref CronSecret
+                  - !GetAtt Database.MasterUserSecret.SecretArn
+                  - !If [AdminDuringDeploy, !Ref AdminPasswordSecret, !Ref AWS::NoValue]
   TaskDefinition:
     Type: AWS::ECS::TaskDefinition
     Properties:
@@ -443,14 +455,14 @@ Resources:
             - { Name: DB_SSLMODE, Value: require }
             - { Name: APP_DB_USER, Value: eahubadmin }
             - { Name: MIGRATE_ON_START, Value: "true" }
-            - { Name: ADMIN_EMAIL, Value: !Ref AdminEmail }
+            - !If [AdminDuringDeploy, { Name: ADMIN_EMAIL, Value: !Ref AdminEmail }, !Ref AWS::NoValue]
             # The client's address is added by the load balancer, and before it by CloudFront.
             - { Name: TRUST_PROXY_HOPS, Value: !If [UseCloudFront, "2", "1"] }
           Secrets:
             - { Name: APP_DB_PASSWORD, ValueFrom: !Sub "${Database.MasterUserSecret.SecretArn}:password::" }
             - { Name: APP_ENCRYPTION_KEY, ValueFrom: !Ref EncryptionKey }
             - { Name: CRON_SECRET, ValueFrom: !Ref CronSecret }
-            - { Name: ADMIN_PASSWORD, ValueFrom: !Ref AdminPasswordSecret }
+            - !If [AdminDuringDeploy, { Name: ADMIN_PASSWORD, ValueFrom: !Ref AdminPasswordSecret }, !Ref AWS::NoValue]
           HealthCheck:
             Command: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
             Interval: 30
@@ -555,13 +567,22 @@ Resources:
 
 Outputs:
   Url:
-    Description: The site's admin page.
+    Description: The site's admin page (/setup creates the first admin when AdminEmail was empty).
     Value: !If [OwnDomain, !Sub "https://${DomainName}/admin", !Sub "https://${Distribution.DomainName}/admin"]
+  SetupCode:
+    Condition: NoAdminDuringDeploy
+    Description: >-
+      Run this in CloudShell to print the one-time setup code for <Url>/setup (it is derived from the
+      site's root secret and never written to a log; it works until the first admin exists).
+    Value: !Sub >-
+      aws secretsmanager get-secret-value --secret-id ${EncryptionKey} --query SecretString --output text |
+      node -e 'const c=require("crypto");let k="";process.stdin.on("data",d=>k+=d).on("end",()=>{const b=Buffer.from(c.hkdfSync("sha256",k.trim(),"ea-hub-selfhost","first-run-setup-code",10));const a="0123456789ABCDEFGHJKMNPQRSTVWXYZ";const s=[...b].map(x=>x.toString(2).padStart(8,"0")).join("");let o="";for(let i=0;i<80;i+=5)o+=a[parseInt(s.slice(i,i+5),2)];console.log(o.match(/.{4}/g).join("-"))})'
   LoadBalancerDns:
     Condition: OwnDomain
     Description: Point DomainName (CNAME or Route 53 alias) to this address.
     Value: !GetAtt Alb.DNSName
   AdminPassword:
+    Condition: AdminDuringDeploy
     Description: >-
       Read the first admin password with: aws secretsmanager get-secret-value --secret-id <this> --query SecretString --output text
     Value: !Ref AdminPasswordSecret
