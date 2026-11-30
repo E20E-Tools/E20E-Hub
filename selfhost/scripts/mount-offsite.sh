@@ -53,7 +53,7 @@ restart_app() { # the app sees a mount made after it started only once restarted
 
 add_fstab() { # source type options
   local line="$1 $DIR $2 $3 0 0"
-  sed -i "\|[[:space:]]$DIR[[:space:]]|d" /etc/fstab
+  sed -i "\|[[:space:]]${DIR}[[:space:]]|d" /etc/fstab
   echo "$line" >> /etc/fstab
   command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload || true
 }
@@ -66,7 +66,7 @@ finish() {
   fi
   if ! writable; then
     umount "$DIR" || true
-    sed -i "\|[[:space:]]$DIR[[:space:]]|d" /etc/fstab
+    sed -i "\|[[:space:]]${DIR}[[:space:]]|d" /etc/fstab
     restart_app
     die "mounted, but the app's user (uid $APP_UID) cannot write there. On the NFS server, own the export folder by uid $APP_UID or export it with rw,all_squash,anonuid=$APP_UID,anongid=0, then run this again."
   fi
@@ -118,7 +118,7 @@ case "$WHAT" in
     ;;
   remove)
     if mountpoint -q "$DIR"; then umount "$DIR"; fi
-    sed -i "\|[[:space:]]$DIR[[:space:]]|d" /etc/fstab
+    sed -i "\|[[:space:]]${DIR}[[:space:]]|d" /etc/fstab
     restart_app
     log "unmounted; choose another off-server destination in the panel"
     ;;
