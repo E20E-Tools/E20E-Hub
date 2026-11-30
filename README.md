@@ -241,6 +241,12 @@ The original app's code is almost unchanged: the whole replacement lives in [`sr
 
 ## For developers
 
+**Where changes go:**
+- **The application itself** (pages, features, its database migrations) is developed in `E20E-Tools/ea-hub-v2` and arrives here through the daily upstream sync. A pull request here that changes the application's own files fails the **App files come from ea-hub-v2** check.
+- **This repository** holds only the self-host layer: `src/selfhost`, `selfhost/`, `deploy/`, `docs/`, the scripts and the Compose files.
+- `main` is protected: every change goes through a pull request that passes **All checks**, and only admins merge.
+
+
 ```bash
 bun install
 docker run -d --name ea-hub-dev-db -p 5432:5432 -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=eahub postgres:16-alpine

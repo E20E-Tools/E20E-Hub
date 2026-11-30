@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths-ignore: ["docs/**", "*.md"] # documentation-only changes do not need the full CI
   pull_request:
-    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +16,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Docs-only pull requests (docs/**, *.md at the root) skip the jobs below; "All checks"
+  # still reports, so it can be a required check on main.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only "origin/$BASE_REF...HEAD")
+            echo "$files"
+            if [ -n "$files" ] && ! grep -qvE '^(docs/.*|[^/]+\.md)$' <<<"$files"; then code=false; fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -76,6 +98,8 @@ jobs:
   # Managed PostgreSQL (RDS, Azure, Cloud SQL…): the admin account is not a superuser and
   # cannot grant BYPASSRLS. The setup must fall back to "owner mode" and still pass.
   managed-db:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -112,6 +136,8 @@ jobs:
         run: npx vitest run src/selfhost/test
 
   helm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write # commits regenerated deploy/kubernetes on main
@@ -230,6 +256,8 @@ jobs:
         run: git diff --quiet -- deploy/kubernetes || echo "::notice::deploy/kubernetes will be regenerated on merge"
 
   compose-e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -405,6 +433,8 @@ jobs:
   # A real browser against the compose stack: password sign-in, and single sign-on through a
   # real Keycloak (admin by group, refused staff member, refused outside domain).
   browser-e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -488,6 +518,8 @@ jobs:
   # PostgreSQL high availability: the chart with the CloudNativePG operator, 2 instances,
   # including a failover of the primary while the app keeps working.
   kind-cloudnativepg:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -548,6 +580,8 @@ jobs:
   # from an EAHub resource, and reconciles do not upgrade the release (or regenerate secrets)
   # when nothing changed.
   operator:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       CSV: deploy/operator/bundle/manifests/ea-hub.clusterserviceversion.yaml
@@ -667,6 +701,8 @@ jobs:
   # Docker Engine and Compose v2 from Docker's repository, and downloads EA-Hub.
   # (Containers have no systemd, so the Docker service itself is checked on the VM job below.)
   prepare-server:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -705,6 +741,8 @@ jobs:
   # The script on a real VM (systemd, Docker already present): idempotent, and the stack starts
   # from the downloaded folder.
   prepare-server-vm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -736,6 +774,8 @@ jobs:
   # The setup wizard exactly as the docs run it (./setup.sh, answers typed at the prompts),
   # twice: the second run must keep every secret and the admin account.
   setup-wizard:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -842,6 +882,8 @@ jobs:
   #  - OpenShift mode under OpenShift's rules: the restricted Pod Security level and a random,
   #    non-root user ID with group 0 in every pod (what the restricted-v2 SCC assigns).
   kind-plain-yaml-and-openshift:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -927,6 +969,8 @@ jobs:
   # the same settings, menu and products as the package, images served from it, nothing
   # reloaded on the next start, and SEED_CONTENT=false keeps the plain default design.
   content-seed:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1357,6 +1401,8 @@ jobs:
   # One-click cloud templates: Bicep compiles (and the ARM file for the "Deploy to Azure"
   # button is regenerated on main), CloudFormation passes cfn-lint, Terraform validates.
   cloud-templates:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write # commits the regenerated azuredeploy.json on main
@@ -1397,6 +1443,8 @@ jobs:
   # Upgrade path: install the latest published release with data, upgrade to this code,
   # and check that nothing was lost (compose and Helm).
   upgrade-compose:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1462,6 +1510,8 @@ jobs:
   # tag, image pinned by the wizard) is updated to this commit (tagged v99.0.0 locally, its image
   # present only locally: the offline path), then a broken release (v99.0.1) is rolled back.
   update-script:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1540,6 +1590,8 @@ jobs:
         run: docker compose logs --tail=80
 
   upgrade-helm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1591,6 +1643,8 @@ jobs:
   # Offline bundle: build it for the latest release, drop the images, load them from the
   # bundle and start the stack from the bundle folder without pulling anything.
   airgap-bundle:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1620,6 +1674,8 @@ jobs:
 
   # Security scan (OWASP ZAP baseline) and load test (k6) against the running compose stack.
   zap-and-load:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1694,6 +1750,8 @@ jobs:
   # The release image (with the local search model) on the distroless base: the native
   # libraries of the model must load, and the image must stay free of fixable criticals/highs.
   image-full:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1720,6 +1778,8 @@ jobs:
           format: table
 
   kind:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1811,3 +1871,16 @@ jobs:
           kubectl -n ea-hub describe pods | tail -100
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true
+
+  # One check for branch protection: every job above passed (or was skipped for docs only).
+  all-checks:
+    name: All checks
+    if: always()
+    needs: [changes, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' >/dev/null
