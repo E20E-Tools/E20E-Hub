@@ -680,7 +680,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh
+        run: shellcheck -S warning prepare-server.sh selfhost/scripts/mount-offsite.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -1105,6 +1105,106 @@ jobs:
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | jq -e '.copied | index("2026-01-01_0100") == null'
           docker rm -f s3
           docker compose exec -T backup rm -rf /backups/2026-01-01_0100
+      - name: Off-server copies to SFTP, WebDAV, SMB and an NFS folder from the admin panel
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          A=http://localhost:8080/api/selfhost
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          auth=(-H "authorization: Bearer $TOKEN")
+          save() { curl -fsS -X POST "${auth[@]}" -H 'content-type: application/json' -d "{\"values\":$1}" "$A/settings/integrations" >/dev/null; }
+          # The test's answer in out.json, its HTTP status on stdout.
+          testc() { curl -s -o out.json -w '%{http_code}' -X POST "${auth[@]}" "$A/settings/integrations/test-offsite"; }
+          copy() { curl -fsS -X POST "${auth[@]}" "$A/backups/offsite" | tee copied.json; echo; }
+          copied() { jq -e --arg n "$B" '.copied | index($n) != null' copied.json >/dev/null; }
+          # Under bash -e a failing "! cmd" never stops the step: test explicitly.
+          notcopied() { jq -e --arg n "$B" '.copied | index($n) == null' copied.json >/dev/null; }
+          detail() { curl -fsS "${auth[@]}" "$A/status" | jq -e --arg re "$1" '[.backups[].offsiteDetail | select(. != null)] | any(test($re))' >/dev/null; }
+          at() { curl -fsS "${auth[@]}" "$A/status" | jq -r --arg n "$B" '[.backups[] | select(.name == $n)][0] | "\(.offsiteAt) \(.offsiteDetail)"'; }
+          net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          # The rclone in the app image, run as the app does.
+          docker compose exec -T app rclone version | head -n 1
+          # A backup older than 10 minutes, with a 70 MB file.
+          name=$(curl -fsS "${auth[@]}" "$A/status" | jq -r '.backups[0].name')
+          B=2026-01-02_0100
+          docker compose exec -T backup cp -r "/backups/$name" "/backups/$B"
+          docker compose exec -T backup sh -c "head -c 70000000 /dev/urandom > /backups/$B/storage.tar.gz"
+
+          # --- SFTP (rclone serve sftp: its own host key) ---
+          docker run -d --name sftp --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --user ci --pass cipass123'
+          sleep 3
+          save '{"OFFSITE_KIND":"sftp","OFFSITE_REMOTE_HOST":"sftp","OFFSITE_REMOTE_PORT":"2022","OFFSITE_REMOTE_USER":"ci","OFFSITE_REMOTE_PASSWORD":"cipass123"}'
+          # The first test shows the server's key; nothing is sent before it is trusted.
+          test "$(testc)" = 200
+          jq -e '.ok == null and .changed == false and (.hostKey.fingerprint | startswith("SHA256:"))' out.json
+          line=$(jq -r .hostKey.line out.json)
+          copy; notcopied
+          detail 'not trusted'
+          # A different saved key: reported as changed, and copies refuse to connect.
+          save '{"OFFSITE_REMOTE_HOST_KEY":"[sftp]:2022 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"}'
+          test "$(testc)" = 200 && jq -e '.ok == null and .changed == true' out.json
+          copy; notcopied
+          save "{\"OFFSITE_REMOTE_HOST_KEY\":\"$line\"}"
+          test "$(testc)" = 200 && jq -e '.ok | test("sftp://ci@sftp:2022/ea-hub-backups/")' out.json
+          copy; copied
+          cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/database.dump") "backups/$B/database.dump"
+          cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
+          at | grep -vq '^null'
+          # A wrong password: the test says why.
+          save '{"OFFSITE_REMOTE_PASSWORD":"wrong-password"}'
+          test "$(testc)" = 502 && cat out.json && echo
+          save '{"OFFSITE_REMOTE_PASSWORD":"cipass123"}'
+          docker rm -f sftp
+
+          # --- WebDAV (rclone serve webdav). A new destination: copied there again. ---
+          docker run -d --name webdav --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data && exec rclone serve webdav /data --addr :8081 --user ci --pass cipass123'
+          sleep 3
+          save '{"OFFSITE_KIND":"webdav","OFFSITE_REMOTE_URL":"http://webdav:8081","OFFSITE_REMOTE_PATH":"ea-hub"}'
+          at | grep -q '^null'
+          test "$(testc)" = 200 && jq -e '.ok | test("http://webdav:8081/ea-hub/")' out.json
+          copy; copied
+          cmp <(docker exec webdav cat "/data/ea-hub/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
+          docker rm -f webdav
+
+          # --- SMB (a Samba server, share "Data") ---
+          docker run -d --name smb --network "$net" -e USER=ci -e PASS=cipass123 dockurr/samba
+          save '{"OFFSITE_KIND":"smb","OFFSITE_REMOTE_HOST":"smb","OFFSITE_REMOTE_PORT":null,"OFFSITE_REMOTE_PATH":"Data/ea-hub"}'
+          for i in $(seq 1 30); do [ "$(testc)" = 200 ] && break; sleep 2; done
+          cat out.json; echo
+          jq -e '.ok | test("smb://smb/Data/ea-hub/")' out.json
+          copy; copied
+          cmp <(docker exec smb cat "/storage/ea-hub/$B/database.dump") "backups/$B/database.dump"
+          docker rm -f smb
+
+          # --- A folder on the server: refused on the backups' disk, then an NFS share ---
+          save '{"OFFSITE_KIND":"folder","OFFSITE_REMOTE_PATH":null}'
+          test "$(testc)" = 502 && jq -e '.message | test("same disk")' out.json
+          copy; notcopied
+          sudo apt-get install -y -qq nfs-kernel-server >/dev/null
+          sudo mkdir -p /srv/nfs && sudo chown 1000:0 /srv/nfs
+          echo '/srv/nfs 127.0.0.1(rw,sync,no_subtree_check,all_squash,anonuid=1000,anongid=0)' | sudo tee /etc/exports
+          sudo exportfs -ra
+          sudo selfhost/scripts/mount-offsite.sh nfs 127.0.0.1:/srv/nfs
+          sudo selfhost/scripts/mount-offsite.sh status
+          grep -q "$PWD/offsite-folder nfs" /etc/fstab
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 2; done
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          auth=(-H "authorization: Bearer $TOKEN")
+          test "$(testc)" = 200 && jq -e '.ok | test("/offsite-folder/ea-hub-backups/")' out.json
+          copy; copied
+          cmp "/srv/nfs/ea-hub-backups/$B/storage.tar.gz" "backups/$B/storage.tar.gz"
+          sudo selfhost/scripts/mount-offsite.sh remove
+          [ -z "$(grep "$PWD/offsite-folder" /etc/fstab || true)" ]
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 2; done
+          test "$(testc)" = 502
+
+          save '{"OFFSITE_KIND":null,"OFFSITE_REMOTE_HOST":null,"OFFSITE_REMOTE_USER":null,"OFFSITE_REMOTE_PASSWORD":null,"OFFSITE_REMOTE_HOST_KEY":null,"OFFSITE_REMOTE_URL":null}'
+          docker compose exec -T backup rm -rf "/backups/$B"
       - name: Backup tasks from the admin panel (back up now, restore test, restore, upload)
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR

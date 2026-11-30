@@ -14,7 +14,7 @@ import {
 } from "./integrations";
 import { sendTestMail } from "./mail";
 import { backupDir, backupLink, serveBackupFile } from "./ops";
-import { runOffsite, testOffsite } from "./offsite";
+import { runOffsite, syncOffsiteTarget, testOffsite } from "./offsite";
 import {
   JobError,
   maintenance,
@@ -271,7 +271,7 @@ async function integrations(
     return json({ message: "Request too large" }, 413);
   if (route === "settings/integrations/test-offsite") {
     try {
-      return json({ ok: await testOffsite() });
+      return json(await testOffsite());
     } catch (e) {
       // The storage's own reason (bad key, no such bucket…), without secrets.
       return json(
@@ -299,7 +299,11 @@ async function integrations(
     return json({ message: "Not JSON" }, 400);
   }
   try {
-    return json({ saved: await saveIntegrations(body.values) });
+    const saved = await saveIntegrations(body.values);
+    // A new destination: the backups count as not copied there yet.
+    if (saved.some((k) => k.startsWith("OFFSITE_")))
+      await syncOffsiteTarget().catch(() => {});
+    return json({ saved });
   } catch (e) {
     if (e instanceof IntegrationError) return json({ message: e.message }, 400);
     throw e;

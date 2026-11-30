@@ -9,13 +9,28 @@
  * server. The result is recorded in selfhost.backups (offsite_at / offsite_detail), which the
  * panel shows and the alerts read. One replica copies at a time (a row in selfhost.alerts).
  * Docker Compose only (it needs the backups folder); on Kubernetes use backup.offsite (rclone).
+ *
+ * Besides S3 (OFFSITE_KIND empty or "s3"), the destination can be SFTP, SMB, WebDAV or a
+ * folder where an NFS share is mounted (OFFSITE_KIND sftp | smb | webdav | folder): those go
+ * through rclone (rclone.ts). When the destination changes, every backup counts as not copied
+ * again, so the panel never shows a copy in a place it never reached.
  */
 import { createHash } from "node:crypto";
 import { open } from "node:fs/promises";
 import path from "node:path";
 import { db } from "./db";
 import { backupDir, folderBackups } from "./ops";
+import {
+  checkFolder,
+  COMMON_FLAGS,
+  prepare,
+  rcloneError,
+  rcloneTarget,
+  runRclone,
+  type RcloneTarget,
+} from "./rclone";
 import { objectUrl, signRequest, type S3Settings } from "./s3";
+import { fetchHostKey, parseHostKey, type HostKey } from "./ssh-hostkey";
 
 const PART = 64 * 1024 * 1024;
 const EMPTY_SHA256 =
@@ -43,6 +58,59 @@ export function offsiteSettings(): (S3Settings & { prefix: string }) | null {
     prefix:
       env("OFFSITE_S3_PREFIX").replace(/^\/+|\/+$/g, "") || "ea-hub-backups",
   };
+}
+
+export type OffsiteTarget =
+  | {
+      kind: "s3";
+      s3: S3Settings & { prefix: string };
+      label: string;
+      identity: string;
+    }
+  | RcloneTarget;
+
+/** The chosen kind: OFFSITE_KIND, else S3 when its settings are there (older versions). */
+export function offsiteKind(): string {
+  const kind = process.env["OFFSITE_KIND"]?.trim() ?? "";
+  return kind || (offsiteSettings() ? "s3" : "");
+}
+
+/** The destination in use, or null when off-server copies are not set (or not complete). */
+export function offsiteTarget(): OffsiteTarget | null {
+  const kind = offsiteKind();
+  if (kind === "s3") {
+    const s = offsiteSettings();
+    if (!s) return null;
+    return {
+      kind,
+      s3: s,
+      label: `${s.endpoint || "AWS S3"} · ${s.bucket}/${s.prefix}/`,
+      identity: `s3 ${s.endpoint} ${s.bucket}/${s.prefix}`,
+    };
+  }
+  return rcloneTarget(kind);
+}
+
+/**
+ * Records which destination the copies went to: when it changes, every backup counts as
+ * not copied again (files already at the new place are skipped, so nothing is sent twice).
+ */
+export async function syncOffsiteTarget(): Promise<void> {
+  const t = offsiteTarget();
+  const id = t ? sha256(t.identity).slice(0, 16) : "none";
+  const rows = await db().unsafe<{ detail: string }[]>(
+    "select detail from selfhost.alerts where kind = 'offsite:target'",
+  );
+  if (rows[0]?.detail === id) return;
+  if (rows.length)
+    await db().unsafe(
+      "update selfhost.backups set offsite_at = null, offsite_detail = null where offsite_at is not null or offsite_detail is not null",
+    );
+  await db().unsafe(
+    `insert into selfhost.alerts (kind, detail, sent_at) values ('offsite:target', $1, now())
+     on conflict (kind) do update set detail = excluded.detail, sent_at = now()`,
+    [id],
+  );
 }
 
 async function request(
@@ -153,10 +221,53 @@ export async function uploadFile(
   }
 }
 
-/** Writes and removes a small object: proves the bucket, keys and permissions work. */
-export async function testOffsite(): Promise<string> {
-  const s = offsiteSettings();
-  if (!s) throw new Error("set the bucket and both keys first");
+export type OffsiteTest =
+  | { ok: string }
+  /** SFTP: the server's key, to be trusted in the panel first (or it changed: `changed`). */
+  | { ok: null; hostKey: HostKey; changed: boolean };
+
+/**
+ * Writes and removes a small file at the destination: proves the address, sign-in and
+ * permissions work. SFTP: first compares the server's key with the trusted one.
+ */
+export async function testOffsite(): Promise<OffsiteTest> {
+  const t = offsiteTarget();
+  if (!t) {
+    const kind = offsiteKind();
+    throw new Error(
+      kind && kind !== "s3"
+        ? "fill in the destination's settings first"
+        : "set the bucket and both keys first",
+    );
+  }
+  if (t.kind === "s3") return { ok: await testS3(t.s3) };
+  if (t.kind === "folder") await checkFolder(backupDir() ?? "/backups");
+  if (t.kind === "sftp") {
+    const key = await fetchHostKey(t.host!, t.port!);
+    const saved = parseHostKey(t.settings["host_key"] ?? "");
+    const same =
+      saved?.type === key.type && saved.blob === key.line.split(" ")[2];
+    if (!same) return { ok: null, hostKey: key, changed: Boolean(saved) };
+  }
+  const { env, cleanup } = await prepare(t);
+  try {
+    const file = `${t.remote}/.ea-hub-connection-test`;
+    let r = await runRclone(["rcat", file, ...COMMON_FLAGS], env, {
+      input: new Date().toISOString(),
+      timeoutMs: 120_000,
+    });
+    if (r.code) throw new Error(`write: ${rcloneError(r)}`);
+    r = await runRclone(["deletefile", file, ...COMMON_FLAGS], env, {
+      timeoutMs: 120_000,
+    });
+    if (r.code) throw new Error(`delete: ${rcloneError(r)}`);
+  } finally {
+    await cleanup();
+  }
+  return { ok: t.label };
+}
+
+async function testS3(s: S3Settings & { prefix: string }): Promise<string> {
   const key = `${s.prefix}/.ea-hub-connection-test`;
   await check(
     await request(
@@ -212,8 +323,9 @@ export async function runOffsite(
 async function offsiteRound(
   now: number,
 ): Promise<{ copied: string[]; busy: boolean }> {
-  const s = offsiteSettings();
-  if (!s || !backupDir()) return { copied: [], busy: false };
+  const t = offsiteTarget();
+  if (!t || !backupDir()) return { copied: [], busy: false };
+  await syncOffsiteTarget();
   const backups = await folderBackups();
   if (!backups?.length) return { copied: [], busy: false };
   const done = new Set(
@@ -234,6 +346,10 @@ async function offsiteRound(
   // copied once its *.enc files are there.
   const encryptionOn = Boolean(process.env["BACKUP_PUBLIC_KEY"]?.trim());
   const copied: string[] = [];
+  // One large file can take longer than the lock's hour: keep it while the round runs.
+  const beat = setInterval(() => void keepLock().catch(() => {}), 300_000);
+  beat.unref?.();
+  let rc: Awaited<ReturnType<typeof prepare>> | null = null;
   try {
     for (const b of todo) {
       const encrypted =
@@ -243,16 +359,38 @@ async function offsiteRound(
       );
       if (!files.length) continue; // not encrypted yet: the next round
       try {
-        for (const f of files) {
-          const key = `${s.prefix}/${b.name}/${f.name}`;
-          if (!(await exists(s, key, f.size)))
-            await uploadFile(
-              s,
-              key,
-              path.join(backupDir()!, b.name, f.name),
-              f.size,
-            );
-          await keepLock(); // a long copy keeps the other replicas out
+        if (t.kind === "s3") {
+          for (const f of files) {
+            const key = `${t.s3.prefix}/${b.name}/${f.name}`;
+            if (!(await exists(t.s3, key, f.size)))
+              await uploadFile(
+                t.s3,
+                key,
+                path.join(backupDir()!, b.name, f.name),
+                f.size,
+              );
+            await keepLock(); // a long copy keeps the other replicas out
+          }
+        } else {
+          if (!rc) {
+            if (t.kind === "folder") await checkFolder(backupDir()!);
+            rc = await prepare(t);
+          }
+          // Files already there with the same size and time are skipped.
+          const r = await runRclone(
+            [
+              "copy",
+              path.join(backupDir()!, b.name),
+              `${t.remote}/${b.name}`,
+              "--files-from-raw",
+              "-",
+              ...COMMON_FLAGS,
+            ],
+            rc.env,
+            { input: files.map((f) => f.name).join("\n") + "\n" },
+          );
+          if (r.code) throw new Error(rcloneError(r));
+          await keepLock();
         }
         await db().unsafe(
           `insert into selfhost.backups (name, taken_at, offsite_at) values ($1, $2::timestamptz, now())
@@ -274,6 +412,8 @@ async function offsiteRound(
       }
     }
   } finally {
+    clearInterval(beat);
+    await rc?.cleanup();
     await unlock();
   }
   return { copied, busy: false };

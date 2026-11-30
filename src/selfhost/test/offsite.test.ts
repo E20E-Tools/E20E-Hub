@@ -10,9 +10,20 @@ const rows = new Map<
   { offsite_at?: boolean; offsite_detail?: string }
 >();
 let locked = false;
+let target: string | undefined;
 vi.mock("../server/db", () => ({
   db: () => ({
     unsafe: async (q: string, p: unknown[] = []) => {
+      if (q.includes("set offsite_at = null")) {
+        for (const r of rows.values()) r.offsite_at = false;
+        return [];
+      }
+      if (q.includes("where kind = 'offsite:target'"))
+        return target ? [{ detail: target }] : [];
+      if (q.includes("'offsite:target', $1")) {
+        target = String(p[0]);
+        return [];
+      }
       if (q.includes("where offsite_at is not null"))
         return [...rows]
           .filter(([, r]) => r.offsite_at)
@@ -105,6 +116,7 @@ beforeEach(async () => {
   failParts = false;
   aborted = 0;
   locked = false;
+  target = undefined;
   vi.stubEnv("BACKUP_DIR", dir);
   vi.stubEnv("OFFSITE_S3_BUCKET", "bucket");
   vi.stubEnv("OFFSITE_S3_ACCESS_KEY_ID", "AKIDEXAMPLE");
@@ -185,11 +197,23 @@ describe("off-server backup copies", () => {
   it("does nothing without settings, and tests the connection", async () => {
     await backup("2026-11-30_0100", { "database.dump": 10 });
     const { runOffsite, testOffsite } = await import("../server/offsite");
-    await expect(testOffsite()).resolves.toContain("bucket/ea-hub-backups/");
+    expect((await testOffsite()).ok).toContain("bucket/ea-hub-backups/");
     expect(objects.size).toBe(0); // the test object is removed again
     vi.stubEnv("OFFSITE_S3_BUCKET", "");
     expect((await runOffsite(later)).copied).toEqual([]);
     await expect(testOffsite()).rejects.toThrow(/bucket/);
+  });
+});
+
+describe("a new destination", () => {
+  it("counts every backup as not copied again", async () => {
+    await backup("2026-11-30_0100", { "database.dump": 10 });
+    const { runOffsite } = await import("../server/offsite");
+    expect((await runOffsite(later)).copied).toEqual(["2026-11-30_0100"]);
+    expect((await runOffsite(later)).copied).toEqual([]);
+    vi.stubEnv("OFFSITE_S3_PREFIX", "elsewhere");
+    expect((await runOffsite(later)).copied).toEqual(["2026-11-30_0100"]);
+    expect(objects.has("elsewhere/2026-11-30_0100/database.dump")).toBe(true);
   });
 });
 
