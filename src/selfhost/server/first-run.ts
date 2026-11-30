@@ -5,7 +5,7 @@
  * Until an admin exists, /admin leads to /setup, a page that asks for an e-mail, a password and
  * the one-time setup code. The code is derived from APP_ENCRYPTION_KEY, so only whoever deployed
  * the site can read it: the setup wizard prints it, `node selfhost/scripts/setup-code.mjs` prints
- * it, and the migrate step logs it while there is no admin. Without the code, nobody who finds
+ * it (the migrate step's log names that command, never the code). Without the code, nobody who finds
  * the new site first can claim it. Once an admin exists the page is closed for good.
  *
  * ADMIN_EMAIL / ADMIN_PASSWORD still create the first admin during the deployment, for
@@ -121,7 +121,7 @@ ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
 <form method="post" action="/setup">
 <label for="code">Setup code</label>
 <input id="code" name="code" autocomplete="off" spellcheck="false" required placeholder="XXXX-XXXX-XXXX-XXXX">
-<p class="hint">Shown at the end of the setup wizard, in the app's log, or with
+<p class="hint">Shown at the end of the setup wizard, in the install notes (Helm, Rancher), or with
 <code>node selfhost/scripts/setup-code.mjs</code> in the app container.</p>
 <label for="email">E-mail</label>
 <input id="email" name="email" type="email" autocomplete="username" required value="${esc(email)}">

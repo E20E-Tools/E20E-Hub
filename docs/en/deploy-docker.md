@@ -131,7 +131,7 @@ curl http://localhost/healthz        # {"ok":true,"database":"ok"}
 
 **Create the admin account (first visit only).** Open the address the wizard printed followed by **`/setup`**, e.g. `https://hub.example.com/setup` (`/admin` leads there while there is no admin). Enter:
 
-- the **setup code** the wizard printed (lost it? `docker compose exec app node selfhost/scripts/setup-code.mjs`; the migrate log shows it too);
+- the **setup code** the wizard printed (lost it? `docker compose exec app node selfhost/scripts/setup-code.mjs`; it is never written to the logs);
 - your **e-mail** (the sign-in name; contact-form messages reach it unless `CONTACT_EMAIL` is set);
 - a **password** of at least 10 characters, twice.
 

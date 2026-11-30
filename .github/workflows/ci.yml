@@ -797,7 +797,9 @@ jobs:
           code=$(grep -oE 'Setup code: [0-9A-Z]{4}(-[0-9A-Z]{4}){3}' setup.log | awk '{print $3}')
           test -n "$code"
           test "$(docker compose exec -T app node selfhost/scripts/setup-code.mjs)" = "$code"
-          docker compose logs migrate | grep -q "no admin account yet: open https://$name:8443/setup and enter the setup code $code"
+          # The log names the link and the command, never the code itself.
+          docker compose logs migrate | grep -q "no admin account yet: open https://$name:8443/setup with the setup code from: node selfhost/scripts/setup-code.mjs"
+          test -z "$(docker compose logs migrate app | grep -F "$code" || true)"
           test "$(curl -s -k --resolve "$name:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$name:8443/admin")" = "303 https://$name:8443/setup"
           https /setup | grep -q 'Create the admin account'
           form() { curl -s -k --resolve "$name:8443:127.0.0.1" -o setup.html -w '%{http_code}' -X POST "https://$name:8443/setup" \

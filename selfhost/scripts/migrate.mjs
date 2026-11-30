@@ -17,7 +17,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { databaseUrl, ensureAdmin, hostOf, setupCode, waitForDatabase } from "./lib.mjs";
+import { databaseUrl, ensureAdmin, hostOf, waitForDatabase } from "./lib.mjs";
 import { seedContent } from "./seed-content.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -111,9 +111,10 @@ try {
   } else {
     const [{ n }] = await sql`select count(*)::int as n from public.user_roles where role = 'admin'`;
     if (n === 0) {
-      // The first admin is created in the browser, with this one-time code (first-run.ts).
+      // The first admin is created in the browser with a one-time code (first-run.ts). The code
+      // itself is not logged (logs are often collected where others read them): the command is.
       const site = (process.env.APP_URL || "").replace(/\/+$/, "");
-      log(`no admin account yet: open ${site || "the site"}/setup and enter the setup code ${setupCode() || "(set APP_ENCRYPTION_KEY)"}`);
+      log(`no admin account yet: open ${site || "the site"}/setup with the setup code from: node selfhost/scripts/setup-code.mjs (in the app container)`);
     }
   }
   log("done");
