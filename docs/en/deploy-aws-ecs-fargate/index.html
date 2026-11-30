@@ -1101,7 +1101,7 @@
 <blockquote>
 <p><strong>Status:</strong> these steps follow AWS's documented CLI and console flows. The container itself, owner mode for managed PostgreSQL, and <code>MIGRATE_ON_START</code> are tested in CI on plain PostgreSQL 16. AWS itself has not been tested end-to-end yet.</p>
 <p>Want Kubernetes on AWS instead? Use <strong>EKS</strong> with the Helm chart: <a href="../deploy-kubernetes/">deploy-kubernetes.md</a> (StorageClass <code>gp3</code>, AWS Load Balancer Controller or ingress-nginx).</p>
-<p><strong>Faster:</strong> a ready-made template creates all of this in one step. See <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/cloud/README.md#aws">deploy/cloud</a>. This guide explains each piece, if you prefer to build it by hand or adapt it.</p>
+<p><strong>Faster:</strong> a ready-made template creates all of this in one step, even on a new account with no VPC and no domain (it creates the network, and CloudFront gives HTTPS on a <code>*.cloudfront.net</code> address). See <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/cloud/README.md#aws">deploy/cloud</a>. This guide explains each piece, if you prefer to build it by hand or adapt it.</p>
 </blockquote>
 <h2 id="1-requirements">1. Requirements<a class="headerlink" href="#1-requirements" title="Permanent link">&para;</a></h2>
 <h3 id="aws-resources-and-sizing">AWS resources and sizing<a class="headerlink" href="#aws-resources-and-sizing" title="Permanent link">&para;</a></h3>
