@@ -19,7 +19,7 @@ import {
   LOW_DISK,
 } from "./ops";
 import { selfhostConfig } from "./config";
-import { offsiteSettings } from "./offsite";
+import { offsiteTarget } from "./offsite";
 
 export type Alert = {
   kind:
@@ -90,7 +90,7 @@ ${link}
         `فشل الاختبار الأسبوعي لاستعادة النسخة ${test.name}. افحصها بالأمر أعلاه.`,
     });
   // Only while copies are set: clearing the settings after a failure ends the alerts.
-  const failedCopy = offsiteSettings()
+  const failedCopy = offsiteTarget()
     ? backups?.find((b) => !b.offsiteAt && b.offsiteDetail)
     : undefined;
   if (failedCopy)

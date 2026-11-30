@@ -6,7 +6,7 @@ admin:
   email: admin@example.com
 secrets:
   create: false
-  existingSecret: ea-hub-secrets    # keys listed in docs/helm.md (+ s3-*, oidc-client-secret)
+  existingSecret: ea-hub-secrets    # keys as in deploy/kubernetes/secret.example.yaml (+ s3-*, oidc-client-secret)
 ingress:
   enabled: true
   host: hub.example.com

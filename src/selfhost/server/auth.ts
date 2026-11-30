@@ -206,7 +206,7 @@ export async function userFromToken(
   return { user: toUser(row), error: null };
 }
 
-async function allowAttempt(
+export async function allowAttempt(
   bucket: string,
   subject: string,
   limit: number,

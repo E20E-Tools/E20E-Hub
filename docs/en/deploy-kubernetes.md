@@ -444,7 +444,15 @@ curl https://hub.example.com/healthz
 {"ok":true,"database":"ok"}
 ```
 
-**Sign in:** go to `/admin` and use the admin e-mail and password from Step 5:
+**Create the admin account:** without `admin.email` in your values, open `/setup` (or `/admin`, which leads there) and enter the one-time setup code, your e-mail and a password. Read the code with:
+
+```bash
+kubectl -n ea-hub exec deploy/ea-hub -c app -- node selfhost/scripts/setup-code.mjs
+```
+
+It works once: after the account exists the page closes for good. With `admin.email` (and `admin.password`) in your values, the account was created during the install instead.
+
+**Sign in:** go to `/admin`:
 
 ![Admin sign-in page](images/admin-sign-in.jpg)
 
@@ -591,7 +599,7 @@ The chart then creates a `postgresql.cnpg.io` Cluster instead of the StatefulSet
 
 ### Restore
 
-See [docs/backup.md](../backup.md) for the full procedure (Arabic, with commands). In short: scale the app to 0, run `backup.sh restore <name>` in a pod that mounts `ea-hub-backups`, then scale back to 1.
+See [Backup and restore](backup.md) for the full procedure. In short: scale the app to 0, run `backup.sh restore <name>` in a pod that mounts `ea-hub-backups`, then scale back to 1.
 
 ### Change a setting
 
@@ -653,7 +661,7 @@ Every setting is documented with comments in [`deploy/helm/ea-hub/values.yaml`](
 | Value | Default | Meaning |
 |---|---|---|
 | `appUrl` | `http://ea-hub.local` | **Required.** Public address of the site |
-| `admin.email` / `admin.password` | empty | First admin account (created once) |
+| `admin.email` / `admin.password` | empty | First admin account, created during the install. Empty: created in the browser at `/setup` with the setup code |
 | `image.repository` / `image.tag` | `ghcr.io/e20e-tools/ea-hub-selfhost` / `latest` (the chart's appVersion) | App image — pin a release tag in production |
 | `imagePullSecrets` | `[]` | e.g. `[{name: ghcr-pull}]` |
 | `ingress.enabled` / `host` / `className` / `tls` / `annotations` | off | External access |
@@ -668,4 +676,4 @@ Every setting is documented with comments in [`deploy/helm/ea-hub/values.yaml`](
 | `replicaCount` | `1` | Keep 1 unless `storage.accessMode` is `ReadWriteMany` |
 | `resources` | see values | App CPU/memory |
 
-For how the self-hosted version replaces Supabase and Vercel, see [docs/architecture.md](../architecture.md).
+For how the self-hosted version replaces Supabase and Vercel, see [Architecture](architecture.md).

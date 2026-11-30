@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # EA-Hub self-host setup — asks a few questions, writes .env (Docker Compose) or
 # ea-hub-values.yaml (Helm), and can start everything for you.
-# معالج إعداد EA-Hub: يسألك بضعة أسئلة، ويكتب ملف الإعداد، ويشغّل الموقع.
+# EA-Hub setup wizard: asks a few questions, writes the settings file and starts the site.
 #
 #   ./setup.sh                         interactive
 #   ./setup.sh --helm                  write Helm values instead of .env
@@ -38,14 +38,14 @@ ask() { # ask VAR "question" default
   if [ -n "$NONINTERACTIVE" ]; then printf -v "$__var" '%s' "$__def"; return; fi
   if [ -n "$__def" ]; then read -r -p "  $__q [$__def]: " __ans || true; else read -r -p "  $__q: " __ans || true; fi
   __ans=${__ans:-$__def}
-  if [[ "$__ans" == *"'"* ]]; then warn "لا تستخدم علامة ' في القيم. Please avoid the ' character."; ask "$@"; return; fi
+  if [[ "$__ans" == *"'"* ]]; then warn "Please avoid the ' character."; ask "$@"; return; fi
   printf -v "$__var" '%s' "$__ans"
 }
 ask_secret() { # ask_secret VAR "question" (empty allowed)
   local __var=$1 __q=$2 __ans
   if [ -n "$NONINTERACTIVE" ]; then printf -v "$__var" '%s' ""; return; fi
   read -r -s -p "  $__q: " __ans || true; echo
-  if [[ "$__ans" == *"'"* ]]; then warn "لا تستخدم علامة ' في القيم. Please avoid the ' character."; ask_secret "$@"; return; fi
+  if [[ "$__ans" == *"'"* ]]; then warn "Please avoid the ' character."; ask_secret "$@"; return; fi
   printf -v "$__var" '%s' "$__ans"
 }
 yes_no() { # yes_no "question" default(y/n)
@@ -53,7 +53,7 @@ yes_no() { # yes_no "question" default(y/n)
   if [ -n "$NONINTERACTIVE" ]; then [ "$__def" = y ]; return; fi
   read -r -p "  $1 [$( [ "$__def" = y ] && echo 'Y/n' || echo 'y/N')]: " __ans || true
   __ans=${__ans:-$__def}
-  [[ "$__ans" =~ ^[YyنN]$ ]] && [[ ! "$__ans" =~ ^[Nn]$ ]]
+  [[ "$__ans" =~ ^[Yy]$ ]]
 }
 
 MODE=compose
@@ -72,23 +72,23 @@ if [ -n "$ADDRESS" ]; then
   # Change the address only: every other answer is kept from .env, nothing is asked.
   ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
   [[ "$ADDRESS" =~ ^[A-Za-z0-9.:-]+$ ]] || fail "not a domain or IP: $ADDRESS"
-  [ -n "$(old ADMIN_EMAIL)" ] || fail "no installation here yet: run ./setup.sh first (ما زال التثبيت غير موجود)"
+  [ -n "$(old APP_ENCRYPTION_KEY)" ] || fail "no installation here yet: run ./setup.sh first"
   NONINTERACTIVE=1
 fi
 
 echo
-bold "EA-Hub — معالج الإعداد / setup"
-info "اضغط Enter لقبول القيمة بين القوسين. Press Enter to accept the value in [brackets]."
+bold "EA-Hub setup"
+info "Press Enter to accept the value in [brackets]."
 echo
 
 if [ "$MODE" = compose ]; then
-  command -v docker >/dev/null 2>&1 || fail "Docker غير مثبت. ثبّته أولاً: https://docs.docker.com/get-docker/  (Docker is not installed)"
-  docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 غير متوفر. حدّث Docker. (docker compose v2 is required)"
+  command -v docker >/dev/null 2>&1 || fail "Docker is not installed. Install it first: https://docs.docker.com/get-docker/"
+  docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required: update Docker."
 fi
 
 # ---------- 1. address ----------
-bold "1) عنوان الموقع / Site address"
-info "اكتب اسم النطاق (مثل hub.example.com)، أو عنوان IP، أو اتركه فارغاً للتجربة على هذا الجهاز."
+bold "1) Site address"
+info "Type a domain name (like hub.example.com) or an IP address, or leave it empty to try EA-Hub on this computer."
 info "Domain (hub.example.com), an IP address, or empty to try it on this computer."
 default_host=$(old APP_URL "http://localhost" | sed -E 's#^https?://##; s#:[0-9]+$##')
 [ "$default_host" = "localhost" ] && default_host=""
@@ -101,15 +101,15 @@ if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
     10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* | 100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].* | 169.254.*)
        # A private address (most cloud servers sit behind NAT): its HTTPS name could not be
        # reached from the internet, so nothing is suggested.
-       info "عنوان هذا الخادم الداخلي $server_ip: اكتب عنوان IP العام للخادم أو اسم النطاق."
+       info "This server's address $server_ip is a private one: type the server's public IP address or a domain name."
        info "This server's address $server_ip is private: type its public IP or a domain name." ;;
     *) default_host=$server_ip
-       info "عنوان هذا الخادم $server_ip (اضغط Enter لاستخدامه، أو اكتب localhost للتجربة على هذا الجهاز فقط)."
+       info "This server's address is $server_ip (press Enter to use it, or type localhost to try EA-Hub on this computer only)."
        info "This server's address is $server_ip (Enter to use it, or type localhost to try it on this computer only)." ;;
   esac
 fi
 [ -n "$ADDRESS" ] && default_host=${ADDRESS%%:*}
-ask HOST "العنوان / address" "$default_host"
+ask HOST "Address" "$default_host"
 HOST=$(printf '%s' "$HOST" | sed -E 's#^https?://##; s#/.*$##')
 HTTP_PORT=$(old HTTP_PORT 80)
 HTTPS_PORT=$(old HTTPS_PORT 443)
@@ -125,54 +125,37 @@ elif [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   APP_URL="https://${HOST//./-}.sslip.io$port"
   if [[ "$HOST" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.) ]]; then
     TLS_ISSUER=internal # Let's Encrypt cannot reach a private network
-    info "شبكة داخلية: شهادة من Caddy نفسه، وسيحذّر المتصفح حتى تثبّت شهادته الجذرية."
     info "Private network: Caddy's own certificate (browsers warn until its root is installed)."
   else
-    info "عنوان مؤقت بشهادة HTTPS حقيقية حتى تضبط نطاقك من لوحة الإدارة (الإعدادات ← صحة التطبيق)."
     info "A temporary HTTPS address until you set your domain in the admin panel (Settings → Application health)."
   fi
 else
   APP_URL="https://$HOST$port"
-  info "يجب أن يشير النطاق إلى هذا الخادم وأن يكون المنفذان 80 و443 مفتوحين. DNS must point here; ports 80 + 443 open."
+  info "The domain must point to this server, and ports 80 and 443 must be open."
 fi
 info "→ $APP_URL"
 echo
 
-# ---------- 2. admin ----------
-bold "2) حساب المدير / Admin account"
-while :; do
-  ask ADMIN_EMAIL "البريد الإلكتروني للمدير (اسم الدخول) / admin e-mail (sign-in name)" "$(old ADMIN_EMAIL)"
-  [[ "$ADMIN_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] && break
-  [ -n "$NONINTERACTIVE" ] && fail "ADMIN_EMAIL in .env is not valid: run ./setup.sh"
-  warn "بريد غير صالح. Invalid e-mail."
-done
-PREV_ADMIN_PASSWORD=$(old ADMIN_PASSWORD)
-ADMIN_PASSWORD=$PREV_ADMIN_PASSWORD
-GENERATED_ADMIN=""
-if [ -n "$NONINTERACTIVE" ] || { [ -n "$ADMIN_PASSWORD" ] && ! yes_no "تغيير كلمة مرور المدير المحفوظة؟ / Change the saved admin password?" n; }; then :; else
-  while :; do
-    ask_secret ADMIN_PASSWORD "كلمة المرور (10 أحرف على الأقل، Enter = توليد تلقائي) / password (10+ chars, Enter = generate)"
-    if [ -z "$ADMIN_PASSWORD" ]; then ADMIN_PASSWORD=$(random_secret 9); GENERATED_ADMIN=1; break; fi
-    [ ${#ADMIN_PASSWORD} -ge 10 ] || { warn "قصيرة جداً. Too short."; continue; }
-    ask_secret CONFIRM "أعد كتابتها / repeat it"
-    [ "$ADMIN_PASSWORD" = "$CONFIRM" ] && break
-    warn "غير متطابقتين. They do not match."
-  done
-fi
-echo
+# ---------- the admin account ----------
+# Not asked: the first admin is created in the browser at <site>/setup with the one-time setup
+# code shown at the end. An installation that already has ADMIN_EMAIL / ADMIN_PASSWORD in .env
+# keeps them (they create the admin during the deployment, for automated installs).
+ADMIN_EMAIL=$(old ADMIN_EMAIL)
+ADMIN_PASSWORD=$(old ADMIN_PASSWORD)
+PREV_ADMIN_PASSWORD=$ADMIN_PASSWORD
 
-# Contact-form messages go to the admin e-mail; a new site starts with the E20E design and content.
-# Both can be changed later in .env (CONTACT_EMAIL, SEED_CONTENT=false for an empty site).
+# Contact-form messages go to the admin e-mail (the one chosen at /setup when empty here); a new
+# site starts with the E20E design and content. CONTACT_EMAIL, SEED_CONTENT=false in .env.
 CONTACT_EMAIL=$(old CONTACT_EMAIL "$ADMIN_EMAIL")
 SEED_CONTENT=$(old SEED_CONTENT true)
 
 # ---------- 3. database ----------
-bold "3) قاعدة البيانات / Database"
+bold "2) Database"
 POSTGRES_PASSWORD=$(old POSTGRES_PASSWORD)
 if [ -n "$POSTGRES_PASSWORD" ]; then
-  info "كلمة مرور Postgres الحالية محفوظة وستبقى كما هي. Keeping the existing Postgres password."
+  info "Keeping the existing PostgreSQL password."
 else
-  ask_secret POSTGRES_PASSWORD "كلمة مرور Postgres (Enter = توليد تلقائي، موصى به) / Postgres password (Enter = generate)"
+  ask_secret POSTGRES_PASSWORD "PostgreSQL password (Enter = generate one, recommended)"
   [ -n "$POSTGRES_PASSWORD" ] || POSTGRES_PASSWORD=$(random_secret 24)
 fi
 APP_DB_PASSWORD=$(old APP_DB_PASSWORD "$(random_secret 24)")
@@ -193,7 +176,7 @@ if [ "$MODE" = helm ]; then
   OUT=ea-hub-values.yaml
   umask 077
   cat > "$OUT" <<YAML
-# Generated by setup.sh — contains secrets, keep it private. يحتوي أسراراً: احفظه بأمان.
+# Generated by setup.sh — contains secrets, keep it private.
 # helm upgrade --install ea-hub ./deploy/helm/ea-hub -n ea-hub --create-namespace -f $OUT
 appUrl: $(q "$APP_URL")
 ingress:
@@ -201,6 +184,7 @@ ingress:
   host: $(q "$HOST")
   tls: $( [[ "$APP_URL" == https://* ]] && echo true || echo false)
 admin:
+  # Empty: the first admin is created at <appUrl>/setup (the setup code is in the release notes).
   email: $(q "$ADMIN_EMAIL")
   password: $(q "$ADMIN_PASSWORD")
 content:
@@ -223,8 +207,8 @@ features:
   turnstileSiteKey: $(q "$TURNSTILE_SITE_KEY")
   turnstileSecretKey: $(q "$TURNSTILE_SECRET_KEY")
 YAML
-  bold "✓ كُتب $OUT / wrote $OUT"
-  info "التثبيت / install:"
+  bold "✓ wrote $OUT"
+  info "Install:"
   info "  helm upgrade --install ea-hub ./deploy/helm/ea-hub -n ea-hub --create-namespace -f $OUT"
   exit 0
 fi
@@ -244,7 +228,7 @@ fi
 
 cat > .env <<ENV
 # Generated by setup.sh on $(date -u +%F). Contains secrets — never share or commit it.
-# أُنشئ بواسطة setup.sh. يحتوي أسراراً: لا تشاركه ولا ترفعه.
+# Generated by setup.sh. Contains secrets: do not share it or commit it.
 APP_URL=$(q "$APP_URL")
 SITE_ADDRESS=$(q "$SITE_ADDRESS")
 HTTP_PORT=$HTTP_PORT
@@ -286,31 +270,38 @@ BACKUP_VERIFY_DAY=$(old BACKUP_VERIFY_DAY)
 TLS_ISSUER=$(q "$TLS_ISSUER")
 ENV
 chmod 600 .env
-bold "✓ كُتب ملف .env / wrote .env"
-if [ -n "$GENERATED_ADMIN" ]; then
-  warn "كلمة مرور المدير المولّدة (احفظها الآن، لن تُعرض مرة أخرى): / generated admin password (save it now):"
-  printf '    %s\n' "$ADMIN_PASSWORD"
-fi
+bold "✓ wrote .env"
 echo
 
 if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 only writes .env)
-  info "تنزيل الصور أو بناؤها (قد يستغرق دقائق في أول مرة)… Getting images (first time takes a few minutes)…"
+  info "Getting the images (the first time takes a few minutes)…"
   if docker image inspect "$IMAGE" >/dev/null 2>&1 && ! docker pull "$IMAGE" >/dev/null 2>&1; then
-    info "استخدام الصورة الموجودة محلياً (تثبيت دون إنترنت). Using the local image (offline install)."
+    info "Using the local image (offline install)."
   elif ! docker pull "$IMAGE"; then
-    info "لا يمكن تنزيل صورة التطبيق، سيتم بناؤها محلياً. Building the app image locally…"
+    info "The app image cannot be downloaded: building it locally…"
     docker compose build
   fi
   docker compose up -d
-  info "انتظار جاهزية الموقع… waiting for the site…"
+  info "Waiting for the site…"
   for _ in $(seq 1 90); do
     if docker compose ps app --format '{{.Health}}' 2>/dev/null | grep -q healthy; then break; fi
     sleep 4
   done
   echo
-  bold "✓ EA-Hub يعمل / is running: $APP_URL"
-  info "لوحة الإدارة / admin: $APP_URL/admin  ($ADMIN_EMAIL)"
-  info "السجلات / logs: docker compose logs -f app"
+  bold "✓ EA-Hub is running: $APP_URL"
+  has_admin=$(docker compose exec -T db psql -U postgres -d "$(old POSTGRES_DB eahub)" -tAc \
+    "select exists (select 1 from public.user_roles where role = 'admin')" 2>/dev/null | tr -d '[:space:]' || true)
+  if [ -n "$ADMIN_EMAIL" ] || [ "$has_admin" = t ]; then
+    info "Admin panel: $APP_URL/admin${ADMIN_EMAIL:+  ($ADMIN_EMAIL)}"
+  else
+    code=$(docker compose exec -T app node selfhost/scripts/setup-code.mjs 2>/dev/null || true)
+    echo
+    bold "Create the admin account: open $APP_URL/setup"
+    info "Setup code: ${code:-docker compose exec app node selfhost/scripts/setup-code.mjs}"
+    info "(it works once, until the admin account exists)"
+  fi
+  info "Logs: docker compose logs -f app"
 else
-  info "للتشغيل لاحقاً / to start later:  docker compose up -d"
+  info "To start it later:  docker compose up -d"
+  [ -n "$ADMIN_EMAIL" ] || info "Then create the admin account at $APP_URL/setup (setup code: docker compose exec app node selfhost/scripts/setup-code.mjs)"
 fi

@@ -3,11 +3,13 @@
 #
 #   helm upgrade --install ea-hub ./deploy/helm/ea-hub -n ea-hub --create-namespace \
 #     --set appUrl=https://hub.example.com \
-#     --set ingress.enabled=true --set ingress.host=hub.example.com \
-#     --set admin.email=you@example.com --set admin.password='a-long-password'
+#     --set ingress.enabled=true --set ingress.host=hub.example.com
+#
+# Then open <appUrl>/setup and create the admin account with the setup code from the release
+# notes (helm status ea-hub -n ea-hub).
 #
 # Or run ./setup.sh --helm, which asks questions and writes ea-hub-values.yaml.
-# الشرح بالعربية: docs/helm.md
+# Guide: docs/en/deploy-kubernetes.md
 
 # -- REQUIRED. The address people open in the browser (no trailing slash). Used in links,
 # e-mails and signed file URLs.
@@ -18,14 +20,15 @@ image:
   # -- Defaults to the chart's appVersion.
   tag: ""
   pullPolicy: IfNotPresent
-# -- Needed when the image is private, e.g. [{name: ghcr-pull}]. See docs/helm.md.
+# -- Needed when the image is private, e.g. [{name: ghcr-pull}]. See docs/en/deploy-kubernetes.md.
 imagePullSecrets: []
 
 # -- Keep 1 unless uploads are shared: storage.backend=s3, or storage.accessMode=ReadWriteMany.
 replicaCount: 1
 
-# First admin account. Created on first install only; later changes are ignored unless
-# admin.resetPassword=true (then set it back to false).
+# First admin account. Optional: left empty, the first admin is created in the browser at
+# <appUrl>/setup with the one-time setup code (see the release notes). Set here, it is created
+# on the first install only; later changes are ignored unless admin.resetPassword=true.
 admin:
   email: ""
   password: ""
@@ -40,7 +43,7 @@ content:
   contactEmail: ""
 
 secrets:
-  # -- false = use secrets.existingSecret instead (keys listed in docs/helm.md).
+  # -- false = use secrets.existingSecret instead (keys as in deploy/kubernetes/secret.example.yaml).
   create: true
   # -- Name of a Secret you manage yourself (when create=false).
   existingSecret: ""
@@ -209,7 +212,10 @@ migrate:
 # Scheduled jobs (replace Vercel Cron). Times are UTC.
 cron:
   enabled: true
-  timeZone: "Etc/UTC"
+  # "UTC" works on every cluster. A named zone such as "Europe/Berlin" needs the time zone
+  # database on the Kubernetes API server: k3s inside Rancher's container has none, and
+  # rejects it ("unknown time zone"). Empty: the controller's own time zone.
+  timeZone: "UTC"
   schedules:
     newsletter: "0 6 * * *"
     dailyCleanup: "30 2 * * *"

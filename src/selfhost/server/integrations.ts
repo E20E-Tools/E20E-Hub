@@ -10,6 +10,7 @@
  */
 import { decryptSecret, encryptSecret } from "@/lib/server-keys.server";
 import { db } from "./db";
+import { parseHostKey } from "./ssh-hostkey";
 import {
   installResendBridge,
   resetMailTransport,
@@ -89,6 +90,68 @@ export const INTEGRATION_FIELDS: readonly Field[] = [
     key: "OFFSITE_S3_PREFIX",
     secret: false,
     check: (v) => /^[A-Za-z0-9._/-]{1,200}$/.test(v) && !v.includes(".."),
+  },
+  // Other destinations through rclone (rclone.ts): SFTP, SMB, WebDAV, a mounted folder (NFS).
+  {
+    key: "OFFSITE_KIND",
+    secret: false,
+    check: (v) => /^(s3|sftp|smb|webdav|folder)$/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_HOST",
+    secret: false,
+    check: (v) => /^[A-Za-z0-9.:-]{1,253}$/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_PORT",
+    secret: false,
+    check: (v) => /^\d{1,5}$/.test(v) && Number(v) > 0 && Number(v) < 65536,
+  },
+  {
+    key: "OFFSITE_REMOTE_USER",
+    secret: false,
+    check: (v) => /^[^\s/:\\]{1,256}$/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_PASSWORD",
+    secret: true,
+    check: (v) => v.length <= 1024 && !/[\r\n]/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_SSH_KEY",
+    secret: true,
+    check: (v) =>
+      v.length <= 16_384 &&
+      /^-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]+-----END [A-Z ]*PRIVATE KEY-----$/.test(
+        v,
+      ),
+  },
+  {
+    key: "OFFSITE_REMOTE_HOST_KEY",
+    secret: false,
+    check: (v) => parseHostKey(v) !== null,
+  },
+  {
+    key: "OFFSITE_REMOTE_DOMAIN",
+    secret: false,
+    check: (v) => /^[A-Za-z0-9.-]{1,64}$/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_URL",
+    secret: false,
+    check: (v) =>
+      /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[\w.~%@+/-]*)?$/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_VENDOR",
+    secret: false,
+    check: (v) => /^(other|nextcloud|owncloud|sharepoint|fastmail)$/.test(v),
+  },
+  {
+    key: "OFFSITE_REMOTE_PATH",
+    secret: false,
+    check: (v) =>
+      /^[A-Za-z0-9._ /$-]{1,300}$/.test(v) && !v.split("/").includes(".."),
   },
 ];
 const KEYS = new Set(INTEGRATION_FIELDS.map((f) => f.key));

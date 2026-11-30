@@ -1,11 +1,10 @@
-EA-Hub is being installed in namespace "{{ .Release.Namespace }}".
-تم تثبيت EA-Hub. الخطوات التالية:
+EA-Hub is being installed in namespace "{{ .Release.Namespace }}". Next steps:
 
-1) Wait until it is ready / انتظر حتى يجهز (first start runs the database setup, 1–3 minutes):
+1) Wait until it is ready (the first start runs the database setup, 1–3 minutes):
 
    kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "ea-hub.fullname" . }} --timeout=10m
 
-2) Open the site / افتح الموقع:
+2) Open the site:
 {{- if and .Values.openshift.enabled .Values.openshift.route.enabled }}
 
    oc -n {{ .Release.Namespace }} get route {{ include "ea-hub.fullname" . }} -o jsonpath='{.spec.host}'
@@ -21,21 +20,22 @@ EA-Hub is being installed in namespace "{{ .Release.Namespace }}".
    then open http://localhost:8080   (set appUrl=http://localhost:8080 for correct links)
 {{- end }}
 
-3) Sign in / سجّل الدخول:  {{ .Values.appUrl }}/admin
+3) Sign in:  {{ .Values.appUrl }}/admin
 {{- if .Values.admin.email }}
    e-mail: {{ .Values.admin.email }}
 {{- if .Values.admin.password }}
    password: the one you set in admin.password
 {{- else }}
-   password (generated) / كلمة المرور المولّدة:
+   password (generated):
    kubectl -n {{ .Release.Namespace }} get secret {{ include "ea-hub.secretName" . }} -o jsonpath='{.data.admin-password}' | base64 -d; echo
 {{- end }}
 {{- else }}
-   ! No admin account yet. Set admin.email and admin.password, then run `helm upgrade` again.
-   ! لا يوجد حساب مدير بعد: اضبط admin.email و admin.password ثم أعد تشغيل helm upgrade.
+   No admin account yet: create it in the browser at {{ .Values.appUrl }}/setup
+   with this one-time setup code:
+   kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "ea-hub.fullname" . }} -c app -- node selfhost/scripts/setup-code.mjs
 {{- end }}
 
-Useful commands / أوامر مفيدة:
+Useful commands:
    kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "ea-hub.fullname" . }} -c migrate   # database setup log
    kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "ea-hub.fullname" . }} -f           # app log
 {{- if .Values.backup.enabled }}

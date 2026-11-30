@@ -110,7 +110,12 @@ try {
     log(`admin account ${action}`);
   } else {
     const [{ n }] = await sql`select count(*)::int as n from public.user_roles where role = 'admin'`;
-    if (n === 0) log("no admin yet — set ADMIN_EMAIL and ADMIN_PASSWORD and run again");
+    if (n === 0) {
+      // The first admin is created in the browser with a one-time code (first-run.ts). The code
+      // itself is not logged (logs are often collected where others read them): the command is.
+      const site = (process.env.APP_URL || "").replace(/\/+$/, "");
+      log(`no admin account yet: open ${site || "the site"}/setup with the setup code from: node selfhost/scripts/setup-code.mjs (in the app container)`);
+    }
   }
   log("done");
 } catch (error) {

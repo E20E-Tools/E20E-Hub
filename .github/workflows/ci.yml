@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths-ignore: ["docs/**", "*.md"] # documentation-only changes do not need the full CI
   pull_request:
-    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +16,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Docs-only pull requests (docs/**, *.md at the root) skip the jobs below; "All checks"
+  # still reports, so it can be a required check on main.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only "origin/$BASE_REF...HEAD")
+            echo "$files"
+            if [ -n "$files" ] && ! grep -qvE '^(docs/.*|[^/]+\.md)$' <<<"$files"; then code=false; fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -76,6 +98,8 @@ jobs:
   # Managed PostgreSQL (RDS, Azure, Cloud SQL…): the admin account is not a superuser and
   # cannot grant BYPASSRLS. The setup must fall back to "owner mode" and still pass.
   managed-db:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -112,6 +136,8 @@ jobs:
         run: npx vitest run src/selfhost/test
 
   helm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write # commits regenerated deploy/kubernetes on main
@@ -210,20 +236,19 @@ jobs:
           PY
       - name: Render raw Kubernetes manifests from the chart
         run: bash deploy/kubernetes/render.sh
-      - name: Commit regenerated manifests (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Pull request with the regenerated manifests (main only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
-          if git diff --quiet -- deploy/kubernetes; then echo "manifests up to date"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deploy/kubernetes
-          git commit -m "chore: regenerate deploy/kubernetes from the Helm chart"
-          git push
+          bash selfhost/ci/bot-pr.sh bot/kubernetes-manifests "chore: regenerate deploy/kubernetes from the Helm chart" deploy/kubernetes
       - name: Note when manifests differ (pull requests)
         if: github.event_name != 'push'
         run: git diff --quiet -- deploy/kubernetes || echo "::notice::deploy/kubernetes will be regenerated on merge"
 
   compose-e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -399,6 +424,8 @@ jobs:
   # A real browser against the compose stack: password sign-in, and single sign-on through a
   # real Keycloak (admin by group, refused staff member, refused outside domain).
   browser-e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -482,6 +509,8 @@ jobs:
   # PostgreSQL high availability: the chart with the CloudNativePG operator, 2 instances,
   # including a failover of the primary while the app keeps working.
   kind-cloudnativepg:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -542,6 +571,8 @@ jobs:
   # from an EAHub resource, and reconciles do not upgrade the release (or regenerate secrets)
   # when nothing changed.
   operator:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       CSV: deploy/operator/bundle/manifests/ea-hub.clusterserviceversion.yaml
@@ -661,6 +692,8 @@ jobs:
   # Docker Engine and Compose v2 from Docker's repository, and downloads EA-Hub.
   # (Containers have no systemd, so the Docker service itself is checked on the VM job below.)
   prepare-server:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -680,7 +713,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh
+        run: shellcheck -S warning prepare-server.sh selfhost/scripts/mount-offsite.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -699,6 +732,8 @@ jobs:
   # The script on a real VM (systemd, Docker already present): idempotent, and the stack starts
   # from the downloaded folder.
   prepare-server-vm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -730,6 +765,8 @@ jobs:
   # The setup wizard exactly as the docs run it (./setup.sh, answers typed at the prompts),
   # twice: the second run must keep every secret and the admin account.
   setup-wizard:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -743,10 +780,10 @@ jobs:
           # Ports 8080/8443, and Caddy's own certificate authority (no Let's Encrypt in CI).
           printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\nHTTP_PORT=8080\nHTTPS_PORT=8443\nTLS_ISSUER=internal\n' > .env
           # The only questions: address (this server's IP, which becomes its HTTPS temporary name;
-          # a private IP like the runner's is typed, not suggested), admin e-mail, password twice,
-          # Postgres password (empty = generate). Then it starts.
+          # a private IP like the runner's is typed, not suggested) and the Postgres password
+          # (empty = generate). No account questions. Then it starts and prints the setup code.
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-          printf '%s\n' "$ip" wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          printf '%s\n' "$ip" '' | ./setup.sh | tee setup.log
           name="${ip//./-}.sslip.io"
           grep -qx "APP_URL='https://$name:8443'" .env || { grep '^APP_URL' .env; exit 1; }
           echo "NAME=$name" >> "$GITHUB_ENV"
@@ -755,11 +792,35 @@ jobs:
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           https() { curl -fsS -k --resolve "$name:8443:127.0.0.1" "https://$name:8443$1" "${@:2}"; }
           https /about -o /dev/null
+          # The first admin, in the browser: /admin leads to /setup, which needs the setup code.
+          grep -q "Create the admin account: open https://$name:8443/setup" setup.log
+          code=$(grep -oE 'Setup code: [0-9A-Z]{4}(-[0-9A-Z]{4}){3}' setup.log | awk '{print $3}')
+          test -n "$code"
+          test "$(docker compose exec -T app node selfhost/scripts/setup-code.mjs)" = "$code"
+          # The log names the link and the command, never the code itself.
+          docker compose logs migrate | grep -q "no admin account yet: open https://$name:8443/setup with the setup code from: node selfhost/scripts/setup-code.mjs"
+          test -z "$(docker compose logs migrate app | grep -F "$code" || true)"
+          test "$(curl -s -k --resolve "$name:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$name:8443/admin")" = "303 https://$name:8443/setup"
+          https /setup | grep -q 'Create the admin account'
+          form() { curl -s -k --resolve "$name:8443:127.0.0.1" -o setup.html -w '%{http_code}' -X POST "https://$name:8443/setup" \
+            -H "origin: https://$name:8443" --data-urlencode "code=$1" --data-urlencode email=wiz-admin@example.com \
+            --data-urlencode password=wiz-admin-password --data-urlencode confirm=wiz-admin-password; }
+          test "$(form AAAA-BBBB-CCCC-DDDD)" = 400
+          grep -q 'setup code is not right' setup.html
+          # Typed loosely (lower case, no dashes) it still works.
+          test "$(form "$(echo "$code" | tr 'A-Z' 'a-z' | tr -d -)")" = 200
+          grep -q 'admin account is ready' setup.html
+          # Closed for good once the admin exists.
+          test "$(curl -s -k --resolve "$name:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$name:8443/setup")" = "303 https://$name:8443/admin"
+          test "$(form "$code")" = 303
           https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -e '.access_token | length > 20'
+          # No password from the deployment (the wizard writes the empty value as '').
+          test -z "$(grep -E "^ADMIN_PASSWORD='[^']+'" .env || true)"
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
-          grep -q "^CONTACT_EMAIL='wiz-admin@example.com'" .env   # the contact form goes to the admin
+          # The contact form goes to the admin chosen at /setup.
+          test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select recipient_email from public.contact_settings')" = wiz-admin@example.com
           # A wizard install leaves mail and keys to the admin panel: nothing there is locked by .env
           # (docker-compose passes SMTP_PORT=587), and the port of a mail server can be saved.
           WT=$(https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
@@ -803,10 +864,11 @@ jobs:
           https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
-          # address, e-mail (both kept), change admin password? (no). SMTP and keys in .env are kept.
+          # The address (kept); nothing else is asked. SMTP and keys in .env are kept.
           # (The address chosen in the panel stays: the .env address it was chosen against is unchanged.)
           printf 'SMTP_HOST=smtp.ci.test\nOPENAI_API_KEY=ci-kept-key\n' >> .env
-          printf '%s\n' '' '' n | ./setup.sh
+          printf '%s\n' '' '' | ./setup.sh | tee setup2.log
+          test -z "$(grep 'Create the admin account' setup2.log || true)"   # an admin exists: no code
           grep -q "^SMTP_HOST='smtp.ci.test'" .env
           grep -q "^OPENAI_API_KEY='ci-kept-key'" .env
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1
@@ -836,6 +898,8 @@ jobs:
   #  - OpenShift mode under OpenShift's rules: the restricted Pod Security level and a random,
   #    non-root user ID with group 0 in every pod (what the restricted-v2 SCC assigns).
   kind-plain-yaml-and-openshift:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -921,6 +985,8 @@ jobs:
   # the same settings, menu and products as the package, images served from it, nothing
   # reloaded on the next start, and SEED_CONTENT=false keeps the plain default design.
   content-seed:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1105,6 +1171,137 @@ jobs:
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | jq -e '.copied | index("2026-01-01_0100") == null'
           docker rm -f s3
           docker compose exec -T backup rm -rf /backups/2026-01-01_0100
+      - name: Off-server copies to SFTP, WebDAV, SMB and an NFS folder from the admin panel
+        timeout-minutes: 20
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          A=http://localhost:8080/api/selfhost
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          auth=(-H "authorization: Bearer $TOKEN")
+          save() { curl -fsS -X POST "${auth[@]}" -H 'content-type: application/json' -d "{\"values\":$1}" "$A/settings/integrations" >/dev/null; }
+          # The test's answer in out.json, its HTTP status on stdout.
+          testc() { curl -s -m 150 -o out.json -w '%{http_code}' -X POST "${auth[@]}" "$A/settings/integrations/test-offsite"; }
+          copy() { curl -fsS -X POST "${auth[@]}" "$A/backups/offsite" | tee copied.json; echo; }
+          copied() { jq -e --arg n "$B" '.copied | index($n) != null' copied.json >/dev/null; }
+          # Under bash -e a failing "! cmd" never stops the step: test explicitly.
+          notcopied() { jq -e --arg n "$B" '.copied | index($n) == null' copied.json >/dev/null; }
+          detail() { curl -fsS "${auth[@]}" "$A/status" | jq -e --arg re "$1" '[.backups[].offsiteDetail | select(. != null)] | any(test($re))' >/dev/null; }
+          at() { curl -fsS "${auth[@]}" "$A/status" | jq -r --arg n "$B" '[.backups[] | select(.name == $n)][0] | "\(.offsiteAt) \(.offsiteDetail)"'; }
+          net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          # The rclone in the app image, run as the app does.
+          docker compose exec -T app rclone version | head -n 1
+          # A backup older than 10 minutes, with a 70 MB file.
+          name=$(curl -fsS "${auth[@]}" "$A/status" | jq -r '.backups[0].name')
+          B=2026-01-02_0100
+          docker compose exec -T backup cp -r "/backups/$name" "/backups/$B"
+          docker compose exec -T backup sh -c "head -c 70000000 /dev/urandom > /backups/$B/storage.tar.gz"
+
+          # --- SFTP (rclone serve sftp: its own host key) ---
+          docker run -d --name sftp --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --user ci --pass cipass123'
+          sleep 3
+          save '{"OFFSITE_KIND":"sftp","OFFSITE_REMOTE_HOST":"sftp","OFFSITE_REMOTE_PORT":"2022","OFFSITE_REMOTE_USER":"ci","OFFSITE_REMOTE_PASSWORD":"cipass123"}'
+          # The first test shows the server's key; nothing is sent before it is trusted.
+          test "$(testc)" = 200
+          jq -e '.ok == null and .changed == false and (.hostKey.fingerprint | startswith("SHA256:"))' out.json
+          line=$(jq -r .hostKey.line out.json)
+          copy; notcopied
+          detail 'not trusted'
+          # A different saved key: reported as changed, and copies refuse to connect.
+          save '{"OFFSITE_REMOTE_HOST_KEY":"[sftp]:2022 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"}'
+          test "$(testc)" = 200
+          jq -e '.ok == null and .changed == true' out.json
+          copy; notcopied
+          save "{\"OFFSITE_REMOTE_HOST_KEY\":\"$line\"}"
+          test "$(testc)" = 200
+          jq -e '.ok | test("sftp://ci@sftp:2022/ea-hub-backups/")' out.json
+          copy; copied
+          cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/database.dump") "backups/$B/database.dump"
+          cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
+          at | grep -vq '^null'
+          # A wrong password: the test says why.
+          save '{"OFFSITE_REMOTE_PASSWORD":"wrong-password"}'
+          test "$(testc)" = 502
+          jq -e '.message | length > 0' out.json
+          save '{"OFFSITE_REMOTE_PASSWORD":"cipass123"}'
+          docker rm -f sftp
+          # Sign-in with an SSH key (the panel's key field) instead of a password.
+          ssh-keygen -q -t ed25519 -N '' -f cikey
+          chmod 644 cikey.pub
+          docker run -d --name sftpkey --network "$net" -v "$PWD/cikey.pub:/keys/authorized_keys:ro" \
+            --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --authorized-keys /keys/authorized_keys'
+          sleep 3
+          key=$(jq -Rs . cikey)
+          save "{\"OFFSITE_REMOTE_HOST\":\"sftpkey\",\"OFFSITE_REMOTE_PASSWORD\":null,\"OFFSITE_REMOTE_SSH_KEY\":$key,\"OFFSITE_REMOTE_HOST_KEY\":null}"
+          test "$(testc)" = 200
+          line=$(jq -r .hostKey.line out.json)
+          test "$line" != null
+          save "{\"OFFSITE_REMOTE_HOST_KEY\":\"$line\"}"
+          test "$(testc)" = 200
+          jq -e '.ok | test("sftp://ci@sftpkey:2022/ea-hub-backups/")' out.json
+          copy; copied
+          cmp <(docker exec sftpkey cat "/data/ea-hub-backups/$B/database.dump") "backups/$B/database.dump"
+          docker rm -f sftpkey
+
+          # --- WebDAV (rclone serve webdav). A new destination: copied there again. ---
+          docker run -d --name webdav --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data && exec rclone serve webdav /data --addr :8081 --user ci --pass cipass123'
+          sleep 3
+          save '{"OFFSITE_KIND":"webdav","OFFSITE_REMOTE_URL":"http://webdav:8081","OFFSITE_REMOTE_PATH":"ea-hub","OFFSITE_REMOTE_PASSWORD":"cipass123","OFFSITE_REMOTE_SSH_KEY":null}'
+          at | grep -q '^null'
+          test "$(testc)" = 200
+          jq -e '.ok | test("http://webdav:8081/ea-hub/")' out.json
+          copy; copied
+          cmp <(docker exec webdav cat "/data/ea-hub/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
+          docker rm -f webdav
+
+          # --- SMB (a Samba server, share "Data") ---
+          mkdir -p smbdata && chmod 777 smbdata
+          docker run -d --name smb --network "$net" -e NAME=Data -e USER=ci -e PASS=cipass123 \
+            -v "$PWD/smbdata:/storage" -v "$PWD/smbdata:/shared" dockurr/samba
+          # Wait until Samba listens before testing.
+          for i in $(seq 1 30); do docker exec smb sh -c 'nc -z 127.0.0.1 445 2>/dev/null || (echo > /dev/tcp/127.0.0.1/445) 2>/dev/null' && break; sleep 2; done
+          docker logs smb 2>&1 | tail -n 5
+          save '{"OFFSITE_KIND":"smb","OFFSITE_REMOTE_HOST":"smb","OFFSITE_REMOTE_PORT":null,"OFFSITE_REMOTE_PATH":"Data/ea-hub"}'
+          for i in $(seq 1 5); do [ "$(testc)" = 200 ] && break; cat out.json; echo; sleep 5; done
+          cat out.json; echo
+          jq -e '.ok | test("smb://smb/Data/ea-hub/")' out.json
+          copy; copied
+          sudo cmp "smbdata/ea-hub/$B/database.dump" "backups/$B/database.dump"
+          docker rm -f smb
+
+          # --- A folder on the server: refused on the backups' disk, then an NFS share ---
+          save '{"OFFSITE_KIND":"folder","OFFSITE_REMOTE_PATH":null}'
+          test "$(testc)" = 502
+          jq -e '.message | test("same disk")' out.json
+          copy; notcopied
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nfs-kernel-server >/dev/null
+          sudo mkdir -p /srv/nfs && sudo chown 1000:0 /srv/nfs
+          echo '/srv/nfs 127.0.0.1(rw,sync,no_subtree_check,all_squash,anonuid=1000,anongid=0)' | sudo tee /etc/exports
+          sudo exportfs -ra
+          sudo selfhost/scripts/mount-offsite.sh nfs 127.0.0.1:/srv/nfs
+          sudo selfhost/scripts/mount-offsite.sh status
+          grep -q "$PWD/offsite-folder nfs" /etc/fstab
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 2; done
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          auth=(-H "authorization: Bearer $TOKEN")
+          test "$(testc)" = 200
+          jq -e '.ok | test("/offsite-folder/ea-hub-backups/")' out.json
+          copy; copied
+          cmp "/srv/nfs/ea-hub-backups/$B/storage.tar.gz" "backups/$B/storage.tar.gz"
+          sudo selfhost/scripts/mount-offsite.sh remove
+          [ -z "$(grep "$PWD/offsite-folder" /etc/fstab || true)" ]
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 2; done
+          test "$(testc)" = 502
+
+          save '{"OFFSITE_KIND":null,"OFFSITE_REMOTE_SSH_KEY":null,"OFFSITE_REMOTE_HOST":null,"OFFSITE_REMOTE_USER":null,"OFFSITE_REMOTE_PASSWORD":null,"OFFSITE_REMOTE_HOST_KEY":null,"OFFSITE_REMOTE_URL":null}'
+          docker compose exec -T backup rm -rf "/backups/$B"
       - name: Backup tasks from the admin panel (back up now, restore test, restore, upload)
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
@@ -1220,6 +1417,8 @@ jobs:
   # One-click cloud templates: Bicep compiles (and the ARM file for the "Deploy to Azure"
   # button is regenerated on main), CloudFormation passes cfn-lint, Terraform validates.
   cloud-templates:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write # commits the regenerated azuredeploy.json on main
@@ -1240,20 +1439,18 @@ jobs:
           terraform fmt -check -diff
           terraform init -backend=false -input=false
           terraform validate
-      - name: Commit the regenerated ARM template (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Pull request with the regenerated ARM template (main only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
-          if git diff --quiet -- deploy/cloud/azure/azuredeploy.json && git ls-files --error-unmatch deploy/cloud/azure/azuredeploy.json >/dev/null 2>&1; then
-            echo "azuredeploy.json up to date"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deploy/cloud/azure/azuredeploy.json
-          git commit -m "chore: regenerate deploy/cloud/azure/azuredeploy.json from main.bicep"
-          git push
+          bash selfhost/ci/bot-pr.sh bot/azure-template "chore: regenerate deploy/cloud/azure/azuredeploy.json from main.bicep" deploy/cloud/azure/azuredeploy.json
 
   # Upgrade path: install the latest published release with data, upgrade to this code,
   # and check that nothing was lost (compose and Helm).
   upgrade-compose:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1319,6 +1516,8 @@ jobs:
   # tag, image pinned by the wizard) is updated to this commit (tagged v99.0.0 locally, its image
   # present only locally: the offline path), then a broken release (v99.0.1) is rolled back.
   update-script:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1397,6 +1596,8 @@ jobs:
         run: docker compose logs --tail=80
 
   upgrade-helm:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1448,6 +1649,8 @@ jobs:
   # Offline bundle: build it for the latest release, drop the images, load them from the
   # bundle and start the stack from the bundle folder without pulling anything.
   airgap-bundle:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1477,6 +1680,8 @@ jobs:
 
   # Security scan (OWASP ZAP baseline) and load test (k6) against the running compose stack.
   zap-and-load:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1551,6 +1756,8 @@ jobs:
   # The release image (with the local search model) on the distroless base: the native
   # libraries of the model must load, and the image must stay free of fixable criticals/highs.
   image-full:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1577,6 +1784,8 @@ jobs:
           format: table
 
   kind:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1596,9 +1805,10 @@ jobs:
             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password \
             --set metrics.enabled=true --set networkPolicy.enabled=true \
             --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk \
-            --timeout 10m
-          # Not --wait: with WaitForFirstConsumer storage (kind, k3s local-path, many CSI) the
-          # backups PVC stays Pending until the first backup runs. Wait for the workloads.
+            --wait --timeout 10m
+          # --wait as Rancher installs: every volume must bind at install (kind's storage waits
+          # for the first pod, like k3s local-path), including the backups volume.
+          kubectl -n ea-hub get pvc
           kubectl -n ea-hub rollout status statefulset/ea-hub-postgres --timeout=10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           kubectl -n ea-hub get pods
@@ -1668,3 +1878,138 @@ jobs:
           kubectl -n ea-hub describe pods | tail -100
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true
+
+  # Installing from an existing Rancher, as users do: Apps -> Repositories (the chart
+  # repository) -> Charts -> EA-Hub -> Install, through Rancher's own API (the same call as
+  # the Install button: Rancher runs helm with --wait). The Rancher here is only the test
+  # fixture: K3s with Rancher installed by Helm, as on a real Rancher server.
+  rancher-apps:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04]
+    name: rancher-apps (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    env:
+      RANCHER: rancher.127-0-0-1.sslip.io
+      EAHUB: ea-hub.127-0-0-1.sslip.io
+      KUBECONFIG: /home/runner/k3s.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the app image
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
+          docker save ea-hub-selfhost:ci -o /tmp/ea-hub.tar
+      - name: A Rancher server (K3s at a version Rancher supports, cert-manager, Rancher)
+        run: |
+          helm repo add rancher-stable https://releases.rancher.com/server-charts/stable
+          helm repo add jetstack https://charts.jetstack.io
+          helm repo update
+          chart=$(helm show chart rancher-stable/rancher)
+          echo "$chart" | grep -E '^(version|kubeVersion):'
+          # K3s's newest release is often ahead of what Rancher supports ("< 1.37.0-0").
+          minor=$(awk -F'[<.]' '/^kubeVersion:/{gsub(/ /,""); for(i=1;i<=NF;i++) if($i ~ /^1$/){print $(i+1)-1; exit}}' <<<"$chart")
+          curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="v1.$minor" sh -s - --write-kubeconfig-mode 644
+          cp /etc/rancher/k3s/k3s.yaml "$KUBECONFIG"
+          for i in $(seq 1 60); do kubectl get nodes 2>/dev/null | grep -q ' Ready' && break; sleep 5; done
+          for i in $(seq 1 60); do kubectl -n kube-system get deploy traefik >/dev/null 2>&1 && break; sleep 5; done
+          kubectl -n kube-system rollout status deploy/traefik --timeout=5m
+          sudo k3s ctr images import /tmp/ea-hub.tar
+          helm install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true --wait --timeout 10m
+          helm install rancher rancher-stable/rancher -n cattle-system --create-namespace \
+            --set hostname="$RANCHER" --set replicas=1 --set bootstrapPassword=ci-rancher-bootstrap \
+            --set ingress.tls.source=rancher --set ingress.ingressClassName=traefik --wait --timeout 15m
+          for i in $(seq 1 60); do curl -fsk "https://$RANCHER/ping" >/dev/null && break; sleep 5; done
+      - name: "Rancher: Apps -> Repositories -> Create (this change's chart, as an http index)"
+        run: |
+          ip=$(hostname -I | awk '{print $1}')
+          mkdir -p /tmp/charts
+          helm package deploy/helm/ea-hub -d /tmp/charts
+          helm repo index /tmp/charts --url "http://$ip:8879"
+          (cd /tmp/charts && nohup python3 -m http.server 8879 >/tmp/charts.log 2>&1 &)
+          kubectl apply -f - <<YAML
+          apiVersion: catalog.cattle.io/v1
+          kind: ClusterRepo
+          metadata: { name: ea-hub }
+          spec: { url: "http://$ip:8879" }
+          YAML
+          for i in $(seq 1 60); do
+            [ -n "$(kubectl get clusterrepo ea-hub -o jsonpath='{.status.downloadTime}' 2>/dev/null)" ] && break; sleep 5
+          done
+          kubectl get clusterrepo ea-hub -o jsonpath='{.status}'; echo
+          test -n "$(kubectl get clusterrepo ea-hub -o jsonpath='{.status.downloadTime}')"
+      - name: "Rancher: Apps -> Charts -> EA-Hub -> Install"
+        run: |
+          token=$(curl -fsk -X POST "https://$RANCHER/v3-public/localProviders/local?action=login" \
+            -H 'content-type: application/json' \
+            -d '{"username":"admin","password":"ci-rancher-bootstrap","responseType":"json"}' | jq -r .token)
+          version=$(awk '/^version:/{print $2}' deploy/helm/ea-hub/Chart.yaml)
+          jq -n --arg v "$version" --arg host "$EAHUB" '{
+            charts: [{ chartName: "ea-hub", version: $v, releaseName: "ea-hub",
+              annotations: { "catalog.cattle.io/ui-source-repo-type": "cluster", "catalog.cattle.io/ui-source-repo": "ea-hub" },
+              values: { appUrl: ("http://" + $host),
+                ingress: { enabled: true, className: "traefik", host: $host },
+                admin: { email: "ci-admin@example.com" },
+                image: { repository: "docker.io/library/ea-hub-selfhost", tag: "ci", pullPolicy: "Never" } } }],
+            namespace: "ea-hub", wait: true, timeout: "900s", noHooks: false,
+            disableOpenAPIValidation: false, skipCRDs: false }' > install.json
+          kubectl create namespace ea-hub
+          curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
+            -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
+          op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
+          # The operation lives in the app's namespace; its helm pod in cattle-system.
+          for i in $(seq 1 30); do
+            pod=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podName}' 2>/dev/null || true)
+            [ -n "$pod" ] && break; sleep 2
+          done
+          ns=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podNamespace}')
+          op=$pod
+          # As in Rancher's UI: the operation's helm log, until the app is deployed or failed.
+          for i in $(seq 1 120); do
+            state=$(kubectl -n ea-hub get apps.catalog.cattle.io ea-hub -o jsonpath='{.status.summary.state}' 2>/dev/null || true)
+            [ "$state" = deployed ] && break
+            phase=$(kubectl -n "$ns" get pod "$op" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+            [ "$phase" = Failed ] && break
+            sleep 10
+          done
+          kubectl -n "$ns" logs "$op" -c helm | tail -n 30
+          kubectl -n "$ns" logs "$op" -c helm | grep -q -- '--wait'
+          test "$(kubectl -n ea-hub get apps.catalog.cattle.io ea-hub -o jsonpath='{.status.summary.state}')" = deployed
+      - name: The installed app works
+        run: |
+          kubectl -n ea-hub get pods,pvc
+          test -z "$(kubectl -n ea-hub get pvc --no-headers | grep -v Bound || true)"
+          curl -fsS "http://$EAHUB/healthz" | grep -q '"ok":true'
+          test "$(kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
+          test "$(kubectl -n ea-hub get pod ea-hub-postgres-0 -o jsonpath='{.spec.securityContext.runAsUser}')" = 70
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods,pvc,ingress -A || true
+          kubectl -n ea-hub describe pods || true
+          kubectl -n ea-hub get events --sort-by=.lastTimestamp || true
+          kubectl -n ea-hub logs ea-hub-postgres-0 --tail=60 || true
+          kubectl -n ea-hub logs ea-hub-postgres-0 --previous --tail=40 || true
+          kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=60 || true
+          # What blocks a process inside the database container (AppArmor, seccomp)?
+          kubectl -n ea-hub exec ea-hub-postgres-0 -- cat /proc/1/attr/current || true
+          kubectl -n ea-hub exec ea-hub-postgres-0 -- grep -E 'Seccomp|NoNewPrivs' /proc/1/status || true
+          sudo dmesg | grep -iE 'apparmor="DENIED"|audit' | tail -n 30 || true
+          uname -r; apparmor_status 2>/dev/null | head -n 5 || sudo aa-status 2>/dev/null | head -n 5 || true
+          kubectl get clusterrepo ea-hub -o yaml || true
+          cat /tmp/charts.log || true
+
+  # One check for branch protection: every job above passed (or was skipped for docs only).
+  all-checks:
+    name: All checks
+    if: always()
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' >/dev/null

@@ -114,6 +114,8 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_RESET_PASSWORD: ${ADMIN_RESET_PASSWORD:-false}
+      # Named in the log while there is no admin yet (the /setup link).
+      APP_URL: ${APP_URL:-}
       # Built-in design and content for a new database (selfhost/content).
       SEED_CONTENT: ${SEED_CONTENT:-true}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
@@ -169,6 +171,14 @@ services:
       - backup-incoming:/backup-incoming
       # "New SSL certificate": the name to replace, read by Caddy when it starts (caddy-start.sh).
       - caddy-control:/caddy-control
+      # Off-server copies to a folder (Settings: "Folder on the server"): an NFS share or a
+      # second disk mounted at ./offsite-folder (selfhost/scripts/mount-offsite.sh, which
+      # restarts the app so it sees the mount).
+      - type: bind
+        source: ${OFFSITE_FOLDER:-./offsite-folder}
+        target: /offsite-folder
+        bind:
+          create_host_path: true
     depends_on:
       migrate:
         condition: service_completed_successfully

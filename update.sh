@@ -113,7 +113,7 @@ main() {
   info "installed: $current   newest: $target"
 
   if [ "$current" = "$target" ] && [ "$(env_get EA_HUB_IMAGE)" = "$IMAGE_REPO:${target#v}" ]; then
-    bold "✓ already up to date / محدَّث"
+    bold "✓ already up to date"
     exit 0
   fi
   [ "$check" = 1 ] && { bold "update available: $target   (run ./update.sh)"; exit 0; }
@@ -124,14 +124,14 @@ main() {
   fi
   if [ "$yes" != 1 ]; then
     local a
-    read -r -p "  Update $current → $target? / تحديث؟ [Y/n] " a || true
+    read -r -p "  Update $current → $target? [Y/n] " a || true
     case "${a:-y}" in [Yy]*) ;; *) info "cancelled"; exit 0 ;; esac
   fi
 
   # 1. Backup (database + uploaded files) while the current version runs.
   local backup=""
   if docker compose ps backup --status running -q 2>/dev/null | grep -q .; then
-    info "backup… / نسخة احتياطية…"
+    info "backup…"
     backup=$(docker compose exec -T backup sh /backup/backup.sh now | sed -n 's/.*saved \([^ ]*\).*/\1/p' | tail -n 1)
     [ -n "$backup" ] || die "the backup failed: nothing was changed"
     info "backup: $backup (./backups/$backup)"
@@ -139,7 +139,7 @@ main() {
     warn "the backup service is not running: no backup taken (start it with: docker compose up -d backup)"
     if [ "$yes" != 1 ]; then
       local a
-      read -r -p "  Continue without a backup? / المتابعة دون نسخة احتياطية؟ [y/N] " a || true
+      read -r -p "  Continue without a backup? [y/N] " a || true
       case "${a:-n}" in [Yy]*) ;; *) info "cancelled"; exit 0 ;; esac
     fi
   fi
@@ -168,10 +168,10 @@ main() {
   fi
 
   # 3. Restart: the migrate service updates the database, then the app starts.
-  info "restart… / إعادة التشغيل…"
+  info "restart…"
   if docker compose up -d --remove-orphans && wait_healthy "${UPDATE_WAIT_SECONDS:-600}"; then
     echo
-    bold "✓ EA-Hub $target is running / يعمل"
+    bold "✓ EA-Hub $target is running"
     [ -n "$backup" ] && info "backup from before the update: ./backups/$backup"
     exit 0
   fi

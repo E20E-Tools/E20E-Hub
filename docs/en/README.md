@@ -30,6 +30,8 @@ EA-Hub runs anywhere that can run a Linux container and a PostgreSQL 16 database
 
 **Single sign-on** (Microsoft Entra ID, Keycloak, Okta, Google…) works on every platform: see [single-sign-on.md](single-sign-on.md).
 
+**After installing:** [Backup and restore](backup.md) · [Updating](updating.md) · [Troubleshooting](troubleshooting.md) · [Architecture](architecture.md) · [What each platform asks for and manages](platforms.md)
+
 ## What every installation is made of
 
 ![What gets deployed](images/architecture.svg)
@@ -68,7 +70,7 @@ All guides use the same settings, under two names: environment variables (Docker
 | `DB_SSLMODE` | `externalDatabase.sslmode` | `require` for most managed databases |
 | `POSTGRES_PASSWORD` / `DATABASE_ADMIN_URL` | `secrets.postgresPassword` | Admin connection used only to prepare the database |
 | `MIGRATE_ON_START` | – | `true`: prepare the database when the app starts (cloud platforms) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin.email`, `admin.password` | First admin, created once |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin.email`, `admin.password` | Optional: the first admin, created during the deployment. Empty: created in the browser at `/setup` with the one-time setup code (`node selfhost/scripts/setup-code.mjs` in the app container) |
 | `STORAGE_DIR` | – | Where uploads are stored (default `/data/storage`) |
 | `TRUST_PROXY_HOPS` | `trustProxyHops` | Proxies in front of the app that append to `X-Forwarded-For` (default 1) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | `smtp.*` | Outgoing e-mail |

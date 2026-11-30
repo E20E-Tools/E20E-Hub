@@ -65,10 +65,18 @@ spec:
               containerPort: 3000
           env:
             {{- include "ea-hub.appEnv" . | nindent 12 }}
-          {{- if include "ea-hub.fileStorage" . }}
+          {{- if or (include "ea-hub.fileStorage" .) (include "ea-hub.backupsInWeb" .) }}
           volumeMounts:
+            {{- if include "ea-hub.fileStorage" . }}
             - name: storage
               mountPath: /data/storage
+            {{- end }}
+            {{- if include "ea-hub.backupsInWeb" . }}
+            # Unused by the app: binds the backups volume at install (see ea-hub.backupsInWeb).
+            - name: backups
+              mountPath: /mnt/ea-hub-backups
+              readOnly: true
+            {{- end }}
           {{- end }}
           startupProbe:
             httpGet: { path: /healthz, port: http }
@@ -87,11 +95,19 @@ spec:
             {{- include "ea-hub.containerSecurity" . | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-      {{- if include "ea-hub.fileStorage" . }}
+      {{- if or (include "ea-hub.fileStorage" .) (include "ea-hub.backupsInWeb" .) }}
       volumes:
+        {{- if include "ea-hub.fileStorage" . }}
         - name: storage
           persistentVolumeClaim:
             claimName: {{ .Values.storage.existingClaim | default (printf "%s-storage" (include "ea-hub.fullname" .)) }}
+        {{- end }}
+        {{- if include "ea-hub.backupsInWeb" . }}
+        - name: backups
+          persistentVolumeClaim:
+            claimName: {{ include "ea-hub.fullname" . }}-backups
+            readOnly: true
+        {{- end }}
       {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

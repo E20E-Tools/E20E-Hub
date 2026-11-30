@@ -52,7 +52,9 @@ metadata:
     app.kubernetes.io/component: cron
 spec:
   schedule: {{ $schedule | quote }}
-  timeZone: {{ $.Values.cron.timeZone | quote }}
+  {{- with $.Values.cron.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
