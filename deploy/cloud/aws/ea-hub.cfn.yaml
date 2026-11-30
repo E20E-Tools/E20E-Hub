@@ -79,9 +79,10 @@ Rules:
   ExistingVpcNeedsSubnets:
     RuleCondition: !Not [!Equals [!Ref VpcId, ""]]
     Assertions:
-      - Assert: !Not [!Equals [!Join ["", !Ref PublicSubnets], ""]]
+      # Rules allow no Fn::Join: an empty list parameter is [""].
+      - Assert: !Not [!Contains [!Ref PublicSubnets, ""]]
         AssertDescription: With VpcId, give PublicSubnets (two).
-      - Assert: !Not [!Equals [!Join ["", !Ref PrivateSubnets], ""]]
+      - Assert: !Not [!Contains [!Ref PrivateSubnets, ""]]
         AssertDescription: With VpcId, give PrivateSubnets (two, with a NAT gateway).
 
 Resources:
