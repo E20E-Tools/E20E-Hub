@@ -236,21 +236,12 @@ jobs:
           PY
       - name: Render raw Kubernetes manifests from the chart
         run: bash deploy/kubernetes/render.sh
-      - name: Commit regenerated manifests (main only)
+      - name: Pull request with the regenerated manifests (main only)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
-          if git diff --quiet -- deploy/kubernetes; then echo "manifests up to date"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deploy/kubernetes
-          git commit -m "chore: regenerate deploy/kubernetes from the Helm chart"
-          # Another bot job may push first: then rebase on it and try again.
-          git push && exit 0
-          for i in 1 2 3 4 5; do
-            sleep $((i * 5))
-            git pull -q --rebase --autostash origin main && git push && exit 0
-          done
-          exit 1
+          bash selfhost/ci/bot-pr.sh bot/kubernetes-manifests "chore: regenerate deploy/kubernetes from the Helm chart" deploy/kubernetes
       - name: Note when manifests differ (pull requests)
         if: github.event_name != 'push'
         run: git diff --quiet -- deploy/kubernetes || echo "::notice::deploy/kubernetes will be regenerated on merge"
@@ -1423,22 +1414,12 @@ jobs:
           terraform fmt -check -diff
           terraform init -backend=false -input=false
           terraform validate
-      - name: Commit the regenerated ARM template (main only)
+      - name: Pull request with the regenerated ARM template (main only)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
-          if git diff --quiet -- deploy/cloud/azure/azuredeploy.json && git ls-files --error-unmatch deploy/cloud/azure/azuredeploy.json >/dev/null 2>&1; then
-            echo "azuredeploy.json up to date"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deploy/cloud/azure/azuredeploy.json
-          git commit -m "chore: regenerate deploy/cloud/azure/azuredeploy.json from main.bicep"
-          # Another bot job may push first: then rebase on it and try again.
-          git push && exit 0
-          for i in 1 2 3 4 5; do
-            sleep $((i * 5))
-            git pull -q --rebase --autostash origin main && git push && exit 0
-          done
-          exit 1
+          bash selfhost/ci/bot-pr.sh bot/azure-template "chore: regenerate deploy/cloud/azure/azuredeploy.json from main.bicep" deploy/cloud/azure/azuredeploy.json
 
   # Upgrade path: install the latest published release with data, upgrade to this code,
   # and check that nothing was lost (compose and Helm).
