@@ -45,7 +45,7 @@ The `Url` output is the site's admin page. Read the first admin password with `a
 
 **Your own domain and network** (optional): add `DomainName=hub.example.com CertificateArn=arn:aws:acm:…` (an ACM certificate in the same region; then point the domain to the `LoadBalancerDns` output), and/or `VpcId=vpc-… PublicSubnets=subnet-a,subnet-b PrivateSubnets=subnet-c,subnet-d` (the private ones need a NAT gateway).
 
-**Deleting a test stack:** deploy it with `DatabaseDeletionProtection=false`, or change that parameter before `aws cloudformation delete-stack`. A final database snapshot and the EFS file system are kept on purpose: delete them in RDS → Snapshots and EFS when you no longer need them.
+**Deleting a test stack:** deploy it with `DatabaseDeletionProtection=false`, or change that parameter before `aws cloudformation delete-stack`. A final database snapshot and the EFS file system are kept on purpose: delete them in RDS → Snapshots and EFS when you no longer need them. A creation that fails and rolls back keeps its EFS file system too: find leftovers with `aws efs describe-file-systems` and remove them with `aws efs delete-file-system --file-system-id fs-…`.
 
 The database runs RDS PostgreSQL 17, and RDS manages its password in Secrets Manager.
 
