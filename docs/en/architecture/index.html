@@ -8,28 +8,26 @@
       
       
       
-        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/kubernetes/">
+        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/en/architecture/">
       
       
-        <link rel="prev" href="../helm/">
+        <link rel="prev" href="../troubleshooting/">
       
       
-        <link rel="next" href="../kubernetes-local/">
       
-      
-      <link rel="icon" href="../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
     
     
       
-        <title>Kubernetes - EA-Hub self-host</title>
+        <title>Architecture - EA-Hub self-host</title>
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.6f8fc17f.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.6f8fc17f.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
       
       
 
@@ -48,9 +46,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/site-rtl.css">
-    
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -76,7 +72,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#kubernetes-helm-yaml" class="md-skip">
+        <a href="#how-the-self-hosted-version-works-for-developers" class="md-skip">
           Skip to content
         </a>
       
@@ -92,7 +88,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href=".." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+    <a href="../.." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -112,7 +108,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Kubernetes
+              Architecture
             
           </span>
         </div>
@@ -225,7 +221,7 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+    <a href="../.." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -255,11 +251,51 @@
   
   
     <li class="md-nav__item">
-      <a href=".." class="md-nav__link">
+      <a href="../.." class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platforms/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Platforms
   </span>
   
 
@@ -287,24 +323,24 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   <span class="md-ellipsis">
-    English
+    Deploy
   </span>
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_2">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
-            English
+            Deploy
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -315,11 +351,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/" class="md-nav__link">
+      <a href="../deploy-docker/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Overview
+    Docker Compose
   </span>
   
 
@@ -336,11 +372,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-docker/" class="md-nav__link">
+      <a href="../deploy-kubernetes/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Docker
+    Kubernetes (Helm or YAML)
   </span>
   
 
@@ -357,11 +393,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-kubernetes/" class="md-nav__link">
+      <a href="../deploy-kubernetes-local/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Kubernetes
+    Kubernetes on your computer
   </span>
   
 
@@ -378,28 +414,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-kubernetes-local/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes (local)
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../en/deploy-openshift/" class="md-nav__link">
+      <a href="../deploy-openshift/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -420,7 +435,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-rancher/" class="md-nav__link">
+      <a href="../deploy-rancher/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -441,7 +456,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-aws-ecs-fargate/" class="md-nav__link">
+      <a href="../deploy-aws-ecs-fargate/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -462,7 +477,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-azure-container-apps/" class="md-nav__link">
+      <a href="../deploy-azure-container-apps/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -483,11 +498,79 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-google-cloud-run/" class="md-nav__link">
+      <a href="../deploy-google-cloud-run/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Google Cloud Run
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Operate
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Operate
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Backup and restore
   </span>
   
 
@@ -504,11 +587,53 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/single-sign-on/" class="md-nav__link">
+      <a href="../updating/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Updating
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../single-sign-on/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Single sign-on
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Troubleshooting
   </span>
   
 
@@ -533,90 +658,6 @@
   
   
   
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
-        
-          
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
-            
-  
-  <span class="md-ellipsis">
-    العربية
-  </span>
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
-            <span class="md-nav__icon md-icon"></span>
-            العربية
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../install-docker/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Docker
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../helm/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Helm
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-    
-  
-  
-  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -629,7 +670,7 @@
           
   
   <span class="md-ellipsis">
-    Kubernetes
+    Architecture
   </span>
   
 
@@ -640,7 +681,7 @@
         
   
   <span class="md-ellipsis">
-    Kubernetes
+    Architecture
   </span>
   
 
@@ -662,18 +703,54 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#the-idea" class="md-nav__link">
     <span class="md-ellipsis">
-      الخطوات
+      The idea
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#the-replacement-parts" class="md-nav__link">
     <span class="md-ellipsis">
-      التحديث
+      The replacement parts
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-database-and-its-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      The database and its roles
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-changed-in-the-original-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      What changed in the original files
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      Known limits
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      Tests
     </span>
   </a>
   
@@ -682,287 +759,6 @@
     </ul>
   
 </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes-local/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes محلي
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../openshift/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    OpenShift
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../rancher/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Rancher
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../gitops/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    GitOps
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../aws-ecs-fargate/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    AWS ECS Fargate
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../azure-container-apps/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Azure Container Apps
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../google-cloud-run/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Google Cloud Run
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cloud-templates/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    قوالب السحابة
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../single-sign-on/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    الدخول الموحد
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../backup/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    النسخ الاحتياطي
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../updating/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    التحديث
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../architecture/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    البنية
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../troubleshooting/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    حل المشكلات
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
       
     </li>
   
@@ -995,18 +791,54 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#the-idea" class="md-nav__link">
     <span class="md-ellipsis">
-      الخطوات
+      The idea
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#the-replacement-parts" class="md-nav__link">
     <span class="md-ellipsis">
-      التحديث
+      The replacement parts
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-database-and-its-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      The database and its roles
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-changed-in-the-original-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      What changed in the original files
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      Known limits
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      Tests
     </span>
   </a>
   
@@ -1030,45 +862,98 @@
   
 
 
-<h1 id="kubernetes-helm-yaml">التثبيت على Kubernetes بدون Helm (ملفات YAML خام)<a class="headerlink" href="#kubernetes-helm-yaml" title="Permanent link">&para;</a></h1>
-<p>الملف <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/kubernetes/ea-hub.yaml"><code>deploy/kubernetes/ea-hub.yaml</code></a> مولَّد تلقائياً من الـ Helm chart. يُعاد توليده مع كل تحديث للفرع الرئيسي، لذا هو دائماً مطابق للـ chart. ولا يحتوي أي كلمة مرور: الأسرار تضعها أنت في ملف منفصل.</p>
-<h2 id="_1">الخطوات<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<ol>
-<li>
-<p><strong>أنشئ مساحة الأسماء:</strong>
-   <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>deploy/kubernetes/namespace.yaml
-</code></pre></div></p>
-</li>
-<li>
-<p><strong>جهّز الأسرار:</strong> انسخ <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/kubernetes/secret.example.yaml"><code>secret.example.yaml</code></a> إلى ملف خارج المستودع، مثل <code>~/ea-hub-secret.yaml</code>، واستبدل كل <code>CHANGE_ME</code> بقيمة عشوائية. لتوليد قيمة:
-   <div class="highlight"><pre><span></span><code>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span>
+<h1 id="how-the-self-hosted-version-works-for-developers">How the self-hosted version works (for developers)<a class="headerlink" href="#how-the-self-hosted-version-works-for-developers" title="Permanent link">&para;</a></h1>
+<h2 id="the-idea">The idea<a class="headerlink" href="#the-idea" title="Permanent link">&para;</a></h2>
+<p>The original EA-Hub is built on Supabase (Auth, PostgREST, Storage, Realtime) and Vercel (hosting, Cron). This version replaces both without rewriting the app's code:</p>
+<ul>
+<li><strong><code>@supabase/supabase-js</code> is no longer shipped.</strong> <code>vite.config.ts</code> aliases the package to <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/src/selfhost/supabase-js"><code>src/selfhost/supabase-js</code></a>, a small replacement that implements, with the same interface, only the part the app uses: <code>from().select().eq()…</code>, <code>rpc</code>, <code>auth</code>, <code>storage</code> and <code>channel</code>. The imports in the original code stay as they are. The real package is installed only for its types (devDependency) and is not part of the build.</li>
+<li><strong>On the server</strong>, <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/src/selfhost/server"><code>src/selfhost/server</code></a> runs the requests directly on PostgreSQL, inside a transaction that takes on the request's role, as PostgREST does:
+  <div class="highlight"><pre><span></span><code><span class="n">set_config</span><span class="p">(</span><span class="s1">'role'</span><span class="p">,</span><span class="w"> </span><span class="s1">'anon'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'authenticated'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'service_role'</span><span class="p">,</span><span class="w"> </span><span class="k">true</span><span class="p">)</span>
+<span class="n">set_config</span><span class="p">(</span><span class="s1">'request.jwt.claims'</span><span class="p">,</span><span class="w"> </span><span class="s1">'{...}'</span><span class="p">,</span><span class="w"> </span><span class="k">true</span><span class="p">)</span>
 </code></pre></div>
-   ثم طبّق الملف:
-   <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>~/ea-hub-secret.yaml
-</code></pre></div></p>
-</li>
-<li>
-<p><strong>عدّل العنوان:</strong> افتح <code>deploy/kubernetes/ea-hub.yaml</code> وابحث عن <code>ea-hub.local</code> (في <code>APP_URL</code> وفي الـ Ingress)، واستبدله باسم موقعك. وابحث عن <code>admin@example.com</code> (<code>ADMIN_EMAIL</code>) واستبدله ببريد المدير.</p>
-</li>
-<li>
-<p><strong>طبّق باقي الموارد:</strong>
-   <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>-f<span class="w"> </span>deploy/kubernetes/ea-hub.yaml
-kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/ea-hub
-</code></pre></div></p>
-</li>
-<li>
-<p><strong>للتجربة بدون Ingress:</strong>
-   <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>port-forward<span class="w"> </span>svc/ea-hub<span class="w"> </span><span class="m">8080</span>:80
-</code></pre></div>
-   ثم افتح <code>http://localhost:8080</code>.</p>
-</li>
-</ol>
-<h2 id="_2">التحديث<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>اسحب أحدث نسخة من المستودع، ثم أعد تطبيق الملف:</p>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>--tags<span class="w"> </span>-q<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="w"> </span>origin/main<span class="k">)</span><span class="s2">"</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>-f<span class="w"> </span>deploy/kubernetes/ea-hub.yaml
-</code></pre></div>
-<p>بعدها أعد تعديلات العنوان من الخطوة 3. لهذا السبب Helm أريح على المدى الطويل: انظر <a href="../helm/">helm.md</a>.</p>
+  So the RLS policies and the <code>auth.uid()</code>, <code>auth.role()</code> and <code>auth.jwt()</code> functions written in the original migrations work as they are, with the same protection.</li>
+<li><strong>In the browser</strong>, every request goes to the app itself under <code>/api/selfhost/*</code> (same origin, no keys in the bundle). The server runs it as <code>anon</code>, or <code>authenticated</code> with a valid session.</li>
+</ul>
+<h2 id="the-replacement-parts">The replacement parts<a class="headerlink" href="#the-replacement-parts" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Supabase / Vercel</th>
+<th>Replacement</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The platform: the <code>anon</code>/<code>authenticated</code>/<code>service_role</code> roles, the <code>auth</code> and <code>storage</code> schemas, the <code>supabase_realtime</code> publication</td>
+<td>Plain SQL applied before the migrations</td>
+<td><a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/selfhost/db/00-bootstrap.sql"><code>selfhost/db/00-bootstrap.sql</code></a></td>
+</tr>
+<tr>
+<td>PostgREST</td>
+<td>A QuerySpec → SQL compiler with bound parameters; identifiers are checked against the catalog</td>
+<td><code>server/compile.ts</code>, <code>server/execute.ts</code></td>
+</tr>
+<tr>
+<td>GoTrue (Auth)</td>
+<td><code>auth.users</code> with scrypt, HS256 JWTs, rotated refresh tokens stored as hashes, one-time recovery links, rate limiting</td>
+<td><code>server/auth.ts</code></td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Files on a persistent volume (or S3), metadata in <code>storage.objects</code> (storage RLS policies still apply), HMAC-signed links</td>
+<td><code>server/storage.ts</code></td>
+</tr>
+<tr>
+<td>Realtime</td>
+<td>A trigger sends <code>NOTIFY</code> for <code>supabase_realtime</code> tables; the browser receives SSE, and every row is read again with the subscriber's role, so RLS decides what they see</td>
+<td><code>server/realtime.ts</code>, <code>selfhost/db/90-post-migrate.sql</code></td>
+</tr>
+<tr>
+<td>Vercel Cron</td>
+<td>The <code>cron</code> service in Compose (<code>selfhost/scripts/cron.mjs</code>), CronJobs in Helm</td>
+<td></td>
+</tr>
+<tr>
+<td>Vercel's IP header</td>
+<td><code>X-Forwarded-For</code> from the trusted proxy (<code>TRUST_PROXY_HOPS</code>) becomes the <code>cf-connecting-ip</code> the original code reads</td>
+<td><code>server/http.ts</code></td>
+</tr>
+<tr>
+<td>Resend only</td>
+<td>A bridge that sends Resend requests over SMTP when <code>SMTP_HOST</code> is set</td>
+<td><code>server/mail.ts</code></td>
+</tr>
+</tbody>
+</table>
+<p>The internal secrets (JWT signing, file-link signing, the "service key") are derived with HKDF from <code>APP_ENCRYPTION_KEY</code>, so there are no extra keys to enter.</p>
+<h2 id="the-database-and-its-roles">The database and its roles<a class="headerlink" href="#the-database-and-its-roles" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>postgres</code> (the owner): runs the migrations only.</li>
+<li><code>eahub_app</code>: the login role the app uses. Not a superuser; a member of <code>anon</code>, <code>authenticated</code> and <code>service_role</code> so it can take them on. It has <code>BYPASSRLS</code> only for the direct queries that ran as the owner on Supabase (newsletter, team trials). Every request through the replacement layer runs with a less privileged role, where RLS applies.</li>
+<li>The original migrations in <code>drizzle/migrations</code> are applied unchanged with drizzle-orm.</li>
+</ul>
+<h2 id="what-changed-in-the-original-files">What changed in the original files<a class="headerlink" href="#what-changed-in-the-original-files" title="Permanent link">&para;</a></h2>
+<p>Three files, with a few lines marked <code>Self-host</code>:</p>
+<ul>
+<li><code>vite.config.ts</code>: the alias and VITE defaults.</li>
+<li><code>src/server.ts</code>: hands each request to <code>selfhostFetch</code> first.</li>
+<li><code>package.json</code>: supabase-js moved to devDependencies; <code>nodemailer</code>, <code>postgres</code> and <code>drizzle-orm</code> added as runtime dependencies; the <code>selfhost:migrate</code> script.</li>
+</ul>
+<p><code>README.md</code> and <code>.env.example</code> are replaced entirely and protected during the sync by <code>.gitattributes</code>.</p>
+<h2 id="known-limits">Known limits<a class="headerlink" href="#known-limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The compiler supports what EA-Hub uses from PostgREST: the basic filters, nested <code>or()</code>, many-to-one and one-to-many embedding with <code>!inner</code>, <code>count</code>, <code>range</code>, <code>single</code>. If upstream needs a new feature, a clear error is returned and the tests fail, so it gets added.</li>
+<li>Realtime supports <code>postgres_changes</code> with a simple filter (<code>col=eq.value</code>), which the live chat panel uses.</li>
+<li>Several app replicas need uploads in S3 (<code>STORAGE_BACKEND=s3</code>) or a shared (RWX) volume.</li>
+<li>The original's old local mode (<code>npm start</code> with Tinbase) belongs to upstream. To develop here, use a real PostgreSQL as in the README.</li>
+</ul>
+<h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>src/selfhost/test/compile.test.ts</code>: the compiler, without a database.</li>
+<li><code>src/selfhost/test/adapter.integration.test.ts</code>: with a real database as <code>eahub_app</code> (<code>SELFHOST_TEST_DATABASE_URL</code>): reads, writes, RLS, rpc, sign-in, refresh, sign-out, files, embedding and Realtime.</li>
+<li>CI (<a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/.github/workflows/ci.yml"><code>ci.yml</code></a>) also runs all of upstream's tests, <code>docker compose up</code> from scratch, the setup wizard, upgrades from the previous release, Helm on kind, OpenShift, the operator, a security scan and a load test.</li>
+</ul>
 
 
 
@@ -1121,12 +1006,10 @@ kubectl<span class="w"> </span>apply<span class="w"> </span>-n<span class="w"> <
     </div>
     
     
-    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.88dd0f4e.min.js"></script>
-      
-        <script src="../assets/site-rtl.js"></script>
+      <script src="../../assets/javascripts/bundle.88dd0f4e.min.js"></script>
       
     
   </body>

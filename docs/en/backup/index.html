@@ -8,28 +8,28 @@
       
       
       
-        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/backup/">
+        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/en/backup/">
       
       
-        <link rel="prev" href="../single-sign-on/">
+        <link rel="prev" href="../deploy-google-cloud-run/">
       
       
         <link rel="next" href="../updating/">
       
       
-      <link rel="icon" href="../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
     
     
       
-        <title>النسخ الاحتياطي - EA-Hub self-host</title>
+        <title>Backup and restore - EA-Hub self-host</title>
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.6f8fc17f.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.6f8fc17f.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
       
       
 
@@ -48,9 +48,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/site-rtl.css">
-    
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -76,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#_1" class="md-skip">
+        <a href="#backup-and-restore" class="md-skip">
           Skip to content
         </a>
       
@@ -92,7 +90,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href=".." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+    <a href="../.." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -112,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              النسخ الاحتياطي
+              Backup and restore
             
           </span>
         </div>
@@ -225,7 +223,7 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+    <a href="../.." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -255,11 +253,51 @@
   
   
     <li class="md-nav__item">
-      <a href=".." class="md-nav__link">
+      <a href="../.." class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platforms/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Platforms
   </span>
   
 
@@ -287,24 +325,24 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   <span class="md-ellipsis">
-    English
+    Deploy
   </span>
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_2">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
-            English
+            Deploy
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -315,11 +353,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/" class="md-nav__link">
+      <a href="../deploy-docker/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Overview
+    Docker Compose
   </span>
   
 
@@ -336,11 +374,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-docker/" class="md-nav__link">
+      <a href="../deploy-kubernetes/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Docker
+    Kubernetes (Helm or YAML)
   </span>
   
 
@@ -357,11 +395,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-kubernetes/" class="md-nav__link">
+      <a href="../deploy-kubernetes-local/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Kubernetes
+    Kubernetes on your computer
   </span>
   
 
@@ -378,28 +416,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-kubernetes-local/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes (local)
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../en/deploy-openshift/" class="md-nav__link">
+      <a href="../deploy-openshift/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -420,7 +437,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-rancher/" class="md-nav__link">
+      <a href="../deploy-rancher/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -441,7 +458,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-aws-ecs-fargate/" class="md-nav__link">
+      <a href="../deploy-aws-ecs-fargate/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -462,7 +479,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-azure-container-apps/" class="md-nav__link">
+      <a href="../deploy-azure-container-apps/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -483,32 +500,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-google-cloud-run/" class="md-nav__link">
+      <a href="../deploy-google-cloud-run/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Google Cloud Run
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../en/single-sign-on/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Single sign-on
   </span>
   
 
@@ -546,278 +542,26 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   <span class="md-ellipsis">
-    العربية
+    Operate
   </span>
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
-            العربية
+            Operate
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../install-docker/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Docker
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../helm/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Helm
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes-local/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes محلي
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../openshift/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    OpenShift
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../rancher/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Rancher
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../gitops/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    GitOps
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../aws-ecs-fargate/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    AWS ECS Fargate
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../azure-container-apps/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Azure Container Apps
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../google-cloud-run/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Google Cloud Run
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cloud-templates/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    قوالب السحابة
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../single-sign-on/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    الدخول الموحد
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
             
               
                 
@@ -839,7 +583,7 @@
           
   
   <span class="md-ellipsis">
-    النسخ الاحتياطي
+    Backup and restore
   </span>
   
 
@@ -850,7 +594,7 @@
         
   
   <span class="md-ellipsis">
-    النسخ الاحتياطي
+    Backup and restore
   </span>
   
 
@@ -872,9 +616,9 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#what-is-backed-up" class="md-nav__link">
     <span class="md-ellipsis">
-      ما الذي يُنسخ؟
+      What is backed up
     </span>
   </a>
   
@@ -891,27 +635,27 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#weekly-restore-test" class="md-nav__link">
     <span class="md-ellipsis">
-      اختبار الاستعادة الأسبوعي
+      Weekly restore test
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#restore-on-the-same-server" class="md-nav__link">
     <span class="md-ellipsis">
-      الاستعادة على الخادم نفسه
+      Restore on the same server
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#move-to-a-new-server" class="md-nav__link">
     <span class="md-ellipsis">
-      النقل إلى خادم جديد
+      Move to a new server
     </span>
   </a>
   
@@ -932,18 +676,18 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#encrypted-backups" class="md-nav__link">
     <span class="md-ellipsis">
-      تشفير النسخ الاحتياطية
+      Encrypted backups
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#off-server-copies-recommended" class="md-nav__link">
     <span class="md-ellipsis">
-      نسخ احتياطي خارج الخادم (موصى به)
+      Off-server copies (recommended)
     </span>
   </a>
   
@@ -969,7 +713,7 @@
         
   
   <span class="md-ellipsis">
-    التحديث
+    Updating
   </span>
   
 
@@ -986,11 +730,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../architecture/" class="md-nav__link">
+      <a href="../single-sign-on/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    البنية
+    Single sign-on
   </span>
   
 
@@ -1011,7 +755,7 @@
         
   
   <span class="md-ellipsis">
-    حل المشكلات
+    Troubleshooting
   </span>
   
 
@@ -1024,6 +768,26 @@
           </ul>
         </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+  
+
+      </a>
     </li>
   
 
@@ -1055,9 +819,9 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#what-is-backed-up" class="md-nav__link">
     <span class="md-ellipsis">
-      ما الذي يُنسخ؟
+      What is backed up
     </span>
   </a>
   
@@ -1074,27 +838,27 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#weekly-restore-test" class="md-nav__link">
     <span class="md-ellipsis">
-      اختبار الاستعادة الأسبوعي
+      Weekly restore test
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#restore-on-the-same-server" class="md-nav__link">
     <span class="md-ellipsis">
-      الاستعادة على الخادم نفسه
+      Restore on the same server
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#move-to-a-new-server" class="md-nav__link">
     <span class="md-ellipsis">
-      النقل إلى خادم جديد
+      Move to a new server
     </span>
   </a>
   
@@ -1115,18 +879,18 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#encrypted-backups" class="md-nav__link">
     <span class="md-ellipsis">
-      تشفير النسخ الاحتياطية
+      Encrypted backups
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#off-server-copies-recommended" class="md-nav__link">
     <span class="md-ellipsis">
-      نسخ احتياطي خارج الخادم (موصى به)
+      Off-server copies (recommended)
     </span>
   </a>
   
@@ -1150,91 +914,91 @@
   
 
 
-<h1 id="_1">النسخ الاحتياطي والاستعادة<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<h2 id="_2">ما الذي يُنسخ؟<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>كل نسخة مجلد باسم التاريخ والوقت (UTC)، مثل <code>backups/2026-12-01_0100/</code>، وفيه:</p>
+<h1 id="backup-and-restore">Backup and restore<a class="headerlink" href="#backup-and-restore" title="Permanent link">&para;</a></h1>
+<h2 id="what-is-backed-up">What is backed up<a class="headerlink" href="#what-is-backed-up" title="Permanent link">&para;</a></h2>
+<p>Each backup is a folder named after its date and time (UTC), for example <code>backups/2026-12-01_0100/</code>, holding:</p>
 <table>
 <thead>
 <tr>
-<th>الملف</th>
-<th>المحتوى</th>
+<th>File</th>
+<th>Contents</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>database.dump</code></td>
-<td>قاعدة البيانات كاملة: المحتوى والطلبات والحسابات والإعدادات</td>
+<td>The whole database: content, orders, accounts and settings</td>
 </tr>
 <tr>
 <td><code>storage.tar.gz</code></td>
-<td>الملفات المرفوعة: الشعارات وصور الأدوات والمرفقات</td>
+<td>Uploaded files: logos, product images and attachments</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>احفظ أيضاً ملف <code>.env</code> في مكان آمن خارج الخادم. بدون <code>APP_ENCRYPTION_KEY</code> الموجود فيه لا يمكن قراءة المفاتيح المحفوظة المشفرة بعد الاستعادة.</p>
+<p>Also keep the <code>.env</code> file somewhere safe outside the server. Without the <code>APP_ENCRYPTION_KEY</code> in it, the saved encrypted keys cannot be read after a restore.</p>
 </blockquote>
 <h2 id="docker-compose">Docker Compose<a class="headerlink" href="#docker-compose" title="Permanent link">&para;</a></h2>
-<p>النسخ الاحتياطي <strong>تلقائي يومياً</strong> في الساعة <code>BACKUP_HOUR_UTC</code> (الافتراضي 01:00 UTC)، ويحتفظ بآخر <code>BACKUP_KEEP_DAYS</code> يوماً (الافتراضي 14). النسخ تُحفظ في المجلد <code>backups/</code> بجانب المشروع.</p>
+<p>Backups run <strong>automatically every day</strong> at <code>BACKUP_HOUR_UTC</code> (default 01:00 UTC) and the last <code>BACKUP_KEEP_DAYS</code> days are kept (default 14). They are saved in the <code>backups/</code> folder next to the project.</p>
 <table>
 <thead>
 <tr>
-<th>المطلوب</th>
-<th>الأمر</th>
+<th>What</th>
+<th>Command</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>نسخة الآن</td>
+<td>Back up now</td>
 <td><code>docker compose exec backup sh /backup/backup.sh now</code></td>
 </tr>
 <tr>
-<td>عرض النسخ</td>
+<td>List backups</td>
 <td><code>docker compose exec backup sh /backup/backup.sh list</code></td>
 </tr>
 <tr>
-<td>اختبار الاستعادة الآن</td>
+<td>Test a restore now</td>
 <td><code>docker compose exec backup sh /backup/backup.sh verify</code></td>
 </tr>
 </tbody>
 </table>
-<p>تظهر النسخ أيضاً في لوحة الإدارة (<strong>الإعدادات ← صحة التطبيق ← النسخ الاحتياطية</strong>)، ومنها دون أي أمر:</p>
+<p>The backups are also listed in the admin panel (<strong>Settings → Application health → Backups</strong>), where you can do all of this without a command:</p>
 <ul>
-<li><strong>نسخة احتياطية الآن</strong>، و<strong>اختبار استعادة أحدث نسخة</strong>.</li>
-<li><strong>استعادة نسخة:</strong> اختر النسخة واكتب اسمها للتأكيد. تُؤخذ نسخة من البيانات الحالية أولاً (فيمكن الرجوع)، ويعرض الموقع صفحة "قيد الصيانة" لدقائق ثم يعود وحده.</li>
-<li><strong>رفع نسخة من خادم آخر:</strong> ملف <code>database.dump</code> (و<code>storage.tar.gz</code> اختيارياً). تُفحص الملفات ثم تظهر نسخةً جديدة في القائمة.</li>
-<li><strong>تنزيل</strong> أي ملف، و<strong>المهام الأخيرة</strong> بحالتها.</li>
+<li><strong>Back up now</strong> and <strong>Test restoring the newest backup</strong>.</li>
+<li><strong>Restore a backup:</strong> choose it, type its name and your password to confirm. A backup of the current data is taken first (so you can go back), and the site shows a maintenance page for a few minutes, then comes back by itself.</li>
+<li><strong>Upload a backup from another server:</strong> a <code>database.dump</code> file (and optionally <code>storage.tar.gz</code>). The files are checked, then listed as a new backup.</li>
+<li><strong>Download</strong> any file, and see the <strong>recent tasks</strong> with their status.</li>
 </ul>
-<p>تنفّذ هذه المهامَ خدمةُ النسخ الاحتياطي خلال ثوانٍ (التطبيق لا يصل إلى Docker أبداً). على Kubernetes وOpenShift والخدمات السحابية تُدار النسخ بأدوات المنصة: انظر <a href="../platforms/">مقارنة المنصات</a>.</p>
-<h3 id="_3">اختبار الاستعادة الأسبوعي<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
-<p>كل يوم أحد بعد النسخة اليومية (<code>BACKUP_VERIFY_DAY</code>: 0 = الأحد … 6، أو <code>off</code> لإيقافه) تُستعاد أحدث نسخة في قاعدة بيانات مؤقتة، وتُقارن بالقاعدة الحالية، ثم تُحذف المؤقتة. لا يمسّ الاختبار بياناتك. تظهر النتيجة في لوحة الإدارة بجانب كل نسخة، ويصل المديرين بريد إذا فشل. النسخ المشفرة لا تُختبر على الخادم، لأن المفتاح الخاص ليس عليه.</p>
-<p><strong>انسخ المجلد <code>backups/</code> دورياً إلى مكان آخر</strong>، مثل قرص خارجي أو تخزين سحابي. النسخة على الخادم نفسه لا تحميك إذا تعطل الخادم.</p>
-<h3 id="_4">الاستعادة على الخادم نفسه<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>stop<span class="w"> </span>app<span class="w"> </span>cron<span class="w">                              </span><span class="c1"># أوقف الموقع مؤقتاً</span>
-docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>list<span class="w">      </span><span class="c1"># اختر اسم النسخة</span>
+<p>The backup service runs these tasks within seconds (the app never gets access to Docker). On Kubernetes, OpenShift and the cloud services, backups are handled with the platform's own tools: see <a href="../platforms/">Platforms</a>.</p>
+<h3 id="weekly-restore-test">Weekly restore test<a class="headerlink" href="#weekly-restore-test" title="Permanent link">&para;</a></h3>
+<p>Every Sunday after the daily backup (<code>BACKUP_VERIFY_DAY</code>: 0 = Sunday … 6, or <code>off</code>), the newest backup is restored into a temporary database, compared with the live one, and the temporary database is dropped. Your data is not touched. The result shows next to each backup in the admin panel, and admins get an e-mail if it fails. Encrypted backups are not tested on the server, because the private key is not there.</p>
+<p><strong>Copy the <code>backups/</code> folder somewhere else regularly</strong> (see <a href="#off-server-copies-recommended">Off-server copies</a>). A backup on the same server does not protect you if the server is lost.</p>
+<h3 id="restore-on-the-same-server">Restore on the same server<a class="headerlink" href="#restore-on-the-same-server" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>stop<span class="w"> </span>app<span class="w"> </span>cron<span class="w">                              </span><span class="c1"># stop the site for a moment</span>
+docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>list<span class="w">      </span><span class="c1"># pick the backup's name</span>
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span><span class="m">2026</span>-12-01_0100
 docker<span class="w"> </span>compose<span class="w"> </span>start<span class="w"> </span>app<span class="w"> </span>cron
 </code></pre></div>
-<h3 id="_5">النقل إلى خادم جديد<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<h3 id="move-to-a-new-server">Move to a new server<a class="headerlink" href="#move-to-a-new-server" title="Permanent link">&para;</a></h3>
 <ol>
-<li>على الخادم الجديد: ثبّت Docker، ونزّل المشروع، وانسخ إليه ملف <code>.env</code> القديم <strong>كما هو</strong> ومجلد <code>backups/</code>.</li>
-<li>جهّز قاعدة فارغة:
+<li>On the new server: install Docker, get the project, and copy the old <code>.env</code> <strong>unchanged</strong> and the <code>backups/</code> folder to it.</li>
+<li>Prepare an empty database:
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>db
 docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>migrate
 </code></pre></div></li>
-<li>استعد النسخة:
+<li>Restore the backup:
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>backup
-docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;اسم-النسخة&gt;
+docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;backup-name&gt;
 </code></pre></div></li>
-<li>شغّل الباقي:
+<li>Start the rest:
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div></li>
 </ol>
 <h2 id="helm-kubernetes">Helm / Kubernetes<a class="headerlink" href="#helm-kubernetes" title="Permanent link">&para;</a></h2>
-<p>يعمل CronJob باسم <code>ea-hub-backup</code> يومياً، ويحفظ النسخ على قرص <code>ea-hub-backups</code>. تظهر قائمة النسخ ونتيجة اختبار الاستعادة الأسبوعي (<code>backup.verifyDay</code>) في لوحة الإدارة وتنبيهات البريد، أما التنزيل والاستعادة فبالأوامر أدناه.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># نسخة الآن</span>
+<p>A CronJob named <code>ea-hub-backup</code> runs every day and saves the backups on the <code>ea-hub-backups</code> volume. The list of backups and the weekly restore test result (<code>backup.verifyDay</code>) show in the admin panel and in the e-mail alerts; downloads and restores use the commands below.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># back up now</span>
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>create<span class="w"> </span>job<span class="w"> </span>--from<span class="o">=</span>cronjob/ea-hub-backup<span class="w"> </span>backup-now
-<span class="c1"># استعادة: أوقف التطبيق، ثم شغّل حاوية استعادة على القرص نفسه</span>
+<span class="c1"># restore: stop the app, then run a restore container on the same volume</span>
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>scale<span class="w"> </span>deploy/ea-hub<span class="w"> </span>--replicas<span class="o">=</span><span class="m">0</span>
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>run<span class="w"> </span>restore<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--restart<span class="o">=</span>Never<span class="w"> </span>--image<span class="o">=</span>postgres:16-alpine<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--overrides<span class="o">=</span><span class="s1">'{"spec":{"containers":[{"name":"restore","image":"postgres:16-alpine","stdin":true,"tty":true,</span>
@@ -1242,88 +1006,90 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <span class="s1">  {"name":"PGDATABASE","value":"eahub"},{"name":"PGPASSWORD","valueFrom":{"secretKeyRef":{"name":"ea-hub","key":"postgres-password"}}}],</span>
 <span class="s1">  "volumeMounts":[{"name":"b","mountPath":"/backups"},{"name":"s","mountPath":"/backup"}]}],</span>
 <span class="s1">  "volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"ea-hub-backups"}},{"name":"s","configMap":{"name":"ea-hub-backup"}}]}}'</span>
-<span class="c1"># داخل الحاوية:  sh /backup/backup.sh list   ثم   sh /backup/backup.sh restore &lt;اسم-النسخة&gt;</span>
+<span class="c1"># inside the container:  sh /backup/backup.sh list   then   sh /backup/backup.sh restore &lt;backup-name&gt;</span>
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>scale<span class="w"> </span>deploy/ea-hub<span class="w"> </span>--replicas<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
-<p>لنسخ ملف النسخة إلى جهازك، استخدم <code>kubectl cp</code> من حاوية تربط القرص <code>ea-hub-backups</code>.</p>
-<h2 id="_6">تشفير النسخ الاحتياطية<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
-<p>يمكن تشفير كل نسخة احتياطية بمفتاح عام، فلا يقرؤها إلا من يملك المفتاح الخاص، حتى لو تسرّب الخادم أو التخزين الخارجي.</p>
+<p>To copy a backup to your computer, use <code>kubectl cp</code> from a pod that mounts the <code>ea-hub-backups</code> volume.</p>
+<h2 id="encrypted-backups">Encrypted backups<a class="headerlink" href="#encrypted-backups" title="Permanent link">&para;</a></h2>
+<p>Every backup can be encrypted with a public key, so only whoever holds the private key can read it, even if the server or the off-server storage leaks.</p>
 <ol>
-<li><strong>أنشئ زوج مفاتيح مرة واحدة:</strong>
+<li><strong>Create a key pair once:</strong>
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--no-deps<span class="w"> </span>migrate<span class="w"> </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>keygen
 </code></pre></div>
-   احفظ <code>BACKUP_PRIVATE_KEY</code> خارج الخادم، في مدير كلمات المرور أو في خزنة، لأنه لازم للاستعادة ولا يُستعاد إن ضاع.</li>
-<li><strong>فعّل التشفير:</strong></li>
-<li><strong>Docker Compose:</strong> ضع <code>BACKUP_PUBLIC_KEY=…</code> في <code>.env</code>، وأضف <code>encrypt</code> إلى <code>COMPOSE_PROFILES</code>، مثل <code>COMPOSE_PROFILES=offsite,encrypt</code>، ثم <code>docker compose up -d</code>. تشفّر خدمة <code>backup-crypt</code> كل نسخة جديدة خلال دقيقة، وتحذف الملفات غير المشفرة. ولا يُنسخ إلى الخارج إلا الملفات المشفرة.</li>
-<li><strong>Helm:</strong> اضبط <code>backup.encryption.publicKey</code>، فتُضاف خطوة تشفير بعد النسخ وقبل النسخ الخارجي.</li>
-<li><strong>للاستعادة:</strong> فك تشفير النسخة أولاً، ثم استعدها كالمعتاد:
+   Keep <code>BACKUP_PRIVATE_KEY</code> off the server, in a password manager or a vault: restores need it, and it cannot be recovered if lost.</li>
+<li><strong>Turn encryption on:</strong></li>
+<li><strong>Docker Compose:</strong> put <code>BACKUP_PUBLIC_KEY=…</code> in <code>.env</code>, add <code>encrypt</code> to <code>COMPOSE_PROFILES</code> (for example <code>COMPOSE_PROFILES=offsite,encrypt</code>), then <code>docker compose up -d</code>. The <code>backup-crypt</code> service encrypts every new backup within a minute and removes the plain files. Only the encrypted files are copied off the server.</li>
+<li><strong>Helm:</strong> set <code>backup.encryption.publicKey</code>: an encryption step runs after the backup and before the off-server copy.</li>
+<li><strong>To restore:</strong> decrypt the backup first, then restore it as usual:
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>encrypt<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">BACKUP_PRIVATE_KEY</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span>backup-crypt<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>decrypt-dir<span class="w"> </span>/backups/&lt;اسم-النسخة&gt;
-docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;اسم-النسخة&gt;
+<span class="w">  </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>decrypt-dir<span class="w"> </span>/backups/&lt;backup-name&gt;
+docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;backup-name&gt;
 </code></pre></div></li>
 </ol>
-<p>يستخدم التشفير X25519 وAES-256-GCM، ويكشف أي تعديل على الملف أو اقتطاع منه.</p>
-<h2 id="_7">نسخ احتياطي خارج الخادم (موصى به)<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
-<p>النسخ المحفوظة على الخادم نفسه تضيع إذا ضاع الخادم. لذلك يمكن نسخ كل نسخة تلقائياً إلى تخزين خارجي.</p>
-<p><strong>الأسهل، من لوحة الإدارة (Docker Compose):</strong> <strong>الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← نسخ احتياطية خارج الخادم</strong>. اختر <strong>المكان</strong>، ثم أدخل إعداداته واضغط "حفظ" ثم "اختبار التخزين الخارجي". الأماكن المتاحة:</p>
+<p>Encryption uses X25519 and AES-256-GCM, and detects any change to or truncation of a file.</p>
+<h2 id="off-server-copies-recommended">Off-server copies (recommended)<a class="headerlink" href="#off-server-copies-recommended" title="Permanent link">&para;</a></h2>
+<p>Backups kept on the server itself are lost with the server. Every backup can be copied automatically to storage outside it.</p>
+<p><strong>The easiest way, from the admin panel (Docker Compose):</strong> <strong>Settings → Application health → Mail and keys → Off-server backup copies</strong>. Choose the <strong>Destination</strong>, fill in its settings, press <strong>Save</strong>, then <strong>Test off-server storage</strong>. The destinations:</p>
 <table>
 <thead>
 <tr>
-<th>المكان</th>
-<th>ما تدخله</th>
-<th>ملاحظة</th>
+<th>Destination</th>
+<th>What you enter</th>
+<th>Note</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>تخزين S3</td>
-<td>الحاوية والمفتاحان (والعنوان لغير AWS)</td>
-<td>AWS وBackblaze B2 وCloudflare R2 وWasabi وMinIO</td>
+<td>S3 storage</td>
+<td>Bucket, both keys (and the endpoint, except for AWS)</td>
+<td>AWS, Backblaze B2, Cloudflare R2, Wasabi, MinIO. Large files go up in parts</td>
 </tr>
 <tr>
-<td>SFTP (خادم SSH)</td>
-<td>الخادم والمنفذ واسم المستخدم، وكلمة مرور أو مفتاح SSH، والمجلد</td>
-<td>عند أول اختبار يظهر <strong>مفتاح الخادم</strong> وبصمته (SHA256). قارنها مع مسؤول الخادم ثم اضغط <strong>ثق بهذا المفتاح</strong>. لا يُرسل شيء قبل ذلك، وإذا تغيّر مفتاح الخادم يتوقف النسخ وتُنبَّه</td>
+<td>SFTP (SSH server)</td>
+<td>Server, port, user, a password or an SSH private key, folder</td>
+<td>The first test shows the <strong>server's key</strong> and its SHA256 fingerprint. Compare it with the server's administrator, then press <strong>Trust this key</strong>. Nothing is sent before that, and if the key ever changes, copies stop and you are alerted</td>
 </tr>
 <tr>
-<td>SMB (مشاركة Windows أو NAS)</td>
-<td>الخادم واسم المستخدم وكلمة المرور، والنطاق إن لزم، و<code>المشاركة/المجلد</code></td>
-<td>Synology وQNAP ومشاركات Windows</td>
+<td>SMB (Windows share or NAS)</td>
+<td>Server, user, password, optional domain, and <code>share/folder</code></td>
+<td>Synology, QNAP, Windows shares</td>
 </tr>
 <tr>
 <td>WebDAV</td>
-<td>العنوان، واسم المستخدم وكلمة المرور، والمجلد</td>
-<td>Nextcloud وownCloud: العنوان <code>https://&lt;server&gt;/remote.php/dav/files/&lt;user&gt;</code>، ويُفضَّل كلمة مرور تطبيق</td>
+<td>URL, user, password, folder</td>
+<td>Nextcloud and ownCloud: <code>https://&lt;server&gt;/remote.php/dav/files/&lt;user&gt;</code>, preferably with an app password</td>
 </tr>
 <tr>
-<td>مجلد على الخادم (NFS أو قرص ثانٍ)</td>
-<td>المجلد داخل المجلد المركّب (اختياري)</td>
-<td>ركّب المشاركة مرة واحدة على الخادم (انظر أدناه). يُرفض المجلد إن كان على قرص النسخ نفسه، فلا تُحسب نسخة «خارج الخادم» وهي بجانب الأصل</td>
+<td>Folder on the server (NFS or a second disk)</td>
+<td>A folder inside the mounted folder (optional)</td>
+<td>Mount it once on the server (below). A folder on the backups' own disk is refused, so a copy never counts as off-server while it sits next to the original</td>
 </tr>
 </tbody>
 </table>
-<p><strong>تركيب NFS (أو قرص ثانٍ) مرة واحدة</strong> من مجلد EA-Hub على الخادم:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>nfs<span class="w"> </span><span class="m">10</span>.0.0.5:/exports/backups<span class="w">   </span><span class="c1"># مشاركة NFS</span>
-sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>disk<span class="w"> </span>/dev/sdb1<span class="w">                  </span><span class="c1"># أو قرص ثانٍ</span>
-sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>status<span class="w">                          </span><span class="c1"># الحالة</span>
-sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>remove<span class="w">                          </span><span class="c1"># الإزالة</span>
+<p><strong>Mount NFS (or a second disk) once</strong>, from the EA-Hub folder on the server:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>nfs<span class="w"> </span><span class="m">10</span>.0.0.5:/exports/backups<span class="w">   </span><span class="c1"># an NFS share</span>
+sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>disk<span class="w"> </span>/dev/sdb1<span class="w">                  </span><span class="c1"># or a second disk</span>
+sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>status<span class="w">                          </span><span class="c1"># status</span>
+sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> </span>remove<span class="w">                          </span><span class="c1"># remove it</span>
 </code></pre></div>
-<p>يركّب السكربت المشاركة في <code>./offsite-folder</code>، ويضيفها إلى <code>/etc/fstab</code> (مع <code>nofail</code>، فيبدأ الخادم وإن غابت المشاركة)، ويتأكد أن التطبيق (المستخدم 1000) يكتب فيها، ثم يعيد تشغيل التطبيق ليراها. على خادم NFS اجعل مجلد المشاركة ملكاً للمستخدم 1000، أو صدّره بـ <code>rw,all_squash,anonuid=1000,anongid=0</code>. ثم اختر في اللوحة <strong>مجلد على الخادم</strong> واضغط "اختبار التخزين الخارجي".</p>
-<p>لا تحذف اللوحة النسخ القديمة من SFTP أو SMB أو WebDAV أو مجلد NFS: احذف القديم منها بنفسك أو بمهمة مجدولة على ذلك الخادم (مثلاً ما مضى عليه 90 يوماً).</p>
-<p>عند تغيير المكان تُحسب كل النسخ غير منسوخة إليه، فتُنسخ كلها إلى المكان الجديد في الجولة التالية (أو بزر "انسخ الآن"). يعمل مع أي تخزين متوافق مع S3: AWS وBackblaze B2 وCloudflare R2 وWasabi وMinIO. تُنسخ كل نسخة كل ساعة، والملفات الكبيرة على أجزاء، ويظهر "منسوخة خارج الخادم" بجانبها، ويصل بريد إذا فشل النسخ. زر "انسخ الآن" ينسخ فوراً. لا تحذف اللوحة النسخ القديمة من التخزين الخارجي: اضبط فيه قاعدة حذف تلقائي (lifecycle)، مثلاً بعد 90 يوماً، ومعها حذف الرفع غير المكتمل (incomplete multipart uploads) بعد 7 أيام. وإذا كان تشفير النسخ مفعّلاً، تُرسل الملفات المشفرة فقط.</p>
-<p><strong>أو بأداة rclone (Docker Compose، ولخدمات غير S3 مثل Azure Blob):</strong> أضف إلى <code>.env</code>:</p>
+<p>The script mounts it at <code>./offsite-folder</code>, adds it to <code>/etc/fstab</code> (with <code>nofail</code>, so the server still starts when the share is away, and mounted before Docker starts), checks that the app (uid 1000) can write there, then restarts the app so it sees the mount. On the NFS server, the export must be owned by uid 1000 or exported with <code>rw,all_squash,anonuid=1000,anongid=0</code>. Then choose <strong>Folder on the server</strong> in the panel and press <strong>Test off-server storage</strong>.</p>
+<p>Every backup is copied each hour; <strong>Copy now</strong> copies right away. "Copied off the server" shows next to each backup, and admins get an e-mail when a copy fails. With encryption on, only the encrypted files leave the server. When you change the destination, every backup counts as not copied there yet, and they are all copied to the new one.</p>
+<p>Old copies are not deleted by the panel:
+- <strong>S3:</strong> set a lifecycle rule on the bucket (for example delete after 90 days), with removal of incomplete multipart uploads after 7 days.
+- <strong>SFTP, SMB, WebDAV, NFS folder:</strong> remove old copies there yourself, or with a scheduled task on that server.</p>
+<p><strong>Or with rclone from <code>.env</code> (Docker Compose, and storage other than S3 such as Azure Blob):</strong> add to <code>.env</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">COMPOSE_PROFILES</span><span class="o">=</span>offsite
 <span class="nv">OFFSITE_PATH</span><span class="o">=</span>my-bucket/ea-hub
 <span class="nv">OFFSITE_TYPE</span><span class="o">=</span>s3
-<span class="nv">OFFSITE_PROVIDER</span><span class="o">=</span>AWS<span class="w">          </span><span class="c1"># أو Minio، أو Other لأي خدمة متوافقة مع S3</span>
+<span class="nv">OFFSITE_PROVIDER</span><span class="o">=</span>AWS<span class="w">          </span><span class="c1"># or Minio, or Other for any S3-compatible service</span>
 <span class="nv">OFFSITE_REGION</span><span class="o">=</span>eu-central-1
-<span class="nv">OFFSITE_ENDPOINT</span><span class="o">=</span><span class="w">             </span><span class="c1"># فقط لغير AWS، مثل https://minio.example.com</span>
+<span class="nv">OFFSITE_ENDPOINT</span><span class="o">=</span><span class="w">             </span><span class="c1"># only when not AWS, e.g. https://minio.example.com</span>
 <span class="nv">OFFSITE_ACCESS_KEY_ID</span><span class="o">=</span>...
 <span class="nv">OFFSITE_SECRET_ACCESS_KEY</span><span class="o">=</span>...
 </code></pre></div>
-<p>ثم شغّل <code>docker compose up -d</code>. تنسخ خدمة <code>offsite</code> مجلد <code>./backups</code> إلى الحاوية مرة كل ساعة.</p>
-<p><strong>Helm:</strong> فعّل <code>backup.offsite</code>. التفاصيل في <code>values.yaml</code>، وفي الدليل الإنجليزي <code>docs/en/deploy-kubernetes.md</code> (قسم Backup).</p>
-<p>لا تُحذف النسخ القديمة من الحاوية الخارجية، فاضبط قاعدة حذف تلقائي (lifecycle) فيها، مثلاً بعد 90 يوماً. للاستعادة، انسخ مجلد النسخة من الحاوية إلى مجلد <code>backups</code> بالأمر <code>rclone copy</code>، ثم اتبع خطوات الاستعادة أعلاه.</p>
+<p>Then run <code>docker compose up -d</code>. The <code>offsite</code> service copies <code>./backups</code> to the bucket every hour.</p>
+<p><strong>Helm:</strong> turn on <code>backup.offsite</code>. The details are in <code>values.yaml</code> and in <a href="../deploy-kubernetes/#backup">Kubernetes → Backup</a>.</p>
+<p>To restore from an off-server copy, copy the backup's folder back into <code>backups</code> (for example with <code>rclone copy</code>), then follow the restore steps above.</p>
 
 
 
@@ -1376,12 +1142,10 @@ sudo<span class="w"> </span>./selfhost/scripts/mount-offsite.sh<span class="w"> 
     </div>
     
     
-    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.88dd0f4e.min.js"></script>
-      
-        <script src="../assets/site-rtl.js"></script>
+      <script src="../../assets/javascripts/bundle.88dd0f4e.min.js"></script>
       
     
   </body>

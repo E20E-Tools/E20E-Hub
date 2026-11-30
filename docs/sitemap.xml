@@ -5,75 +5,15 @@
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/architecture/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/aws-ecs-fargate/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/azure-container-apps/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/backup/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/cloud-templates/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/gitops/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/google-cloud-run/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/helm/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/install-docker/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/kubernetes-local/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/kubernetes/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/openshift/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/platforms/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/rancher/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/single-sign-on/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/troubleshooting/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
-         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/updating/</loc>
-         <lastmod>2026-11-30</lastmod>
-    </url>
-    <url>
          <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/en/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/en/architecture/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/en/backup/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
     <url>
@@ -114,6 +54,14 @@
     </url>
     <url>
          <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/en/single-sign-on/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/en/troubleshooting/</loc>
+         <lastmod>2026-11-30</lastmod>
+    </url>
+    <url>
+         <loc>https://e20e-tools.github.io/ea-hub-selfhost/docs/en/updating/</loc>
          <lastmod>2026-11-30</lastmod>
     </url>
 </urlset>

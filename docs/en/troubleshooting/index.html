@@ -8,26 +8,28 @@
       
       
       
-        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/troubleshooting/">
+        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/en/troubleshooting/">
       
       
-        <link rel="prev" href="../architecture/">
+        <link rel="prev" href="../single-sign-on/">
       
       
+        <link rel="next" href="../architecture/">
       
-      <link rel="icon" href="../assets/images/favicon.png">
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
     
     
       
-        <title>حل المشكلات - EA-Hub self-host</title>
+        <title>Troubleshooting - EA-Hub self-host</title>
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.6f8fc17f.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.6f8fc17f.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
       
       
 
@@ -46,9 +48,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/site-rtl.css">
-    
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#_1" class="md-skip">
+        <a href="#troubleshooting" class="md-skip">
           Skip to content
         </a>
       
@@ -90,7 +90,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href=".." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+    <a href="../.." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              حل المشكلات
+              Troubleshooting
             
           </span>
         </div>
@@ -223,7 +223,7 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+    <a href="../.." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -253,11 +253,51 @@
   
   
     <li class="md-nav__item">
-      <a href=".." class="md-nav__link">
+      <a href="../.." class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platforms/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Platforms
   </span>
   
 
@@ -285,24 +325,24 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   <span class="md-ellipsis">
-    English
+    Deploy
   </span>
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_2">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
-            English
+            Deploy
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -313,11 +353,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/" class="md-nav__link">
+      <a href="../deploy-docker/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Overview
+    Docker Compose
   </span>
   
 
@@ -334,11 +374,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-docker/" class="md-nav__link">
+      <a href="../deploy-kubernetes/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Docker
+    Kubernetes (Helm or YAML)
   </span>
   
 
@@ -355,11 +395,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-kubernetes/" class="md-nav__link">
+      <a href="../deploy-kubernetes-local/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    Kubernetes
+    Kubernetes on your computer
   </span>
   
 
@@ -376,28 +416,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-kubernetes-local/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes (local)
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../en/deploy-openshift/" class="md-nav__link">
+      <a href="../deploy-openshift/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -418,7 +437,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-rancher/" class="md-nav__link">
+      <a href="../deploy-rancher/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -439,7 +458,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-aws-ecs-fargate/" class="md-nav__link">
+      <a href="../deploy-aws-ecs-fargate/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -460,7 +479,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-azure-container-apps/" class="md-nav__link">
+      <a href="../deploy-azure-container-apps/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
@@ -481,32 +500,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../en/deploy-google-cloud-run/" class="md-nav__link">
+      <a href="../deploy-google-cloud-run/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
     Google Cloud Run
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../en/single-sign-on/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Single sign-on
   </span>
   
 
@@ -544,278 +542,26 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   <span class="md-ellipsis">
-    العربية
+    Operate
   </span>
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
-            العربية
+            Operate
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../install-docker/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Docker
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../helm/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Helm
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes-local/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Kubernetes محلي
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../openshift/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    OpenShift
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../rancher/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Rancher
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../gitops/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    GitOps
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../aws-ecs-fargate/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    AWS ECS Fargate
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../azure-container-apps/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Azure Container Apps
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../google-cloud-run/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Google Cloud Run
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../cloud-templates/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    قوالب السحابة
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../single-sign-on/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    الدخول الموحد
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
             
               
                 
@@ -828,7 +574,7 @@
         
   
   <span class="md-ellipsis">
-    النسخ الاحتياطي
+    Backup and restore
   </span>
   
 
@@ -849,7 +595,7 @@
         
   
   <span class="md-ellipsis">
-    التحديث
+    Updating
   </span>
   
 
@@ -866,11 +612,11 @@
   
   
     <li class="md-nav__item">
-      <a href="../architecture/" class="md-nav__link">
+      <a href="../single-sign-on/" class="md-nav__link">
         
   
   <span class="md-ellipsis">
-    البنية
+    Single sign-on
   </span>
   
 
@@ -900,7 +646,7 @@
           
   
   <span class="md-ellipsis">
-    حل المشكلات
+    Troubleshooting
   </span>
   
 
@@ -911,7 +657,7 @@
         
   
   <span class="md-ellipsis">
-    حل المشكلات
+    Troubleshooting
   </span>
   
 
@@ -942,108 +688,108 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#migrate" class="md-nav__link">
+  <a href="#the-migrate-service-stopped-and-the-app-does-not-start" class="md-nav__link">
     <span class="md-ellipsis">
-      خدمة migrate توقفت، والتطبيق لا يبدأ
+      The migrate service stopped and the app does not start
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#the-site-does-not-open-in-the-browser" class="md-nav__link">
     <span class="md-ellipsis">
-      الموقع لا يفتح من المتصفح
+      The site does not open in the browser
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#https" class="md-nav__link">
+  <a href="#the-https-certificate-is-not-issued" class="md-nav__link">
     <span class="md-ellipsis">
-      شهادة HTTPS لا تصدر
+      The HTTPS certificate is not issued
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#invalid-sign-in-with-the-right-password" class="md-nav__link">
     <span class="md-ellipsis">
-      "بيانات الدخول غير صحيحة" مع كلمة مرور صحيحة
+      "Invalid sign-in" with the right password
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#forgot-password-sends-no-e-mail" class="md-nav__link">
     <span class="md-ellipsis">
-      "نسيت كلمة المرور" لا يرسل بريداً
+      "Forgot password" sends no e-mail
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#links-in-e-mails-or-images-point-to-the-wrong-address" class="md-nav__link">
     <span class="md-ellipsis">
-      الروابط في الرسائل أو الصور تشير إلى عنوان خاطئ
+      Links in e-mails, or images, point to the wrong address
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#uploaded-images-do-not-show-after-changing-the-address" class="md-nav__link">
     <span class="md-ellipsis">
-      الصور المرفوعة لا تظهر بعد تغيير العنوان
+      Uploaded images do not show after changing the address
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#uploading-a-large-file-fails" class="md-nav__link">
     <span class="md-ellipsis">
-      رفع ملف كبير يفشل
+      Uploading a large file fails
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#turnstile" class="md-nav__link">
+  <a href="#semantic-search-the-assistant-or-turnstile-does-not-work" class="md-nav__link">
     <span class="md-ellipsis">
-      البحث الدلالي أو المساعد أو Turnstile لا يعمل
+      Semantic search, the assistant or Turnstile does not work
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#the-disk-is-full" class="md-nav__link">
     <span class="md-ellipsis">
-      القرص امتلأ
+      The disk is full
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#ghcrio-denied-unauthorized" class="md-nav__link">
+  <a href="#pulling-ghcrio-fails-with-denied-or-unauthorized" class="md-nav__link">
     <span class="md-ellipsis">
-      تنزيل الصورة ghcr.io/... يفشل بالخطأ denied أو unauthorized
+      Pulling ghcr.io/... fails with denied or unauthorized
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#shell" class="md-nav__link">
+  <a href="#there-is-no-shell-inside-the-app-container" class="md-nav__link">
     <span class="md-ellipsis">
-      لا يوجد shell داخل حاوية التطبيق
+      There is no shell inside the app container
     </span>
   </a>
   
@@ -1061,6 +807,26 @@
           </ul>
         </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+  
+
+      </a>
     </li>
   
 
@@ -1101,108 +867,108 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#migrate" class="md-nav__link">
+  <a href="#the-migrate-service-stopped-and-the-app-does-not-start" class="md-nav__link">
     <span class="md-ellipsis">
-      خدمة migrate توقفت، والتطبيق لا يبدأ
+      The migrate service stopped and the app does not start
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#the-site-does-not-open-in-the-browser" class="md-nav__link">
     <span class="md-ellipsis">
-      الموقع لا يفتح من المتصفح
+      The site does not open in the browser
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#https" class="md-nav__link">
+  <a href="#the-https-certificate-is-not-issued" class="md-nav__link">
     <span class="md-ellipsis">
-      شهادة HTTPS لا تصدر
+      The HTTPS certificate is not issued
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#invalid-sign-in-with-the-right-password" class="md-nav__link">
     <span class="md-ellipsis">
-      "بيانات الدخول غير صحيحة" مع كلمة مرور صحيحة
+      "Invalid sign-in" with the right password
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#forgot-password-sends-no-e-mail" class="md-nav__link">
     <span class="md-ellipsis">
-      "نسيت كلمة المرور" لا يرسل بريداً
+      "Forgot password" sends no e-mail
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#links-in-e-mails-or-images-point-to-the-wrong-address" class="md-nav__link">
     <span class="md-ellipsis">
-      الروابط في الرسائل أو الصور تشير إلى عنوان خاطئ
+      Links in e-mails, or images, point to the wrong address
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_6" class="md-nav__link">
+  <a href="#uploaded-images-do-not-show-after-changing-the-address" class="md-nav__link">
     <span class="md-ellipsis">
-      الصور المرفوعة لا تظهر بعد تغيير العنوان
+      Uploaded images do not show after changing the address
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#uploading-a-large-file-fails" class="md-nav__link">
     <span class="md-ellipsis">
-      رفع ملف كبير يفشل
+      Uploading a large file fails
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#turnstile" class="md-nav__link">
+  <a href="#semantic-search-the-assistant-or-turnstile-does-not-work" class="md-nav__link">
     <span class="md-ellipsis">
-      البحث الدلالي أو المساعد أو Turnstile لا يعمل
+      Semantic search, the assistant or Turnstile does not work
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#the-disk-is-full" class="md-nav__link">
     <span class="md-ellipsis">
-      القرص امتلأ
+      The disk is full
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#ghcrio-denied-unauthorized" class="md-nav__link">
+  <a href="#pulling-ghcrio-fails-with-denied-or-unauthorized" class="md-nav__link">
     <span class="md-ellipsis">
-      تنزيل الصورة ghcr.io/... يفشل بالخطأ denied أو unauthorized
+      Pulling ghcr.io/... fails with denied or unauthorized
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#shell" class="md-nav__link">
+  <a href="#there-is-no-shell-inside-the-app-container" class="md-nav__link">
     <span class="md-ellipsis">
-      لا يوجد shell داخل حاوية التطبيق
+      There is no shell inside the app container
     </span>
   </a>
   
@@ -1226,93 +992,95 @@
   
 
 
-<h1 id="_1">حل المشكلات الشائعة<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<p>ابدأ دائماً بهذين الأمرين:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>ps<span class="w">                  </span><span class="c1"># أي خدمة متوقفة أو غير "healthy"؟</span>
+<h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h1>
+<p>Always start with these two commands:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>ps<span class="w">                  </span><span class="c1"># is any service stopped or not "healthy"?</span>
 docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>--tail<span class="o">=</span><span class="m">100</span><span class="w"> </span>app<span class="w"> </span>migrate<span class="w"> </span>caddy
 </code></pre></div>
-<p>في Kubernetes استبدلهما بالأوامر التالية:</p>
+<p>On Kubernetes use these instead:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>get<span class="w"> </span>pods
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>logs<span class="w"> </span>deploy/ea-hub<span class="w"> </span>-c<span class="w"> </span>migrate
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>logs<span class="w"> </span>deploy/ea-hub
 </code></pre></div>
+<p>The admin panel's <strong>Settings → Application health</strong> page also shows the state of the database, migrations, storage, e-mail, jobs and backups.</p>
 <hr />
 <h3 id="app_url-is-missing-run-setupsh"><code>APP_URL is missing — run ./setup.sh</code><a class="headerlink" href="#app_url-is-missing-run-setupsh" title="Permanent link">&para;</a></h3>
-<p>لا يوجد ملف <code>.env</code>، أو ينقصه متغير. شغّل <code>./setup.sh</code>، أو انسخ <code>.env.example</code> إلى <code>.env</code> واملأه.</p>
-<h3 id="migrate">خدمة <code>migrate</code> توقفت، والتطبيق لا يبدأ<a class="headerlink" href="#migrate" title="Permanent link">&para;</a></h3>
-<p>اقرأ سجلها: <code>docker compose logs migrate</code>.</p>
+<p>There is no <code>.env</code> file, or a setting is missing from it. Run <code>./setup.sh</code>, or copy <code>.env.example</code> to <code>.env</code> and fill it in.</p>
+<h3 id="the-migrate-service-stopped-and-the-app-does-not-start">The <code>migrate</code> service stopped and the app does not start<a class="headerlink" href="#the-migrate-service-stopped-and-the-app-does-not-start" title="Permanent link">&para;</a></h3>
+<p>Read its log: <code>docker compose logs migrate</code>.</p>
 <table>
 <thead>
 <tr>
-<th>الرسالة</th>
-<th>الحل</th>
+<th>Message</th>
+<th>Fix</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>password authentication failed</code></td>
-<td>غُيّرت <code>POSTGRES_PASSWORD</code> بعد أول تشغيل. أعدها إلى قيمتها الأصلية. القاعدة تحفظ كلمة المرور الأولى</td>
+<td><code>POSTGRES_PASSWORD</code> was changed after the first start. Set it back: the database keeps the first password</td>
 </tr>
 <tr>
 <td><code>ADMIN_PASSWORD must be at least 10 characters</code></td>
-<td>كلمة مرور المدير قصيرة. صحّحها في <code>.env</code> ثم نفّذ <code>docker compose up -d</code></td>
+<td>The admin password is too short. Fix it in <code>.env</code>, then run <code>docker compose up -d</code></td>
 </tr>
 <tr>
-<td><code>waiting for database</code> ثم توقف</td>
-<td>القاعدة لم تبدأ. انظر <code>docker compose logs db</code>، وغالباً السبب امتلاء القرص</td>
+<td><code>waiting for database</code>, then it stops</td>
+<td>The database did not start. See <code>docker compose logs db</code>; a full disk is the usual cause</td>
 </tr>
 </tbody>
 </table>
-<p>ملاحظة: حالة <code>migrate</code> تكون <code>exited (0)</code> بعد النجاح، وهذا طبيعي.</p>
-<h3 id="_2">الموقع لا يفتح من المتصفح<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
+<p>Note: after a successful run, <code>migrate</code> shows <code>exited (0)</code>. That is normal.</p>
+<h3 id="the-site-does-not-open-in-the-browser">The site does not open in the browser<a class="headerlink" href="#the-site-does-not-open-in-the-browser" title="Permanent link">&para;</a></h3>
 <ul>
-<li>تأكد أن الخدمات تعمل: <code>docker compose ps</code>.</li>
-<li>على الخادم نفسه جرّب <code>curl http://localhost/healthz</code> (أو مع المنفذ الذي اخترته). إن نجح هذا ولم يفتح الموقع من جهاز آخر، فافتح المنفذ في جدار الحماية: <code>sudo ufw allow 80,443/tcp</code>.</li>
-<li>إذا كان المنفذ 80 مستخدماً من برنامج آخر (IIS أو Apache)، فشغّل <code>./setup.sh</code> واختر منفذاً آخر مثل 8080.</li>
+<li>Check that the services run: <code>docker compose ps</code>.</li>
+<li>On the server itself, try <code>curl -k https://localhost/healthz</code>. If that works but the site does not open from another computer, open the ports in the firewall (<code>sudo ufw allow 80,443/tcp</code>) and in your provider's console.</li>
+<li>If ports 80 or 443 are used by another program (IIS, Apache), stop it, or run <code>./setup.sh</code> again and choose other ports.</li>
 </ul>
-<h3 id="https">شهادة HTTPS لا تصدر<a class="headerlink" href="#https" title="Permanent link">&para;</a></h3>
+<h3 id="the-https-certificate-is-not-issued">The HTTPS certificate is not issued<a class="headerlink" href="#the-https-certificate-is-not-issued" title="Permanent link">&para;</a></h3>
 <ul>
-<li>يجب أن يشير سجل DNS من نوع A إلى IP الخادم. تحقق بالأمر <code>nslookup hub.example.com</code>.</li>
-<li>يجب أن يصل المنفذان 80 و443 إلى الخادم من الإنترنت.</li>
-<li>اقرأ السجل: <code>docker compose logs caddy</code>.</li>
-<li>داخل شبكة مغلقة بلا إنترنت لا يمكن الحصول على شهادة عامة. استخدم <code>tls internal</code> كما في <a href="../install-docker/">install-docker.md</a>.</li>
+<li>A DNS record of type A must point to the server's IP address: check with <code>nslookup hub.example.com</code>.</li>
+<li>Ports 80 and 443 must reach the server from the internet.</li>
+<li>Read the log: <code>docker compose logs caddy</code>.</li>
+<li><strong>New SSL certificate:</strong> Settings → Application health → Site address and HTTPS certificate.</li>
+<li>On a closed network without internet, no public certificate can be issued: <code>TLS_ISSUER=internal</code> makes Caddy use its own (see <a href="../deploy-docker/#6-https">Docker → HTTPS</a>).</li>
 </ul>
-<h3 id="_3">"بيانات الدخول غير صحيحة" مع كلمة مرور صحيحة<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<h3 id="invalid-sign-in-with-the-right-password">"Invalid sign-in" with the right password<a class="headerlink" href="#invalid-sign-in-with-the-right-password" title="Permanent link">&para;</a></h3>
 <ul>
-<li>البريد يجب أن يطابق <code>ADMIN_EMAIL</code>.</li>
-<li>بعد 10 محاولات فاشلة خلال 15 دقيقة يُمنع الدخول مؤقتاً، فانتظر ربع ساعة.</li>
-<li><strong>إعادة تعيين كلمة مرور المدير:</strong> ضع كلمة جديدة في <code>ADMIN_PASSWORD</code>، واضبط <code>ADMIN_RESET_PASSWORD=true</code> في <code>.env</code>، ثم نفّذ:
+<li>The e-mail must match <code>ADMIN_EMAIL</code>.</li>
+<li>After 10 failed attempts within 15 minutes, sign-in is blocked for a while: wait a quarter of an hour.</li>
+<li><strong>Reset the admin password:</strong> put a new password in <code>ADMIN_PASSWORD</code>, set <code>ADMIN_RESET_PASSWORD=true</code> in <code>.env</code>, then run:
   <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--force-recreate<span class="w"> </span>migrate<span class="w"> </span>app
 </code></pre></div>
-  بعد الدخول أعد القيمة إلى <code>ADMIN_RESET_PASSWORD=false</code>.</li>
+  After signing in, set <code>ADMIN_RESET_PASSWORD=false</code> again.</li>
 </ul>
-<h3 id="_4">"نسيت كلمة المرور" لا يرسل بريداً<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<p>لم يُضبط SMTP. أضف <code>SMTP_HOST</code> و<code>SMTP_USER</code> و<code>SMTP_PASSWORD</code> و<code>SMTP_FROM</code> إلى <code>.env</code> ثم نفّذ <code>docker compose up -d</code>. للمدير استخدم طريقة إعادة التعيين السابقة.</p>
-<h3 id="_5">الروابط في الرسائل أو الصور تشير إلى عنوان خاطئ<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
-<p><code>APP_URL</code> يجب أن يطابق العنوان الذي يفتحه الناس تماماً، بما في ذلك <code>https</code> والمنفذ إن وُجد. صحّحه ثم نفّذ <code>docker compose up -d</code>.</p>
-<h3 id="_6">الصور المرفوعة لا تظهر بعد تغيير العنوان<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
-<p>الروابط الموقّعة مرتبطة بـ <code>APP_URL</code>. بعد تصحيحه أعد تحميل الصفحة، فالروابط تتجدد تلقائياً.</p>
-<h3 id="_7">رفع ملف كبير يفشل<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
-<p>الحد الافتراضي 10 ميجابايت. غيّره عبر <code>STORAGE_MAX_UPLOAD_MB</code> في <code>.env</code>.</p>
-<h3 id="turnstile">البحث الدلالي أو المساعد أو Turnstile لا يعمل<a class="headerlink" href="#turnstile" title="Permanent link">&para;</a></h3>
-<p>هذه ميزات اختيارية، وتعمل فقط حين تضع مفاتيحها في <code>.env</code> (انظر <a href="../install-docker/#الميزات-الاختيارية">install-docker.md</a>) ثم تعيد التشغيل.</p>
-<h3 id="_8">القرص امتلأ<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
+<h3 id="forgot-password-sends-no-e-mail">"Forgot password" sends no e-mail<a class="headerlink" href="#forgot-password-sends-no-e-mail" title="Permanent link">&para;</a></h3>
+<p>Mail is not set up. Set it in <strong>Settings → Application health → Mail and keys</strong> (or with <code>SMTP_*</code> in <code>.env</code>), and use <strong>Send a test e-mail</strong>. For the admin, use the reset above.</p>
+<h3 id="links-in-e-mails-or-images-point-to-the-wrong-address">Links in e-mails, or images, point to the wrong address<a class="headerlink" href="#links-in-e-mails-or-images-point-to-the-wrong-address" title="Permanent link">&para;</a></h3>
+<p><code>APP_URL</code> must match exactly the address people open, including <code>https</code> and any port. Change the address from <strong>Settings → Application health → Site address</strong>, or fix <code>APP_URL</code> and run <code>docker compose up -d</code>.</p>
+<h3 id="uploaded-images-do-not-show-after-changing-the-address">Uploaded images do not show after changing the address<a class="headerlink" href="#uploaded-images-do-not-show-after-changing-the-address" title="Permanent link">&para;</a></h3>
+<p>Signed links depend on the site's address. After fixing it, reload the page: the links are renewed by themselves.</p>
+<h3 id="uploading-a-large-file-fails">Uploading a large file fails<a class="headerlink" href="#uploading-a-large-file-fails" title="Permanent link">&para;</a></h3>
+<p>The default limit is 10 MB. Change it with <code>STORAGE_MAX_UPLOAD_MB</code> in <code>.env</code>.</p>
+<h3 id="semantic-search-the-assistant-or-turnstile-does-not-work">Semantic search, the assistant or Turnstile does not work<a class="headerlink" href="#semantic-search-the-assistant-or-turnstile-does-not-work" title="Permanent link">&para;</a></h3>
+<p>These features are optional and only work once their keys are set (<strong>Mail and keys</strong> in the admin panel, or <code>.env</code>).</p>
+<h3 id="the-disk-is-full">The disk is full<a class="headerlink" href="#the-disk-is-full" title="Permanent link">&para;</a></h3>
 <ul>
-<li>راجع حجم النسخ الاحتياطية: <code>du -sh backups/*</code>. قلّل <code>BACKUP_KEEP_DAYS</code> أو انقل النسخ القديمة.</li>
-<li>نظّف صور Docker القديمة: <code>docker image prune -f</code>.</li>
+<li>Check the size of the backups: <code>du -sh backups/*</code>. Lower <code>BACKUP_KEEP_DAYS</code>, or move old backups away (see <a href="../backup/#off-server-copies-recommended">Off-server copies</a>).</li>
+<li>Remove old Docker images: <code>docker image prune -f</code>.</li>
 </ul>
-<h3 id="ghcrio-denied-unauthorized">تنزيل الصورة <code>ghcr.io/...</code> يفشل بالخطأ <code>denied</code> أو <code>unauthorized</code><a class="headerlink" href="#ghcrio-denied-unauthorized" title="Permanent link">&para;</a></h3>
-<p>المستودع خاص. لديك حلان:
-- سجّل الدخول: <code>docker login ghcr.io</code>، واستخدم token فيه صلاحية <code>read:packages</code>.
-- أو ابنِ الصورة محلياً: <code>docker compose build &amp;&amp; docker compose up -d</code>.</p>
-<hr />
-<p>لا تزال المشكلة قائمة؟ افتح Issue في المستودع، وأرفق ناتج <code>docker compose ps</code> و<code>docker compose logs --tail=200 app migrate</code>. <strong>احذف أي كلمة مرور قبل النشر.</strong></p>
-<h2 id="shell">لا يوجد shell داخل حاوية التطبيق<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h2>
-<p>منذ الإصدار 1.2 تُبنى صورة التطبيق على صورة distroless، وهي لا تحتوي shell ولا npm، وهذا يقلل الثغرات كثيراً. لذلك لا يعمل الأمر <code>docker compose exec app sh</code>. بدله شغّل Node مباشرة:</p>
+<h3 id="pulling-ghcrio-fails-with-denied-or-unauthorized">Pulling <code>ghcr.io/...</code> fails with <code>denied</code> or <code>unauthorized</code><a class="headerlink" href="#pulling-ghcrio-fails-with-denied-or-unauthorized" title="Permanent link">&para;</a></h3>
+<p>The image is private where you pull from. Either:
+- sign in: <code>docker login ghcr.io</code> with a token that has <code>read:packages</code>, or
+- build the image locally: <code>docker compose build &amp;&amp; docker compose up -d</code>.</p>
+<h2 id="there-is-no-shell-inside-the-app-container">There is no shell inside the app container<a class="headerlink" href="#there-is-no-shell-inside-the-app-container" title="Permanent link">&para;</a></h2>
+<p>Since 1.2 the app image is built on a distroless image, without a shell or npm, which removes most vulnerabilities. So <code>docker compose exec app sh</code> does not work. Run Node directly instead:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>app<span class="w"> </span>node<span class="w"> </span>-e<span class="w"> </span><span class="s2">"console.log(process.version)"</span>
 docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>migrate<span class="w"> </span>node<span class="w"> </span>selfhost/scripts/migrate.mjs
 </code></pre></div>
-<p>أما أوامر النسخ الاحتياطي وأوامر psql فتُشغَّل في حاويتي <code>backup</code> و<code>db</code>، وفيهما shell كالمعتاد.</p>
+<p>Backup and <code>psql</code> commands run in the <code>backup</code> and <code>db</code> containers, which have a shell as usual.</p>
+<hr />
+<p>Still stuck? Open an issue in the repository with the output of <code>docker compose ps</code> and <code>docker compose logs --tail=200 app migrate</code>. <strong>Remove any password before you post it.</strong></p>
 
 
 
@@ -1365,12 +1133,10 @@ docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w">
     </div>
     
     
-    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.88dd0f4e.min.js"></script>
-      
-        <script src="../assets/site-rtl.js"></script>
+      <script src="../../assets/javascripts/bundle.88dd0f4e.min.js"></script>
       
     
   </body>
