@@ -105,6 +105,10 @@ jobs:
             "$note" "$NEW_COMMITS" "$UPSTREAM_REPO" "$UPSTREAM_SHA" "$(cat /tmp/upstream-commits.md)")
           existing=$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number')
           if [ -n "$existing" ]; then
+            # Already announced for this upstream commit: no new comment on every daily run.
+            if gh pr view "$existing" --json body --jq .body | grep -qF "(up to $UPSTREAM_SHA)"; then
+              echo "ANNOUNCED=1" >> "$GITHUB_ENV"
+            fi
             gh pr edit "$existing" --title "$title" --body "$body"
             number=$existing
           else
@@ -117,7 +121,7 @@ jobs:
           echo "NOTIFY=$(gh api user --jq .login)" >> "$GITHUB_ENV"
 
       - name: Notify the maintainer
-        if: steps.token.outputs.ready == 'true' && env.NOTHING != '1' && env.PR_NUMBER != ''
+        if: steps.token.outputs.ready == 'true' && env.NOTHING != '1' && env.PR_NUMBER != '' && env.ANNOUNCED != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
