@@ -2032,6 +2032,7 @@ jobs:
       - name: Two sites, each created with one command (the setup code, no account questions)
         working-directory: /tmp/eahub
         run: |
+          set -o pipefail
           S=selfhost/scripts/instances.sh
           # Caddy's own certificate authority: no Let's Encrypt in CI.
           $S create alpha --address "$A" --set TLS_ISSUER=internal --set WITH_LOCAL_MODEL=0 | tee alpha.log
@@ -2296,6 +2297,7 @@ jobs:
       - name: instances.sh migrate one
         working-directory: /tmp/eahub
         run: |
+          set -o pipefail
           selfhost/scripts/instances.sh migrate one --yes | tee migrate.log
           grep -q 'the installation is now site one' migrate.log
           test ! -e .env && test ! -e .env.before-instances

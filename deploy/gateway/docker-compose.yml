@@ -26,8 +26,15 @@ services:
       - "${HTTP_PORT:-80}:8080"
       - "${HTTPS_PORT:-443}:8443"
     volumes:
-      - ${EA_HUB_ROOT:?EA_HUB_ROOT is missing: use selfhost/scripts/instances.sh}/deploy/gateway/router.mjs:/gateway/router.mjs:ro
-      - ${EA_HUB_ROOT}/instances/gateway:/config:ro
+      # EA_HUB_ROOT (the EA-Hub folder) comes from instances/gateway/gateway.env.
+      - type: bind
+        source: ${EA_HUB_ROOT:?EA_HUB_ROOT is missing - use selfhost/scripts/instances.sh}/deploy/gateway/router.mjs
+        target: /gateway/router.mjs
+        read_only: true
+      - type: bind
+        source: ${EA_HUB_ROOT}/instances/gateway
+        target: /config
+        read_only: true
       # The name → site table (kept across restarts).
       - gateway-state:/data/storage
     read_only: true

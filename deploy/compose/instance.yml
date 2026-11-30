@@ -23,7 +23,7 @@ services:
     networks:
       default: {}
       edge:
-        aliases: ["${EDGE_ALIAS:?EDGE_ALIAS is missing: manage this site with selfhost/scripts/instances.sh}"]
+        aliases: ["${EDGE_ALIAS:?EDGE_ALIAS is missing - manage this site with selfhost/scripts/instances.sh}"]
     cpus: ${LIMIT_CADDY_CPUS:-1}
     mem_limit: ${LIMIT_CADDY_MEMORY:-256m}
     pids_limit: 256
@@ -64,4 +64,4 @@ networks:
   # Created by instances.sh (internal: no route to the internet, only gateway ↔ this Caddy).
   edge:
     external: true
-    name: ${EDGE_NETWORK:?EDGE_NETWORK is missing: manage this site with selfhost/scripts/instances.sh}
+    name: ${EDGE_NETWORK:?EDGE_NETWORK is missing - manage this site with selfhost/scripts/instances.sh}
