@@ -15,7 +15,7 @@ Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label: { default: EA-Hub }
-        Parameters: [AdminEmail, Image, DesiredCount, DbInstanceClass, DatabaseDeletionProtection]
+        Parameters: [AdminEmail, Image, DesiredCount, DbInstanceClass, DbBackupRetentionDays, DatabaseDeletionProtection]
       - Label: { default: "Your own domain (optional: empty = HTTPS on a *.cloudfront.net address)" }
         Parameters: [DomainName, CertificateArn]
       - Label: { default: "An existing network (optional: empty = a new VPC is created)" }
@@ -37,6 +37,13 @@ Parameters:
   DbInstanceClass:
     Type: String
     Default: db.t4g.small
+    Description: On an AWS Free plan account use db.t4g.micro.
+  DbBackupRetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+    Description: Days of automatic database backups. An AWS Free plan account allows only 1.
   DatabaseDeletionProtection:
     Type: String
     Default: "true"
@@ -257,7 +264,7 @@ Resources:
       DBSubnetGroupName: !Ref DbSubnets
       VPCSecurityGroups: [!Ref DataSg]
       PubliclyAccessible: false
-      BackupRetentionPeriod: 14
+      BackupRetentionPeriod: !Ref DbBackupRetentionDays
       DeletionProtection: !Ref DatabaseDeletionProtection
 
   # ---------- uploads ----------
