@@ -776,6 +776,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#update-now-in-the-admin-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "Update now" in the admin panel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-image-version" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1034,6 +1045,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#update-now-in-the-admin-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "Update now" in the admin panel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-image-version" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1186,6 +1208,11 @@ sudo<span class="w"> </span>./update.sh<span class="w">      </span><span class=
 3. Downloads the image and restarts; the <code>migrate</code> service applies the database updates.
 4. Waits until the site is healthy. If it is not, it starts the previous version again and prints the commands to restore the backup.</p>
 <p>Your <code>.env</code>, uploaded files and backups are not changed. Other options: <code>--version v1.4.1</code> for a given release, <code>--yes</code> to not be asked, <code>--auto weekly</code> (or <code>daily</code>) to update by itself, <code>--auto off</code> to stop that.</p>
+<h3 id="update-now-in-the-admin-panel">"Update now" in the admin panel<a class="headerlink" href="#update-now-in-the-admin-panel" title="Permanent link">&para;</a></h3>
+<p>To let admins update from the panel instead of the command line, turn it on once on the server:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>./update.sh<span class="w"> </span>--panel<span class="w"> </span>on<span class="w">      </span><span class="c1"># off again: sudo ./update.sh --panel off</span>
+</code></pre></div>
+<p>From then on, <strong>A new version is available</strong> has an <strong>Update now</strong> button. The app itself never gets access to Docker: the button only records the request. A cron entry on the server checks every minute and runs the same update as <code>./update.sh --yes</code> (backup, new release, restart, previous version back if the new one does not start). The panel follows it, shows the result, and reloads on the new version. It always installs the newest release. Only one update runs at a time, whether started by hand, by <code>--auto</code> or from the panel. A request the server has not picked up within 15 minutes is dropped. The log is in <code>/var/log/ea-hub-update.log</code>.</p>
 <p><strong>Installations older than v1.4.1</strong> (no <code>update.sh</code> yet): download it once and run it on the installation folder:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh<span class="w"> </span>-o<span class="w"> </span>/tmp/update.sh
 sudo<span class="w"> </span><span class="nv">EA_HUB_DIR</span><span class="o">=</span>/opt/ea-hub<span class="w"> </span>bash<span class="w"> </span>/tmp/update.sh
