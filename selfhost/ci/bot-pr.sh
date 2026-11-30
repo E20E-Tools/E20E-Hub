@@ -19,6 +19,9 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git switch -q -c "$branch"
 git add -- "$@"
 git commit -q -m "$title"
+# actions/checkout keeps the workflow's own token as an HTTP header, which would win over the
+# token in the URL (and cannot push where the workflow only reads contents): drop it.
+git config --local --unset-all http.https://github.com/.extraheader || true
 git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$branch"
 open=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
 if [ -z "$open" ]; then
