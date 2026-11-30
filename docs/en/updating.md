@@ -110,7 +110,7 @@ The files most likely to conflict are `src/server.ts`, `vite.config.ts` and `pac
 
 ### Where changes go, and what protects main
 
-- `main` accepts changes only through pull requests that pass the **All checks** job (the whole CI). Force pushes and deleting `main` are blocked. Only the CI bots (regenerated Kubernetes and Azure files) push to it directly.
+- `main` accepts changes only through pull requests that pass the **All checks** job (the whole CI). Force pushes and deleting `main` are blocked, for everyone. Files CI regenerates on `main` (the Kubernetes manifests, the Azure ARM template) arrive as pull requests from the `bot/kubernetes-manifests` and `bot/azure-template` branches: merge them once their checks pass.
 - **App files come from ea-hub-v2** (`.github/workflows/app-files.yml`) fails a pull request that changes the application's own files: make that change in `ea-hub-v2`. Self-host files are allowed, and so are the few shared files with lines marked `Self-host` (`package.json`, `bun.lock`, `vite.config.ts`, `src/server.ts`, two admin components), with a notice. The upstream sync's own pull requests are exempt, and an admin can allow an exception with the label `app-change-approved`.
 - Pull requests from outside contributors (forks) run CI only after an admin approves them, and never get the repository's secrets.
 
