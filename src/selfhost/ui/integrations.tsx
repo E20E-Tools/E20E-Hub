@@ -417,7 +417,16 @@ export function Integrations({
               placeholder={s.secret && s.source ? "••••••••" : ph}
               value={value}
               onChange={(e) =>
-                setDraft((d) => ({ ...d, [key]: e.target.value }))
+                setDraft((d) => ({
+                  ...d,
+                  [key]: e.target.value,
+                  // Another server: its key must be trusted again.
+                  ...((key === "OFFSITE_REMOTE_HOST" ||
+                    key === "OFFSITE_REMOTE_PORT") &&
+                  byKey.get("OFFSITE_REMOTE_HOST_KEY")?.source === "panel"
+                    ? { OFFSITE_REMOTE_HOST_KEY: null }
+                    : {}),
+                }))
               }
             />
           )}

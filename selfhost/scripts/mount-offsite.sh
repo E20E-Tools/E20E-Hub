@@ -100,7 +100,8 @@ case "$WHAT" in
     mountpoint -q "$DIR" && die "$DIR is already mounted (remove it first: mount-offsite.sh remove)"
     log "mounting $SRC at $DIR"
     mount -t nfs -o "$OPTS" "$SRC" "$DIR" || die "could not mount $SRC (is the server reachable, and does it export this folder to this server's address?)"
-    add_fstab "$SRC" nfs "$OPTS,_netdev,nofail"
+    # Mounted before Docker starts after a reboot, so the app never binds the empty folder.
+    add_fstab "$SRC" nfs "$OPTS,_netdev,nofail,x-systemd.before=docker.service,x-systemd.mount-timeout=60"
     finish
     ;;
   disk)
@@ -112,7 +113,7 @@ case "$WHAT" in
     mkdir -p "$DIR"
     mountpoint -q "$DIR" && die "$DIR is already mounted (remove it first: mount-offsite.sh remove)"
     mount "$DEV" "$DIR"
-    add_fstab "UUID=$UUID" "$FSTYPE" "defaults,nofail"
+    add_fstab "UUID=$UUID" "$FSTYPE" "defaults,nofail,x-systemd.before=docker.service,x-systemd.mount-timeout=60"
     finish
     ;;
   remove)

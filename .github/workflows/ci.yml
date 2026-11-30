@@ -1144,27 +1144,49 @@ jobs:
           detail 'not trusted'
           # A different saved key: reported as changed, and copies refuse to connect.
           save '{"OFFSITE_REMOTE_HOST_KEY":"[sftp]:2022 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"}'
-          test "$(testc)" = 200 && jq -e '.ok == null and .changed == true' out.json
+          test "$(testc)" = 200
+          jq -e '.ok == null and .changed == true' out.json
           copy; notcopied
           save "{\"OFFSITE_REMOTE_HOST_KEY\":\"$line\"}"
-          test "$(testc)" = 200 && jq -e '.ok | test("sftp://ci@sftp:2022/ea-hub-backups/")' out.json
+          test "$(testc)" = 200
+          jq -e '.ok | test("sftp://ci@sftp:2022/ea-hub-backups/")' out.json
           copy; copied
           cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/database.dump") "backups/$B/database.dump"
           cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
           at | grep -vq '^null'
           # A wrong password: the test says why.
           save '{"OFFSITE_REMOTE_PASSWORD":"wrong-password"}'
-          test "$(testc)" = 502 && cat out.json && echo
+          test "$(testc)" = 502
+          jq -e '.message | length > 0' out.json
           save '{"OFFSITE_REMOTE_PASSWORD":"cipass123"}'
           docker rm -f sftp
+          # Sign-in with an SSH key (the panel's key field) instead of a password.
+          ssh-keygen -q -t ed25519 -N '' -f cikey
+          chmod 644 cikey.pub
+          docker run -d --name sftpkey --network "$net" -v "$PWD/cikey.pub:/keys/authorized_keys:ro" \
+            --entrypoint sh rclone/rclone:1.76.0 \
+            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --authorized-keys /keys/authorized_keys'
+          sleep 3
+          key=$(jq -Rs . cikey)
+          save "{\"OFFSITE_REMOTE_HOST\":\"sftpkey\",\"OFFSITE_REMOTE_PASSWORD\":null,\"OFFSITE_REMOTE_SSH_KEY\":$key,\"OFFSITE_REMOTE_HOST_KEY\":null}"
+          test "$(testc)" = 200
+          line=$(jq -r .hostKey.line out.json)
+          test "$line" != null
+          save "{\"OFFSITE_REMOTE_HOST_KEY\":\"$line\"}"
+          test "$(testc)" = 200
+          jq -e '.ok | test("sftp://ci@sftpkey:2022/ea-hub-backups/")' out.json
+          copy; copied
+          cmp <(docker exec sftpkey cat "/data/ea-hub-backups/$B/database.dump") "backups/$B/database.dump"
+          docker rm -f sftpkey
 
           # --- WebDAV (rclone serve webdav). A new destination: copied there again. ---
           docker run -d --name webdav --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
             -c 'mkdir -p /data && exec rclone serve webdav /data --addr :8081 --user ci --pass cipass123'
           sleep 3
-          save '{"OFFSITE_KIND":"webdav","OFFSITE_REMOTE_URL":"http://webdav:8081","OFFSITE_REMOTE_PATH":"ea-hub"}'
+          save '{"OFFSITE_KIND":"webdav","OFFSITE_REMOTE_URL":"http://webdav:8081","OFFSITE_REMOTE_PATH":"ea-hub","OFFSITE_REMOTE_PASSWORD":"cipass123","OFFSITE_REMOTE_SSH_KEY":null}'
           at | grep -q '^null'
-          test "$(testc)" = 200 && jq -e '.ok | test("http://webdav:8081/ea-hub/")' out.json
+          test "$(testc)" = 200
+          jq -e '.ok | test("http://webdav:8081/ea-hub/")' out.json
           copy; copied
           cmp <(docker exec webdav cat "/data/ea-hub/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
           docker rm -f webdav
@@ -1181,8 +1203,10 @@ jobs:
 
           # --- A folder on the server: refused on the backups' disk, then an NFS share ---
           save '{"OFFSITE_KIND":"folder","OFFSITE_REMOTE_PATH":null}'
-          test "$(testc)" = 502 && jq -e '.message | test("same disk")' out.json
+          test "$(testc)" = 502
+          jq -e '.message | test("same disk")' out.json
           copy; notcopied
+          sudo apt-get update -qq
           sudo apt-get install -y -qq nfs-kernel-server >/dev/null
           sudo mkdir -p /srv/nfs && sudo chown 1000:0 /srv/nfs
           echo '/srv/nfs 127.0.0.1(rw,sync,no_subtree_check,all_squash,anonuid=1000,anongid=0)' | sudo tee /etc/exports
@@ -1195,7 +1219,8 @@ jobs:
             -d '{"email":"seed-admin@example.com","password":"seed-admin-password"}' \
             "$A/auth/token?grant_type=password" | jq -r .access_token)
           auth=(-H "authorization: Bearer $TOKEN")
-          test "$(testc)" = 200 && jq -e '.ok | test("/offsite-folder/ea-hub-backups/")' out.json
+          test "$(testc)" = 200
+          jq -e '.ok | test("/offsite-folder/ea-hub-backups/")' out.json
           copy; copied
           cmp "/srv/nfs/ea-hub-backups/$B/storage.tar.gz" "backups/$B/storage.tar.gz"
           sudo selfhost/scripts/mount-offsite.sh remove
@@ -1203,7 +1228,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 2; done
           test "$(testc)" = 502
 
-          save '{"OFFSITE_KIND":null,"OFFSITE_REMOTE_HOST":null,"OFFSITE_REMOTE_USER":null,"OFFSITE_REMOTE_PASSWORD":null,"OFFSITE_REMOTE_HOST_KEY":null,"OFFSITE_REMOTE_URL":null}'
+          save '{"OFFSITE_KIND":null,"OFFSITE_REMOTE_SSH_KEY":null,"OFFSITE_REMOTE_HOST":null,"OFFSITE_REMOTE_USER":null,"OFFSITE_REMOTE_PASSWORD":null,"OFFSITE_REMOTE_HOST_KEY":null,"OFFSITE_REMOTE_URL":null}'
           docker compose exec -T backup rm -rf "/backups/$B"
       - name: Backup tasks from the admin panel (back up now, restore test, restore, upload)
         run: |

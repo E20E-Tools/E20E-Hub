@@ -189,6 +189,7 @@ Backups are written to `./backups` every day at `BACKUP_HOUR_UTC` (01:00 by defa
   - **SMB (Windows share or NAS):** server, user, password, optional domain, and `share/folder` (Synology, QNAP, Windows).
   - **WebDAV:** URL, user, password, folder. Nextcloud and ownCloud: `https://<server>/remote.php/dav/files/<user>`, preferably with an app password.
   - **Folder on the server (NFS or a second disk):** mount it once with `sudo ./selfhost/scripts/mount-offsite.sh nfs <server>:/<export>` (or `disk /dev/sdb1`; also `status` and `remove`). The script mounts it at `./offsite-folder`, adds it to `/etc/fstab` with `nofail`, checks the app (uid 1000) can write there, and restarts the app. The NFS export must be owned by uid 1000 or exported with `rw,all_squash,anonuid=1000,anongid=0`. A folder on the backups' own disk is refused.
+  - Old copies are not deleted from SFTP, SMB, WebDAV or the NFS folder: remove them there (for example a scheduled task deleting copies older than 90 days); for S3 use a lifecycle rule.
 - **E-mail alerts** once mail is set: no backup in 26 hours, a failed restore test, a failed off-server copy, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). `ALERTS=false` turns them off.
 
 > **Never change** `APP_ENCRYPTION_KEY` or `POSTGRES_PASSWORD` after the first start.

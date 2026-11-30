@@ -387,7 +387,11 @@ async function offsiteRound(
               ...COMMON_FLAGS,
             ],
             rc.env,
-            { input: files.map((f) => f.name).join("\n") + "\n" },
+            {
+              input: files.map((f) => f.name).join("\n") + "\n",
+              // A large file on a slow link may take hours; rclone's own --timeout ends a stall.
+              timeoutMs: 24 * 3600_000,
+            },
           );
           if (r.code) throw new Error(rcloneError(r));
           await keepLock();
