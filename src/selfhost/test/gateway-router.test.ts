@@ -41,7 +41,7 @@ async function clientHello(servername?: string): Promise<Buffer> {
       });
     }),
   );
-  const c = tls.connect({ host: "127.0.0.1", port, rejectUnauthorized: false, ...(servername ? { servername } : {}) });
+  const c = tls.connect({ host: "127.0.0.1", port, ...(servername ? { servername } : {}) });
   c.on("error", () => {});
   const hello = await first;
   c.destroy();
@@ -239,7 +239,7 @@ describe("handleConnection", () => {
   it("passes a TLS connection on unchanged, after a PROXY line", async () => {
     const up = await site();
     const port = await gateway("tls", { "a.example.test": "a" }, up.port);
-    const c = tls.connect({ host: "127.0.0.1", port, servername: "a.example.test", rejectUnauthorized: false });
+    const c = tls.connect({ host: "127.0.0.1", port, servername: "a.example.test" });
     c.on("error", () => {});
     cleanups.push(() => c.destroy());
     await up.arrived;
