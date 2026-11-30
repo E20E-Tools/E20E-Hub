@@ -94,6 +94,10 @@ try {
       grant usage on schema selfhost to ${role};
       grant select, insert, update, delete on selfhost.settings, selfhost.alerts to ${role};
       grant select, insert, update on selfhost.backups to ${role};
+      grant usage on schema selfhost_ops to ${role};
+      grant select, insert on selfhost_ops.jobs to ${role};
+      grant usage, select on sequence selfhost_ops.jobs_id_seq to ${role};
+      grant select on selfhost_ops.state to ${role};
       grant connect on database ${ident((await sql`select current_database() as d`)[0].d)} to ${role};
     `);
     log(`app role ${appUser} ready`);

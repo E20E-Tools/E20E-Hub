@@ -30,7 +30,7 @@ variable "name" {
 }
 variable "image_tag" {
   type    = string
-  default = "1.4.7"
+  default = "1.4.8"
 }
 variable "admin_email" { type = string }
 variable "sql_tier" {
@@ -252,6 +252,10 @@ resource "google_cloud_run_v2_service" "app" {
       env {
         name  = "APP_URL"
         value = local.url
+      }
+      env {
+        name  = "EA_HUB_PLATFORM"
+        value = "cloudrun"
       }
       env {
         name  = "DB_HOST"

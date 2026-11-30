@@ -13,6 +13,7 @@ import {
   listBackups,
   LOW_DISK,
 } from "./ops";
+import { capabilities, platform, updateHint } from "./platform";
 
 /**
  * GET /api/selfhost/status: operational status for administrators (Bearer = their session).
@@ -170,7 +171,12 @@ export async function statusReport(): Promise<Record<string, unknown>> {
     node: process.version,
     uptimeSeconds: Math.round((Date.now() - started) / 1000),
     appUrl: cfg.appUrl,
-    latest: latest && isNewer(latest.version, version) ? latest : null,
+    latest:
+      latest && isNewer(latest.version, version)
+        ? { ...latest, update: updateHint(latest.version) }
+        : null,
+    platform: platform(),
+    capabilities: capabilities(),
     backups: backups ? backups.slice(0, 10) : null,
     // Files can be downloaded only where the backups folder is mounted (Docker Compose).
     backupsHere: Boolean(backupDir()),

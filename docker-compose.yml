@@ -152,8 +152,12 @@ services:
     init: true
     environment:
       <<: *app-env
+      # Where this runs: the admin panel manages address, HTTPS and backups itself (platform.ts).
+      EA_HUB_PLATFORM: compose
       # The admin panel lists the backups and lets an admin download them (read-only here).
       BACKUP_DIR: /backups
+      # Backups uploaded in the admin panel wait here until the backup service imports them.
+      BACKUP_INCOMING: /backup-incoming
       # Site address and HTTPS certificate from the admin panel (site.ts): the bundled Caddy.
       CADDY_HOST: caddy
       CADDY_ADMIN: http://caddy:2019
@@ -162,6 +166,7 @@ services:
     volumes:
       - storage-data:/data/storage
       - ./backups:/backups:ro
+      - backup-incoming:/backup-incoming
       # "New SSL certificate": the name to replace, read by Caddy when it starts (caddy-start.sh).
       - caddy-control:/caddy-control
     depends_on:
@@ -219,6 +224,8 @@ services:
       - ./selfhost/backup:/backup:ro
       - ./backups:/backups
       - storage-data:/data/storage
+      # Backups uploaded in the admin panel (the app writes, backup.sh imports).
+      - backup-incoming:/incoming
     depends_on:
       db:
         condition: service_healthy
@@ -273,4 +280,5 @@ volumes:
   storage-data:
   caddy-data:
   caddy-control:
+  backup-incoming:
   caddy-config:

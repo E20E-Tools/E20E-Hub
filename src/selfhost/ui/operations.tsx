@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArchiveRestore, Download, TriangleAlert, Rocket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BackupTasks } from "./backup-tasks";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -8,7 +9,13 @@ import { Button } from "@/components/ui/button";
  * a wrong site address or no HTTPS, a newer release, and the backups with download links.
  * Data comes from GET /api/selfhost/status (server: status.ts, ops.ts).
  */
-export type Release = { version: string; url: string; publishedAt: string };
+export type Release = {
+  version: string;
+  url: string;
+  publishedAt: string;
+  /** The update command for this platform (server: platform.ts). */
+  update?: string;
+};
 export type Backup = {
   name: string;
   takenAt: string;
@@ -137,7 +144,7 @@ export function VersionNotice({
         "يأخذ التحديث نسخة احتياطية أولاً ويعود تلقائياً إذا فشل:",
         "The update takes a backup first and rolls back by itself if it fails:",
       )}
-      <Cmd>cd /opt/ea-hub && sudo ./update.sh</Cmd>
+      <Cmd>{latest.update ?? "cd /opt/ea-hub && sudo ./update.sh"}</Cmd>
       {latest.url && (
         <a
           className="mt-1 inline-block underline"
@@ -162,11 +169,14 @@ const size = (n: number) =>
 export function Backups({
   backups,
   here = true,
+  tasks = false,
   ar,
 }: {
   backups: Backup[] | null | undefined;
   /** The backups folder is mounted in the app, so files can be downloaded. */
   here?: boolean;
+  /** Back up now, restore, upload from the panel (Docker Compose). */
+  tasks?: boolean;
   ar: boolean;
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
@@ -300,7 +310,61 @@ export function Backups({
           </ul>
         </>
       )}
+      {tasks && (
+        <BackupTasks ar={ar} backups={(backups ?? []).map((b) => b.name)} />
+      )}
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
     </div>
+  );
+}
+
+export type Capabilities = {
+  siteAddress: boolean;
+  backupsList: boolean;
+  backupTasks: boolean;
+  offsitePanel: boolean;
+};
+
+const PLATFORM_NOTES: Record<string, [string, string]> = {
+  kubernetes: [
+    "يعمل الموقع على Kubernetes (Helm أو Rancher): العنوان وشهادة HTTPS يضبطهما الـ Ingress (مثل cert-manager)، والنسخ الاحتياطي مهمة CronJob. لتغيير العنوان: helm upgrade مع appUrl وingress.host. التفاصيل في دليل Kubernetes.",
+    "Running on Kubernetes (Helm or Rancher): the address and HTTPS certificate come from the Ingress (e.g. cert-manager), backups from a CronJob. To change the address: helm upgrade with appUrl and ingress.host. See the Kubernetes guide.",
+  ],
+  openshift: [
+    "يعمل الموقع على OpenShift: العنوان وشهادة HTTPS يضبطهما الـ Route، والنسخ الاحتياطي مهمة CronJob. لتغيير العنوان عدّل appUrl من OperatorHub أو helm upgrade.",
+    "Running on OpenShift: the address and HTTPS certificate come from the Route, backups from a CronJob. To change the address, edit appUrl in OperatorHub or with helm upgrade.",
+  ],
+  cloudrun: [
+    "يعمل الموقع على Google Cloud Run: النطاق وشهادته من Cloud Run، والنسخ الاحتياطي لقاعدة البيانات من Cloud SQL (نسخ تلقائية).",
+    "Running on Google Cloud Run: the domain and its certificate come from Cloud Run; database backups from Cloud SQL (automatic backups).",
+  ],
+  ecs: [
+    "يعمل الموقع على AWS ECS: النطاق وشهادته من موازن الأحمال وACM، والنسخ الاحتياطي لقاعدة البيانات من RDS (نسخ تلقائية).",
+    "Running on AWS ECS: the domain and its certificate come from the load balancer and ACM; database backups from RDS (automatic backups).",
+  ],
+  aca: [
+    "يعمل الموقع على Azure Container Apps: النطاق وشهادته من Container Apps، والنسخ الاحتياطي لقاعدة البيانات من Azure Database for PostgreSQL.",
+    "Running on Azure Container Apps: the domain and its certificate come from Container Apps; database backups from Azure Database for PostgreSQL.",
+  ],
+};
+
+/** What the platform manages itself, where the panel cannot (not on Docker Compose). */
+export function PlatformNote({
+  platform,
+  ar,
+}: {
+  platform?: string | undefined;
+  ar: boolean;
+}) {
+  const note = platform ? PLATFORM_NOTES[platform] : undefined;
+  if (!note) return null;
+  return (
+    <Note
+      tone="info"
+      icon={TriangleAlert}
+      title={ar ? "إدارة هذه المنصة" : "Managed by this platform"}
+    >
+      {ar ? note[0] : note[1]}
+    </Note>
   );
 }

@@ -17,7 +17,7 @@ param location string = resourceGroup().location
 param name string = 'eahub'
 
 @description('Container image of EA-Hub.')
-param image string = 'ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7'
+param image string = 'ghcr.io/e20e-tools/ea-hub-selfhost:1.4.8'
 
 @description('E-mail of the first admin account.')
 param adminEmail string
@@ -158,6 +158,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           resources: { cpu: json('1.0'), memory: '2Gi' }
           env: [
             { name: 'APP_URL', value: url }
+            { name: 'EA_HUB_PLATFORM', value: 'aca' }
             { name: 'DB_HOST', value: dbHost }
             { name: 'DB_NAME', value: 'eahub' }
             { name: 'DB_SSLMODE', value: 'require' }

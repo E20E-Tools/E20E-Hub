@@ -93,3 +93,26 @@ create table if not exists selfhost.backups (
   offsite_detail text
 );
 revoke all on selfhost.backups from public, anon, authenticated, service_role;
+
+-- Backup tasks from the admin panel (back up now, restore test, restore, import an upload),
+-- run by the backup service (selfhost/backup/backup.sh), and the maintenance flag shown while
+-- a restore runs. Its own schema, never in a backup: a restore must not bring back old tasks.
+create schema if not exists selfhost_ops;
+revoke all on schema selfhost_ops from public;
+create table if not exists selfhost_ops.jobs (
+  id bigserial primary key,
+  kind text not null check (kind in ('backup', 'verify', 'restore', 'import')),
+  arg text,
+  requested_by text,
+  status text not null default 'pending' check (status in ('pending', 'running', 'done', 'failed')),
+  detail text,
+  created_at timestamptz not null default now(),
+  started_at timestamptz,
+  finished_at timestamptz
+);
+create table if not exists selfhost_ops.state (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+revoke all on all tables in schema selfhost_ops from public, anon, authenticated, service_role;

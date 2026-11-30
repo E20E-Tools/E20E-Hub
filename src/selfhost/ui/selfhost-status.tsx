@@ -7,6 +7,8 @@ import { SiteAddress } from "./site-address";
 import {
   AddressCheck,
   Backups,
+  PlatformNote,
+  type Capabilities,
   VersionNotice,
   type Backup,
   type Release,
@@ -25,6 +27,8 @@ type Report = {
   latest?: Release | null;
   backups?: Backup[] | null;
   backupsHere?: boolean;
+  platform?: string;
+  capabilities?: Capabilities;
   checks: Record<string, Check>;
 };
 
@@ -96,6 +100,7 @@ export function SelfhostStatus() {
         {duration(report.uptimeSeconds)}
       </p>
       <AddressCheck appUrl={report.appUrl} ar={ar} />
+      <PlatformNote platform={report.platform} ar={ar} />
       <SiteAddress ar={ar} />
       <VersionNotice latest={report.latest} current={report.version} ar={ar} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -132,6 +137,7 @@ export function SelfhostStatus() {
       <Backups
         backups={report.backups}
         here={report.backupsHere ?? true}
+        tasks={report.capabilities?.backupTasks ?? false}
         ar={ar}
       />
       <Integrations ar={ar} backupsHere={report.backupsHere ?? true} />

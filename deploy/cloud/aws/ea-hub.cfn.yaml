@@ -24,7 +24,7 @@ Parameters:
     Description: Address people will use, e.g. hub.example.com (point it to the load balancer).
   Image:
     Type: String
-    Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.7
+    Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.4.8
   AdminEmail:
     Type: String
   DbInstanceClass:
@@ -224,6 +224,7 @@ Resources:
           MountPoints: [{ SourceVolume: uploads, ContainerPath: /data/storage }]
           Environment:
             - { Name: APP_URL, Value: !Sub "https://${DomainName}" }
+            - { Name: EA_HUB_PLATFORM, Value: ecs }
             - { Name: DB_HOST, Value: !GetAtt Database.Endpoint.Address }
             - { Name: DB_NAME, Value: eahub }
             - { Name: DB_SSLMODE, Value: require }
