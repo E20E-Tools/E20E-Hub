@@ -191,7 +191,8 @@ import_upload() { # import_upload UPLOAD-ID → prints the new backup's name
 run_jobs() {
   while :; do
     job=$(ops "update selfhost_ops.jobs set status = 'running', started_at = now()
-      where id = (select id from selfhost_ops.jobs where status = 'pending' order by id limit 1 for update skip locked)
+      where id = (select id from selfhost_ops.jobs where status = 'pending'
+        and kind in ('backup', 'verify', 'restore', 'import') order by id limit 1 for update skip locked)
       returning id || '|' || kind || '|' || coalesce(arg, '')") || return 0
     [ -n "$job" ] || return 0
     id=${job%%|*}; rest=${job#*|}; kind=${rest%%|*}; arg=${rest#*|}
@@ -277,7 +278,7 @@ case "${1:-now}" in
     mkdir -p "$INCOMING" && chmod 1777 "$INCOMING" 2>/dev/null || true # the app writes uploads here
     # A task cut off by a restart: mark it failed and lift the maintenance page.
     ops "update selfhost_ops.jobs set status = 'failed', finished_at = now(),
-      detail = 'interrupted (the backup service restarted)' where status = 'running'" >/dev/null 2>&1 || true
+      detail = 'interrupted (the backup service restarted)' where status = 'running' and kind <> 'update'" >/dev/null 2>&1 || true
     maintenance off
     last=""
     while true; do
