@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
   echo "# Apply:  kubectl apply -f deploy/kubernetes/namespace.yaml"
   echo "#         kubectl apply -f my-secret.yaml        (copy of secret.example.yaml with your values)"
   echo "#         kubectl apply -n ea-hub -f deploy/kubernetes/ea-hub.yaml   (resources carry no namespace: use -n)"
-  echo "# Then edit APP_URL / the Ingress host below, or better: use Helm (docs/helm.md)."
+  echo "# Then edit APP_URL / the Ingress host below, or better: use Helm (docs/en/deploy-kubernetes.md)."
   helm template ea-hub deploy/helm/ea-hub --skip-tests \
     --namespace ea-hub \
     --set appUrl=http://ea-hub.local \

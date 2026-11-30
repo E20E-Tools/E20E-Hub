@@ -234,4 +234,4 @@ The file never contains accounts, messages, requests or keys (64 MB at most). Ta
 | `denied` when pulling `ghcr.io/…` | Run `docker login ghcr.io`, or build locally with `docker compose build` |
 | Links or images use the wrong address | `APP_URL` must be exactly what users type; fix it, then `docker compose up -d` |
 
-More, with explanations in Arabic: [docs/troubleshooting.md](../troubleshooting.md).
+More: [Troubleshooting](troubleshooting.md).

@@ -1,22 +1,47 @@
 # EA-Hub self-host
 
-Run EA-Hub on your own servers: Docker Compose, Kubernetes (Helm), OpenShift, Rancher or a cloud container service.
+Run EA-Hub on your own servers: Docker Compose, Kubernetes (Helm), OpenShift, Rancher, or a cloud container service. No Vercel and no Supabase are needed.
 
-| | English | العربية |
+## Choose where to run it
+
+| Where | Best for | Guide |
 |---|---|---|
-| Start here | [Overview](en/README.md) | [Docker](install-docker.md) |
-| Docker Compose | [Deploy with Docker](en/deploy-docker.md) | [التثبيت بـ Docker](install-docker.md) |
-| Kubernetes | [Deploy on Kubernetes](en/deploy-kubernetes.md) | [Helm](helm.md) |
-| OpenShift | [Deploy on OpenShift](en/deploy-openshift.md) | [OpenShift](openshift.md) |
-| Single sign-on | [Single sign-on](en/single-sign-on.md) | [الدخول الموحد](single-sign-on.md) |
-| Backups | [Kubernetes: day-2](en/deploy-kubernetes.md#backup) | [النسخ الاحتياطي](backup.md) |
+| **Docker Compose** on one server | The simplest: a setup wizard, automatic HTTPS, backups from the admin panel | [Deploy with Docker](en/deploy-docker.md) |
+| **Kubernetes** with Helm (or plain YAML) | Any cluster: k3s, AKS, EKS, GKE, on-premises | [Deploy on Kubernetes](en/deploy-kubernetes.md) |
+| **Kubernetes on your computer** | Docker Desktop, kind, minikube, k3s | [Local Kubernetes](en/deploy-kubernetes-local.md) |
+| **Red Hat OpenShift / OKD** | Enterprises on OpenShift | [Deploy on OpenShift](en/deploy-openshift.md) |
+| **Rancher** | Clusters managed by Rancher | [Deploy on Rancher](en/deploy-rancher.md) |
+| **Azure Container Apps** | Serverless containers on Azure | [Deploy on Azure](en/deploy-azure-container-apps.md) |
+| **AWS ECS on Fargate** | Serverless containers on AWS | [Deploy on AWS](en/deploy-aws-ecs-fargate.md) |
+| **Google Cloud Run** | Serverless containers on Google Cloud | [Deploy on Google Cloud](en/deploy-google-cloud-run.md) |
 
-Helm repository:
+What each platform asks for and manages itself: [Platforms](en/platforms.md). One-click cloud templates: [deploy/cloud](../deploy/cloud/README.md). Several environments with GitOps: [deploy/gitops](../deploy/gitops/README.md).
+
+## Quick start
+
+**Docker Compose** (a new Linux server):
 
 ```bash
-helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
-helm install ea-hub ea-hub/ea-hub -n ea-hub --create-namespace \
-  --set appUrl=https://hub.example.com --set admin.email=you@example.com
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+# then, in /opt/ea-hub:
+./setup.sh
 ```
+
+**Helm:**
+
+```bash
+helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
+  --set appUrl=https://hub.example.com \
+  --set ingress.enabled=true --set ingress.host=hub.example.com --set ingress.tls=true \
+  --set admin.email=you@example.com
+```
+
+## After installing
+
+- [Backup and restore](en/backup.md)
+- [Updating](en/updating.md)
+- [Single sign-on](en/single-sign-on.md)
+- [Troubleshooting](en/troubleshooting.md)
+- [Architecture](en/architecture.md)
 
 The full guide is also available as [PDF](en/EA-Hub-Deployment-Guide.pdf) and [Word](en/EA-Hub-Deployment-Guide.docx).

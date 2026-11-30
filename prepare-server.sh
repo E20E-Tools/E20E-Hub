@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares a fresh Linux server for EA-Hub (optional: for people who have never set up a server).
-# تجهيز خادم Linux جديد لتشغيل EA-Hub (اختياري، لمن ليست لديه خبرة في إعداد الخوادم).
+# Prepares a new Linux server to run EA-Hub (optional, for anyone new to setting up servers).
 #
 #   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
 #   sudo ./prepare-server.sh [options]
@@ -77,7 +77,7 @@ run() { # run a command, or only show it in --check mode
 if [ "$(id -u)" -ne 0 ]; then
   if [ "$CHECK" = 0 ]; then
     if [ -f "$0" ] && command -v sudo >/dev/null 2>&1; then exec sudo -E bash "$0" "$@"; fi
-    fail "Run as root: curl … | sudo bash, or sudo ./prepare-server.sh (شغّل السكربت بصلاحيات root)"
+    fail "Run as root: curl … | sudo bash, or sudo ./prepare-server.sh"
   fi
 fi
 TARGET_USER=${SUDO_USER:-}
@@ -86,11 +86,11 @@ TARGET_USER=${SUDO_USER:-}
 in_container() { [ -f /.dockerenv ] || [ -f /run/.containerenv ] || grep -qa container= /proc/1/environ 2>/dev/null; }
 has_systemd() { [ -d /run/systemd/system ]; }
 
-printf '\033[1mEA-Hub — server preparation / تجهيز الخادم\033[0m\n'
-[ "$CHECK" = 1 ] && info "Check mode: nothing will be changed. وضع الفحص: لن يتغيّر شيء."
+printf '\033[1mEA-Hub — server preparation\033[0m\n'
+[ "$CHECK" = 1 ] && info "Check mode: nothing will be changed."
 
 # ---------------------------------------------------------------- 1. the server
-bold "1. Server check / فحص الخادم"
+bold "1. Server check"
 [ -r /etc/os-release ] || fail "Cannot detect the Linux distribution (/etc/os-release is missing)."
 # shellcheck disable=SC1091
 . /etc/os-release
@@ -133,7 +133,7 @@ else ok "Free disk: ${FREE_GB} GB"; fi
 if in_container; then warn "This looks like a container: Docker and swap may not work inside it (use a real server or VM)."; fi
 
 # ---------------------------------------------------------------- 2. basic tools
-bold "2. Basic tools / الأدوات الأساسية"
+bold "2. Basic tools"
 pkg_install() {
   case "$FAMILY" in
     ubuntu|debian)
@@ -258,7 +258,7 @@ if [ -n "$TARGET_USER" ] && getent group docker >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------- 4. clock
-bold "4. Clock / الساعة"
+bold "4. Clock"
 if command -v timedatectl >/dev/null 2>&1 && has_systemd; then
   if [ "$(timedatectl show -p NTP --value 2>/dev/null)" = yes ]; then ok "Time synchronisation is on"
   else run timedatectl set-ntp true 2>/dev/null && ok "Turned on time synchronisation" || warn "Could not turn on time synchronisation (HTTPS certificates need a correct clock)."; fi
@@ -267,7 +267,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 5. swap
-bold "5. Swap / الذاكرة الإضافية"
+bold "5. Swap"
 if [ "$SWAP" = 0 ]; then info "Skipped (--no-swap)"
 elif [ "$SWAP_MB" -gt 0 ]; then ok "Swap already present: ${SWAP_MB} MB"
 elif [ "$MEM_MB" -ge 3800 ]; then ok "Not needed: ${MEM_MB} MB of memory"
@@ -287,7 +287,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 6. firewall
-bold "6. Firewall / الجدار الناري"
+bold "6. Firewall"
 if [ "$FIREWALL" = 0 ]; then info "Skipped (--no-firewall)"
 elif command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
   run ufw allow OpenSSH >/dev/null 2>&1 || run ufw allow 22/tcp >/dev/null
@@ -301,10 +301,10 @@ else
   info "No active firewall found: nothing changed."
 fi
 info "Cloud servers (AWS, Azure, Google, Hetzner…) also have a firewall / security group in the"
-info "provider's console: allow TCP 80 and 443 there for HTTPS. افتح المنفذين 80 و443 في لوحة مزوّد الخادم أيضاً."
+info "provider's console: allow TCP 80 and 443 there for HTTPS."
 
 # ---------------------------------------------------------------- 7. OS security updates
-bold "7. Security updates / تحديثات الأمان للنظام"
+bold "7. Security updates"
 if [ "$OS_UPDATES" = 0 ]; then info "Skipped (--no-os-updates)"
 elif in_container || ! has_systemd; then info "Skipped (no systemd here)"
 else
@@ -339,7 +339,7 @@ fi
 
 # ---------------------------------------------------------------- 8. HTTPS checks
 # EA-Hub serves HTTPS only (Caddy gets a free Let's Encrypt certificate). Check what that needs.
-bold "8. HTTPS checks / متطلبات HTTPS"
+bold "8. HTTPS checks"
 BUSY=""
 if command -v ss >/dev/null 2>&1; then
   for port in 80 443; do
@@ -357,7 +357,7 @@ LOCAL_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) 
 case "$LOCAL_IP" in
   10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*)
     warn "This server's address $LOCAL_IP is private (behind NAT, like most cloud servers): in the wizard type its public IP or a domain."
-    warn "عنوان الخادم داخلي ($LOCAL_IP): اكتب في المعالج عنوان IP العام أو اسم النطاق." ;;
+    warn "The server's address is a private one ($LOCAL_IP): in the wizard, type the public IP address or a domain name." ;;
   "") ;;
   *) ok "Public address: $LOCAL_IP (the wizard suggests it; HTTPS at ${LOCAL_IP//./-}.sslip.io until a domain is set)" ;;
 esac
@@ -371,7 +371,7 @@ else
     [ -n "$EA_VERSION" ] || EA_VERSION=main
   fi
   if [ -d "$DIR/.git" ]; then
-    ok "Already downloaded in $DIR (to update later, see docs/updating.md)"
+    ok "Already downloaded in $DIR (to update later: sudo $DIR/update.sh)"
   elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
     fail "$DIR exists and is not empty: choose another folder with --dir."
   else
@@ -385,13 +385,13 @@ else
 fi
 
 # ---------------------------------------------------------------- done
-bold "Done / تم"
+bold "Done"
 if [ "$CHECK" = 1 ]; then info "Check finished: run again without --check to apply."; exit 0; fi
-info "The server is ready for EA-Hub. الخادم جاهز لتشغيل EA-Hub."
+info "The server is ready for EA-Hub."
 if [ "$CLONE" = 1 ] && [ -f "$DIR/setup.sh" ]; then
   info "Next: the setup wizard asks for the site address and the admin account, then starts EA-Hub:"
   info "    cd $DIR && sudo bash setup.sh"
-  if [ "$RUN_SETUP" = 1 ] || { [ "$YES" = 0 ] && confirm "Start the setup wizard now? (ابدأ معالج الإعداد الآن؟)"; }; then
+  if [ "$RUN_SETUP" = 1 ] || { [ "$YES" = 0 ] && confirm "Start the setup wizard now?"; }; then
     cd "$DIR"
     if [ -n "$TTY" ]; then bash ./setup.sh <"$TTY"; else bash ./setup.sh; fi
     if [ -n "$TARGET_USER" ]; then chown -R "$TARGET_USER": "$DIR"; fi

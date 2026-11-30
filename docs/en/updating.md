@@ -1,0 +1,113 @@
+# Updating
+
+When a new release is published, the admin panel shows **A new version is available** with the update command for your platform, and admins get one e-mail. Updates replace the app's code (the image) only: your database, uploaded files, settings and backups are kept.
+
+## Docker Compose: one command
+
+```bash
+cd /opt/ea-hub        # the installation folder
+sudo ./update.sh      # or: ./update.sh --check  to only see whether an update is available
+```
+
+The script, in order:
+1. Takes a backup (database and uploaded files) and shows its name.
+2. Moves the installation files to the newest release and sets `EA_HUB_IMAGE` to that release's image.
+3. Downloads the image and restarts; the `migrate` service applies the database updates.
+4. Waits until the site is healthy. If it is not, it starts the previous version again and prints the commands to restore the backup.
+
+Your `.env`, uploaded files and backups are not changed. Other options: `--version v1.4.1` for a given release, `--yes` to not be asked, `--auto weekly` (or `daily`) to update by itself, `--auto off` to stop that.
+
+**Installations older than v1.4.1** (no `update.sh` yet): download it once and run it on the installation folder:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh
+sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh
+```
+
+### The image version
+
+The setup wizard writes the image of the release you installed in `.env`, for example `EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:1.4.1`, so the image always matches the installation files; `update.sh` changes it on every update. An image from your own registry is never changed by either.
+
+## Helm (Kubernetes, Rancher, OpenShift)
+
+```bash
+helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <version> -n ea-hub --reset-then-reuse-values
+```
+
+Or from a checkout of this repository:
+
+```bash
+git fetch --tags -q && git checkout "$(git describe --tags --abbrev=0 origin/main)"
+helm upgrade ea-hub ./deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values
+```
+
+Use `--reset-then-reuse-values` (Helm 3.14 or newer) rather than `--reuse-values`: it keeps your settings and adds the defaults of any new setting in the new release. New pods must be ready before the old ones stop, so with two or more replicas there is no downtime. To go back: `helm rollback ea-hub`.
+
+With GitOps (Argo CD, Flux, Rancher Fleet), change the chart version in Git.
+
+## Cloud services (AWS ECS, Azure Container Apps, Google Cloud Run)
+
+Change the image tag to the new version in your template or with the platform's command (see each platform's guide). The platform rolls out the new version, and `MIGRATE_ON_START=true` applies the database updates.
+
+---
+
+## An automatic backup before every upgrade
+
+A backup is taken before the database updates are applied, so a failed upgrade can always go back:
+
+- **Docker Compose:** on every `docker compose up`, the `backup-before-migrate` service saves a backup in `./backups` before the `migrate` service runs. Turn it off with `BACKUP_BEFORE_MIGRATE=0` in `.env`.
+- **Helm:** on every `helm upgrade`, the `ea-hub-backup-before-upgrade` job takes a backup before the upgrade. Turn it off with `backup.beforeUpgrade=false`.
+
+## Upgrading PostgreSQL to a new major version
+
+- **Docker Compose:** run `selfhost/scripts/pg-major-upgrade.sh 17`. It takes a backup, keeps the old data volume as it is, starts the new version on an empty volume, restores the data, and prints the commands to go back. The move from 16 to 17 is tested in CI.
+- **Helm with the bundled database:** take a backup, install the new version on a **new** volume, and restore the data with `backup.sh restore`. Never change the major version on an existing data volume.
+- **CloudNativePG:** follow the operator's major upgrade method (importing the data into a new Cluster).
+
+**To undo a failed upgrade:**
+1. Set the image back to its previous tag (`EA_HUB_IMAGE` in `.env`, or `helm rollback ea-hub`).
+2. Restore the newest backup as in [Backup and restore](backup.md): `backup.sh list`, then `backup.sh restore <backup-name>`.
+
+## For maintainers of this repository: following the original project
+
+The original repository `E20E-Tools/ea-hub-v2` is the upstream. The [`upstream-sync.yml`](../../.github/workflows/upstream-sync.yml) workflow runs every day at 04:17 UTC (or by hand: **Actions → Upstream sync → Run workflow**):
+
+1. It fetches `upstream/main`.
+2. It merges it into the `upstream-sync` branch.
+3. It opens a pull request to `main`, or updates the open one.
+
+Nothing is merged automatically. Review the pull request, wait for CI (tests, Compose, Kubernetes) to pass, then merge it.
+
+To publish a release: set the version with `selfhost/scripts/set-version.sh X.Y.Z`, merge, then tag the merge commit (`git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' <commit> && git push origin vX.Y.Z`). Images, the chart and the release files are published only for tags.
+
+### One-time setup: read access to the original repository
+
+The original repository is private, so the workflow needs a token:
+
+1. In GitHub open **Settings → Developer settings → Fine-grained tokens → Generate new token** (https://github.com/settings/personal-access-tokens/new).
+2. Choose the owner `E20E-Tools`, then the repositories `ea-hub-v2` and `ea-hub-selfhost`.
+3. Permissions: **Contents**, **Pull requests** and **Workflows**: Read and write (the workflow only reads `ea-hub-v2`).
+4. In `ea-hub-selfhost` open **Settings → Secrets and variables → Actions → New repository secret**, name it `UPSTREAM_TOKEN` and paste the token.
+5. Try it: **Actions → Upstream sync → Run workflow**.
+
+### When there is a conflict
+
+Files specific to this repository (such as `README.md`, `.env.example`, `Dockerfile`, `docker-compose.yml`) keep our version automatically through `.gitattributes`. When another file conflicts, the workflow opens a **draft** pull request titled `DO NOT MERGE` from the `upstream-sync-conflicts` branch. **Never merge it**: that would remove the self-host layer. Resolve the conflict by hand instead, then close the draft:
+
+```bash
+git fetch origin
+git checkout -B upstream-sync origin/main
+git config merge.ours.driver true
+git remote add upstream https://github.com/E20E-Tools/ea-hub-v2.git   # once
+git fetch upstream main
+git merge upstream/main          # resolve the conflicts, then:
+git commit
+git push --force origin upstream-sync
+gh pr create --head upstream-sync --base main --title "Sync with upstream"   # or from the GitHub page
+```
+
+The files most likely to conflict are `src/server.ts`, `vite.config.ts` and `package.json`, which have a few lines added for this repository, marked `Self-host`. Keep those lines and take the rest from upstream.
+
+### When the replacement layer needs a change
+
+If upstream starts using a Supabase feature not supported in [`src/selfhost`](../../src/selfhost) (such as a new `supabase-js` function), the tests in CI fail with a clear message. Add the support in `src/selfhost/supabase-js` or `src/selfhost/server`. See [Architecture](architecture.md).

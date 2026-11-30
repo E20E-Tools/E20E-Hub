@@ -591,7 +591,7 @@ The chart then creates a `postgresql.cnpg.io` Cluster instead of the StatefulSet
 
 ### Restore
 
-See [docs/backup.md](../backup.md) for the full procedure (Arabic, with commands). In short: scale the app to 0, run `backup.sh restore <name>` in a pod that mounts `ea-hub-backups`, then scale back to 1.
+See [Backup and restore](backup.md) for the full procedure. In short: scale the app to 0, run `backup.sh restore <name>` in a pod that mounts `ea-hub-backups`, then scale back to 1.
 
 ### Change a setting
 
@@ -668,4 +668,4 @@ Every setting is documented with comments in [`deploy/helm/ea-hub/values.yaml`](
 | `replicaCount` | `1` | Keep 1 unless `storage.accessMode` is `ReadWriteMany` |
 | `resources` | see values | App CPU/memory |
 
-For how the self-hosted version replaces Supabase and Vercel, see [docs/architecture.md](../architecture.md).
+For how the self-hosted version replaces Supabase and Vercel, see [Architecture](architecture.md).
