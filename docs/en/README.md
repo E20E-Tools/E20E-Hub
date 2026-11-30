@@ -7,6 +7,7 @@ EA-Hub runs anywhere that can run a Linux container and a PostgreSQL 16 database
 | Where you want to run it | Best for | Guide |
 |---|---|---|
 | **Docker on one machine** (laptop, office server, cloud VM) | Trying it out, small teams, simplest operations | [deploy-docker.md](deploy-docker.md) |
+| **Several sites on one Docker server** | Separate sites (own address, data, design, limits) on one server | [multiple-sites.md](multiple-sites.md) |
 | **Local Kubernetes** (Docker Desktop, kind, minikube, k3s) | Learning, testing the Helm chart on your own computer | [deploy-kubernetes-local.md](deploy-kubernetes-local.md) |
 | **Any Kubernetes cluster** (Helm chart or plain YAML) | On-premises clusters, AKS / EKS / GKE / DOKS… | [deploy-kubernetes.md](deploy-kubernetes.md) |
 | **Red Hat OpenShift / OKD** | Enterprises standardised on OpenShift | [deploy-openshift.md](deploy-openshift.md) |

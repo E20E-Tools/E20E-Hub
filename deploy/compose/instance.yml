@@ -1,0 +1,67 @@
+# One of several EA-Hub sites on this server (docs/en/multiple-sites.md). Added to
+# docker-compose.yml by COMPOSE_FILE in this site's .env, written by
+# selfhost/scripts/instances.sh, so a plain `docker compose …` (and update.sh) in this folder
+# uses it. Requires Docker Compose 2.24.4 or newer (`!reset`).
+#
+#   - Caddy publishes no port: the shared gateway (deploy/gateway) owns 80 and 443 and passes
+#     each connection for this site's names to this Caddy, over this site's own edge network
+#     (EDGE_NETWORK), which only the gateway and this Caddy join. The database, the app and the
+#     other services stay on this site's private network: no other site can reach them.
+#   - Caddy reads the visitor's address from the gateway's PROXY header (Caddyfile.instance).
+#   - CPU and memory limits, so one busy site cannot starve the others (LIMIT_* in .env).
+
+x-small: &small
+  cpus: ${LIMIT_SMALL_CPUS:-0.5}
+  mem_limit: ${LIMIT_SMALL_MEMORY:-256m}
+  pids_limit: 256
+
+services:
+  caddy:
+    ports: !reset []
+    volumes:
+      - ./deploy/compose/Caddyfile.instance:/etc/caddy/Caddyfile:ro
+    networks:
+      default: {}
+      edge:
+        aliases: ["${EDGE_ALIAS:?EDGE_ALIAS is missing - manage this site with selfhost/scripts/instances.sh}"]
+    cpus: ${LIMIT_CADDY_CPUS:-1}
+    mem_limit: ${LIMIT_CADDY_MEMORY:-256m}
+    pids_limit: 256
+
+  app:
+    cpus: ${LIMIT_APP_CPUS:-2}
+    mem_limit: ${LIMIT_APP_MEMORY:-2g}
+    pids_limit: 512
+
+  db:
+    cpus: ${LIMIT_DB_CPUS:-1}
+    mem_limit: ${LIMIT_DB_MEMORY:-1g}
+    pids_limit: 512
+
+  migrate:
+    cpus: ${LIMIT_APP_CPUS:-2}
+    mem_limit: ${LIMIT_APP_MEMORY:-2g}
+
+  cron:
+    <<: *small
+
+  backup:
+    cpus: ${LIMIT_SMALL_CPUS:-0.5}
+    mem_limit: ${LIMIT_BACKUP_MEMORY:-512m}
+    pids_limit: 256
+
+  backup-before-migrate:
+    cpus: ${LIMIT_SMALL_CPUS:-0.5}
+    mem_limit: ${LIMIT_BACKUP_MEMORY:-512m}
+
+  backup-crypt:
+    <<: *small
+
+  offsite:
+    <<: *small
+
+networks:
+  # Created by instances.sh (internal: no route to the internet, only gateway ↔ this Caddy).
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?EDGE_NETWORK is missing - manage this site with selfhost/scripts/instances.sh}

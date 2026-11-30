@@ -82,6 +82,9 @@ info "Press Enter to accept the value in [brackets]."
 echo
 
 if [ "$MODE" = compose ]; then
+  if [ ! -f .env ] && ls instances/*/.env >/dev/null 2>&1; then
+    fail "This server runs several sites (instances/): manage them with selfhost/scripts/instances.sh (docs/en/multiple-sites.md)"
+  fi
   command -v docker >/dev/null 2>&1 || fail "Docker is not installed. Install it first: https://docs.docker.com/get-docker/"
   docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required: update Docker."
 fi
@@ -269,6 +272,20 @@ UPDATE_CHECK=$(old UPDATE_CHECK)
 BACKUP_VERIFY_DAY=$(old BACKUP_VERIFY_DAY)
 TLS_ISSUER=$(q "$TLS_ISSUER")
 ENV
+# Settings this wizard does not ask about stay as they were (single sign-on, S3, the site
+# settings of selfhost/scripts/instances.sh, …): the last value of each key not written above.
+KEPT=$(printf '%s
+' "$ENV_SNAPSHOT" | awk '
+  NR == FNR { if (match($0, /^[A-Za-z_][A-Za-z0-9_]*=/)) have[substr($0, 1, RLENGTH - 1)] = 1; next }
+  match($0, /^[A-Za-z_][A-Za-z0-9_]*=/) {
+    k = substr($0, 1, RLENGTH - 1)
+    if (!(k in have)) { if (!(k in line)) order[++n] = k; line[k] = $0 }
+  }
+  END { for (i = 1; i <= n; i++) print line[order[i]] }' .env -)
+if [ -n "$KEPT" ]; then printf '
+# Kept from the previous .env
+%s
+' "$KEPT" >> .env; fi
 chmod 600 .env
 bold "✓ wrote .env"
 echo

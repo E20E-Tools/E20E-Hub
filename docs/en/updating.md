@@ -17,6 +17,8 @@ The script, in order:
 
 Your `.env`, uploaded files and backups are not changed. Other options: `--version v1.4.1` for a given release, `--yes` to not be asked, `--auto weekly` (or `daily`) to update by itself, `--auto off` to stop that.
 
+**Several sites on one server:** each site is updated on its own with the same steps: `selfhost/scripts/instances.sh update <name>` ([multiple-sites.md](multiple-sites.md#updating)).
+
 ### "Update now" in the admin panel
 
 To let admins update from the panel instead of the command line, turn it on once on the server:
