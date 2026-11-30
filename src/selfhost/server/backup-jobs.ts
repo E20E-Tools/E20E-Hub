@@ -96,8 +96,11 @@ let maintenanceCache: { at: number; value: string | null } = {
 };
 
 /** The maintenance reason, or null. Read at most every 3 seconds. */
-export async function maintenance(now = Date.now()): Promise<string | null> {
-  if (now - maintenanceCache.at < 3000) return maintenanceCache.value;
+export async function maintenance(
+  now = Date.now(),
+  fresh = false,
+): Promise<string | null> {
+  if (!fresh && now - maintenanceCache.at < 3000) return maintenanceCache.value;
   let value: string | null = null;
   try {
     const rows = await db().unsafe<{ value: string }[]>(

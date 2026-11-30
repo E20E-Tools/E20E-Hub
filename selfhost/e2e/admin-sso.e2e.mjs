@@ -81,6 +81,11 @@ await step("settings show the Mail and keys and Backups sections", async (page) 
       name: /^(Site address and HTTPS certificate|عنوان الموقع وشهادة HTTPS)$/,
     })
     .waitFor({ timeout: 30_000 });
+  // Back up now from the panel: the backup service runs it and the task shows as done.
+  await page
+    .getByRole("button", { name: /^(Back up now|نسخة احتياطية الآن)$/ })
+    .click();
+  await page.getByText(/saved 20\d\d-\d\d-\d\d_\d{4}/).first().waitFor({ timeout: 90_000 });
   if (await page.getByText(/Could not load|تعذّر التحميل/).count())
     throw new Error("the Mail and keys section could not load its settings");
 });

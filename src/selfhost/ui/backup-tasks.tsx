@@ -112,6 +112,8 @@ export function BackupTasks({
   const [error, setError] = useState<string | null>(null);
   const [restore, setRestore] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
+  const [uploadPassword, setUploadPassword] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const dump = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -181,7 +183,8 @@ export function BackupTasks({
       setProgress(null);
       if (dump.current) dump.current.value = "";
       if (files.current) files.current.value = "";
-      await run("import", { id });
+      await run("import", { id, password: uploadPassword });
+      setUploadPassword("");
     } catch (e) {
       setProgress(null);
       setError(t("تعذّر الرفع: ", "Upload failed: ") + (e as Error).message);
@@ -277,6 +280,19 @@ export function BackupTasks({
             />
           </div>
         </div>
+        <div className="max-w-xs space-y-1">
+          <Label htmlFor="upload-password" className="text-xs">
+            {t("كلمة مرورك (للتأكيد)", "Your password (to confirm)")}
+          </Label>
+          <Input
+            id="upload-password"
+            type="password"
+            autoComplete="current-password"
+            value={uploadPassword}
+            disabled={busy || progress !== null}
+            onChange={(e) => setUploadPassword(e.target.value)}
+          />
+        </div>
         <Button
           type="button"
           size="sm"
@@ -348,8 +364,8 @@ export function BackupTasks({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t(
-                "تُستبدل بيانات الموقع كلها (المحتوى والحسابات والطلبات والملفات) ببيانات هذه النسخة، ويضيع ما أُضيف بعدها. تُؤخذ نسخة من البيانات الحالية أولاً، فيمكنك الرجوع إليها. يعرض الموقع صفحة صيانة لدقائق. اكتب اسم النسخة للتأكيد:",
-                "All of the site's data (content, accounts, requests, files) is replaced by this backup's; anything added after it is lost. A backup of the current data is taken first, so you can go back. The site shows a maintenance page for a few minutes. Type the backup's name to confirm:",
+                "تصبح بيانات الموقع كلها (المحتوى والحسابات وكلمات مرورها والطلبات والملفات) بيانات هذه النسخة، ويضيع ما أُضيف بعدها. تبقى إعدادات لوحة الإدارة (العنوان والبريد والمفاتيح) كما هي. تُؤخذ نسخة من البيانات الحالية أولاً، فيمكنك الرجوع إليها. يعرض الموقع صفحة صيانة لدقائق. اكتب اسم النسخة وكلمة مرورك للتأكيد:",
+                "All of the site's data (content, accounts and their passwords, requests, files) becomes this backup's; anything added after it is lost. The admin panel's settings (address, mail, keys) stay as they are. A backup of the current data is taken first, so you can go back. The site shows a maintenance page for a few minutes. Type the backup's name and your password to confirm:",
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -360,15 +376,25 @@ export function BackupTasks({
             onChange={(e) => setTyped(e.target.value)}
             aria-label={t("اسم النسخة", "Backup name")}
           />
+          <Input
+            type="password"
+            autoComplete="current-password"
+            placeholder={t("كلمة مرورك", "Your password")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-label={t("كلمة مرورك", "Your password")}
+          />
           <AlertDialogFooter>
             <AlertDialogCancel>{t("إلغاء", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={typed.trim() !== restore}
+              disabled={typed.trim() !== restore || !password}
               onClick={() => {
                 const name = restore!;
+                const pw = password;
                 setRestore(null);
                 setTyped("");
-                void run("restore", { name });
+                setPassword("");
+                void run("restore", { name, password: pw });
               }}
             >
               {t("استعادة", "Restore")}

@@ -1138,7 +1138,11 @@ jobs:
           title=$(psql -d eahub -c 'select display_title from public.site_settings')
           psql -d eahub -c "update public.site_settings set display_title = 'Changed before the restore'"
           count_before=$(ls -1 backups | grep -cE '^20[0-9-]+_[0-9]{4}$')
-          id=$(task "{\"kind\":\"restore\",\"name\":\"$name\"}")
+          sum_before=$(sha256sum "backups/$name/database.dump" | cut -d' ' -f1)
+          # A restore needs the admin's password again.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "${auth[@]}" -H 'content-type: application/json' \
+            -d "{\"kind\":\"restore\",\"name\":\"$name\",\"password\":\"wrong\"}" "$A/backups/jobs")" = 403
+          id=$(task "{\"kind\":\"restore\",\"name\":\"$name\",\"password\":\"seed-admin-password\"}")
           saw=0
           for _ in $(seq 1 100); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/about)" = 503 ] && saw=1 && break
@@ -1150,6 +1154,8 @@ jobs:
           test "$saw" = 1 || echo "::warning::the maintenance page was not caught (the restore was quick)"
           test "$(psql -d eahub -c 'select display_title from public.site_settings')" = "$title"
           test "$(ls -1 backups | grep -cE '^20[0-9-]+_[0-9]{4}$')" -gt "$count_before"
+          # The backup taken before the restore never replaces the one restored.
+          test "$(sha256sum "backups/$name/database.dump" | cut -d' ' -f1)" = "$sum_before"
           curl -fsS -o /dev/null http://localhost:8080/about
           # Upload a backup made elsewhere (here: the database file of the one above) and import it.
           link=$(curl -fsS -X POST "${auth[@]}" -H 'content-type: application/json' \
@@ -1157,13 +1163,18 @@ jobs:
           curl -fsS "http://localhost:8080$link" -o upload.dump
           up=$(curl -fsS -X POST "${auth[@]}" -H 'content-type: application/octet-stream' --data-binary @upload.dump \
             "$A/backups/upload?file=database.dump" | jq -r .id)
-          imported=$(wait_task "$(task "{\"kind\":\"import\",\"id\":\"$up\"}")")
+          # With a 100 MB storage.tar.gz: large uploads stream to disk.
+          head -c 100000000 /dev/urandom > big.bin && tar -czf big.tar.gz big.bin
+          curl -fsS -X POST "${auth[@]}" -H 'content-type: application/octet-stream' --data-binary @big.tar.gz \
+            "$A/backups/upload?file=storage.tar.gz&id=$up" | jq -e '.size > 100000000'
+          imported=$(wait_task "$(task "{\"kind\":\"import\",\"id\":\"$up\",\"password\":\"seed-admin-password\"}")")
           echo "$imported"; new=${imported#imported as }
           cmp upload.dump "backups/$new/database.dump"
+          cmp big.tar.gz "backups/$new/storage.tar.gz"
           # A file that is not a backup is refused when imported.
           up=$(curl -fsS -X POST "${auth[@]}" -H 'content-type: application/octet-stream' --data-binary 'not a dump' \
             "$A/backups/upload?file=database.dump" | jq -r .id)
-          bad=$(task "{\"kind\":\"import\",\"id\":\"$up\"}")
+          bad=$(task "{\"kind\":\"import\",\"id\":\"$up\",\"password\":\"seed-admin-password\"}")
           ! wait_task "$bad"
           curl -fsS "${auth[@]}" "$A/backups/jobs" | jq -e --arg id "$bad" '.jobs[] | select(.id == $id) | .detail | test("not a pg_dump")'
           # Tasks and the maintenance flag are never in a backup.

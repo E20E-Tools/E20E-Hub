@@ -227,6 +227,26 @@ async function allowAttempt(
   }
 }
 
+/**
+ * The signed-in user types their password again before an action that replaces the site's
+ * data (a restore, importing an uploaded backup). Limited like sign-ins. false for accounts
+ * without a password (single sign-on only).
+ */
+export async function confirmPassword(
+  userId: string,
+  password: unknown,
+  ip = "unknown-client",
+): Promise<boolean> {
+  if (typeof password !== "string" || !password) return false;
+  const allowed =
+    (await allowAttempt("selfhost-confirm-user", userId, 10, 900)) &&
+    (await allowAttempt("selfhost-confirm-ip", ip, 30, 900));
+  if (!allowed) return false;
+  const row = await userById(userId);
+  if (!row?.encrypted_password || banned(row)) return false;
+  return verifyPassword(password, row.encrypted_password);
+}
+
 export async function signInWithPassword(
   email: string,
   password: string,

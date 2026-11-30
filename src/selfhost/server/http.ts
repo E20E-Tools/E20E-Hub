@@ -366,7 +366,7 @@ async function backupTasks(
   if (route === "backups/jobs" && method === "GET")
     return json({
       jobs: await recentJobs(),
-      maintenance: await maintenance(0),
+      maintenance: await maintenance(Date.now(), true),
     });
   if (method !== "POST") return json({ message: "Method not allowed" }, 405);
   if (crossSite(request))
@@ -378,7 +378,24 @@ async function backupTasks(
       kind?: unknown;
       name?: unknown;
       id?: unknown;
+      password?: unknown;
     };
+    // Replacing the site's data needs the admin's password again, not only a session.
+    if (
+      (body.kind === "restore" || body.kind === "import") &&
+      !(await auth.confirmPassword(
+        String(claims["sub"]),
+        body.password,
+        clientIp(request),
+      ))
+    )
+      return json(
+        {
+          message:
+            "Type your password to confirm (accounts that sign in only with SSO: use the command line).",
+        },
+        403,
+      );
     return json({
       job: await requestJob(
         body.kind,
