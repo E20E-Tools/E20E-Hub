@@ -1888,7 +1888,12 @@ jobs:
           sudo k3s kubectl get pods,pvc,ingress -A || true
           sudo k3s kubectl -n ea-hub describe pods || true
           sudo k3s kubectl -n ea-hub get events --sort-by=.lastTimestamp || true
-          sudo k3s kubectl -n ea-hub logs statefulset/ea-hub-postgres --tail=80 || true
+          sudo k3s kubectl -n ea-hub logs ea-hub-postgres-0 --tail=80 || true
+          sudo k3s kubectl -n ea-hub logs ea-hub-postgres-0 --previous --tail=80 || true
+          sudo k3s kubectl -n ea-hub exec ea-hub-postgres-0 -- sh -c 'id; ps -ef; ls -la /var/lib/postgresql/data /var/lib/postgresql/data/pgdata | head -30; df -h /var/lib/postgresql/data' || true
+          sudo k3s kubectl -n ea-hub get pod ea-hub-postgres-0 -o yaml | sed -n '/securityContext/,/volumes/p' || true
+          free -m; uptime; sudo dmesg | tail -n 30 || true
+          sudo ls -la /var/lib/rancher/k3s/storage || true
           sudo k3s kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=80 || true
           sudo k3s kubectl -n cattle-system logs deploy/rancher --tail=60 || true
 
