@@ -1861,7 +1861,12 @@ jobs:
   rancher-apps:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04]
+    name: rancher-apps (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     env:
       RANCHER: rancher.127-0-0-1.sslip.io
       EAHUB: ea-hub.127-0-0-1.sslip.io
@@ -1928,7 +1933,14 @@ jobs:
           kubectl create namespace ea-hub
           curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
             -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
-          op=$(jq -r .operationName op.json); ns=$(jq -r .operationNamespace op.json)
+          op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
+          # The operation lives in the app's namespace; its helm pod in cattle-system.
+          for i in $(seq 1 30); do
+            pod=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podName}' 2>/dev/null || true)
+            [ -n "$pod" ] && break; sleep 2
+          done
+          ns=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podNamespace}')
+          op=$pod
           # As in Rancher's UI: the operation's helm log, until the app is deployed or failed.
           for i in $(seq 1 120); do
             state=$(kubectl -n ea-hub get apps.catalog.cattle.io ea-hub -o jsonpath='{.status.summary.state}' 2>/dev/null || true)
@@ -1954,7 +1966,13 @@ jobs:
           kubectl -n ea-hub describe pods || true
           kubectl -n ea-hub get events --sort-by=.lastTimestamp || true
           kubectl -n ea-hub logs ea-hub-postgres-0 --tail=60 || true
+          kubectl -n ea-hub logs ea-hub-postgres-0 --previous --tail=40 || true
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=60 || true
+          # What blocks a process inside the database container (AppArmor, seccomp)?
+          kubectl -n ea-hub exec ea-hub-postgres-0 -- cat /proc/1/attr/current || true
+          kubectl -n ea-hub exec ea-hub-postgres-0 -- grep -E 'Seccomp|NoNewPrivs' /proc/1/status || true
+          sudo dmesg | grep -iE 'apparmor="DENIED"|audit' | tail -n 30 || true
+          uname -r; apparmor_status 2>/dev/null | head -n 5 || sudo aa-status 2>/dev/null | head -n 5 || true
           kubectl get clusterrepo ea-hub -o yaml || true
           cat /tmp/charts.log || true
 

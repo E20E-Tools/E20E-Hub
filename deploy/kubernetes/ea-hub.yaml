@@ -648,7 +648,12 @@ spec:
         app.kubernetes.io/component: database
     spec:
       securityContext:
-        # postgres:16-alpine runs as uid/gid 70
+        # postgres:16-alpine's own user (uid/gid 70), from the start: started as root, the
+        # image switches users with gosu, which hangs at full CPU on some K3s nodes (very high
+        # open-file limits) and the database never starts. Not root is also safer.
+        runAsUser: 70
+        runAsGroup: 70
+        runAsNonRoot: true
         fsGroup: 70
         seccompProfile:
           type: RuntimeDefault
@@ -673,6 +678,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+          # A first start or a crash recovery can take minutes on a slow disk: until it answers,
+          # the liveness probe waits (up to 10 minutes) instead of restarting it midway.
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U postgres -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+            failureThreshold: 120
           readinessProbe:
             exec:
               command: ["sh", "-c", "pg_isready -U postgres -d \"$POSTGRES_DB\""]
