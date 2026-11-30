@@ -136,6 +136,8 @@ ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
 }
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+/** The original project's contact address, the column default: never a customer's. */
+const UPSTREAM_CONTACT = "ea@e20e.tools";
 
 /**
  * /setup (GET: the form, POST: create the admin) and /admin → /setup while there is no admin.
@@ -232,11 +234,21 @@ export async function firstRun(
       "insert into public.user_roles (user_id, role) values ($1, 'admin') on conflict do nothing",
       [id],
     );
-    // Contact-form messages reach the admin, unless the deployment chose an address.
-    await tx.unsafe(
-      "update public.contact_settings set recipient_email = $1 where coalesce(recipient_email, '') = ''",
-      [email],
-    );
+    // Contact-form messages reach the admin, unless the deployment chose an address
+    // (CONTACT_EMAIL): an empty address, or the original project's default, is replaced.
+    if (!process.env["CONTACT_EMAIL"]?.trim()) {
+      const columns = await tx.unsafe<{ column_name: string }[]>(
+        `select column_name from information_schema.columns
+         where table_schema = 'public' and table_name = 'contact_settings'
+           and column_name in ('recipient_email', 'public_email')`,
+      );
+      for (const { column_name: c } of columns)
+        await tx.unsafe(
+          `update public.contact_settings set ${c === "public_email" ? "public_email" : "recipient_email"} = $1
+           where coalesce(${c === "public_email" ? "public_email" : "recipient_email"}, '') in ('', $2)`,
+          [email, UPSTREAM_CONTACT],
+        );
+    }
     return true;
   });
   checked = null;
