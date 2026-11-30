@@ -1,118 +1,245 @@
-# EA-Hub — نسخة الاستضافة الذاتية
+# EA-Hub — self-hosted
 
-> موقع التوثيق: https://e20e-tools.github.io/ea-hub-selfhost/docs/
+> Documentation site: https://e20e-tools.github.io/ea-hub-selfhost/docs/
 
-نسخة من منصة **EA-Hub** تعمل على أي خادم تملكه، داخل شبكة مؤسستك أو على الإنترنت، **دون Vercel ودون Supabase**. كل ما تحتاجه هو Docker، أو عنقود Kubernetes إن كان متاحاً لديك.
+**EA-Hub** on any server you own, inside your organization's network or on the internet, **without Vercel and without Supabase**. All you need is Docker, or a Kubernetes cluster if you have one.
 
-- **حاويتان أساسيتان:** التطبيق (Node.js) وقاعدة بيانات PostgreSQL 16 الرسمية.
-- **ثلاث طرق للتشغيل:** Docker Compose (الأسهل)، أو Helm، أو ملفات Kubernetes جاهزة.
-- **معالج إعداد بالعربية** يسألك بضعة أسئلة ويجهّز كل شيء، ويولّد كلمات المرور والمفاتيح السرية تلقائياً.
-- **HTTPS مجاني وتلقائي** عبر Caddy عند استخدام اسم نطاق.
-- **نسخ احتياطي يومي** للقاعدة والملفات المرفوعة، مع أمر للاستعادة.
-- **تحديثات مستمرة** من المشروع الأصلي عبر طلب دمج (PR) يُفتح تلقائياً كل يوم.
+- **Two core containers:** the app (Node.js) and the official PostgreSQL 16 database.
+- **Every platform:** Docker Compose (the simplest), Helm on any Kubernetes, OpenShift, Rancher, plain Kubernetes YAML, Azure Container Apps, AWS ECS Fargate and Google Cloud Run.
+- **A setup wizard** asks three questions, generates every password and secret key, and starts the site.
+- **HTTPS from the start:** automatic certificates, a temporary `…sslip.io` address until you set your domain in the admin panel, and a **New SSL certificate** button.
+- **Backups from the admin panel:** daily backups, a weekly restore test, back up now, restore, upload, download, and off-server copies to S3, SFTP, SMB, WebDAV or NFS.
+- **Safe updates:** one command (`./update.sh`) that backs up first and rolls back by itself if the new version is not healthy.
+- **Kept up to date** with the original project through a pull request opened automatically every day.
 
-> هذا المستودع مشتق من المستودع الأصلي `E20E-Tools/ea-hub-v2`، ولا يغيّر فيه شيئاً.
+> This repository is derived from the original `E20E-Tools/ea-hub-v2` and never changes it.
+
+**Contents:** [Choose your platform](#choose-your-platform) · [Docker Compose](#1-docker-compose-one-server) · [Helm](#2-kubernetes-with-helm) · [OpenShift](#3-red-hat-openshift) · [Rancher](#4-rancher) · [Plain Kubernetes YAML](#5-plain-kubernetes-yaml) · [Local Kubernetes](#6-kubernetes-on-your-computer) · [Azure](#7-azure-container-apps) · [AWS](#8-aws-ecs-on-fargate) · [Google Cloud](#9-google-cloud-run) · [No internet](#10-a-server-without-internet-air-gapped) · [After installing](#after-installing) · [Updating](#updating)
 
 ---
 
-## التشغيل في 3 خطوات (Docker Compose)
+## Choose your platform
 
-**المتطلبات:** جهاز أو خادم عليه [Docker](https://docs.docker.com/get-docker/)، وذاكرة 2 جيجابايت على الأقل، ومساحة 10 جيجابايت.
+Each platform has its own questions and needs, and some manage the address, the HTTPS certificate and backups themselves: see the **[platform comparison](docs/en/platforms.md)**.
 
-> **خادم Linux جديد وليست لديك خبرة؟ (اختياري)** هذا الأمر يثبّت Docker وكل ما يلزم، ويجهّز الخادم، وينزّل المشروع إلى `/opt/ea-hub`، ثم يعرض تشغيل معالج الإعداد:
->
-> ```bash
-> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
-> ```
->
-> التفاصيل في [docs/install-docker.md](docs/install-docker.md).
+| Where | Best for | Full guide |
+|---|---|---|
+| [Docker Compose](#1-docker-compose-one-server) | One server: the simplest for everyone | [deploy-docker.md](docs/en/deploy-docker.md) |
+| [Helm](#2-kubernetes-with-helm) | Any Kubernetes cluster (k3s, AKS, EKS, GKE, on-premises) | [deploy-kubernetes.md](docs/en/deploy-kubernetes.md) |
+| [OpenShift](#3-red-hat-openshift) | Enterprises on OpenShift or OKD | [deploy-openshift.md](docs/en/deploy-openshift.md) |
+| [Rancher](#4-rancher) | Clusters managed by Rancher, installed from its app catalog | [deploy-rancher.md](docs/en/deploy-rancher.md) |
+| [Plain Kubernetes YAML](#5-plain-kubernetes-yaml) | Kubernetes without Helm | [deploy-kubernetes.md](docs/en/deploy-kubernetes.md#path-b--install-with-the-plain-yaml-file) |
+| [Local Kubernetes](#6-kubernetes-on-your-computer) | Trying it on your computer: Docker Desktop, kind, minikube, k3s | [deploy-kubernetes-local.md](docs/en/deploy-kubernetes-local.md) |
+| [Azure Container Apps](#7-azure-container-apps) | Serverless containers on Azure | [deploy-azure-container-apps.md](docs/en/deploy-azure-container-apps.md) |
+| [AWS ECS on Fargate](#8-aws-ecs-on-fargate) | Serverless containers on AWS | [deploy-aws-ecs-fargate.md](docs/en/deploy-aws-ecs-fargate.md) |
+| [Google Cloud Run](#9-google-cloud-run) | Serverless containers on Google Cloud | [deploy-google-cloud-run.md](docs/en/deploy-google-cloud-run.md) |
+| Several environments with GitOps | Argo CD or Rancher Fleet for staging and production | [deploy/gitops](deploy/gitops/README.md) |
+
+All guides in one document: [PDF](docs/en/EA-Hub-Deployment-Guide.pdf) · [Word](docs/en/EA-Hub-Deployment-Guide.docx)
+
+---
+
+## 1. Docker Compose (one server)
+
+**Requirements:** a Linux server (or a Windows/macOS computer with Docker Desktop), 2 vCPU, 4 GB RAM, 20 GB disk. For a public site: ports 80 and 443 open, and a domain name pointing to the server (optional: an IP address works too).
+
+**Step 1 — Prepare the server (new Linux server, optional).** Installs Docker and everything the features need (firewall, NFS client, clock, swap, security updates), checks the HTTPS requirements, downloads EA-Hub to `/opt/ea-hub` and offers to start the wizard:
 
 ```bash
-# 1) نزّل المشروع
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
-cd ea-hub-selfhost
-git checkout "$(git describe --tags --abbrev=0)"   # آخر إصدار منشور، وليس فرع التطوير
-
-# 2) شغّل معالج الإعداد وأجب عن الأسئلة (ويندوز: .\setup.ps1)
-./setup.sh
-
-# 3) لا شيء آخر: المعالج يشغّل الموقع في النهاية ويعرض رابطه
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
 ```
 
-بعدها افتح الرابط الذي يظهر لك، وادخل إلى لوحة الإدارة من `/admin` بالبريد وكلمة المرور اللذين أدخلتهما.
+**Step 2 — Get the code** (skip it if Step 1 downloaded it):
 
-الشرح الكامل خطوة بخطوة، ويشمل تثبيت Docker وربط اسم النطاق: **[docs/install-docker.md](docs/install-docker.md)**
+```bash
+git clone https://github.com/E20E-Tools/ea-hub-selfhost.git /opt/ea-hub
+cd /opt/ea-hub
+git checkout "$(git describe --tags --abbrev=0)"   # the newest release, not the development branch
+```
 
-### يسألك المعالج عن
+**Step 3 — Run the setup wizard** (Windows: `.\setup.ps1`):
 
-| السؤال | مثال | ملاحظة |
+```bash
+./setup.sh
+```
+
+It asks three questions:
+
+| Question | Example | Note |
 |---|---|---|
-| عنوان الموقع | `hub.example.com` أو عنوان IP | يقترح عنوان الخادم. HTTPS دائماً: عنوان IP يحصل على اسم مؤقت `…sslip.io` بشهادة حقيقية، وتغيّره إلى نطاقك من لوحة الإدارة |
-| بريد المدير وكلمة مروره | `admin@company.com` | هذا هو حساب الدخول الأول، ورسائل نموذج التواصل تصل إليه |
-| كلمة مرور قاعدة البيانات | Enter | تُولَّد تلقائياً (موصى به) |
+| Site address | `hub.example.com` or an IP address | It suggests the server's public address. Always HTTPS: an IP address gets a temporary `…sslip.io` name with a real certificate, which you change to your domain later in the admin panel |
+| Admin e-mail and password | `admin@company.com` | The first sign-in account; contact-form messages reach it too. Press Enter to generate a password |
+| Database password | Enter | Generated (recommended) |
 
-هذه كل الأسئلة. بعدها يشغّل المعالج الموقع مباشرةً بتصميم E20E ومحتواه ويعرض رابطه. يولّد تلقائياً `APP_ENCRYPTION_KEY` و`CRON_SECRET` وكلمات مرور القاعدة، ويحفظ كل شيء في ملف `.env`. لا تشارك هذا الملف مع أحد.
+The wizard then generates `APP_ENCRYPTION_KEY`, `CRON_SECRET` and the database passwords, saves everything in `.env` (keep it private, and keep a copy off the server), starts the site with the E20E design and content, and prints its address.
 
-البريد (SMTP) والمفاتيح الاختيارية (`OPENAI_API_KEY` وTurnstile) لا يُسأل عنها: الموقع يعمل دونها، وتضيفها بعد التشغيل من لوحة الإدارة ← **الإعدادات ← صحة التطبيق ← البريد والمفاتيح** (تُحفظ مشفّرة، وفيها زر لإرسال رسالة تجريبية).
+**Step 4 — Sign in:** open the address it printed, then `/admin`, with the admin e-mail and password.
+
+**Step 5 — Finish in the admin panel** (**Settings → Application health**):
+- **Site address and HTTPS certificate:** set your domain (the temporary address keeps working until then); **New SSL certificate** at any time.
+- **Mail and keys:** SMTP (password reset, notifications, alerts), and optional keys (OpenAI for semantic search, Turnstile against bots). Stored encrypted, with a test e-mail button.
+- **Off-server backup copies:** S3, SFTP, SMB, WebDAV, or an NFS folder.
+
+Full guide: [deploy-docker.md](docs/en/deploy-docker.md).
+
+## 2. Kubernetes with Helm
+
+**Requirements:** Kubernetes 1.27+, Helm 3.8+, a default StorageClass (`ReadWriteOnce`), an Ingress controller (and cert-manager for automatic HTTPS), about 2 vCPU, 4 GiB RAM and 35 GiB of storage.
+
+```bash
+helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
+  --set appUrl=https://hub.example.com \
+  --set ingress.enabled=true --set ingress.host=hub.example.com --set ingress.tls=true \
+  --set admin.email=admin@example.com
+kubectl -n ea-hub rollout status deploy/ea-hub
+```
+
+- Without `admin.password`, a password is generated and Helm prints the command to read it.
+- Secrets you do not set (`secrets.*`) are generated on the first install and **kept** on every upgrade.
+- Prefer a values file? `./setup.sh --helm` (Windows: `.\setup.ps1 -Helm`) asks the questions and writes `ea-hub-values.yaml`, then: `helm upgrade --install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace -f ea-hub-values.yaml`.
+- The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost`.
+- On Kubernetes, the Ingress and cert-manager handle the address and certificate, and a CronJob takes the daily backups (`backup.offsite` copies them off the cluster).
+
+Full guide (values, external database, S3 uploads, several replicas, CloudNativePG, monitoring): [deploy-kubernetes.md](docs/en/deploy-kubernetes.md).
+
+## 3. Red Hat OpenShift
+
+**Requirements:** OpenShift 4.14+ (or OKD), `oc`, Helm 3.8+ (or the web console), a default StorageClass. The default `restricted-v2` SCC is enough.
+
+```bash
+oc new-project ea-hub
+helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub \
+  --set openshift.enabled=true \
+  --set openshift.route.enabled=true --set openshift.route.host=ea-hub.apps.cluster.example.com \
+  --set openshift.route.tls=true --set ingress.enabled=false \
+  --set appUrl=https://ea-hub.apps.cluster.example.com \
+  --set admin.email=admin@example.com
+oc -n ea-hub rollout status deploy/ea-hub --timeout=10m
+```
+
+`openshift.enabled=true` runs under OpenShift's random user IDs (the default `restricted-v2` SCC), and the Route publishes the site with the router's HTTPS certificate. Find your cluster's apps domain with `oc get ingresses.config cluster -o jsonpath='{.spec.domain}'`. You can also install from the **Developer Catalog** (add the Helm repository as a `HelmChartRepository`) or with the **EA-Hub operator**.
+
+Full guide: [deploy-openshift.md](docs/en/deploy-openshift.md).
+
+## 4. Rancher
+
+1. **Apps → Repositories → Create:** add `https://e20e-tools.github.io/ea-hub-selfhost`.
+2. **Apps → Charts → EA-Hub → Install:** choose the namespace, then fill in the form (address, admin e-mail, Ingress host and TLS).
+3. Point your DNS to the cluster's Ingress, then open the site.
+
+Or from Rancher's kubectl shell, with the same `helm install` as in [Helm](#2-kubernetes-with-helm). Full guide: [deploy-rancher.md](docs/en/deploy-rancher.md).
+
+## 5. Plain Kubernetes YAML
+
+```bash
+kubectl apply -f deploy/kubernetes/namespace.yaml
+cp deploy/kubernetes/secret.example.yaml my-secret.yaml   # outside the repository; replace every CHANGE_ME (openssl rand -hex 32)
+kubectl apply -f my-secret.yaml
+# edit APP_URL, the Ingress host and the admin e-mail in deploy/kubernetes/ea-hub.yaml, then:
+kubectl apply -n ea-hub -f deploy/kubernetes/ea-hub.yaml
+```
+
+Full guide: [deploy-kubernetes.md, Path B](docs/en/deploy-kubernetes.md#path-b--install-with-the-plain-yaml-file).
+
+## 6. Kubernetes on your computer
+
+Docker Desktop's Kubernetes, kind, minikube or k3s, with the Helm chart and a port-forward: [deploy-kubernetes-local.md](docs/en/deploy-kubernetes-local.md).
+
+## 7. Azure Container Apps
+
+**One click:** [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FE20E-Tools%2Fea-hub-selfhost%2Fmain%2Fdeploy%2Fcloud%2Fazure%2Fazuredeploy.json) — choose a resource group, then fill in the admin e-mail and password, a PostgreSQL password, `encryptionKey` (32+ random characters, keep it and never change it) and `cronSecret`.
+
+**Or the CLI:**
+
+```bash
+az group create -n ea-hub-rg -l westeurope
+az deployment group create -g ea-hub-rg -f deploy/cloud/azure/main.bicep \
+  -p adminEmail=you@example.com adminPassword='choose-a-long-password' \
+     postgresPassword="$(openssl rand -hex 24)" encryptionKey="$(openssl rand -hex 32)" \
+     cronSecret="$(openssl rand -hex 24)"
+az deployment group show -g ea-hub-rg -n main --query properties.outputs.url.value -o tsv
+```
+
+The template creates the app, Azure Database for PostgreSQL, a file share for uploads, the secrets, HTTPS and the scheduled jobs. Step by step: [deploy-azure-container-apps.md](docs/en/deploy-azure-container-apps.md).
+
+## 8. AWS ECS on Fargate
+
+You need a VPC with 2 public and 2 private subnets (with NAT), and an ACM certificate for your domain:
+
+```bash
+aws cloudformation deploy --stack-name ea-hub --template-file deploy/cloud/aws/ea-hub.cfn.yaml \
+  --capabilities CAPABILITY_IAM --parameter-overrides \
+  VpcId=vpc-… PublicSubnets=subnet-a,subnet-b PrivateSubnets=subnet-c,subnet-d \
+  CertificateArn=arn:aws:acm:… DomainName=hub.example.com AdminEmail=you@example.com
+aws cloudformation describe-stacks --stack-name ea-hub --query 'Stacks[0].Outputs'
+```
+
+Then point `hub.example.com` to the `LoadBalancerDns` output, and read the first admin password from Secrets Manager (the `AdminPassword` output). Step by step: [deploy-aws-ecs-fargate.md](docs/en/deploy-aws-ecs-fargate.md).
+
+## 9. Google Cloud Run
+
+```bash
+cd deploy/cloud/gcp
+terraform init
+terraform apply -var project=my-project -var admin_email=you@example.com
+terraform output url
+terraform output -raw admin_password
+```
+
+Step by step: [deploy-google-cloud-run.md](docs/en/deploy-google-cloud-run.md). All cloud templates: [deploy/cloud](deploy/cloud/README.md).
+
+## 10. A server without internet (air-gapped)
+
+Every release has bundles (`ea-hub-airgap-<version>-<arch>.tar.gz`) with all the images, the chart and the Compose files: [selfhost/airgap](selfhost/airgap/README.md).
 
 ---
 
-## طرق التشغيل الأخرى
+## After installing
 
-لكل منصة أسئلتها ومتطلباتها، ومنها ما يدير العنوان وشهادة HTTPS والنسخ الاحتياطي بنفسه: **[مقارنة المنصات](docs/platforms.md)**.
+- **Backups, restore, moving to another server, encryption, off-server copies:** [backup.md](docs/en/backup.md)
+- **Single sign-on** (Microsoft Entra ID, Keycloak, Okta, Google…): [single-sign-on.md](docs/en/single-sign-on.md)
+- **Troubleshooting:** [troubleshooting.md](docs/en/troubleshooting.md)
+- **How Supabase and Vercel were replaced:** [architecture.md](docs/en/architecture.md)
+- **Health check:** `https://<your-address>/healthz` returns `{"ok":true}` when the app and the database work. The admin panel's **Settings → Application health** shows the full status.
 
-| الطريقة | لمن؟ | الدليل |
-|---|---|---|
-| Docker Compose | خادم واحد، الأسهل للجميع | [docs/install-docker.md](docs/install-docker.md) |
-| Helm | من لديه Kubernetes (k3s، أو AKS/EKS/GKE…) | [docs/helm.md](docs/helm.md) |
-| ملفات Kubernetes خام | Kubernetes بدون Helm | [docs/kubernetes.md](docs/kubernetes.md) |
-| Kubernetes محلي | التجربة على جهازك: Docker Desktop وkind وminikube وk3s | [docs/kubernetes-local.md](docs/kubernetes-local.md) |
-| Red Hat OpenShift | المؤسسات التي تعتمد OpenShift أو OKD | [docs/openshift.md](docs/openshift.md) |
-| Rancher | العناقيد التي يديرها Rancher، مع تثبيت من كتالوج التطبيقات | [docs/rancher.md](docs/rancher.md) |
-| Azure Container Apps | حاويات بلا خوادم على Azure | [docs/azure-container-apps.md](docs/azure-container-apps.md) |
-| AWS ECS على Fargate | حاويات بلا خوادم على AWS | [docs/aws-ecs-fargate.md](docs/aws-ecs-fargate.md) |
-| Google Cloud Run | حاويات بلا خوادم على Google Cloud | [docs/google-cloud-run.md](docs/google-cloud-run.md) |
-| قوالب السحابة بخطوة واحدة | Azure (زر Deploy to Azure) وAWS وGoogle | [docs/cloud-templates.md](docs/cloud-templates.md) |
-| عدة بيئات عبر GitOps | Argo CD وRancher Fleet لبيئتي الاختبار والإنتاج | [docs/gitops.md](docs/gitops.md) |
-| **English guides** (كل ما سبق بالإنجليزية، مع PDF وWord) | for new teams | [docs/en/README.md](docs/en/README.md) |
+### Quick commands (Docker Compose)
 
-## إدارة التشغيل اليومي
-
-- **التحديث إلى نسخة أحدث:** [docs/updating.md](docs/updating.md)
-- **النسخ الاحتياطي والاستعادة والنقل إلى خادم آخر:** [docs/backup.md](docs/backup.md)
-- **تثبيت دون إنترنت:** مع كل إصدار حزمة فيها كل الصور والـ chart وملفات Compose، انظر [selfhost/airgap](selfhost/airgap/README.md).
-- **الدخول الموحد (Entra ID وKeycloak وOkta وGoogle…):** [docs/single-sign-on.md](docs/single-sign-on.md)
-- **حل المشكلات الشائعة:** [docs/troubleshooting.md](docs/troubleshooting.md)
-- **كيف استُبدل Supabase، وما الذي تغيّر تقنياً:** [docs/architecture.md](docs/architecture.md)
-
-### أوامر سريعة (Docker Compose)
-
-| الأمر | ماذا يفعل |
+| Command | What it does |
 |---|---|
-| `docker compose ps` | حالة الخدمات |
-| `docker compose logs -f app` | سجل التطبيق المباشر |
-| `docker compose pull && docker compose up -d` | التحديث إلى آخر نسخة |
-| `docker compose exec backup sh /backup/backup.sh now` | نسخة احتياطية الآن |
-| `docker compose down` | إيقاف الموقع (البيانات تبقى) |
+| `docker compose ps` | Status of the services |
+| `docker compose logs -f app` | The app's live log |
+| `sudo ./update.sh` | Update to the newest release (backup first, automatic rollback) |
+| `docker compose exec backup sh /backup/backup.sh now` | Back up now |
+| `docker compose down` | Stop the site (the data stays) |
 
-صفحة الصحة: `https://عنوانك/healthz` تعيد `{"ok":true}` حين يعمل التطبيق وقاعدة البيانات.
+## Updating
+
+An update replaces the app's code (the image) only. The database, uploaded files, settings and backups stay. The admin panel shows when a new version is out, with the command for your platform.
+
+| Platform | Command |
+|---|---|
+| Docker Compose | `sudo ./update.sh` (`--check`, `--version vX.Y.Z`, `--auto weekly`) |
+| Helm (Kubernetes, Rancher, OpenShift) | `helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version X.Y.Z -n ea-hub --reset-then-reuse-values` |
+| Cloud services | change the image tag to the new version in the template |
+
+Every update takes a backup first. Details, PostgreSQL major upgrades and rolling back: [updating.md](docs/en/updating.md).
 
 ---
 
-## ما الفرق عن النسخة الأصلية؟
+## What is different from the original?
 
-| الأصل (Vercel + Supabase) | هنا |
+| Original (Vercel + Supabase) | Here |
 |---|---|
-| Supabase Auth | حسابات وجلسات داخل PostgreSQL نفسها (كلمات المرور مشفّرة بـ scrypt) |
-| Supabase Database + PostgREST + RLS | PostgreSQL 16 عادية؛ سياسات RLS نفسها تعمل كما هي |
-| Supabase Storage | ملفات على قرص دائم (volume/PVC) بروابط موقّعة مؤقتة |
-| Supabase Realtime | تحديث مباشر عبر LISTEN/NOTIFY وServer-Sent Events |
-| Vercel Cron | خدمة `cron` في Compose، أو CronJob في Kubernetes |
-| Resend فقط للبريد | SMTP مع أي مزود (أو Resend) |
+| Supabase Auth | Accounts and sessions in PostgreSQL itself (passwords hashed with scrypt), plus single sign-on (OIDC) |
+| Supabase Database + PostgREST + RLS | Plain PostgreSQL 16; the same RLS policies work unchanged |
+| Supabase Storage | Files on a persistent volume (or S3), with temporary signed links |
+| Supabase Realtime | Live updates through LISTEN/NOTIFY and Server-Sent Events |
+| Vercel Cron | The `cron` service in Compose, or CronJobs on Kubernetes |
+| Resend only for e-mail | SMTP with any provider (or Resend) |
 
-كود التطبيق الأصلي لم يتغير تقريباً. الاستبدال كله في مجلد [`src/selfhost`](src/selfhost)، وهذا ما يجعل متابعة تحديثات الأصل سهلة.
+The original app's code is almost unchanged: the whole replacement lives in [`src/selfhost`](src/selfhost), which keeps following the original's updates easy.
 
-## للمطورين
+## For developers
 
 ```bash
 bun install
@@ -121,4 +248,4 @@ DB_HOST=localhost POSTGRES_PASSWORD=dev APP_DB_PASSWORD=dev-app npm run selfhost
 npx vitest run
 ```
 
-لاختبارات التكامل مع قاعدة حقيقية اضبط `SELFHOST_TEST_DATABASE_URL`. سير العمل في [`.github/workflows`](.github/workflows) يبني الصورة، ويختبر Compose من الصفر، ويثبّت الـ chart على عنقود kind.
+For the integration tests with a real database, set `SELFHOST_TEST_DATABASE_URL`. The workflows in [`.github/workflows`](.github/workflows) build the image, test Compose from scratch, the setup wizard and upgrades, and install the chart on kind and OpenShift.

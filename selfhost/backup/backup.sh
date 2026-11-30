@@ -62,7 +62,7 @@ verify() { # verify [NAME]
   [ -n "$name" ] || { log "restore test: no backup yet"; return 0; }
   dir="$BACKUPS/$name"
   if [ ! -f "$dir/database.dump" ]; then
-    verify_result "$name" null "encrypted (or no database dump): test it where the private key is, see docs/backup.md"
+    verify_result "$name" null "encrypted (or no database dump): test it where the private key is, see docs/en/backup.md"
     return 0
   fi
   # A test cut off earlier (restart, update) leaves its database behind: drop those first.
@@ -103,7 +103,7 @@ live_migrations() { psql -qAt -c "select count(*) from drizzle.__drizzle_migrati
 restore_check() { # restore_check NAME: why it cannot be restored here, or nothing
   dir="$BACKUPS/$1"
   if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
-    echo "backup $1 is encrypted: decrypt it first (docs/backup.md, backup-crypt.mjs decrypt-dir)"; return
+    echo "backup $1 is encrypted: decrypt it first (docs/en/backup.md, backup-crypt.mjs decrypt-dir)"; return
   fi
   [ -f "$dir/database.dump" ] || { echo "no such backup: $1"; return; }
   pg_restore -l "$dir/database.dump" >/dev/null 2>&1 || { echo "backup $1 cannot be read"; return; }
@@ -111,7 +111,7 @@ restore_check() { # restore_check NAME: why it cannot be restored here, or nothi
   have=$(dump_migrations "$dir/database.dump"); want=$(live_migrations)
   if [ "$have" != "$want" ]; then
     echo "backup $1 is from another EA-Hub version ($have database updates, this one has $want):" \
-      "restore it from the command line (docs/backup.md, another version), then: docker compose up -d"
+      "restore it from the command line (docs/en/backup.md, another version), then: docker compose up -d"
   fi
 }
 
@@ -119,7 +119,7 @@ restore_backup() { # restore_backup NAME
   name=$1
   dir="$BACKUPS/$name"
   if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
-    echo "backup $name is encrypted: decrypt it first (docs/backup.md, backup-crypt.mjs decrypt-dir)"; return 1
+    echo "backup $name is encrypted: decrypt it first (docs/en/backup.md, backup-crypt.mjs decrypt-dir)"; return 1
   fi
   [ -f "$dir/database.dump" ] || { echo "no such backup: $dir"; return 1; }
   log "restoring database from $name …"
@@ -149,7 +149,7 @@ restore_backup() { # restore_backup NAME
       find "$STORAGE" -mindepth 1 -delete
       tar -xzf "$dir/storage.tar.gz" -C "$STORAGE"
     else
-      log "uploads volume is read-only here; skipped (see docs/backup.md)"
+      log "uploads volume is read-only here; skipped (see docs/en/backup.md)"
     fi
   fi
   log "restore finished"

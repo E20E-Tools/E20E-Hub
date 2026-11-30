@@ -7,7 +7,7 @@
 #     --set admin.email=you@example.com --set admin.password='a-long-password'
 #
 # Or run ./setup.sh --helm, which asks questions and writes ea-hub-values.yaml.
-# الشرح بالعربية: docs/helm.md
+# Guide: docs/en/deploy-kubernetes.md
 
 # -- REQUIRED. The address people open in the browser (no trailing slash). Used in links,
 # e-mails and signed file URLs.
@@ -18,7 +18,7 @@ image:
   # -- Defaults to the chart's appVersion.
   tag: ""
   pullPolicy: IfNotPresent
-# -- Needed when the image is private, e.g. [{name: ghcr-pull}]. See docs/helm.md.
+# -- Needed when the image is private, e.g. [{name: ghcr-pull}]. See docs/en/deploy-kubernetes.md.
 imagePullSecrets: []
 
 # -- Keep 1 unless uploads are shared: storage.backend=s3, or storage.accessMode=ReadWriteMany.
@@ -40,7 +40,7 @@ content:
   contactEmail: ""
 
 secrets:
-  # -- false = use secrets.existingSecret instead (keys listed in docs/helm.md).
+  # -- false = use secrets.existingSecret instead (keys as in deploy/kubernetes/secret.example.yaml).
   create: true
   # -- Name of a Secret you manage yourself (when create=false).
   existingSecret: ""

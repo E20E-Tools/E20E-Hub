@@ -30,6 +30,8 @@ EA-Hub runs anywhere that can run a Linux container and a PostgreSQL 16 database
 
 **Single sign-on** (Microsoft Entra ID, Keycloak, Okta, Google…) works on every platform: see [single-sign-on.md](single-sign-on.md).
 
+**After installing:** [Backup and restore](backup.md) · [Updating](updating.md) · [Troubleshooting](troubleshooting.md) · [Architecture](architecture.md) · [What each platform asks for and manages](platforms.md)
+
 ## What every installation is made of
 
 ![What gets deployed](images/architecture.svg)

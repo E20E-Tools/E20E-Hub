@@ -6,7 +6,7 @@
 #   Settings → Secrets and variables → Actions → New repository secret
 #   UPSTREAM_TOKEN = a fine-grained token with "Contents: read" on E20E-Tools/ea-hub-v2
 #                    and "Contents", "Pull requests", "Workflows: read and write" on this repo.
-# Without the secret the job is skipped with a notice. See docs/updating.md.
+# Without the secret the job is skipped with a notice. See docs/en/updating.md.
 name: Upstream sync
 
 on:
@@ -37,7 +37,7 @@ jobs:
           UPSTREAM_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
           if [ -z "$UPSTREAM_TOKEN" ]; then
-            echo "::notice::Skipped: secret UPSTREAM_TOKEN is not set (read access to $UPSTREAM_REPO). See docs/updating.md."
+            echo "::notice::Skipped: secret UPSTREAM_TOKEN is not set (read access to $UPSTREAM_REPO). See docs/en/updating.md."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -75,7 +75,7 @@ jobs:
           else
             # Never offer a mergeable PR here: the plain upstream snapshot would delete the
             # self-host layer. Push it to a separate branch and open a DRAFT that says so;
-            # a person resolves the conflicts locally (docs/updating.md).
+            # a person resolves the conflicts locally (docs/en/updating.md).
             git merge --abort
             SYNC_BRANCH="${SYNC_BRANCH}-conflicts"
             echo "SYNC_BRANCH=$SYNC_BRANCH" >> "$GITHUB_ENV"
@@ -90,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
           if [ "$CONFLICTS" = 1 ]; then
-            note="⛔ DO NOT MERGE THIS PR. It is the plain upstream snapshot: merging it would remove the self-host layer. Resolve the conflicts locally as described in docs/updating.md, then close this PR. (لا تدمج هذا الطلب: حُلّ التعارض محلياً كما في docs/updating.md)"
+            note="⛔ DO NOT MERGE THIS PR. It is the plain upstream snapshot: merging it would remove the self-host layer. Resolve the conflicts locally as described in docs/en/updating.md, then close this PR."
             title="DO NOT MERGE – upstream ${UPSTREAM_SHA} has conflicts"
             draft="--draft"
           else

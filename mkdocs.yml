@@ -18,8 +18,6 @@ theme:
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       toggle: { icon: material/weather-sunny, name: Light mode }
-extra_css: [assets/site-rtl.css]
-extra_javascript: [assets/site-rtl.js]
 markdown_extensions:
   - admonition
   - tables
@@ -28,31 +26,20 @@ markdown_extensions:
   - pymdownx.highlight
 nav:
   - Home: index.md
-  - English:
-      - Overview: en/README.md
-      - Docker: en/deploy-docker.md
-      - Kubernetes: en/deploy-kubernetes.md
-      - Kubernetes (local): en/deploy-kubernetes-local.md
+  - Overview: en/README.md
+  - Platforms: en/platforms.md
+  - Deploy:
+      - Docker Compose: en/deploy-docker.md
+      - Kubernetes (Helm or YAML): en/deploy-kubernetes.md
+      - Kubernetes on your computer: en/deploy-kubernetes-local.md
       - OpenShift: en/deploy-openshift.md
       - Rancher: en/deploy-rancher.md
       - AWS ECS Fargate: en/deploy-aws-ecs-fargate.md
       - Azure Container Apps: en/deploy-azure-container-apps.md
       - Google Cloud Run: en/deploy-google-cloud-run.md
+  - Operate:
+      - Backup and restore: en/backup.md
+      - Updating: en/updating.md
       - Single sign-on: en/single-sign-on.md
-  - العربية:
-      - Docker: install-docker.md
-      - Helm: helm.md
-      - Kubernetes: kubernetes.md
-      - Kubernetes محلي: kubernetes-local.md
-      - OpenShift: openshift.md
-      - Rancher: rancher.md
-      - GitOps: gitops.md
-      - AWS ECS Fargate: aws-ecs-fargate.md
-      - Azure Container Apps: azure-container-apps.md
-      - Google Cloud Run: google-cloud-run.md
-      - قوالب السحابة: cloud-templates.md
-      - الدخول الموحد: single-sign-on.md
-      - النسخ الاحتياطي: backup.md
-      - التحديث: updating.md
-      - البنية: architecture.md
-      - حل المشكلات: troubleshooting.md
+      - Troubleshooting: en/troubleshooting.md
+  - Architecture: en/architecture.md
