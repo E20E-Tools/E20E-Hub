@@ -169,7 +169,11 @@ if [ "$WITH_EAHUB" = 1 ]; then
     --set appUrl="https://$EAHUB_HOST" \
     --set ingress.enabled=true --set ingress.className=traefik --set ingress.host="$EAHUB_HOST" \
     --set ingress.tls=true --set-string "ingress.annotations.cert-manager\.io/cluster-issuer=$ISSUER" \
-    --set admin.email="$EMAIL" --wait --timeout 15m >/dev/null
+    --set admin.email="$EMAIL" --wait --timeout 15m >/dev/null || {
+    kubectl -n ea-hub get pods,pvc -o wide | sed 's/^/  /'
+    kubectl -n ea-hub get events --sort-by=.lastTimestamp | tail -n 25 | sed 's/^/  /'
+    die "EA-Hub did not start: the pods and events are above (logs: kubectl -n ea-hub logs deploy/ea-hub -c migrate)"
+  }
   info "ready: $(helm -n ea-hub list -o json | sed -E 's/.*"chart":"([^"]+)".*/\1/')"
 fi
 

@@ -4,7 +4,7 @@ Rancher manages Kubernetes clusters (RKE2, K3s, or imported AKS/EKS/GKE). EA-Hub
 
 ## 1. Requirements
 
-> **Not on the built-in `local` cluster of a Rancher started with `docker run`.** That cluster runs inside Rancher's own container: it has no StorageClass, no Ingress controller, and no ports open to the outside, so EA-Hub's volumes would wait forever and the site could not be reached. Since 1.4.10 the chart stops such an install at once with this explanation. Use one of these instead:
+> **Not on the built-in `local` cluster of a Rancher started with `docker run`.** That cluster runs inside Rancher's own container: it has no StorageClass, no Ingress controller, and no ports open to the outside, so EA-Hub's volumes would wait forever (`Pending`) and the site could not be reached. Use one of these instead:
 >
 > - **A downstream cluster** (recommended): Rancher → **Cluster Management → Create** (RKE2/K3s on your servers) or **Import Existing**.
 > - **Rancher installed with Helm on a K3s or RKE2 cluster** (Rancher's supported production setup): its `local` cluster is then a real cluster with storage (`local-path` on K3s) and an Ingress controller, and EA-Hub can run there next to Rancher, on its own host name.

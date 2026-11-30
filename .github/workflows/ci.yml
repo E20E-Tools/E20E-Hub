@@ -1846,18 +1846,6 @@ jobs:
           helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values --timeout 10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           test "$(get app-db-password)" = "$db"; test "$(get postgres-password)" = "$pg"
-      - name: No default StorageClass stops the install with the reason (as on Rancher's built-in cluster)
-        run: |
-          kubectl annotate storageclass standard storageclass.kubernetes.io/is-default-class=false --overwrite
-          set +e
-          helm install ea-hub-nosc deploy/helm/ea-hub -n ea-hub-nosc --create-namespace --dry-run=server             --set appUrl=http://localhost:8081 --set admin.email=x@example.com > nosc.txt 2>&1
-          code=$?
-          set -e
-          kubectl annotate storageclass standard storageclass.kubernetes.io/is-default-class=true --overwrite
-          cat nosc.txt
-          test "$code" != 0
-          grep -q "no default StorageClass" nosc.txt
-          grep -q "StorageClasses in this cluster: standard" nosc.txt
       - name: Diagnostics on failure
         if: failure()
         run: |
@@ -1887,21 +1875,22 @@ jobs:
           grep -q "Rancher:  https://rancher.127-0-0-1.sslip.io" install.log
       - name: Rancher and EA-Hub answer on their names, through Traefik
         run: |
-          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-          sudo -E kubectl get pods -A
-          sudo -E kubectl -n ea-hub get pvc
+          sudo k3s kubectl get pods -A
+          sudo k3s kubectl -n ea-hub get pvc
           for i in $(seq 1 30); do curl -fsSk https://ea-hub.127-0-0-1.sslip.io/healthz && break; sleep 5; done
           curl -fsSk https://ea-hub.127-0-0-1.sslip.io/healthz | grep -q '"ok":true'
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://rancher.127-0-0-1.sslip.io/ping)" = 200
           # The scheduled jobs use the time zone every cluster knows.
-          test "$(sudo -E kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
+          test "$(sudo k3s kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
       - name: Diagnostics on failure
         if: failure()
         run: |
-          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-          sudo -E kubectl get pods,pvc,ingress -A || true
-          sudo -E kubectl -n ea-hub describe pods || true
-          sudo -E kubectl -n cattle-system logs deploy/rancher --tail=100 || true
+          sudo k3s kubectl get pods,pvc,ingress -A || true
+          sudo k3s kubectl -n ea-hub describe pods || true
+          sudo k3s kubectl -n ea-hub get events --sort-by=.lastTimestamp || true
+          sudo k3s kubectl -n ea-hub logs statefulset/ea-hub-postgres --tail=80 || true
+          sudo k3s kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=80 || true
+          sudo k3s kubectl -n cattle-system logs deploy/rancher --tail=60 || true
 
   # One check for branch protection: every job above passed (or was skipped for docs only).
   all-checks:
