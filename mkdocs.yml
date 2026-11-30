@@ -30,6 +30,7 @@ nav:
   - Platforms: en/platforms.md
   - Deploy:
       - Docker Compose: en/deploy-docker.md
+      - Several sites on one server: en/multiple-sites.md
       - Kubernetes (Helm or YAML): en/deploy-kubernetes.md
       - Kubernetes on your computer: en/deploy-kubernetes-local.md
       - OpenShift: en/deploy-openshift.md

@@ -17,6 +17,8 @@ The script, in order:
 
 Your `.env`, uploaded files and backups are not changed. Other options: `--version v1.4.1` for a given release, `--yes` to not be asked, `--auto weekly` (or `daily`) to update by itself, `--auto off` to stop that.
 
+**Several sites on one server:** each site is updated on its own with the same steps: `selfhost/scripts/instances.sh update <name>` ([multiple-sites.md](multiple-sites.md#updating)).
+
 **Installations older than v1.4.1** (no `update.sh` yet): download it once and run it on the installation folder:
 
 ```bash

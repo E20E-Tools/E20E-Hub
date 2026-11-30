@@ -10,6 +10,7 @@
 - **HTTPS from the start:** automatic certificates, a temporary `…sslip.io` address until you set your domain in the admin panel, and a **New SSL certificate** button.
 - **Backups from the admin panel:** daily backups, a weekly restore test, back up now, restore, upload, download, and off-server copies to S3, SFTP, SMB, WebDAV or NFS.
 - **Safe updates:** one command (`./update.sh`) that backs up first and rolls back by itself if the new version is not healthy.
+- **Several sites on one server:** separate sites (own address, database, design, content, backups, limits) behind one small gateway on ports 80/443, each managed on its own with `instances.sh`.
 - **Kept up to date** with the original project through a pull request opened automatically every day.
 
 > This repository is derived from the original `E20E-Tools/ea-hub-v2` and never changes it.
@@ -25,6 +26,7 @@ Each platform has its own questions and needs, and some manage the address, the 
 | Where | Best for | Full guide |
 |---|---|---|
 | [Docker Compose](#1-docker-compose-one-server) | One server: the simplest for everyone | [deploy-docker.md](docs/en/deploy-docker.md) |
+| [Several sites on one server](#several-sites-on-one-server) | Separate sites (own address, data, design) on one Docker server | [multiple-sites.md](docs/en/multiple-sites.md) |
 | [Helm](#2-kubernetes-with-helm) | Any Kubernetes cluster (k3s, AKS, EKS, GKE, on-premises) | [deploy-kubernetes.md](docs/en/deploy-kubernetes.md) |
 | [OpenShift](#3-red-hat-openshift) | Enterprises on OpenShift or OKD | [deploy-openshift.md](docs/en/deploy-openshift.md) |
 | [Rancher](#4-rancher) | Clusters managed by Rancher, installed from its app catalog | [deploy-rancher.md](docs/en/deploy-rancher.md) |
@@ -80,6 +82,20 @@ The wizard then generates `APP_ENCRYPTION_KEY`, `CRON_SECRET` and the database p
 - **Off-server backup copies:** S3, SFTP, SMB, WebDAV, or an NFS folder.
 
 Full guide: [deploy-docker.md](docs/en/deploy-docker.md).
+
+### Several sites on one server
+
+Run several separate EA-Hub sites on one server: each has its own address, database, design, content, admins, backups, updates and CPU/memory limits, and none can reach another. A small shared gateway owns ports 80 and 443 and sends each visitor to its site; every site keeps its own HTTPS certificates and its admin panel. After Step 1 (or Step 2):
+
+```bash
+cd /opt/ea-hub
+sudo selfhost/scripts/instances.sh create shop --address shop.example.com   # prints the /setup link and code
+sudo selfhost/scripts/instances.sh create blog --address blog.example.com
+sudo selfhost/scripts/instances.sh list                                      # address, status, version of each
+sudo selfhost/scripts/instances.sh update shop                               # backup first, automatic rollback
+```
+
+Also `start|stop|restart|backup|logs|remove <name>`, and `migrate <name>` to turn an existing single installation into the first site (same data, nothing copied). Full guide: [multiple-sites.md](docs/en/multiple-sites.md).
 
 ## 2. Kubernetes with Helm
 
