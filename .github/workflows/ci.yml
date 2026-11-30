@@ -2002,10 +2002,350 @@ jobs:
           cat /tmp/charts.log || true
 
   # One check for branch protection: every job above passed (or was skipped for docs only).
+  # Several separate sites on one server (selfhost/scripts/instances.sh, docs/en/multiple-sites.md):
+  # two sites behind the gateway, each with its own name, data and admin; no network path
+  # between them; stopping, moving, renewing, updating, backing up and removing one leaves the
+  # other running.
+  multi-site:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The site Caddyfile is valid and serves the same as the single-installation one
+        run: |
+          docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile.instance:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          diff <(sed -n '/^https:\/\//,$p' deploy/compose/Caddyfile) <(sed -n '/^https:\/\//,$p' deploy/compose/Caddyfile.instance)
+          bash -n selfhost/scripts/instances.sh
+      - name: This commit as release v99.0.0 (image local only), in a server folder
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0 .
+          git config --global user.email ci@example.com; git config --global user.name ci
+          git tag -a v99.0.0 -m ci HEAD
+          git clone -q "$PWD" /tmp/eahub
+          git -C /tmp/eahub -c advice.detachedHead=false checkout -q v99.0.0
+          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          # Names of this runner (sslip.io: <anything>.<ip>.sslip.io -> <ip>).
+          { echo "A=alpha.$ip.sslip.io"; echo "A2=alpha2.$ip.sslip.io"; echo "B=beta.$ip.sslip.io"; } >> "$GITHUB_ENV"
+      - name: Two sites, each created with one command (the setup code, no account questions)
+        working-directory: /tmp/eahub
+        run: |
+          S=selfhost/scripts/instances.sh
+          # Caddy's own certificate authority: no Let's Encrypt in CI.
+          $S create alpha --address "$A" --set TLS_ISSUER=internal --set WITH_LOCAL_MODEL=0 | tee alpha.log
+          $S create beta --address "$B" --set TLS_ISSUER=internal --set WITH_LOCAL_MODEL=0 --cpus 1 --memory 1536m | tee beta.log
+          ! $S create gamma --address "$A" 2>dup.log
+          grep -q 'already uses' dup.log
+          ! $S create gateway --address other.example.test
+          $S list | tee list.txt
+          grep -qE "^alpha +https://$A +up +v99\.0\.0" list.txt
+          grep -qE "^beta +https://$B +up +v99\.0\.0" list.txt
+          grep -qE '^\(gateway\) .* up ' list.txt
+          for s in alpha beta; do
+            grep -q "Create the admin account: open https://" $s.log
+            grep -oE 'Setup code: [0-9A-Z]{4}(-[0-9A-Z]{4}){3}' $s.log | awk '{print $3}' > $s.code
+            test -s $s.code
+          done
+          # Each site's settings: its own project, nothing published, its limits.
+          (cd instances/alpha && docker compose config --format json) | jq -e \
+            '.name == "ea-hub-alpha" and ((.services.caddy.ports // []) | length == 0) and .services.app.mem_limit != null'
+          (cd instances/beta && docker compose config --format json) | jq -e '.name == "ea-hub-beta"'
+          test "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}' "$(cd instances/beta && docker compose ps -q app)")" = "$((1536 * 1024 * 1024)) 1000000000"
+          # Only the gateway publishes ports.
+          docker ps --format '{{.Names}} {{.Ports}}' | tee ports.txt
+          test "$(grep -c '0.0.0.0:' ports.txt)" = 1
+          grep -q '^ea-hub-gateway-gateway-1 .*0.0.0.0:80->8080/tcp.*0.0.0.0:443->8443/tcp' ports.txt
+      - name: The visitor's address reaches the site (PROXY protocol), not the gateway's
+        working-directory: /tmp/eahub
+        run: |
+          gw=$(docker inspect -f '{{(index .NetworkSettings.Networks "ea-hub-gateway_default").IPAddress}}' ea-hub-gateway-gateway-1)
+          out=$(docker run --rm --network ea-hub-gateway_default curlimages/curl:8.11.1 sh -c \
+            "hostname -i; curl -s -k -o /dev/null -w '%{http_code}' --resolve '$A:8443:$gw' -X POST 'https://$A:8443/setup' \
+             -H 'origin: https://$A:8443' --data-urlencode code=AAAA-BBBB-CCCC-DDDD --data-urlencode email=x@example.com \
+             --data-urlencode password=xxxxxxxxxxxx --data-urlencode confirm=xxxxxxxxxxxx")
+          echo "$out"
+          client=$(echo "$out" | head -n 1 | awk '{print $1}')
+          test "$(echo "$out" | tail -n 1)" = 400
+          h=$(printf %s "$client" | sha256sum | cut -d' ' -f1)
+          test "$(cd instances/alpha && docker compose exec -T db psql -U postgres -d eahub -tAc \
+            "select count(*) from public.rate_limit_events where bucket = 'selfhost-setup-ip' and subject = '$h'")" -ge 1
+      - name: Each site serves its own content, on its own name, through the gateway
+        working-directory: /tmp/eahub
+        run: |
+          https() { curl -fsS -k --resolve "$1:443:127.0.0.1" "https://$1$2" "${@:3}"; }
+          status() { curl -s -k --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1$2" "${@:3}"; }
+          setup() { # setup NAME CODE-FILE: the first admin, with a setup code
+            status "$1" /setup -X POST -H "origin: https://$1" --data-urlencode "code=$(cat $2.code)" \
+              --data-urlencode "email=$2-admin@example.com" --data-urlencode "password=$2-admin-password" \
+              --data-urlencode "confirm=$2-admin-password"
+          }
+          # The setup code of one site does not open the other.
+          cp beta.code wrong.code
+          test "$(setup "$A" wrong)" = 400
+          test "$(setup "$A" alpha)" = 200
+          test "$(setup "$B" beta)" = 200
+          token() { https "$1" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d "{\"email\":\"$2-admin@example.com\",\"password\":\"$2-admin-password\"}" | jq -r .access_token; }
+          test "$(token "$A" alpha | wc -c)" -gt 20
+          test "$(token "$B" beta | wc -c)" -gt 20
+          # Separate databases: an account of one site does not exist on the other.
+          test "$(status "$B" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"alpha-admin@example.com","password":"alpha-admin-password"}')" = 400
+          # Each name is answered by its own site (the other site would redirect it to its address).
+          test "$(status "$A" /about)" = 200
+          test "$(status "$B" /about)" = 200
+          # Plain HTTP goes by name too, and is sent to HTTPS by the site.
+          test "$(curl -s --resolve "$B:80:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "http://$B/about")" = "307 https://$B/about"
+          # A name no site serves: 404 on port 80, no TLS handshake on 443.
+          test "$(curl -s --resolve "nobody.example.test:80:127.0.0.1" -o /dev/null -w '%{http_code}' http://nobody.example.test/)" = 404
+          ! curl -s -k --resolve "nobody.example.test:443:127.0.0.1" https://nobody.example.test/ -o /dev/null
+          selfhost/scripts/instances.sh gateway routes | tee routes.txt
+          grep -qE "^$A +alpha$" routes.txt && grep -qE "^$B +beta$" routes.txt
+      - name: No network path between the sites
+        working-directory: /tmp/eahub
+        run: |
+          cid() { (cd "instances/$1" && docker compose ps -q "$2"); }
+          ips() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$1"; }
+          # A connection from a container (node in the app image, wget in Caddy's) must fail.
+          from_app() { docker exec "$1" node -e "const s=require('net').connect({host:'$2',port:$3,timeout:3000});s.on('connect',()=>{console.log('OPEN $2:$3');process.exit(1)});s.on('timeout',()=>process.exit(0));s.on('error',()=>process.exit(0))"; }
+          from_caddy() { if docker exec "$1" wget -q -T 3 -O /dev/null "http://$2:$3/" 2>/dev/null; then echo "OPEN $2:$3"; return 1; fi; }
+          for pair in "alpha beta" "beta alpha"; do
+            set -- $pair
+            for svc in db app caddy; do
+              for ip in $(ips "$(cid "$2" $svc)"); do
+                for port in 5432 3000 80 443 2019; do
+                  from_app "$(cid "$1" app)" "$ip" "$port"
+                  from_caddy "$(cid "$1" caddy)" "$ip" "$port"
+                done
+              done
+            done
+            # The other site's names do not resolve either.
+            docker exec "$(cid "$1" app)" node -e "require('dns').lookup('site-$2',e=>process.exit(e?0:1))"
+            from_caddy "$(cid "$1" caddy)" "site-$2" 80
+          done
+          # A site's edge network: the gateway and that site's Caddy, nothing else; no internet.
+          for s in alpha beta; do
+            test "$(docker network inspect -f '{{len .Containers}} {{.Internal}}' ea-hub-edge-$s)" = "2 true"
+          done
+      - name: The admin panel moves one site and renews its certificate; the other is not touched
+        working-directory: /tmp/eahub
+        run: |
+          https() { curl -fsS -k --resolve "$1:443:127.0.0.1" "https://$1$2" "${@:3}"; }
+          status() { curl -s -k --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1$2" "${@:3}"; }
+          T=$(https "$A" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"alpha-admin@example.com","password":"alpha-admin-password"}' | jq -r .access_token)
+          https "$A" /api/selfhost/settings/site -H "authorization: Bearer $T" | jq -e '.managed == true and .https == true and .certificate.validTo != null'
+          beta_caddy=$(cd instances/beta && docker compose ps -q caddy)
+          started=$(docker inspect -f '{{.State.StartedAt}}' "$beta_caddy")
+          # A new name, unknown to the gateway until the site approves it.
+          https "$A" /api/selfhost/settings/site -X POST -H "authorization: Bearer $T" -H 'content-type: application/json' \
+            -d "{\"host\":\"$A2\"}" | jq -e --arg u "https://$A2" '.url == $u'
+          sleep 2
+          test "$(status "$A2" /about)" = 200
+          test "$(curl -s -k --resolve "$A:443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$A/about")" = "307 https://$A2/about"
+          selfhost/scripts/instances.sh list | grep -qE "^alpha +https://$A2 +up"
+          # Site beta's admin sets the same name: it stays with alpha, which had it first.
+          BT=$(https "$B" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"beta-admin@example.com","password":"beta-admin-password"}' | jq -r .access_token)
+          beta_post() { # straight to beta's app (its address would redirect)
+            docker exec "$(cd instances/beta && docker compose ps -q app)" node -e \
+              "fetch('http://127.0.0.1:3000/api/selfhost/settings/site',{method:'POST',headers:{authorization:'Bearer $BT','content-type':'application/json'},body:JSON.stringify({host:'$1'})}).then(async r=>{console.log(r.status,await r.text());process.exit(r.ok?0:1)})"
+          }
+          beta_post "$A2"
+          sleep 65 # past the gateway's check interval
+          test "$(status "$A2" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
+            -d '{"email":"alpha-admin@example.com","password":"alpha-admin-password"}')" = 200
+          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +alpha$"
+          beta_post "$B"
+          sleep 2
+          test "$(status "$B" /about)" = 200
+          # A new certificate for alpha: its own Caddy restarts; beta's does not.
+          before=$(https "$A2" /api/selfhost/settings/site -H "authorization: Bearer $T" | jq -r '.certificate.validFrom')
+          sleep 2
+          https "$A2" /api/selfhost/settings/site/renew -X POST -H "authorization: Bearer $T" | tee renew.json
+          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          test "$(docker inspect -f '{{.State.StartedAt}}' "$beta_caddy")" = "$started"
+          https "$B" /about -o /dev/null
+      - name: Stopping one site leaves the other up, also across a gateway restart
+        working-directory: /tmp/eahub
+        run: |
+          S=selfhost/scripts/instances.sh
+          code() { curl -s -k --resolve "$1:$2:127.0.0.1" -o /dev/null -w '%{http_code}' "$3://$1/about"; }
+          $S stop alpha
+          $S list | grep -qE '^alpha .* (stopped|exited) '
+          test "$(code "$B" 443 https)" = 200
+          test "$(code "$A2" 80 http)" = 503
+          ! curl -s -k --resolve "$A2:443:127.0.0.1" "https://$A2/about" -o /dev/null
+          $S gateway restart
+          for i in $(seq 1 20); do [ "$(code "$B" 443 https)" = 200 ] && break; sleep 2; done
+          test "$(code "$B" 443 https)" = 200
+          test "$(code "$A2" 80 http)" = 503   # the name stays alpha's while alpha is down
+          $S start alpha
+          for i in $(seq 1 20); do [ "$(code "$A2" 443 https)" = 200 ] && break; sleep 2; done
+          test "$(code "$A2" 443 https)" = 200
+          test "$(code "$B" 443 https)" = 200
+      - name: Backup of one site
+        working-directory: /tmp/eahub
+        run: |
+          selfhost/scripts/instances.sh backup beta | tee backup.txt
+          b=$(sed -n 's#.*instances/beta/backups/##p' backup.txt)
+          test -n "$b" && test -f "instances/beta/backups/$b/database.dump"
+      - name: Updating one site (backup first, rollback when the new version fails); the other stays
+        working-directory: /tmp/eahub
+        run: |
+          S=selfhost/scripts/instances.sh
+          code() { curl -s -k --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1/about"; }
+          (cd "$GITHUB_WORKSPACE" && git commit -q --allow-empty -m "ci: next release" && git tag -a v99.0.1 -m ci HEAD)
+          docker tag ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0 ghcr.io/e20e-tools/ea-hub-selfhost:99.0.1
+          $S update alpha --check | grep -q 'update available: v99.0.1'
+          $S update alpha --yes | tee update.txt
+          grep -q 'EA-Hub v99.0.1 is running' update.txt
+          grep -q 'backup:' update.txt
+          test "$(git -C instances/alpha describe --tags --exact-match)" = v99.0.1
+          test "$(git -C instances/beta describe --tags --exact-match)" = v99.0.0
+          test "$(code "$A2")" = 200 && test "$(code "$B")" = 200
+          # A release that does not start: alpha goes back by itself; beta never notices.
+          (cd "$GITHUB_WORKSPACE" && git commit -q --allow-empty -m "ci: broken release" && git tag -a v99.0.2 -m ci HEAD)
+          printf 'FROM busybox:1.37\nCMD ["false"]\n' | docker build -q -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.2 -
+          beta_app=$(cd instances/beta && docker compose ps -q app)
+          if UPDATE_WAIT_SECONDS=60 $S update alpha --yes > fail.txt 2>&1; then cat fail.txt; echo "expected a failure"; exit 1; fi
+          cat fail.txt
+          grep -q 'runs again' fail.txt
+          test "$(git -C instances/alpha describe --tags --exact-match)" = v99.0.1
+          test "$(code "$A2")" = 200 && test "$(code "$B")" = 200
+          test "$(cd instances/beta && docker compose ps -q app)" = "$beta_app"
+          # Automatic updates: one schedule per site.
+          sudo instances/alpha/update.sh --auto weekly
+          grep -q "cd /tmp/eahub/instances/alpha && ./update.sh --yes >> /var/log/ea-hub-update-alpha.log" /etc/cron.d/ea-hub-update-alpha
+          test ! -e /etc/cron.d/ea-hub-update
+      - name: Removing one site keeps a final backup and leaves the other running
+        working-directory: /tmp/eahub
+        run: |
+          S=selfhost/scripts/instances.sh
+          $S remove alpha --yes 2>&1 | tee remove.txt
+          kept=$(ls -d instances/.removed/alpha-*)
+          test -f "$kept/.env"
+          sudo sh -c "ls $kept/backups/*/database.dump" | grep -q database.dump
+          test ! -e instances/alpha
+          # Its schedule is root's: the command to remove it is named.
+          grep -q 'sudo rm /etc/cron.d/ea-hub-update-alpha' remove.txt
+          sudo rm /etc/cron.d/ea-hub-update-alpha
+          test -z "$(docker ps -aq --filter label=com.docker.compose.project=ea-hub-alpha)"
+          test -z "$(docker volume ls -q --filter label=com.docker.compose.project=ea-hub-alpha)"
+          ! docker network inspect ea-hub-edge-alpha >/dev/null 2>&1
+          ! grep -q alpha instances/gateway/sites
+          test "$(curl -s -k --resolve "$B:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$B/about")" = 200
+          # The gateway still starts (no network of the removed site is left in its settings).
+          $S gateway restart
+          for i in $(seq 1 20); do curl -fsS -k --resolve "$B:443:127.0.0.1" -o /dev/null "https://$B/about" && break; sleep 2; done
+          curl -fsS -k --resolve "$B:443:127.0.0.1" -o /dev/null "https://$B/about"
+          # The name alpha had is free again: beta, which asked for it earlier (its admin panel keeps
+          # earlier names), now gets it and sends visitors on to its own address.
+          test "$(curl -s --resolve "$A2:80:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "http://$A2/about")" = "307 https://$B/about"
+          $S list
+      - name: Logs on failure
+        if: failure()
+        working-directory: /tmp/eahub
+        run: |
+          selfhost/scripts/instances.sh list || true
+          docker ps -a || true
+          for d in instances/*/; do [ -f "$d/.env" ] && (cd "$d" && docker compose logs --tail=60 migrate app caddy) || true; done
+          selfhost/scripts/instances.sh gateway logs || true
+
+  # The single installation of a server becomes site 1 with one command: same data, uploads,
+  # certificate and backups; a second site can then be added next to it.
+  multi-site-migrate:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: A single installation (release v99.0.0 = this commit) with data in it
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0 .
+          git config --global user.email ci@example.com; git config --global user.name ci
+          git tag -a v99.0.0 -m ci HEAD
+          git clone -q "$PWD" /tmp/eahub
+          cd /tmp/eahub && git -c advice.detachedHead=false checkout -q v99.0.0
+          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          one="one.$ip.sslip.io"; two="two.$ip.sslip.io"
+          { echo "ONE=$one"; echo "TWO=$two"; } >> "$GITHUB_ENV"
+          {
+            echo "APP_URL='https://$one'"
+            echo "ADMIN_EMAIL=one-admin@example.com"
+            echo "ADMIN_PASSWORD=one-admin-password"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+            echo "WITH_LOCAL_MODEL=0"
+            echo "TLS_ISSUER=internal"
+            echo "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'"
+          } > .env
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS -k --resolve "$one:443:127.0.0.1" "https://$one/healthz" && break; sleep 5; done
+          docker compose exec -T db psql -U postgres -d eahub -c "create table public.ci_marker (v text); insert into public.ci_marker values ('kept');"
+          docker compose exec -T backup sh -c 'echo upload-kept > /data/storage/ci-marker.txt'
+          docker compose exec -T backup sh /backup/backup.sh now
+          echo | openssl s_client -connect 127.0.0.1:443 -servername "$one" 2>/dev/null | openssl x509 -noout -fingerprint -sha256 | tee /tmp/cert-before
+          test -s /tmp/cert-before
+      - name: instances.sh migrate one
+        working-directory: /tmp/eahub
+        run: |
+          selfhost/scripts/instances.sh migrate one --yes | tee migrate.log
+          grep -q 'the installation is now site one' migrate.log
+          test ! -e .env && test ! -e .env.before-instances
+          grep -qx "COMPOSE_PROJECT_NAME='ea-hub'" instances/one/.env
+          grep -qx "EA_HUB_INSTANCE='one'" instances/one/.env
+          test "$(stat -c %a instances/one/.env)" = 600
+          # The same data, uploads, certificate and backups.
+          test "$(cd instances/one && docker compose exec -T db psql -U postgres -d eahub -tAc 'select v from public.ci_marker')" = kept
+          test "$(cd instances/one && docker compose exec -T backup cat /data/storage/ci-marker.txt | tr -d '\r')" = upload-kept
+          echo | openssl s_client -connect 127.0.0.1:443 -servername "$ONE" 2>/dev/null | openssl x509 -noout -fingerprint -sha256 | diff - /tmp/cert-before
+          sudo sh -c 'ls instances/one/backups/*/database.dump' | grep -q database.dump
+          curl -fsS -k --resolve "$ONE:443:127.0.0.1" -X POST -H 'content-type: application/json' \
+            -d '{"email":"one-admin@example.com","password":"one-admin-password"}' \
+            "https://$ONE/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          docker ps --format '{{.Names}} {{.Ports}}' | tee ports.txt
+          test "$(grep -c '0.0.0.0:' ports.txt)" = 1
+          # This folder is no longer an installation of its own: its scripts point to instances.sh.
+          ! ./setup.sh </dev/null > setup.txt 2>&1
+          grep -q 'instances.sh' setup.txt
+          ! ./update.sh --yes > update.txt 2>&1
+          grep -q 'instances.sh update' update.txt
+      - name: A second site next to it, and a PostgreSQL major upgrade of that site only
+        working-directory: /tmp/eahub
+        run: |
+          S=selfhost/scripts/instances.sh
+          $S create two --address "$TWO" --set TLS_ISSUER=internal --set WITH_LOCAL_MODEL=0
+          $S list | tee list.txt
+          grep -qE "^one +https://$ONE +up" list.txt && grep -qE "^two +https://$TWO +up" list.txt
+          curl -fsS -k --resolve "$TWO:443:127.0.0.1" -o /dev/null "https://$TWO/about"
+          (cd instances/two && bash selfhost/scripts/pg-major-upgrade.sh 17 --yes)
+          (cd instances/two && docker compose exec -T db psql -U postgres -tAc 'show server_version') | grep '^17\.'
+          docker volume inspect ea-hub-two_db-data-pg16 >/dev/null
+          (cd instances/one && docker compose exec -T db psql -U postgres -tAc 'show server_version') | grep '^16\.'
+          for i in $(seq 1 30); do curl -fsS -k --resolve "$TWO:443:127.0.0.1" -o /dev/null "https://$TWO/healthz" && break; sleep 3; done
+          curl -fsS -k --resolve "$TWO:443:127.0.0.1" -o /dev/null "https://$TWO/about"
+          curl -fsS -k --resolve "$ONE:443:127.0.0.1" -o /dev/null "https://$ONE/about"
+      - name: Logs on failure
+        if: failure()
+        working-directory: /tmp/eahub
+        run: |
+          selfhost/scripts/instances.sh list || true
+          docker ps -a || true
+          for d in instances/*/; do [ -f "$d/.env" ] && (cd "$d" && docker compose logs --tail=60 migrate app caddy) || true; done
+          docker compose logs --tail=60 || true
+          selfhost/scripts/instances.sh gateway logs || true
+
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:
