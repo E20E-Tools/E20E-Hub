@@ -487,9 +487,10 @@ cmd_remove() {
   docker network rm "$net" >/dev/null 2>&1 || true
   remove_path "$d"
   gw_sync
-  if [ -f "/etc/cron.d/ea-hub-update-$n" ]; then
-    rm -f "/etc/cron.d/ea-hub-update-$n" 2>/dev/null || warn "remove its automatic updates: sudo rm /etc/cron.d/ea-hub-update-$n"
-  fi
+  local cf
+  for cf in "/etc/cron.d/ea-hub-update-$n" "/etc/cron.d/ea-hub-panel-update-$n"; do
+    if [ -f "$cf" ]; then rm -f "$cf" 2>/dev/null || warn "remove its scheduled updates: sudo rm $cf"; fi
+  done
   bold "✓ site $n removed (the other sites were not touched)"
 }
 
@@ -556,14 +557,16 @@ cmd_migrate() {
   info "starting site $n behind the gateway…"
   if site_compose "$n" up -d --remove-orphans && wait_healthy "$n" "${MIGRATE_WAIT_SECONDS:-600}"; then
     rm -f "$ROOT/.env.before-instances"
-    if [ -f /etc/cron.d/ea-hub-update ]; then
-      if sed "s#cd $ROOT && ./update.sh#cd $d \&\& ./update.sh#" /etc/cron.d/ea-hub-update > "/etc/cron.d/ea-hub-update-$n" 2>/dev/null &&
-         rm -f /etc/cron.d/ea-hub-update 2>/dev/null; then
-        info "automatic updates now update site $n"
+    # Scheduled updates (--auto) and "Update now" (--panel) now run in the site's folder.
+    local cf
+    for cf in ea-hub-update ea-hub-panel-update; do
+      [ -f "/etc/cron.d/$cf" ] || continue
+      if sed "s#cd $ROOT && ./update.sh#cd $d \&\& ./update.sh#; s#/var/log/ea-hub-update.log#/var/log/ea-hub-update-$n.log#"            "/etc/cron.d/$cf" > "/etc/cron.d/$cf-$n" 2>/dev/null && rm -f "/etc/cron.d/$cf" 2>/dev/null; then
+        info "/etc/cron.d/$cf now runs for site $n"
       else
-        warn "automatic updates still point at $ROOT: sudo $d/update.sh --auto weekly (and sudo rm /etc/cron.d/ea-hub-update)"
+        warn "/etc/cron.d/$cf still points at $ROOT: move it with sudo (sudo $d/update.sh --auto weekly or --panel on, then sudo rm /etc/cron.d/$cf)"
       fi
-    fi
+    done
     echo
     bold "✓ the installation is now site $n: $url"
     info "Create more sites: instances.sh create <name> --address <domain>"

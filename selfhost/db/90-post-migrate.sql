@@ -115,4 +115,9 @@ create table if not exists selfhost_ops.state (
   value text not null,
   updated_at timestamptz not null default now()
 );
+-- 'update': "Update now" in the admin panel, run on the server by update.sh --panel-run (not by
+-- the backup service, which leaves it alone).
+alter table selfhost_ops.jobs drop constraint if exists jobs_kind_check;
+alter table selfhost_ops.jobs add constraint jobs_kind_check
+  check (kind in ('backup', 'verify', 'restore', 'import', 'update'));
 revoke all on all tables in schema selfhost_ops from public, anon, authenticated, service_role;

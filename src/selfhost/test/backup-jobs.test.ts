@@ -7,9 +7,12 @@ import path from "node:path";
 /** selfhost_ops in memory. */
 const jobs: Record<string, string | null>[] = [];
 let maintenanceValue: string | null = null;
+let agentAlive = false;
 vi.mock("../server/db", () => ({
   db: () => ({
     unsafe: async (q: string, p: unknown[] = []) => {
+      if (q.includes("'update_agent'"))
+        return agentAlive ? [{ "?column?": 1 }] : [];
       if (q.includes("from selfhost_ops.state"))
         return maintenanceValue ? [{ value: maintenanceValue }] : [];
       if (q.includes("status in ('pending', 'running')"))
@@ -41,6 +44,7 @@ let incoming = "";
 beforeEach(async () => {
   jobs.length = 0;
   maintenanceValue = null;
+  agentAlive = false;
   incoming = await mkdtemp(path.join(tmpdir(), "eahub-incoming-"));
   vi.resetModules();
   vi.stubEnv("BACKUP_INCOMING", incoming);
@@ -48,6 +52,23 @@ beforeEach(async () => {
   vi.stubEnv("BACKUP_UPLOAD_MAX_GB", "");
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe("update from the panel", () => {
+  it("needs the server's update agent, stores no argument, one at a time", async () => {
+    const m = await import("../server/backup-jobs");
+    await expect(m.requestJob("update", undefined, "a@x")).rejects.toThrow(
+      /--panel on/,
+    );
+    agentAlive = true;
+    expect(await m.updateAgent()).toBe(true);
+    const job = await m.requestJob("update", "v0.0.1; rm -rf /", "a@x");
+    expect(job.kind).toBe("update");
+    expect(job.arg).toBeNull();
+    await expect(m.requestJob("update", undefined, "a@x")).rejects.toThrow(
+      /already/,
+    );
+  });
+});
 
 describe("backup tasks", () => {
   it("accepts valid tasks and refuses the rest", async () => {

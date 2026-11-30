@@ -4,6 +4,10 @@
  * service runs them (selfhost/backup/backup.sh jobs, every 10 seconds) and records the result.
  * The app never gets access to Docker or to the database files.
  *
+ * "Update now" is a task of the same list (kind 'update'), run on the server itself by
+ * update.sh --panel-run (cron, installed with ./update.sh --panel on), which also records that
+ * it is alive: the panel offers the button only then (updateAgent()).
+ *
  * While a restore runs the backup service sets selfhost_ops.state 'maintenance': every page
  * then answers 503 with a page that reloads itself, except what the panel needs to follow it.
  */
@@ -15,7 +19,7 @@ import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
 
-export type JobKind = "backup" | "verify" | "restore" | "import";
+export type JobKind = "backup" | "verify" | "restore" | "import" | "update";
 export type Job = {
   id: string;
   kind: JobKind;
@@ -39,9 +43,20 @@ export async function requestJob(
   requestedBy: string,
 ): Promise<Job> {
   const k = String(kind);
-  const a = arg === undefined || arg === null ? "" : String(arg);
+  const a =
+    k === "update" || arg === undefined || arg === null ? "" : String(arg);
   if (k === "backup") {
     /* no argument */
+  } else if (k === "update") {
+    // Always the newest release: the request carries nothing the server uses.
+    if (!(await updateAgent()))
+      throw new JobError(
+        "updates from the panel are off on this server: run sudo ./update.sh --panel on",
+      );
+    const busy = await db().unsafe(
+      "select 1 from selfhost_ops.jobs where kind = 'update' and status in ('pending', 'running') limit 1",
+    );
+    if (busy.length) throw new JobError("an update is already on its way");
   } else if (k === "verify" || k === "restore") {
     if (!BACKUP_NAME.test(a)) throw new JobError("choose a backup");
   } else if (k === "import") {
@@ -86,6 +101,18 @@ export async function recentJobs(limit = 15): Promise<Job[]> {
     [limit],
   );
   return rows.map(toJob);
+}
+
+/** The server's update agent (update.sh --panel-run) ran in the last 3 minutes. */
+export async function updateAgent(): Promise<boolean> {
+  try {
+    const rows = await db().unsafe(
+      "select 1 from selfhost_ops.state where key = 'update_agent' and updated_at > now() - interval '3 minutes'",
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 // ---------- maintenance (during a restore) ----------

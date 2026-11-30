@@ -22,7 +22,7 @@ import {
  */
 type Job = {
   id: string;
-  kind: "backup" | "verify" | "restore" | "import";
+  kind: "backup" | "verify" | "restore" | "import" | "update";
   arg: string | null;
   status: "pending" | "running" | "done" | "failed";
   detail: string | null;
@@ -91,6 +91,7 @@ const LABEL: Record<Job["kind"], [string, string]> = {
   verify: ["اختبار الاستعادة", "Restore test"],
   restore: ["استعادة", "Restore"],
   import: ["استيراد نسخة مرفوعة", "Import an upload"],
+  update: ["تحديث الإصدار", "Update"],
 };
 const STATUS: Record<Job["status"], [string, string, string]> = {
   pending: ["في الانتظار", "waiting", "text-muted-foreground"],
