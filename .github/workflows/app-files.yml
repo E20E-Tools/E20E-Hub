@@ -1,0 +1,44 @@
+# Application changes belong in E20E-Tools/ea-hub-v2: this repository only adds the self-host
+# layer, and receives the application through the daily upstream sync (upstream-sync.yml).
+# A pull request that changes the application's own files fails here (a required check on
+# main), unless it is that sync, or an admin adds the label app-change-approved.
+name: App files
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+jobs:
+  app-files:
+    name: App files come from ea-hub-v2
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The daily upstream sync, or approved by an admin
+        id: exempt
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'app-change-approved') }}
+        run: |
+          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && { [ "$HEAD_REF" = upstream-sync ] || [ "$HEAD_REF" = upstream-sync-conflicts ]; }; then
+            echo "The upstream sync: application files are expected."; echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$APPROVED" = true ]; then
+            echo "::notice::Application change approved by an admin (label app-change-approved)."; echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Only self-host files change here
+        if: steps.exempt.outputs.skip != 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The rules from the base branch, so a pull request cannot loosen them for itself.
+          if git show "origin/$BASE_REF:selfhost/ci/check-app-files.sh" > /tmp/check-app-files.sh 2>/dev/null; then
+            bash /tmp/check-app-files.sh "origin/$BASE_REF"
+          else
+            bash selfhost/ci/check-app-files.sh "origin/$BASE_REF"   # the pull request that adds it
+          fi
+          if ! git diff --quiet "origin/$BASE_REF...HEAD" -- selfhost/ci/check-app-files.sh .github/workflows/app-files.yml; then
+            echo "::warning::This pull request changes the app-files check itself: review that change."
+          fi

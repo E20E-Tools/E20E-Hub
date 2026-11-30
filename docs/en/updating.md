@@ -108,6 +108,12 @@ gh pr create --head upstream-sync --base main --title "Sync with upstream"   # o
 
 The files most likely to conflict are `src/server.ts`, `vite.config.ts` and `package.json`, which have a few lines added for this repository, marked `Self-host`. Keep those lines and take the rest from upstream.
 
+### Where changes go, and what protects main
+
+- `main` accepts changes only through pull requests that pass the **All checks** job (the whole CI). Force pushes and deleting `main` are blocked. Only the CI bots (regenerated Kubernetes and Azure files) push to it directly.
+- **App files come from ea-hub-v2** (`.github/workflows/app-files.yml`) fails a pull request that changes the application's own files: make that change in `ea-hub-v2`. Self-host files are allowed, and so are the few shared files with lines marked `Self-host` (`package.json`, `bun.lock`, `vite.config.ts`, `src/server.ts`, two admin components), with a notice. The upstream sync's own pull requests are exempt, and an admin can allow an exception with the label `app-change-approved`.
+- Pull requests from outside contributors (forks) run CI only after an admin approves them, and never get the repository's secrets.
+
 ### When the replacement layer needs a change
 
 If upstream starts using a Supabase feature not supported in [`src/selfhost`](../../src/selfhost) (such as a new `supabase-js` function), the tests in CI fail with a clear message. Add the support in `src/selfhost/supabase-js` or `src/selfhost/server`. See [Architecture](architecture.md).
