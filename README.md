@@ -123,6 +123,15 @@ Full guide: [deploy-openshift.md](docs/en/deploy-openshift.md).
 
 ## 4. Rancher
 
+**A new server, with nothing yet:** one script installs K3s, Rancher (with Helm) and EA-Hub, each on its own HTTPS address:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/rancher/install-k3s-rancher.sh -o install.sh
+sudo bash install.sh --email you@example.com
+```
+
+**Rancher already runs a cluster with storage and an Ingress controller** (not the built-in cluster of a Rancher started with `docker run`):
+
 1. **Apps → Repositories → Create:** add `https://e20e-tools.github.io/ea-hub-selfhost`.
 2. **Apps → Charts → EA-Hub → Install:** choose the namespace, then fill in the form (address, admin e-mail, Ingress host and TLS).
 3. Point your DNS to the cluster's Ingress, then open the site.

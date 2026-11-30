@@ -9,7 +9,14 @@ Rancher manages Kubernetes clusters (RKE2, K3s, or imported AKS/EKS/GKE). EA-Hub
 > - **A downstream cluster** (recommended): Rancher → **Cluster Management → Create** (RKE2/K3s on your servers) or **Import Existing**.
 > - **Rancher installed with Helm on a K3s or RKE2 cluster** (Rancher's supported production setup): its `local` cluster is then a real cluster with storage (`local-path` on K3s) and an Ingress controller, and EA-Hub can run there next to Rancher, on its own host name.
 >
-> On one server: install K3s on the host, install Rancher into it with Helm (`rancher.<your-ip>.sslip.io`), then EA-Hub on `ea-hub.<your-ip>.sslip.io`. Both share ports 80/443 through K3s's Traefik.
+> **On one server, one script** does all of it: K3s (at a version Rancher supports), cert-manager, Rancher with Helm on `rancher.<your-ip>.sslip.io`, and EA-Hub on `ea-hub.<your-ip>.sslip.io`, both with Let's Encrypt certificates through K3s's Traefik on ports 80/443. A Rancher container started with `docker run` that holds those ports is stopped (kept, not removed), after asking.
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/rancher/install-k3s-rancher.sh -o install.sh
+> sudo bash install.sh --email you@example.com
+> ```
+>
+> It prints both addresses, Rancher's first password, and the command that shows EA-Hub's admin password. Options: `--rancher-host` / `--ea-hub-host` for your own domains, `--no-ea-hub`, `--self-signed` for closed networks (see `--help`).
 
 ### Downstream cluster (where EA-Hub runs)
 

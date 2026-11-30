@@ -1866,11 +1866,48 @@ jobs:
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true
 
+  # deploy/rancher/install-k3s-rancher.sh from scratch, as on a new server: K3s, cert-manager,
+  # Rancher with Helm, then EA-Hub (this change's chart and image) on its own host name.
+  k3s-rancher:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the app image
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
+          docker save ea-hub-selfhost:ci -o /tmp/ea-hub.tar
+      - name: install-k3s-rancher.sh (self-signed certificates, this change's chart)
+        run: |
+          shellcheck -S warning deploy/rancher/install-k3s-rancher.sh
+          sudo EA_HUB_CHART=deploy/helm/ea-hub EA_HUB_IMAGE_TAR=/tmp/ea-hub.tar \
+            EA_HUB_HELM_ARGS="--set image.repository=docker.io/library/ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never" \
+            bash deploy/rancher/install-k3s-rancher.sh --email ci-admin@example.com --ip 127.0.0.1 --self-signed --yes | tee install.log
+          grep -q "Rancher:  https://rancher.127-0-0-1.sslip.io" install.log
+      - name: Rancher and EA-Hub answer on their names, through Traefik
+        run: |
+          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+          sudo -E kubectl get pods -A
+          sudo -E kubectl -n ea-hub get pvc
+          for i in $(seq 1 30); do curl -fsSk https://ea-hub.127-0-0-1.sslip.io/healthz && break; sleep 5; done
+          curl -fsSk https://ea-hub.127-0-0-1.sslip.io/healthz | grep -q '"ok":true'
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://rancher.127-0-0-1.sslip.io/ping)" = 200
+          # The scheduled jobs use the time zone every cluster knows.
+          test "$(sudo -E kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+          sudo -E kubectl get pods,pvc,ingress -A || true
+          sudo -E kubectl -n ea-hub describe pods || true
+          sudo -E kubectl -n cattle-system logs deploy/rancher --tail=100 || true
+
   # One check for branch protection: every job above passed (or was skipped for docs only).
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, k3s-rancher, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:
