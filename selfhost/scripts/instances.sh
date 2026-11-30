@@ -29,10 +29,12 @@
 # Needs Docker Compose 2.24.4 or newer.
 set -euo pipefail
 
-bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+# Colours only on a terminal (output read by scripts and logs stays plain).
+if [ -t 1 ]; then B=$'\033[1m' Y=$'\033[33m' R=$'\033[31m' N=$'\033[0m'; else B="" Y="" R="" N=""; fi
+bold() { printf '%s%s%s\n' "$B" "$*" "$N"; }
 info() { printf '  %s\n' "$*"; }
-warn() { printf '\033[33m! %s\033[0m\n' "$*" >&2; }
-die() { printf '\033[31mx %s\033[0m\n' "$*" >&2; exit 1; }
+warn() { printf '%s! %s%s\n' "$Y" "$*" "$N" >&2; }
+die() { printf '%sx %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd -P)
 DIR=$ROOT/instances
