@@ -24,6 +24,7 @@ import {
   checkFolder,
   COMMON_FLAGS,
   prepare,
+  TEST_FLAGS,
   rcloneError,
   rcloneTarget,
   runRclone,
@@ -252,12 +253,12 @@ export async function testOffsite(): Promise<OffsiteTest> {
   const { env, cleanup } = await prepare(t);
   try {
     const file = `${t.remote}/.ea-hub-connection-test`;
-    let r = await runRclone(["rcat", file, ...COMMON_FLAGS], env, {
+    let r = await runRclone(["rcat", file, ...TEST_FLAGS], env, {
       input: new Date().toISOString(),
       timeoutMs: 120_000,
     });
     if (r.code) throw new Error(`write: ${rcloneError(r)}`);
-    r = await runRclone(["deletefile", file, ...COMMON_FLAGS], env, {
+    r = await runRclone(["deletefile", file, ...TEST_FLAGS], env, {
       timeoutMs: 120_000,
     });
     if (r.code) throw new Error(`delete: ${rcloneError(r)}`);

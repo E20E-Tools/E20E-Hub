@@ -1106,6 +1106,7 @@ jobs:
           docker rm -f s3
           docker compose exec -T backup rm -rf /backups/2026-01-01_0100
       - name: Off-server copies to SFTP, WebDAV, SMB and an NFS folder from the admin panel
+        timeout-minutes: 20
         run: |
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
           A=http://localhost:8080/api/selfhost
@@ -1115,7 +1116,7 @@ jobs:
           auth=(-H "authorization: Bearer $TOKEN")
           save() { curl -fsS -X POST "${auth[@]}" -H 'content-type: application/json' -d "{\"values\":$1}" "$A/settings/integrations" >/dev/null; }
           # The test's answer in out.json, its HTTP status on stdout.
-          testc() { curl -s -o out.json -w '%{http_code}' -X POST "${auth[@]}" "$A/settings/integrations/test-offsite"; }
+          testc() { curl -s -m 150 -o out.json -w '%{http_code}' -X POST "${auth[@]}" "$A/settings/integrations/test-offsite"; }
           copy() { curl -fsS -X POST "${auth[@]}" "$A/backups/offsite" | tee copied.json; echo; }
           copied() { jq -e --arg n "$B" '.copied | index($n) != null' copied.json >/dev/null; }
           # Under bash -e a failing "! cmd" never stops the step: test explicitly.
@@ -1192,13 +1193,18 @@ jobs:
           docker rm -f webdav
 
           # --- SMB (a Samba server, share "Data") ---
-          docker run -d --name smb --network "$net" -e USER=ci -e PASS=cipass123 dockurr/samba
+          mkdir -p smbdata && chmod 777 smbdata
+          docker run -d --name smb --network "$net" -e NAME=Data -e USER=ci -e PASS=cipass123 \
+            -v "$PWD/smbdata:/storage" -v "$PWD/smbdata:/shared" dockurr/samba
+          # Wait until Samba listens before testing.
+          for i in $(seq 1 30); do docker exec smb sh -c 'nc -z 127.0.0.1 445 2>/dev/null || (echo > /dev/tcp/127.0.0.1/445) 2>/dev/null' && break; sleep 2; done
+          docker logs smb 2>&1 | tail -n 5
           save '{"OFFSITE_KIND":"smb","OFFSITE_REMOTE_HOST":"smb","OFFSITE_REMOTE_PORT":null,"OFFSITE_REMOTE_PATH":"Data/ea-hub"}'
-          for i in $(seq 1 30); do [ "$(testc)" = 200 ] && break; sleep 2; done
+          for i in $(seq 1 5); do [ "$(testc)" = 200 ] && break; cat out.json; echo; sleep 5; done
           cat out.json; echo
           jq -e '.ok | test("smb://smb/Data/ea-hub/")' out.json
           copy; copied
-          cmp <(docker exec smb cat "/storage/ea-hub/$B/database.dump") "backups/$B/database.dump"
+          sudo cmp "smbdata/ea-hub/$B/database.dump" "backups/$B/database.dump"
           docker rm -f smb
 
           # --- A folder on the server: refused on the backups' disk, then an NFS share ---

@@ -268,6 +268,20 @@ export async function checkFolder(backups: string): Promise<void> {
     );
 }
 
+/** The connection test answers within a minute: one try, short timeouts. */
+export const TEST_FLAGS = [
+  "--contimeout",
+  "15s",
+  "--timeout",
+  "30s",
+  "--retries",
+  "1",
+  "--low-level-retries",
+  "1",
+  "--stats",
+  "0",
+];
+
 export const COMMON_FLAGS = [
   "--contimeout",
   "30s",
