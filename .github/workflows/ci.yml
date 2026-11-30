@@ -815,7 +815,8 @@ jobs:
           test "$(form "$code")" = 303
           https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -e '.access_token | length > 20'
-          test -z "$(grep '^ADMIN_PASSWORD=..' .env || true)"   # no password from the deployment
+          # No password from the deployment (the wizard writes the empty value as '').
+          test -z "$(grep -E "^ADMIN_PASSWORD='[^']+'" .env || true)"
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
           # The contact form goes to the admin chosen at /setup.
