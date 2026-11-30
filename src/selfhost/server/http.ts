@@ -348,7 +348,7 @@ async function siteRoutes(
 /**
  * Backup tasks for administrators (backup-jobs.ts; Docker Compose only):
  *   GET  backups/jobs     recent tasks and whether a restore is running
- *   POST backups/jobs     { kind: backup | verify | restore | import, name?, id? }
+ *   POST backups/jobs     { kind: backup | verify | restore | import | update, name?, id? }
  *   POST backups/upload   ?file=database.dump|storage.tar.gz[&id=…] (raw body)
  */
 async function backupTasks(

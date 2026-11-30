@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArchiveRestore, Download, TriangleAlert, Rocket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BackupTasks } from "./backup-tasks";
+import { UpdateNow } from "./update-now";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -15,6 +16,8 @@ export type Release = {
   publishedAt: string;
   /** The update command for this platform (server: platform.ts). */
   update?: string;
+  /** "Update now" works here (Docker Compose with ./update.sh --panel on). */
+  selfUpdate?: boolean;
 };
 export type Backup = {
   name: string;
@@ -145,6 +148,7 @@ export function VersionNotice({
         "The update takes a backup first and rolls back by itself if it fails:",
       )}
       <Cmd>{latest.update ?? "cd /opt/ea-hub && sudo ./update.sh"}</Cmd>
+      {latest.selfUpdate && <UpdateNow version={latest.version} ar={ar} />}
       {latest.url && (
         <a
           className="mt-1 inline-block underline"

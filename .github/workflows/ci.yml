@@ -1569,6 +1569,25 @@ jobs:
           b=$(sed -n 's#.*backup: \./backups/\([^ ]*\).*#\1#p; s#.*backup from before the update: \./backups/##p' update.txt | tail -1)
           test -n "$b" && test -f "backups/$b/database.dump"
           ./update.sh --yes | grep -q 'already up to date'
+      - name: '"Update now" in the admin panel: the server''s update agent'
+        working-directory: /tmp/inst
+        run: |
+          q() { docker compose exec -T db psql -qtA -U postgres -d eahub -c "$1"; }
+          sudo ./update.sh --panel on
+          grep -q '^\* \* \* \* \* root cd /tmp/inst && ./update.sh --panel-run' /etc/cron.d/ea-hub-panel-update
+          sudo ./update.sh --panel off   # run by hand below, not by cron
+          test ! -e /etc/cron.d/ea-hub-panel-update
+          # The migration allows the new kind; the backup service (every 10 s), restarted on the
+          # new backup.sh by the update, leaves it alone.
+          id=$(q "insert into selfhost_ops.jobs (kind, requested_by) values ('update', 'ci') returning id")
+          sleep 25
+          test "$(q "select status from selfhost_ops.jobs where id = $id")" = pending
+          ./update.sh --panel-run | tee panel.txt
+          grep -q "task $id" panel.txt
+          test "$(q "select status from selfhost_ops.jobs where id = $id")" = done
+          q "select detail from selfhost_ops.jobs where id = $id" | grep -q 'already up to date'
+          test "$(q "select count(*) from selfhost_ops.state where key = 'update_agent' and updated_at > now() - interval '3 minutes'")" = 1
+          test -z "$(./update.sh --panel-run)"   # nothing requested: nothing logged
       - name: A release that does not start is rolled back
         working-directory: /tmp/inst
         run: |
@@ -1581,6 +1600,15 @@ jobs:
           grep -q 'backup.sh restore' fail.txt
           test "$(git describe --tags --exact-match)" = v99.0.0
           grep -qx "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'" .env
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          # The same from the panel: the task records the failure, the previous version runs.
+          q() { docker compose exec -T db psql -qtA -U postgres -d eahub -c "$1"; }
+          id=$(q "insert into selfhost_ops.jobs (kind, requested_by) values ('update', 'ci') returning id")
+          UPDATE_WAIT_SECONDS=60 ./update.sh --panel-run > panel-fail.txt 2>&1 || true
+          cat panel-fail.txt
+          test "$(q "select status from selfhost_ops.jobs where id = $id")" = failed
+          q "select detail from selfhost_ops.jobs where id = $id"
+          test "$(git describe --tags --exact-match)" = v99.0.0
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
       - name: ./update.sh --auto installs and removes the schedule
         working-directory: /tmp/inst

@@ -14,6 +14,7 @@ import {
   LOW_DISK,
 } from "./ops";
 import { capabilities, platform, updateHint } from "./platform";
+import { updateAgent } from "./backup-jobs";
 
 /**
  * GET /api/selfhost/status: operational status for administrators (Bearer = their session).
@@ -173,7 +174,12 @@ export async function statusReport(): Promise<Record<string, unknown>> {
     appUrl: cfg.appUrl,
     latest:
       latest && isNewer(latest.version, version)
-        ? { ...latest, update: updateHint(latest.version) }
+        ? {
+            ...latest,
+            update: updateHint(latest.version),
+            // "Update now" in the panel: Docker Compose with the server's update agent on.
+            selfUpdate: capabilities().backupTasks && (await updateAgent()),
+          }
         : null,
     platform: platform(),
     capabilities: capabilities(),

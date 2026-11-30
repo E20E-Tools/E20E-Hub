@@ -17,6 +17,16 @@ The script, in order:
 
 Your `.env`, uploaded files and backups are not changed. Other options: `--version v1.4.1` for a given release, `--yes` to not be asked, `--auto weekly` (or `daily`) to update by itself, `--auto off` to stop that.
 
+### "Update now" in the admin panel
+
+To let admins update from the panel instead of the command line, turn it on once on the server:
+
+```bash
+cd /opt/ea-hub && sudo ./update.sh --panel on      # off again: sudo ./update.sh --panel off
+```
+
+From then on, **A new version is available** has an **Update now** button. The app itself never gets access to Docker: the button only records the request. A cron entry on the server checks every minute and runs the same update as `./update.sh --yes` (backup, new release, restart, previous version back if the new one does not start). The panel follows it, shows the result, and reloads on the new version. It always installs the newest release. Only one update runs at a time, whether started by hand, by `--auto` or from the panel. A request the server has not picked up within 15 minutes is dropped. The log is in `/var/log/ea-hub-update.log`.
+
 **Installations older than v1.4.1** (no `update.sh` yet): download it once and run it on the installation folder:
 
 ```bash
