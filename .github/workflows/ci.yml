@@ -1780,9 +1780,10 @@ jobs:
             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password \
             --set metrics.enabled=true --set networkPolicy.enabled=true \
             --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk \
-            --timeout 10m
-          # Not --wait: with WaitForFirstConsumer storage (kind, k3s local-path, many CSI) the
-          # backups PVC stays Pending until the first backup runs. Wait for the workloads.
+            --wait --timeout 10m
+          # --wait as Rancher installs: every volume must bind at install (kind's storage waits
+          # for the first pod, like k3s local-path), including the backups volume.
+          kubectl -n ea-hub get pvc
           kubectl -n ea-hub rollout status statefulset/ea-hub-postgres --timeout=10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           kubectl -n ea-hub get pods
@@ -1845,6 +1846,18 @@ jobs:
           helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values --timeout 10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           test "$(get app-db-password)" = "$db"; test "$(get postgres-password)" = "$pg"
+      - name: No default StorageClass stops the install with the reason (as on Rancher's built-in cluster)
+        run: |
+          kubectl annotate storageclass standard storageclass.kubernetes.io/is-default-class=false --overwrite
+          set +e
+          helm install ea-hub-nosc deploy/helm/ea-hub -n ea-hub-nosc --create-namespace --dry-run=server             --set appUrl=http://localhost:8081 --set admin.email=x@example.com > nosc.txt 2>&1
+          code=$?
+          set -e
+          kubectl annotate storageclass standard storageclass.kubernetes.io/is-default-class=true --overwrite
+          cat nosc.txt
+          test "$code" != 0
+          grep -q "no default StorageClass" nosc.txt
+          grep -q "StorageClasses in this cluster: standard" nosc.txt
       - name: Diagnostics on failure
         if: failure()
         run: |
