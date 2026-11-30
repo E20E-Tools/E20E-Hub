@@ -9,7 +9,8 @@
 #   1. checks the server: Linux distribution, CPU architecture, memory, disk space
 #   2. installs the basics: curl, git, openssl, certificates; cron (automatic updates:
 #      update.sh --auto) and the NFS client (backups to an NFS share from the admin panel)
-#   3. installs Docker Engine + Docker Compose v2 from Docker's official repository
+#   3. installs Docker Engine + Docker Compose v2 from Docker's official repository (Compose
+#      2.24.4+ and container CPU/memory limits: needed for several sites on one server)
 #   4. keeps Docker's logs small (log rotation) and the clock synchronised (needed for HTTPS)
 #   5. adds swap on small servers (less than 4 GB of memory)
 #   6. opens ports 22, 80 and 443 (TCP, and UDP 443 for HTTP/3) in the firewall, if one is active
@@ -55,7 +56,7 @@ while [ $# -gt 0 ]; do
     --no-os-updates) OS_UPDATES=0 ;;
     --setup) RUN_SETUP=1 ;;
     --check) CHECK=1 ;;
-    -h|--help) sed -n '2,38p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,34p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) fail "Unknown option: $1 (see --help)" ;;
   esac
   shift
@@ -257,6 +258,30 @@ if [ -n "$TARGET_USER" ] && getent group docker >/dev/null 2>&1; then
   else run usermod -aG docker "$TARGET_USER"; ok "Added $TARGET_USER to the docker group (takes effect at the next login)"; fi
 fi
 
+# Several sites on one server (selfhost/scripts/instances.sh) need Compose 2.24.4+ (the site
+# override removes the published ports) and cgroup limits (each site's CPU and memory cap).
+compose_new_enough() {
+  local v; v=$(docker compose version --short 2>/dev/null | sed 's/^v//')
+  [ -n "$v" ] && printf '%s
+%s
+' 2.24.4 "$v" | sort -V -C
+}
+if [ "$CHECK" = 0 ] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  if ! compose_new_enough; then
+    warn "Docker Compose $(docker compose version --short 2>/dev/null) is older than 2.24.4 (needed for several sites on one server)."
+    if confirm "Update Docker Compose?"; then
+      if [ "$FAMILY" = amzn ]; then ( install_compose_plugin ) || warn "Could not update Docker Compose."
+      else ( pkg_install docker-compose-plugin ) || warn "Could not update Docker Compose (install it from Docker's repository)."; fi
+      compose_new_enough && ok "Docker Compose $(docker compose version --short)"
+    fi
+  fi
+  if docker info 2>&1 | grep -qiE 'No (memory|cpu cfs quota) limit support'; then
+    warn "This kernel does not apply container memory/CPU limits: the per-site limits of several sites on one server will not work (use a cgroup v2 system, e.g. Ubuntu 22.04+)."
+  else
+    ok "Container CPU and memory limits are supported (per-site limits)"
+  fi
+fi
+
 # ---------------------------------------------------------------- 4. clock
 bold "4. Clock"
 if command -v timedatectl >/dev/null 2>&1 && has_systemd; then
@@ -391,6 +416,8 @@ info "The server is ready for EA-Hub."
 if [ "$CLONE" = 1 ] && [ -f "$DIR/setup.sh" ]; then
   info "Next: the setup wizard asks for the site address and the admin account, then starts EA-Hub:"
   info "    cd $DIR && sudo bash setup.sh"
+  info "Several separate sites on this server instead: docs/en/multiple-sites.md"
+  info "    cd $DIR && sudo selfhost/scripts/instances.sh create <name> --address <domain>"
   if [ "$RUN_SETUP" = 1 ] || { [ "$YES" = 0 ] && confirm "Start the setup wizard now?"; }; then
     cd "$DIR"
     if [ -n "$TTY" ]; then bash ./setup.sh <"$TTY"; else bash ./setup.sh; fi

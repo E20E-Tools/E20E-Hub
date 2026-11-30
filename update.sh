@@ -41,12 +41,20 @@ wait_healthy() { # wait_healthy SECONDS
   return 1
 }
 
-CRON_FILE=/etc/cron.d/ea-hub-update
+# One schedule per installation: a site of several on one server (selfhost/scripts/instances.sh)
+# has its own file, named after it.
+cron_file() {
+  local site=""
+  [ -f .env ] && site=$(env_get EA_HUB_INSTANCE)
+  printf '/etc/cron.d/ea-hub-update%s' "${site:+-$site}"
+}
 # Updates on a schedule (cron, as root): the same steps as by hand, with --yes. A failed update
 # rolls back by itself; the log is /var/log/ea-hub-update.log.
 auto_schedule() {
-  local when=$1 dir spec
+  local when=$1 dir spec CRON_FILE LOG
   dir=$(pwd -P)
+  CRON_FILE=$(cron_file)
+  LOG=/var/log/${CRON_FILE##*/}.log
   case "$when" in
     off)
       if [ -f "$CRON_FILE" ]; then rm -f "$CRON_FILE" || die "run it with sudo"; fi
@@ -62,10 +70,10 @@ auto_schedule() {
 # EA-Hub: automatic updates ($when). Turn off: sudo $dir/update.sh --auto off
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-$spec root cd $dir && ./update.sh --yes >> /var/log/ea-hub-update.log 2>&1
+$spec root cd $dir && ./update.sh --yes >> $LOG 2>&1
 CRON
   chmod 644 "$CRON_FILE"
-  bold "Automatic updates: $when (cron: $spec) · log: /var/log/ea-hub-update.log"
+  bold "Automatic updates: $when (cron: $spec) · log: $LOG"
   info "Off again: sudo ./update.sh --auto off"
 }
 
@@ -86,6 +94,9 @@ main() {
     shift
   done
 
+  if [ ! -f .env ] && ls instances/*/.env >/dev/null 2>&1; then
+    die "this server runs several sites: update each one with selfhost/scripts/instances.sh update <name>"
+  fi
   [ -f .env ] || die "no .env here: run ./setup.sh first (this script updates an existing installation)"
   [ -d .git ] || die "this folder is not a git clone: update it as described in docs/en/deploy-docker.md"
   command -v docker >/dev/null && docker compose version >/dev/null 2>&1 || die "docker compose is not available"

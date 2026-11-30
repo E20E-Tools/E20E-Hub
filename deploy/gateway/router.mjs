@@ -1,0 +1,388 @@
+// EA-Hub gateway: several EA-Hub sites on one server, behind one pair of ports 80 and 443.
+//
+// It does not decrypt anything. For each connection it reads only the name the visitor asks for
+// (the TLS server name on 443, the Host header on 80) and passes the connection, unchanged, to the
+// Caddy of the site that owns that name. Each site keeps its own Caddy, certificates and keys, and
+// its admin panel manages its address and certificate exactly as on a single installation.
+//
+// Which site owns a name: the gateway asks each site the same question its own Caddy asks before
+// it requests a certificate (GET /api/selfhost/tls/allowed?domain=<name>). The first site that
+// approves a name keeps it while it still approves it (a second site cannot take it over); the
+// table is kept in STATE_FILE, so known names keep their site across gateway restarts. A name two
+// sites approve at once goes nowhere until one of them stops.
+//
+// Each passed connection starts with a PROXY protocol header, so the site sees the visitor's
+// address (rate limits, logs), not the gateway's.
+//
+// Settings (environment):
+//   SITES_FILE   lines "<site name> <host name of its Caddy on its edge network>" (instances.sh)
+//   STATE_FILE   where the name → site table is kept
+//   HTTP_PORT / HTTPS_PORT   ports inside the container (8080 / 8443)
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+/** The most bytes read before a name is found: a ClientHello, or a request head. */
+export const MAX_PEEK = 32 * 1024;
+/** The name must arrive within this time. */
+export const FIRST_BYTES_MS = 10_000;
+const POSITIVE_TTL_MS = 60_000;
+const NEGATIVE_TTL_MS = 5_000;
+const CONFLICT_TTL_MS = 30_000;
+const ASK_TIMEOUT_MS = 3_000;
+const MAX_ASKS_IN_FLIGHT = 64;
+
+const HOSTNAME =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+/** A host name, lower case, without a trailing dot; null when it is not one. */
+export function cleanName(raw) {
+  if (typeof raw !== "string") return null;
+  const n = raw.trim().toLowerCase().replace(/\.$/, "");
+  return HOSTNAME.test(n) ? n : null;
+}
+
+/**
+ * The server name of a TLS ClientHello at the start of `buf`.
+ * { need: true } more bytes are needed; { name } found; { name: null } no (valid) name;
+ * { bad: true } not a TLS handshake, or too large.
+ */
+export function parseSni(buf) {
+  // The ClientHello may span several handshake records: put their fragments together.
+  const parts = [];
+  let have = 0;
+  let off = 0;
+  let want = -1; // 4 + the handshake length, once known
+  while (want < 0 || have < want) {
+    if (buf.length < off + 5) return buf.length >= MAX_PEEK ? { bad: true } : { need: true };
+    if (buf[off] !== 0x16 || buf[off + 1] !== 0x03) return { bad: true };
+    const len = buf.readUInt16BE(off + 3);
+    if (len === 0 || len > 16384) return { bad: true };
+    if (off + 5 + len > MAX_PEEK) return { bad: true };
+    if (buf.length < off + 5 + len) return { need: true };
+    parts.push(buf.subarray(off + 5, off + 5 + len));
+    have += len;
+    off += 5 + len;
+    if (want < 0 && have >= 4) {
+      const head = Buffer.concat(parts);
+      if (head[0] !== 0x01) return { bad: true }; // not a ClientHello
+      want = 4 + head.readUIntBE(1, 3);
+      if (want > MAX_PEEK) return { bad: true };
+    }
+  }
+  const hello = Buffer.concat(parts).subarray(4, want);
+  try {
+    let p = 2 + 32; // version, random
+    p += 1 + hello[p]; // session id
+    p += 2 + hello.readUInt16BE(p); // cipher suites
+    p += 1 + hello[p]; // compression methods
+    if (p >= hello.length) return { name: null }; // no extensions
+    const end = p + 2 + hello.readUInt16BE(p);
+    if (end > hello.length) return { bad: true };
+    p += 2;
+    while (p + 4 <= end) {
+      const type = hello.readUInt16BE(p);
+      const len = hello.readUInt16BE(p + 2);
+      p += 4;
+      if (p + len > end) return { bad: true };
+      if (type === 0x0000) {
+        let q = p + 2;
+        const listEnd = Math.min(p + 2 + hello.readUInt16BE(p), p + len);
+        while (q + 3 <= listEnd) {
+          const kind = hello[q];
+          const nlen = hello.readUInt16BE(q + 1);
+          q += 3;
+          if (q + nlen > listEnd) return { bad: true };
+          if (kind === 0) return { name: cleanName(hello.toString("latin1", q, q + nlen)) };
+          q += nlen;
+        }
+        return { name: null };
+      }
+      p += len;
+    }
+    return { name: null };
+  } catch {
+    return { bad: true }; // a length that points past the end
+  }
+}
+
+/**
+ * The Host of an HTTP/1 request head at the start of `buf`: { need }, { name }, { name: null }
+ * (no usable Host) or { bad } (not HTTP, or too large).
+ */
+export function parseHttpHost(buf) {
+  const end = buf.indexOf("\r\n\r\n");
+  if (end < 0) {
+    if (buf.length >= MAX_PEEK) return { bad: true };
+    // Reject early what can never become a request line.
+    const first = buf.toString("latin1", 0, Math.min(buf.length, 16));
+    return /^[A-Z]{0,16}$|^[A-Z]{1,16} /.test(first) ? { need: true } : { bad: true };
+  }
+  const lines = buf.toString("latin1", 0, end).split("\r\n");
+  if (!/^[A-Z]{1,16} \S+ HTTP\/1\.[01]$/.test(lines[0] ?? "")) return { bad: true };
+  for (const line of lines.slice(1)) {
+    const m = /^host:[ \t]*(.*?)[ \t]*$/i.exec(line);
+    if (m) return { name: cleanName((m[1] ?? "").replace(/:\d{1,5}$/, "")) };
+  }
+  return { name: null };
+}
+
+/** The PROXY protocol (v1) line that tells the site who the visitor is. */
+export function proxyHeader(socket) {
+  const plain = (a) => (a ?? "").replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, "");
+  const src = plain(socket.remoteAddress);
+  const dst = plain(socket.localAddress);
+  const fam = net.isIPv4(src) && net.isIPv4(dst) ? "TCP4" : net.isIPv6(src) && net.isIPv6(dst) ? "TCP6" : "";
+  if (!fam || !socket.remotePort || !socket.localPort) return "PROXY UNKNOWN\r\n";
+  return `PROXY ${fam} ${src} ${dst} ${socket.remotePort} ${socket.localPort}\r\n`;
+}
+
+/** Asks a site whether it serves `name`: "yes", "no", or "error" (site down or not answering). */
+export function askSite(upstream, name) {
+  return new Promise((resolve) => {
+    const req = http.get(
+      {
+        host: upstream,
+        port: 80,
+        path: `/api/selfhost/tls/allowed?domain=${encodeURIComponent(name)}`,
+        headers: { host: name, "user-agent": "ea-hub-gateway" },
+        timeout: ASK_TIMEOUT_MS,
+      },
+      (res) => {
+        res.resume();
+        const s = res.statusCode ?? 0;
+        resolve(s === 200 ? "yes" : s >= 400 && s < 500 ? "no" : "error");
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", () => resolve("error"));
+  });
+}
+
+/** Reads "<site> <upstream>" lines. */
+export function parseSites(text) {
+  const sites = new Map();
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/#.*/, "").trim();
+    if (!line) continue;
+    const [site, upstream] = line.split(/\s+/);
+    if (site && upstream && /^[a-z0-9][a-z0-9-]{0,40}$/.test(site) && HOSTNAME.test(upstream))
+      sites.set(site, upstream);
+  }
+  return sites;
+}
+
+/**
+ * Name → site, decided by the sites themselves. `opts.sites()` returns the current sites
+ * (Map site → upstream); `opts.ask(upstream, name)` asks one of them.
+ */
+export function createResolver(opts) {
+  const ask = opts.ask ?? askSite;
+  const now = opts.now ?? Date.now;
+  const log = opts.log ?? ((m) => console.log(`[gateway] ${m}`));
+  const stateFile = opts.stateFile;
+  /** name → { site, checked } */
+  const routes = new Map();
+  /** name → until (no site, or two sites) */
+  const nope = new Map();
+  /** name → Promise, so many connections for one new name ask once */
+  const busy = new Map();
+  let inFlight = 0;
+
+  if (stateFile) {
+    try {
+      const saved = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+      for (const [name, site] of Object.entries(saved.routes ?? {}))
+        if (cleanName(name) === name && typeof site === "string") routes.set(name, { site, checked: 0 });
+    } catch {
+      // no table yet
+    }
+  }
+  const save = () => {
+    if (!stateFile) return;
+    const out = {};
+    for (const [name, r] of routes) out[name] = r.site;
+    try {
+      const tmp = `${stateFile}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ routes: out }, null, 1));
+      fs.renameSync(tmp, stateFile);
+    } catch (e) {
+      log(`cannot save ${stateFile}: ${e.message}`);
+    }
+  };
+  const remember = (name, ms) => {
+    if (nope.size > 10_000) nope.clear();
+    nope.set(name, now() + ms);
+  };
+
+  async function decide(name) {
+    const sites = opts.sites();
+    const known = routes.get(name);
+    if (known) {
+      const upstream = sites.get(known.site);
+      if (!upstream) {
+        routes.delete(name); // the site was removed
+        save();
+        log(`${name}: its site ${known.site} is gone`);
+      } else if (now() - known.checked < POSITIVE_TTL_MS) {
+        return known.site;
+      } else {
+        const answer = await ask(upstream, name);
+        if (answer !== "no") {
+          // "error": the site is down; the name stays its own (its visitors see "stopped").
+          if (answer === "yes") known.checked = now();
+          return known.site;
+        }
+        routes.delete(name);
+        save();
+        log(`${name}: no longer served by ${known.site}`);
+      }
+    }
+    const until = nope.get(name);
+    if (until && until > now()) return null;
+    if (inFlight >= MAX_ASKS_IN_FLIGHT) return null; // too many unknown names at once
+    inFlight += sites.size;
+    try {
+      const entries = [...sites];
+      const answers = await Promise.all(entries.map(([, upstream]) => ask(upstream, name)));
+      const owners = entries.filter((_, i) => answers[i] === "yes").map(([site]) => site);
+      if (owners.length === 1) {
+        const site = owners[0];
+        routes.set(name, { site, checked: now() });
+        nope.delete(name);
+        save();
+        log(`${name} → ${site}`);
+        return site;
+      }
+      if (owners.length > 1) {
+        log(`${name} is claimed by ${owners.join(" and ")}: not served until only one claims it`);
+        remember(name, CONFLICT_TTL_MS);
+        return null;
+      }
+      remember(name, NEGATIVE_TTL_MS);
+      return null;
+    } finally {
+      inFlight -= sites.size;
+    }
+  }
+
+  return {
+    /** The site that serves `name`, or null. */
+    resolve(name) {
+      let p = busy.get(name);
+      if (!p) {
+        p = decide(name).finally(() => busy.delete(name));
+        busy.set(name, p);
+      }
+      return p;
+    },
+    /** The current table (for tests and `instances.sh gateway routes`). */
+    table: () => Object.fromEntries([...routes].map(([n, r]) => [n, r.site])),
+  };
+}
+
+function httpError(socket, status, text) {
+  const body = `${text}\n`;
+  socket.end(
+    `HTTP/1.1 ${status}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\n` +
+      `Connection: close\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
+  );
+}
+
+/**
+ * Handles one visitor connection: reads the name, finds the site, passes the connection on.
+ * `kind` is "tls" (port 443) or "http" (port 80).
+ */
+export function handleConnection(socket, kind, { resolver, sites, upstreamPort, connect = net.connect }) {
+  let buf = Buffer.alloc(0);
+  let done = false;
+  const isHttp = kind === "http";
+  const fail = (status, text) => {
+    done = true;
+    if (isHttp && status) httpError(socket, status, text);
+    else socket.destroy();
+  };
+  socket.on("error", () => socket.destroy());
+  socket.setTimeout(FIRST_BYTES_MS, () => {
+    if (!done) fail("408 Request Timeout", "Request timeout.");
+  });
+  const onData = (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    const r = isHttp ? parseHttpHost(buf) : parseSni(buf);
+    if (r.need) return;
+    socket.off("data", onData);
+    socket.pause();
+    if (r.bad) return fail("400 Bad Request", "Bad request.");
+    if (!r.name) return fail("404 Not Found", "No site is set up for this address.");
+    resolver
+      .resolve(r.name)
+      .then((site) => {
+        if (socket.destroyed) return;
+        const upstream = site && sites().get(site);
+        if (!upstream) return fail("404 Not Found", "No site is set up for this address.");
+        const up = connect({ host: upstream, port: upstreamPort });
+        let connected = false;
+        up.on("error", () => {
+          if (!connected) fail("503 Service Unavailable", "This site is stopped or starting. Try again in a minute.");
+          else socket.destroy();
+        });
+        up.on("connect", () => {
+          connected = true;
+          done = true;
+          socket.setTimeout(0);
+          up.setKeepAlive(true, 60_000);
+          socket.setKeepAlive(true, 60_000);
+          up.write(proxyHeader(socket));
+          up.write(buf);
+          buf = Buffer.alloc(0);
+          socket.pipe(up);
+          up.pipe(socket);
+          socket.on("close", () => up.destroy());
+          up.on("close", () => socket.destroy());
+        });
+      })
+      .catch(() => fail("503 Service Unavailable", "Try again in a minute."));
+  };
+  socket.on("data", onData);
+}
+
+function main() {
+  const sitesFile = process.env.SITES_FILE || "/config/sites";
+  const stateFile = process.env.STATE_FILE || "/data/storage/gateway-routes.json";
+  let cache = { mtime: -1, sites: new Map() };
+  const sites = () => {
+    try {
+      const st = fs.statSync(sitesFile);
+      if (st.mtimeMs !== cache.mtime) cache = { mtime: st.mtimeMs, sites: parseSites(fs.readFileSync(sitesFile, "utf8")) };
+    } catch {
+      cache = { mtime: -1, sites: new Map() };
+    }
+    return cache.sites;
+  };
+  fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+  const resolver = createResolver({ sites, stateFile });
+  const servers = [
+    [Number(process.env.HTTP_PORT || 8080), "http", 80],
+    [Number(process.env.HTTPS_PORT || 8443), "tls", 443],
+  ].map(([port, kind, upstreamPort]) => {
+    const server = net.createServer((s) => handleConnection(s, kind, { resolver, sites, upstreamPort }));
+    server.maxConnections = 20_000;
+    server.on("error", (e) => {
+      console.error(`[gateway] port ${port}: ${e.message}`);
+      process.exit(1);
+    });
+    server.listen(port, () => console.log(`[gateway] ${kind} on ${port}`));
+    return server;
+  });
+  console.log(`[gateway] sites: ${[...sites().keys()].join(", ") || "(none yet)"}`);
+  const stop = () => {
+    for (const s of servers) s.close();
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.on("SIGTERM", stop);
+  process.on("SIGINT", stop);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

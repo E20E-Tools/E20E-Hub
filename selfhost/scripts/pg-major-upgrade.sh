@@ -14,7 +14,10 @@ cd "$(dirname "$0")/../.."
 NEW=${1:?usage: selfhost/scripts/pg-major-upgrade.sh <new-major> [--yes]   e.g. 17}
 [[ "$NEW" =~ ^[0-9]+$ ]] || { echo "the new version must be a major number, e.g. 17"; exit 2; }
 YES=${2:-}
-PROJECT=ea-hub
+# The Compose project: ea-hub, or this site's own name when it is one of several sites on the
+# server (COMPOSE_PROJECT_NAME in .env, written by selfhost/scripts/instances.sh).
+PROJECT=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env 2>/dev/null | tail -n 1 | tr -d "'\"")
+PROJECT=${PROJECT:-ea-hub}
 VOLUME="${PROJECT}_db-data"
 NEW_IMAGE="postgres:${NEW}-alpine"
 current_image() { grep -E '^POSTGRES_IMAGE=' .env 2>/dev/null | tail -1 | cut -d= -f2- || true; }
