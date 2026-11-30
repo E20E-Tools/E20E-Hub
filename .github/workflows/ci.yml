@@ -780,10 +780,10 @@ jobs:
           # Ports 8080/8443, and Caddy's own certificate authority (no Let's Encrypt in CI).
           printf 'EA_HUB_IMAGE=ea-hub-selfhost:ci\nWITH_LOCAL_MODEL=0\nHTTP_PORT=8080\nHTTPS_PORT=8443\nTLS_ISSUER=internal\n' > .env
           # The only questions: address (this server's IP, which becomes its HTTPS temporary name;
-          # a private IP like the runner's is typed, not suggested), admin e-mail, password twice,
-          # Postgres password (empty = generate). Then it starts.
+          # a private IP like the runner's is typed, not suggested) and the Postgres password
+          # (empty = generate). No account questions. Then it starts and prints the setup code.
           ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit }}')
-          printf '%s\n' "$ip" wiz-admin@example.com wiz-admin-password wiz-admin-password '' | ./setup.sh
+          printf '%s\n' "$ip" '' | ./setup.sh | tee setup.log
           name="${ip//./-}.sslip.io"
           grep -qx "APP_URL='https://$name:8443'" .env || { grep '^APP_URL' .env; exit 1; }
           echo "NAME=$name" >> "$GITHUB_ENV"
@@ -792,11 +792,35 @@ jobs:
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           https() { curl -fsS -k --resolve "$name:8443:127.0.0.1" "https://$name:8443$1" "${@:2}"; }
           https /about -o /dev/null
+          # The first admin, in the browser: /admin leads to /setup, which needs the setup code.
+          grep -q "Create the admin account: open https://$name:8443/setup" setup.log
+          code=$(grep -oE 'Setup code: [0-9A-Z]{4}(-[0-9A-Z]{4}){3}' setup.log | awk '{print $3}')
+          test -n "$code"
+          test "$(docker compose exec -T app node selfhost/scripts/setup-code.mjs)" = "$code"
+          # The log names the link and the command, never the code itself.
+          docker compose logs migrate | grep -q "no admin account yet: open https://$name:8443/setup with the setup code from: node selfhost/scripts/setup-code.mjs"
+          test -z "$(docker compose logs migrate app | grep -F "$code" || true)"
+          test "$(curl -s -k --resolve "$name:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$name:8443/admin")" = "303 https://$name:8443/setup"
+          https /setup | grep -q 'Create the admin account'
+          form() { curl -s -k --resolve "$name:8443:127.0.0.1" -o setup.html -w '%{http_code}' -X POST "https://$name:8443/setup" \
+            -H "origin: https://$name:8443" --data-urlencode "code=$1" --data-urlencode email=wiz-admin@example.com \
+            --data-urlencode password=wiz-admin-password --data-urlencode confirm=wiz-admin-password; }
+          test "$(form AAAA-BBBB-CCCC-DDDD)" = 400
+          grep -q 'setup code is not right' setup.html
+          # Typed loosely (lower case, no dashes) it still works.
+          test "$(form "$(echo "$code" | tr 'A-Z' 'a-z' | tr -d -)")" = 200
+          grep -q 'admin account is ready' setup.html
+          # Closed for good once the admin exists.
+          test "$(curl -s -k --resolve "$name:8443:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "https://$name:8443/setup")" = "303 https://$name:8443/admin"
+          test "$(form "$code")" = 303
           https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
             -d '{"email":"wiz-admin@example.com","password":"wiz-admin-password"}' | jq -e '.access_token | length > 20'
+          # No password from the deployment (the wizard writes the empty value as '').
+          test -z "$(grep -E "^ADMIN_PASSWORD='[^']+'" .env || true)"
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum > /tmp/secrets-1
           test "$(stat -c %a .env)" = 600
-          grep -q "^CONTACT_EMAIL='wiz-admin@example.com'" .env   # the contact form goes to the admin
+          # The contact form goes to the admin chosen at /setup.
+          test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select recipient_email from public.contact_settings')" = wiz-admin@example.com
           # A wizard install leaves mail and keys to the admin panel: nothing there is locked by .env
           # (docker-compose passes SMTP_PORT=587), and the port of a mail server can be saved.
           WT=$(https "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
@@ -840,10 +864,11 @@ jobs:
           https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
-          # address, e-mail (both kept), change admin password? (no). SMTP and keys in .env are kept.
+          # The address (kept); nothing else is asked. SMTP and keys in .env are kept.
           # (The address chosen in the panel stays: the .env address it was chosen against is unchanged.)
           printf 'SMTP_HOST=smtp.ci.test\nOPENAI_API_KEY=ci-kept-key\n' >> .env
-          printf '%s\n' '' '' n | ./setup.sh
+          printf '%s\n' '' '' | ./setup.sh | tee setup2.log
+          test -z "$(grep 'Create the admin account' setup2.log || true)"   # an admin exists: no code
           grep -q "^SMTP_HOST='smtp.ci.test'" .env
           grep -q "^OPENAI_API_KEY='ci-kept-key'" .env
           grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|APP_DB_PASSWORD|CRON_SECRET)=' .env | sha256sum | diff - /tmp/secrets-1

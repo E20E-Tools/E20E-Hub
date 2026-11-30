@@ -79,10 +79,11 @@ The wizard asks:
 | Question | Example | Notes |
 |---|---|---|
 | Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's IP; always HTTPS (an IP gets its temporary `…sslip.io` name) |
-| Admin e-mail and password | `admin@company.com` | Press Enter to generate a password; it is shown once. Contact-form messages go to this e-mail |
 | Postgres password | Enter | Generated (recommended) |
 
-That is all. It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords, then starts EA-Hub right away with the E20E design and content.
+That is all. It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords, then starts EA-Hub right away with the E20E design and content, and prints a **setup code** for the admin account.
+
+The first admin account is not asked during the deployment: it is created in the browser, on the first visit, at `/setup`, with a one-time **setup code** that only whoever deployed can read. The page closes for good once the account exists.
 
 SMTP and the optional keys (`OPENAI_API_KEY`, Turnstile) are not asked: the site runs without them. Add them after it starts in the admin panel, under **Settings → Application health → Mail and keys**. They're stored encrypted and in use at once, and the section has a "Send a test e-mail" button. A value set in `.env` takes precedence: the panel shows it but can't change it. `CONTACT_EMAIL` in `.env` changes where contact-form messages go.
 
@@ -128,15 +129,19 @@ curl http://localhost/healthz        # {"ok":true,"database":"ok"}
 
 ## 5. Open the site and sign in
 
-Open the address the wizard printed, e.g. `http://localhost` or `https://hub.example.com`, then go to **`/admin`**:
+**Create the admin account (first visit only).** Open the address the wizard printed followed by **`/setup`**, e.g. `https://hub.example.com/setup` (`/admin` leads there while there is no admin). Enter:
+
+- the **setup code** the wizard printed (lost it? `docker compose exec app node selfhost/scripts/setup-code.mjs`; it is never written to the logs);
+- your **e-mail** (the sign-in name; contact-form messages reach it unless `CONTACT_EMAIL` is set);
+- a **password** of at least 10 characters, twice.
+
+The code works once: after the account exists, `/setup` leads to `/admin` for good. Automated installs can still set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` instead: then the account is created during the deployment and this page never shows.
+
+**Sign in** at **`/admin`**:
 
 ![Admin sign-in](images/admin-sign-in.jpg)
 
-Sign in with the admin e-mail and password:
-
 ![Admin dashboard](images/admin-dashboard.jpg)
-
-Afterwards, change the password under **My account**, then clear `ADMIN_PASSWORD` in `.env`. The account already exists, so the value is no longer needed.
 
 ## 6. HTTPS
 

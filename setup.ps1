@@ -83,7 +83,7 @@ if ($Address) {
   # Change the address only: every other answer is kept from .env, nothing is asked.
   $Address = $Address -replace '^https?://', '' -replace '/.*$', ''
   if ($Address -notmatch '^[A-Za-z0-9.:-]+$') { Fail "not a domain or IP: $Address" }
-  if (-not (Old 'ADMIN_EMAIL')) { Fail "no installation here yet: run .\setup.ps1 first" }
+  if (-not (Old 'APP_ENCRYPTION_KEY')) { Fail "no installation here yet: run .\setup.ps1 first" }
   $script:NonInteractive = $true
 }
 
@@ -119,34 +119,20 @@ if (-not $hostName -or $hostName -eq 'localhost') {
 }
 Say "→ $appUrl"
 
-# ---------- 2. admin ----------
-Title "2) Admin account"
-do {
-  $adminEmail = Ask "Admin e-mail (the sign-in name)" (Old 'ADMIN_EMAIL')
-  $ok = $adminEmail -match '^[^\s@]+@[^\s@]+\.[^\s@]+$'
-  if (-not $ok -and $script:NonInteractive) { Fail "ADMIN_EMAIL in .env is not valid: run .\setup.ps1" }
-  if (-not $ok) { Warn "That is not a valid e-mail address." }
-} until ($ok)
+# ---------- the admin account ----------
+# Not asked: the first admin is created in the browser at <site>/setup with the one-time setup
+# code shown at the end. An installation that already has ADMIN_EMAIL / ADMIN_PASSWORD in .env
+# keeps them (they create the admin during the deployment, for automated installs).
+$adminEmail = Old 'ADMIN_EMAIL'
 $adminPassword = Old 'ADMIN_PASSWORD'
-$generatedAdmin = $false
-if (-not $script:NonInteractive -and (-not $adminPassword -or (Yes "Change the saved admin password?" $false))) {
-  while ($true) {
-    $adminPassword = Ask-Secret "Password (at least 10 characters; Enter = generate one)"
-    if (-not $adminPassword) { $adminPassword = New-Secret 9; $generatedAdmin = $true; break }
-    if ($adminPassword.Length -lt 10) { Warn "Too short."; continue }
-    $confirm = Ask-Secret "Type it again"
-    if ($confirm -eq $adminPassword) { break }
-    Warn "They do not match."
-  }
-}
 
-# Contact-form messages go to the admin e-mail; a new site starts with the E20E design and content.
-# Both can be changed later in .env (CONTACT_EMAIL, SEED_CONTENT=false for an empty site).
+# Contact-form messages go to the admin e-mail (the one chosen at /setup when empty here); a new
+# site starts with the E20E design and content. CONTACT_EMAIL, SEED_CONTENT=false in .env.
 $contactEmail = Old 'CONTACT_EMAIL' $adminEmail
 $seedContent = Old 'SEED_CONTENT' 'true'
 
 # ---------- 3. database ----------
-Title "3) Database"
+Title "2) Database"
 $pgPassword = Old 'POSTGRES_PASSWORD'
 if ($pgPassword) {
   Say "Keeping the existing PostgreSQL password."
@@ -263,10 +249,6 @@ TLS_ISSUER=$(Q $tlsIssuer)
 "@
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), $envText, $utf8)
 Write-Host "✓ wrote .env" -ForegroundColor Green
-if ($generatedAdmin) {
-  Warn "Generated admin password (save it now; it is not shown again):"
-  Write-Host "    $adminPassword"
-}
 
 if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only writes .env)
   Say "Getting the images (the first time takes a few minutes)…"
@@ -290,8 +272,20 @@ if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only wr
   }
   Write-Host ""
   Write-Host "✓ EA-Hub is running: $appUrl" -ForegroundColor Green
-  Say "Admin panel: $appUrl/admin  ($adminEmail)"
+  $db = Old 'POSTGRES_DB' 'eahub'
+  $hasAdmin = (docker compose exec -T db psql -U postgres -d $db -tAc "select exists (select 1 from public.user_roles where role = 'admin')" 2>$null | Out-String).Trim()
+  if ($adminEmail -or $hasAdmin -eq 't') {
+    Say "Admin panel: $appUrl/admin$(if ($adminEmail) { "  ($adminEmail)" })"
+  } else {
+    $code = (docker compose exec -T app node selfhost/scripts/setup-code.mjs 2>$null | Out-String).Trim()
+    if (-not $code) { $code = 'docker compose exec app node selfhost/scripts/setup-code.mjs' }
+    Write-Host ""
+    Write-Host "Create the admin account: open $appUrl/setup" -ForegroundColor Green
+    Say "Setup code: $code"
+    Say "(it works once, until the admin account exists)"
+  }
   Say "Logs: docker compose logs -f app"
 } else {
   Say "To start it later:  docker compose up -d"
+  if (-not $adminEmail) { Say "Then create the admin account at $appUrl/setup (setup code: docker compose exec app node selfhost/scripts/setup-code.mjs)" }
 }
