@@ -725,6 +725,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#where-changes-go-and-what-protects-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where changes go, and what protects main
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#when-the-replacement-layer-needs-a-change" class="md-nav__link">
     <span class="md-ellipsis">
       When the replacement layer needs a change
@@ -931,6 +940,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#where-changes-go-and-what-protects-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where changes go, and what protects main
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#when-the-replacement-layer-needs-a-change" class="md-nav__link">
     <span class="md-ellipsis">
       When the replacement layer needs a change
@@ -1038,6 +1056,12 @@ git<span class="w"> </span>push<span class="w"> </span>--force<span class="w"> <
 gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--head<span class="w"> </span>upstream-sync<span class="w"> </span>--base<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"Sync with upstream"</span><span class="w">   </span><span class="c1"># or from the GitHub page</span>
 </code></pre></div>
 <p>The files most likely to conflict are <code>src/server.ts</code>, <code>vite.config.ts</code> and <code>package.json</code>, which have a few lines added for this repository, marked <code>Self-host</code>. Keep those lines and take the rest from upstream.</p>
+<h3 id="where-changes-go-and-what-protects-main">Where changes go, and what protects main<a class="headerlink" href="#where-changes-go-and-what-protects-main" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>main</code> accepts changes only through pull requests that pass the <strong>All checks</strong> job (the whole CI). Force pushes and deleting <code>main</code> are blocked. Only the CI bots (regenerated Kubernetes and Azure files) push to it directly.</li>
+<li><strong>App files come from ea-hub-v2</strong> (<code>.github/workflows/app-files.yml</code>) fails a pull request that changes the application's own files: make that change in <code>ea-hub-v2</code>. Self-host files are allowed, and so are the few shared files with lines marked <code>Self-host</code> (<code>package.json</code>, <code>bun.lock</code>, <code>vite.config.ts</code>, <code>src/server.ts</code>, two admin components), with a notice. The upstream sync's own pull requests are exempt, and an admin can allow an exception with the label <code>app-change-approved</code>.</li>
+<li>Pull requests from outside contributors (forks) run CI only after an admin approves them, and never get the repository's secrets.</li>
+</ul>
 <h3 id="when-the-replacement-layer-needs-a-change">When the replacement layer needs a change<a class="headerlink" href="#when-the-replacement-layer-needs-a-change" title="Permanent link">&para;</a></h3>
 <p>If upstream starts using a Supabase feature not supported in <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/src/selfhost"><code>src/selfhost</code></a> (such as a new <code>supabase-js</code> function), the tests in CI fail with a clear message. Add the support in <code>src/selfhost/supabase-js</code> or <code>src/selfhost/server</code>. See <a href="../architecture/">Architecture</a>.</p>
 
