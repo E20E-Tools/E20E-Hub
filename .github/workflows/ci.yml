@@ -619,7 +619,9 @@ jobs:
           kubectl -n ea-hub-operator rollout status deploy/ea-hub-operator --timeout=5m
       - name: An EAHub resource installs EA-Hub
         run: |
-          kubectl create namespace ea-hub
+          # Rancher's webhook may still be starting: retry until it admits the namespace.
+          for i in $(seq 1 30); do kubectl create namespace ea-hub && break; sleep 10; done
+          kubectl get namespace ea-hub
           cat <<'EOF' | kubectl -n ea-hub apply -f -
           apiVersion: ea-hub.e20e-tools.github.io/v1alpha1
           kind: EAHub
@@ -1983,7 +1985,9 @@ jobs:
                 image: { repository: "docker.io/library/ea-hub-selfhost", tag: "ci", pullPolicy: "Never" } } }],
             namespace: "ea-hub", wait: true, timeout: "900s", noHooks: false,
             disableOpenAPIValidation: false, skipCRDs: false }' > install.json
-          kubectl create namespace ea-hub
+          # Rancher's webhook may still be starting: retry until it admits the namespace.
+          for i in $(seq 1 30); do kubectl create namespace ea-hub && break; sleep 10; done
+          kubectl get namespace ea-hub
           curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
             -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
           op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
