@@ -61,6 +61,9 @@ jobs:
           git remote add upstream "https://x-access-token:${UPSTREAM_TOKEN}@github.com/${UPSTREAM_REPO}.git"
           git fetch --no-tags upstream "$UPSTREAM_BRANCH"
           echo "UPSTREAM_SHA=$(git rev-parse --short FETCH_HEAD)" >> "$GITHUB_ENV"
+          # What is new upstream, for the pull request and the notice.
+          echo "NEW_COMMITS=$(git rev-list --no-merges --count HEAD..FETCH_HEAD)" >> "$GITHUB_ENV"
+          git log --no-merges --format='- %h %s' HEAD..FETCH_HEAD | head -n 40 > /tmp/upstream-commits.md
           if git merge-base --is-ancestor FETCH_HEAD HEAD; then
             echo "Already up to date with upstream."
             echo "NOTHING=1" >> "$GITHUB_ENV"
@@ -98,10 +101,24 @@ jobs:
             title="Sync with upstream ${UPSTREAM_SHA}"
             draft=""
           fi
-          body=$(printf '%s\n\nUpstream: %s@%s\n\nAutomated by .github/workflows/upstream-sync.yml' "$note" "$UPSTREAM_REPO" "$UPSTREAM_SHA")
+          body=$(printf '%s\n\n**%s new commit(s) from %s** (up to %s):\n\n%s\n\nAfter merging, a release pull request (next patch version) opens by itself: merging it publishes the release.\n\nAutomated by .github/workflows/upstream-sync.yml' \
+            "$note" "$NEW_COMMITS" "$UPSTREAM_REPO" "$UPSTREAM_SHA" "$(cat /tmp/upstream-commits.md)")
           existing=$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number')
           if [ -n "$existing" ]; then
             gh pr edit "$existing" --title "$title" --body "$body"
+            number=$existing
           else
             gh pr create $draft --head "$SYNC_BRANCH" --base main --title "$title" --body "$body"
+            number=$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number')
           fi
+          echo "PR_NUMBER=$number" >> "$GITHUB_ENV"
+          # The token's owner opened the pull request, and GitHub does not notify people of their
+          # own actions: the notice comes from the workflow's bot, mentioning them.
+          echo "NOTIFY=$(gh api user --jq .login)" >> "$GITHUB_ENV"
+
+      - name: Notify the maintainer
+        if: steps.token.outputs.ready == 'true' && env.NOTHING != '1' && env.PR_NUMBER != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "@${NOTIFY} ${NEW_COMMITS} new commit(s) from ${UPSTREAM_REPO} are ready to review (up to ${UPSTREAM_SHA}). $( [ "$CONFLICTS" = 1 ] && echo 'They conflict with the self-host layer: resolve them locally (docs/en/updating.md).' || echo 'CI is running on this pull request; merge it when it passes.')"

@@ -174,13 +174,13 @@ The template creates the app, Azure Database for PostgreSQL, a file share for up
 
 ```bash
 aws cloudformation deploy --stack-name ea-hub --template-file deploy/cloud/aws/ea-hub.cfn.yaml \
-  --capabilities CAPABILITY_IAM --parameter-overrides AdminEmail=you@example.com
+  --capabilities CAPABILITY_IAM
 aws cloudformation describe-stacks --stack-name ea-hub --query 'Stacks[0].Outputs'
 ```
 
 **An AWS Free plan account** (every new account starts on it) allows only a small database and 1 day of automatic backups: add `DbInstanceClass=db.t4g.micro DbBackupRetentionDays=1`, or the database is refused ("backup retention period exceeds the maximum available to free tier customers").
 
-The `Url` output is the site's admin page. Read the first admin password with `aws secretsmanager get-secret-value --secret-id <AdminPassword output> --query SecretString --output text`. In the console: **CloudFormation → Create stack → Upload a template file**, the same parameters. Creating it takes 15–25 minutes (the database and CloudFront).
+The `Url` output is the site's admin page. Create the first admin there at `/setup`: the `SetupCode` output is a command to run in CloudShell that prints the one-time setup code (it is never written to a log). For an automated install, add `AdminEmail=you@example.com` instead: the admin is created during the deployment and its generated password is in Secrets Manager (`aws secretsmanager get-secret-value --secret-id <AdminPassword output> --query SecretString --output text`). In the console: **CloudFormation → Create stack → Upload a template file**, the same parameters. Creating it takes 15–25 minutes (the database and CloudFront).
 
 **Your own domain and network** (optional): add `DomainName=hub.example.com CertificateArn=arn:aws:acm:…` (an ACM certificate in the same region; then point the domain to the `LoadBalancerDns` output), and/or `VpcId=vpc-… PublicSubnets=subnet-a,subnet-b PrivateSubnets=subnet-c,subnet-d` (the private ones need a NAT gateway).
 

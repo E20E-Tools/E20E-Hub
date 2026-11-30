@@ -78,7 +78,12 @@ The original repository `E20E-Tools/ea-hub-v2` is the upstream. The [`upstream-s
 
 Nothing is merged automatically. Review the pull request, wait for CI (tests, Compose, Kubernetes) to pass, then merge it.
 
-To publish a release: set the version with `selfhost/scripts/set-version.sh X.Y.Z`, merge, then tag the merge commit (`git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' <commit> && git push origin vX.Y.Z`). Images, the chart and the release files are published only for tags.
+**Releases after an upstream sync are one approval** (`.github/workflows/release.yml`):
+1. The sync pull request lists the new upstream commits, and the workflow's bot mentions you in a comment, so you get a notification.
+2. When you merge it (squash), a **Release vX.Y.Z** pull request opens by itself: the next patch version set in every file that names it, with the Azure template rebuilt.
+3. When you merge that one, its commit is tagged `vX.Y.Z`, which publishes the images, the chart and the release files. Servers then update with `./update.sh`.
+
+A release by hand still works: set the version with `selfhost/scripts/set-version.sh X.Y.Z`, merge, then tag the merge commit (`git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' <commit> && git push origin vX.Y.Z`). Images, the chart and the release files are published only for tags.
 
 ### One-time setup: read access to the original repository
 

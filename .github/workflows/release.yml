@@ -1,0 +1,62 @@
+# Releases with one approval:
+# 1. After a pull request from the upstream sync is merged, a release pull request opens by
+#    itself: the next patch version set in every file that names it (set-version.sh), with the
+#    Azure ARM template rebuilt, so the release needs nothing else.
+# 2. When that release pull request ("Release vX.Y.Z") is merged, its merge commit is tagged
+#    vX.Y.Z, which starts the publish workflow (images, chart, release files).
+# Pushes and the pull request use UPSTREAM_TOKEN, so CI and the publish workflow run on them.
+# A release by hand still works as before (set-version.sh, merge, tag).
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-pr:
+    if: startsWith(github.event.head_commit.message, 'Sync with upstream')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: Next patch version, Azure template rebuilt
+        id: version
+        run: |
+          current=$(awk '/^version:/{print $2}' deploy/helm/ea-hub/Chart.yaml)
+          next=$(echo "$current" | awk -F. '{print $1"."$2"."$3+1}')
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          bash selfhost/scripts/set-version.sh "$next"
+          az bicep install
+          az bicep build --file deploy/cloud/azure/main.bicep --outfile deploy/cloud/azure/azuredeploy.json
+          git status --short
+      - name: The release pull request
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          # shellcheck disable=SC2046
+          bash selfhost/ci/bot-pr.sh "bot/release-$NEXT" "Release v$NEXT" $(git diff --name-only)
+
+  tag:
+    if: startsWith(github.event.head_commit.message, 'Release v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.UPSTREAM_TOKEN }}
+      - name: Tag the release
+        env:
+          TITLE: ${{ github.event.head_commit.message }}
+        run: |
+          v=$(awk '/^version:/{print $2}' deploy/helm/ea-hub/Chart.yaml)
+          # The merged pull request's title must name the version these files carry.
+          case "$TITLE" in "Release v$v"|"Release v$v "*) ;; *) echo "::error::'$TITLE' does not name v$v"; exit 1 ;; esac
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then echo "v$v exists already"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$v" -m "EA-Hub self-host v$v" "$GITHUB_SHA"
+          git push origin "refs/tags/v$v"
+          echo "::notice::Tagged v$v: the publish workflow releases it."
