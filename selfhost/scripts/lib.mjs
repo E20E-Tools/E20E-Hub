@@ -1,5 +1,19 @@
 // Shared helpers for the self-host scripts (migrate, admin, start). Plain Node, no build step.
-import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { hkdfSync, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+
+/**
+ * The one-time code that creates the first admin in the browser (/setup), derived from
+ * APP_ENCRYPTION_KEY. Same as setupCode() in src/selfhost/server/first-run.ts (a test checks).
+ */
+export function setupCode(root = process.env.APP_ENCRYPTION_KEY?.trim() ?? "") {
+  if (root.length < 32) return "";
+  const bytes = Buffer.from(hkdfSync("sha256", root, "ea-hub-selfhost", "first-run-setup-code", 10));
+  const bits = [...bytes].map((b) => b.toString(2).padStart(8, "0")).join("");
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let out = "";
+  for (let i = 0; i < 80; i += 5) out += alphabet[Number.parseInt(bits.slice(i, i + 5), 2)];
+  return out.match(/.{4}/g).join("-");
+}
 
 /** Builds a postgres:// URL from parts so passwords with any character work. */
 export function databaseUrl({ admin = false } = {}) {

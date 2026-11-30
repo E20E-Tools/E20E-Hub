@@ -32,9 +32,10 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/pre
 ```bash
 helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
   --set appUrl=https://hub.example.com \
-  --set ingress.enabled=true --set ingress.host=hub.example.com --set ingress.tls=true \
-  --set admin.email=you@example.com
+  --set ingress.enabled=true --set ingress.host=hub.example.com --set ingress.tls=true
 ```
+
+Then create the admin account in the browser at `/setup`, with the setup code from the release notes.
 
 ## After installing
 

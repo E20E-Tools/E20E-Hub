@@ -3,8 +3,10 @@
 #
 #   helm upgrade --install ea-hub ./deploy/helm/ea-hub -n ea-hub --create-namespace \
 #     --set appUrl=https://hub.example.com \
-#     --set ingress.enabled=true --set ingress.host=hub.example.com \
-#     --set admin.email=you@example.com --set admin.password='a-long-password'
+#     --set ingress.enabled=true --set ingress.host=hub.example.com
+#
+# Then open <appUrl>/setup and create the admin account with the setup code from the release
+# notes (helm status ea-hub -n ea-hub).
 #
 # Or run ./setup.sh --helm, which asks questions and writes ea-hub-values.yaml.
 # Guide: docs/en/deploy-kubernetes.md
@@ -24,8 +26,9 @@ imagePullSecrets: []
 # -- Keep 1 unless uploads are shared: storage.backend=s3, or storage.accessMode=ReadWriteMany.
 replicaCount: 1
 
-# First admin account. Created on first install only; later changes are ignored unless
-# admin.resetPassword=true (then set it back to false).
+# First admin account. Optional: left empty, the first admin is created in the browser at
+# <appUrl>/setup with the one-time setup code (see the release notes). Set here, it is created
+# on the first install only; later changes are ignored unless admin.resetPassword=true.
 admin:
   email: ""
   password: ""

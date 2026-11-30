@@ -7,20 +7,6 @@ questions:
     required: true
     default: "https://hub.example.com"
     group: General
-  - variable: admin.email
-    label: Admin e-mail
-    description: First admin account (created on first install)
-    type: string
-    required: true
-    default: ""
-    group: General
-  - variable: admin.password
-    label: Admin password
-    description: At least 10 characters. Leave empty to generate one (see the release notes).
-    type: password
-    required: false
-    default: ""
-    group: General
 
   - variable: ingress.enabled
     label: Expose with an Ingress

@@ -6,7 +6,7 @@
 
 - **Two core containers:** the app (Node.js) and the official PostgreSQL 16 database.
 - **Every platform:** Docker Compose (the simplest), Helm on any Kubernetes, OpenShift, Rancher, plain Kubernetes YAML, Azure Container Apps, AWS ECS Fargate and Google Cloud Run.
-- **A setup wizard** asks three questions, generates every password and secret key, and starts the site.
+- **A setup wizard** asks for the site's address, generates every password and secret key, and starts the site. The admin account is created in the browser on the first visit.
 - **HTTPS from the start:** automatic certificates, a temporary `…sslip.io` address until you set your domain in the admin panel, and a **New SSL certificate** button.
 - **Backups from the admin panel:** daily backups, a weekly restore test, back up now, restore, upload, download, and off-server copies to S3, SFTP, SMB, WebDAV or NFS.
 - **Safe updates:** one command (`./update.sh`) that backs up first and rolls back by itself if the new version is not healthy.
@@ -63,17 +63,16 @@ git checkout "$(git describe --tags --abbrev=0)"   # the newest release, not the
 ./setup.sh
 ```
 
-It asks three questions:
+It asks:
 
 | Question | Example | Note |
 |---|---|---|
 | Site address | `hub.example.com` or an IP address | It suggests the server's public address. Always HTTPS: an IP address gets a temporary `…sslip.io` name with a real certificate, which you change to your domain later in the admin panel |
-| Admin e-mail and password | `admin@company.com` | The first sign-in account; contact-form messages reach it too. Press Enter to generate a password |
 | Database password | Enter | Generated (recommended) |
 
-The wizard then generates `APP_ENCRYPTION_KEY`, `CRON_SECRET` and the database passwords, saves everything in `.env` (keep it private, and keep a copy off the server), starts the site with the E20E design and content, and prints its address.
+The wizard then generates `APP_ENCRYPTION_KEY`, `CRON_SECRET` and the database passwords, saves everything in `.env` (keep it private, and keep a copy off the server), starts the site with the E20E design and content, and prints its address and a **setup code**.
 
-**Step 4 — Sign in:** open the address it printed, then `/admin`, with the admin e-mail and password.
+**Step 4 — Create the admin account:** open `https://<your-address>/setup` (`/admin` leads there too), enter the setup code, your e-mail and a password. That account signs in at `/admin`, and contact-form messages reach it. The code works once: the page closes for good after the account exists. Lost the code? `docker compose exec app node selfhost/scripts/setup-code.mjs`.
 
 **Step 5 — Finish in the admin panel** (**Settings → Application health**):
 - **Site address and HTTPS certificate:** set your domain (the temporary address keeps working until then); **New SSL certificate** at any time.
@@ -89,12 +88,12 @@ Full guide: [deploy-docker.md](docs/en/deploy-docker.md).
 ```bash
 helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
   --set appUrl=https://hub.example.com \
-  --set ingress.enabled=true --set ingress.host=hub.example.com --set ingress.tls=true \
-  --set admin.email=admin@example.com
+  --set ingress.enabled=true --set ingress.host=hub.example.com --set ingress.tls=true
 kubectl -n ea-hub rollout status deploy/ea-hub
 ```
 
-- Without `admin.password`, a password is generated and Helm prints the command to read it.
+- Then open `https://hub.example.com/setup` and create the admin account with the setup code. Helm's release notes (`helm status ea-hub -n ea-hub`) print the command that shows it: `kubectl -n ea-hub exec deploy/ea-hub -c app -- node selfhost/scripts/setup-code.mjs`.
+- For automated installs, `admin.email` (and `admin.password`, generated when empty) still create the admin during the install.
 - Secrets you do not set (`secrets.*`) are generated on the first install and **kept** on every upgrade.
 - Prefer a values file? `./setup.sh --helm` (Windows: `.\setup.ps1 -Helm`) asks the questions and writes `ea-hub-values.yaml`, then: `helm upgrade --install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace -f ea-hub-values.yaml`.
 - The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost`.

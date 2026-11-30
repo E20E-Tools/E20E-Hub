@@ -72,7 +72,7 @@ if [ -n "$ADDRESS" ]; then
   # Change the address only: every other answer is kept from .env, nothing is asked.
   ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
   [[ "$ADDRESS" =~ ^[A-Za-z0-9.:-]+$ ]] || fail "not a domain or IP: $ADDRESS"
-  [ -n "$(old ADMIN_EMAIL)" ] || fail "no installation here yet: run ./setup.sh first"
+  [ -n "$(old APP_ENCRYPTION_KEY)" ] || fail "no installation here yet: run ./setup.sh first"
   NONINTERACTIVE=1
 fi
 
@@ -136,36 +136,21 @@ fi
 info "→ $APP_URL"
 echo
 
-# ---------- 2. admin ----------
-bold "2) Admin account"
-while :; do
-  ask ADMIN_EMAIL "Admin e-mail (the sign-in name)" "$(old ADMIN_EMAIL)"
-  [[ "$ADMIN_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] && break
-  [ -n "$NONINTERACTIVE" ] && fail "ADMIN_EMAIL in .env is not valid: run ./setup.sh"
-  warn "That is not a valid e-mail address."
-done
-PREV_ADMIN_PASSWORD=$(old ADMIN_PASSWORD)
-ADMIN_PASSWORD=$PREV_ADMIN_PASSWORD
-GENERATED_ADMIN=""
-if [ -n "$NONINTERACTIVE" ] || { [ -n "$ADMIN_PASSWORD" ] && ! yes_no "Change the saved admin password?" n; }; then :; else
-  while :; do
-    ask_secret ADMIN_PASSWORD "Password (at least 10 characters; Enter = generate one)"
-    if [ -z "$ADMIN_PASSWORD" ]; then ADMIN_PASSWORD=$(random_secret 9); GENERATED_ADMIN=1; break; fi
-    [ ${#ADMIN_PASSWORD} -ge 10 ] || { warn "Too short."; continue; }
-    ask_secret CONFIRM "Type it again"
-    [ "$ADMIN_PASSWORD" = "$CONFIRM" ] && break
-    warn "They do not match."
-  done
-fi
-echo
+# ---------- the admin account ----------
+# Not asked: the first admin is created in the browser at <site>/setup with the one-time setup
+# code shown at the end. An installation that already has ADMIN_EMAIL / ADMIN_PASSWORD in .env
+# keeps them (they create the admin during the deployment, for automated installs).
+ADMIN_EMAIL=$(old ADMIN_EMAIL)
+ADMIN_PASSWORD=$(old ADMIN_PASSWORD)
+PREV_ADMIN_PASSWORD=$ADMIN_PASSWORD
 
-# Contact-form messages go to the admin e-mail; a new site starts with the E20E design and content.
-# Both can be changed later in .env (CONTACT_EMAIL, SEED_CONTENT=false for an empty site).
+# Contact-form messages go to the admin e-mail (the one chosen at /setup when empty here); a new
+# site starts with the E20E design and content. CONTACT_EMAIL, SEED_CONTENT=false in .env.
 CONTACT_EMAIL=$(old CONTACT_EMAIL "$ADMIN_EMAIL")
 SEED_CONTENT=$(old SEED_CONTENT true)
 
 # ---------- 3. database ----------
-bold "3) Database"
+bold "2) Database"
 POSTGRES_PASSWORD=$(old POSTGRES_PASSWORD)
 if [ -n "$POSTGRES_PASSWORD" ]; then
   info "Keeping the existing PostgreSQL password."
@@ -199,6 +184,7 @@ ingress:
   host: $(q "$HOST")
   tls: $( [[ "$APP_URL" == https://* ]] && echo true || echo false)
 admin:
+  # Empty: the first admin is created at <appUrl>/setup (the setup code is in the release notes).
   email: $(q "$ADMIN_EMAIL")
   password: $(q "$ADMIN_PASSWORD")
 content:
@@ -285,10 +271,6 @@ TLS_ISSUER=$(q "$TLS_ISSUER")
 ENV
 chmod 600 .env
 bold "✓ wrote .env"
-if [ -n "$GENERATED_ADMIN" ]; then
-  warn "Generated admin password (save it now; it is not shown again):"
-  printf '    %s\n' "$ADMIN_PASSWORD"
-fi
 echo
 
 if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 only writes .env)
@@ -307,8 +289,19 @@ if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 o
   done
   echo
   bold "✓ EA-Hub is running: $APP_URL"
-  info "Admin panel: $APP_URL/admin  ($ADMIN_EMAIL)"
+  has_admin=$(docker compose exec -T db psql -U postgres -d "$(old POSTGRES_DB eahub)" -tAc \
+    "select exists (select 1 from public.user_roles where role = 'admin')" 2>/dev/null | tr -d '[:space:]' || true)
+  if [ -n "$ADMIN_EMAIL" ] || [ "$has_admin" = t ]; then
+    info "Admin panel: $APP_URL/admin${ADMIN_EMAIL:+  ($ADMIN_EMAIL)}"
+  else
+    code=$(docker compose exec -T app node selfhost/scripts/setup-code.mjs 2>/dev/null || true)
+    echo
+    bold "Create the admin account: open $APP_URL/setup"
+    info "Setup code: ${code:-docker compose exec app node selfhost/scripts/setup-code.mjs}"
+    info "(it works once, until the admin account exists)"
+  fi
   info "Logs: docker compose logs -f app"
 else
   info "To start it later:  docker compose up -d"
+  [ -n "$ADMIN_EMAIL" ] || info "Then create the admin account at $APP_URL/setup (setup code: docker compose exec app node selfhost/scripts/setup-code.mjs)"
 fi

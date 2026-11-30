@@ -14,8 +14,9 @@ import { startAlerts } from "./alerts";
 import { startOffsite } from "./offsite";
 import { siteRedirect, startSite } from "./site";
 import { maintenancePage } from "./backup-jobs";
+import { firstRun } from "./first-run";
 export { selfhostResponse } from "./headers";
-import { handleSelfhost, withClientIp } from "./http";
+import { clientIp, handleSelfhost, withClientIp } from "./http";
 import { countRequest } from "./metrics";
 
 function setDefault(name: string, value: string | undefined) {
@@ -76,6 +77,9 @@ export async function selfhostFetch(
   // While a backup is being restored: a page that reloads itself.
   const paused = await maintenancePage(trusted);
   if (paused) return { response: paused };
+  // No admin yet: /admin leads to /setup, where the first admin is created (first-run.ts).
+  const setup = await firstRun(trusted, clientIp(trusted));
+  if (setup) return { response: setup };
   const response = await handleSelfhost(trusted);
   if (response) return { response: withApiSecurityHeaders(response) };
   return { request: trusted };

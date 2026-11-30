@@ -1,6 +1,7 @@
 // Types for lib.mjs (plain Node helpers shared by the self-host scripts).
 import type { Sql } from "postgres";
 
+export function setupCode(root?: string): string;
 export function databaseUrl(options?: { admin?: boolean }): string;
 export function hostOf(url: string): string;
 export function hashPassword(password: string): Promise<string>;
