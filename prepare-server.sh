@@ -170,13 +170,21 @@ docker_ok() {
   docker compose version >/dev/null 2>&1 || return 1
   [ "$(docker_major)" -ge 24 ] 2>/dev/null
 }
+# Downloads from GitHub releases sometimes fail for a moment (an HTTP error such as 502 or 618):
+# try again a few times. --retry alone does not retry HTTP errors; --retry-all-errors does
+# (curl 7.71+), so it is added only where curl knows it.
+download() { # download URL FILE
+  local retry=(--retry 5 --retry-delay 3 --connect-timeout 20)
+  if curl --help all 2>/dev/null | grep -q -- '--retry-all-errors'; then retry+=(--retry-all-errors); fi
+  run curl -fsSL "${retry[@]}" -o "$2" "$1"
+}
 install_compose_plugin() { # for distributions whose Docker package has no compose plugin
   local m; m=$(uname -m); [ "$m" = arm64 ] && m=aarch64
   local base="https://github.com/docker/compose/releases/latest/download"
   local dest=/usr/local/lib/docker/cli-plugins/docker-compose tmp
   tmp=$(mktemp -d)
-  run curl -fsSL -o "$tmp/docker-compose" "$base/docker-compose-linux-$m"
-  run curl -fsSL -o "$tmp/docker-compose.sha256" "$base/docker-compose-linux-$m.sha256"
+  download "$base/docker-compose-linux-$m" "$tmp/docker-compose"
+  download "$base/docker-compose-linux-$m.sha256" "$tmp/docker-compose.sha256"
   if [ "$CHECK" = 0 ]; then
     (cd "$tmp" && sed "s#[^ ]*\$#docker-compose#" docker-compose.sha256 | sha256sum -c - >/dev/null) || fail "Docker Compose download failed its checksum."
     install -D -m 0755 "$tmp/docker-compose" "$dest"
