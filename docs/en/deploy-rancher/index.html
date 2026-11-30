@@ -1037,6 +1037,10 @@
 <h1 id="deploying-ea-hub-with-rancher">Deploying EA-Hub with Rancher<a class="headerlink" href="#deploying-ea-hub-with-rancher" title="Permanent link">&para;</a></h1>
 <p>Rancher manages Kubernetes clusters (RKE2, K3s, or imported AKS/EKS/GKE). EA-Hub installs on a Rancher-managed cluster with the same Helm chart, and you can do everything from the Rancher web UI.</p>
 <h2 id="1-requirements">1. Requirements<a class="headerlink" href="#1-requirements" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Which cluster:</strong> one that Rancher manages and that has a default StorageClass and an Ingress controller: a downstream cluster (RKE2, K3s, AKS, EKS, GKE…), or the <code>local</code> cluster of a Rancher installed with Helm on K3s/RKE2.</p>
+<p><strong>Not the built-in <code>local</code> cluster of a Rancher started with <code>docker run</code>.</strong> That cluster runs inside Rancher's own container: it has no StorageClass, no Ingress controller and no ports open to the outside. EA-Hub's volumes would stay <code>Pending</code> and the site could not be reached. Add a downstream cluster instead (<strong>Cluster Management → Create</strong>, or <strong>Import Existing</strong>).</p>
+</blockquote>
 <h3 id="downstream-cluster-where-ea-hub-runs">Downstream cluster (where EA-Hub runs)<a class="headerlink" href="#downstream-cluster-where-ea-hub-runs" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1150,6 +1154,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 </code></pre></div>
 <p>In the Rancher UI, under Explore → <strong>Apps → Installed Apps</strong>, the release <code>ea-hub</code> appears with its status. <strong>Workloads</strong> shows the <code>ea-hub</code> Deployment, the <code>ea-hub-postgres</code> StatefulSet and the CronJobs.</p>
 <h3 id="alternatives-inside-rancher">Alternatives inside Rancher<a class="headerlink" href="#alternatives-inside-rancher" title="Permanent link">&para;</a></h3>
+<p>The quickest way is <strong>Apps → Charts</strong>, with no CLI (first row below). Rancher installs with <code>--wait</code>: since 1.4.10 every volume is bound during the install, so the app reaches <em>Deployed</em> without waiting for the first backup.</p>
 <table>
 <thead>
 <tr>
