@@ -1221,18 +1221,14 @@ git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</s
 <td>Suggests this server's IP; always HTTPS (an IP gets its temporary <code>…sslip.io</code> name)</td>
 </tr>
 <tr>
-<td>Admin e-mail and password</td>
-<td><code>admin@company.com</code></td>
-<td>Press Enter to generate a password; it is shown once. Contact-form messages go to this e-mail</td>
-</tr>
-<tr>
 <td>Postgres password</td>
 <td>Enter</td>
 <td>Generated (recommended)</td>
 </tr>
 </tbody>
 </table>
-<p>That is all. It writes everything to <code>.env</code>, including random <code>APP_ENCRYPTION_KEY</code>, <code>CRON_SECRET</code> and database passwords, then starts EA-Hub right away with the E20E design and content.</p>
+<p>That is all. It writes everything to <code>.env</code>, including random <code>APP_ENCRYPTION_KEY</code>, <code>CRON_SECRET</code> and database passwords, then starts EA-Hub right away with the E20E design and content, and prints a <strong>setup code</strong> for the admin account.</p>
+<p>The first admin account is not asked during the deployment: it is created in the browser, on the first visit, at <code>/setup</code>, with a one-time <strong>setup code</strong> that only whoever deployed can read. The page closes for good once the account exists.</p>
 <p>SMTP and the optional keys (<code>OPENAI_API_KEY</code>, Turnstile) are not asked: the site runs without them. Add them after it starts in the admin panel, under <strong>Settings → Application health → Mail and keys</strong>. They're stored encrypted and in use at once, and the section has a "Send a test e-mail" button. A value set in <code>.env</code> takes precedence: the panel shows it but can't change it. <code>CONTACT_EMAIL</code> in <code>.env</code> changes where contact-form messages go.</p>
 <p>The first start downloads or builds the image, which takes 3–10 minutes. If the published image cannot be downloaded, the wizard builds it on your machine automatically.</p>
 <h3 id="without-the-wizard">Without the wizard<a class="headerlink" href="#without-the-wizard" title="Permanent link">&para;</a></h3>
@@ -1260,11 +1256,16 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>http://localhost/healthz<span class="w">        </span><span class="c1"># {"ok":true,"database":"ok"}</span>
 </code></pre></div>
 <h2 id="5-open-the-site-and-sign-in">5. Open the site and sign in<a class="headerlink" href="#5-open-the-site-and-sign-in" title="Permanent link">&para;</a></h2>
-<p>Open the address the wizard printed, e.g. <code>http://localhost</code> or <code>https://hub.example.com</code>, then go to <strong><code>/admin</code></strong>:</p>
+<p><strong>Create the admin account (first visit only).</strong> Open the address the wizard printed followed by <strong><code>/setup</code></strong>, e.g. <code>https://hub.example.com/setup</code> (<code>/admin</code> leads there while there is no admin). Enter:</p>
+<ul>
+<li>the <strong>setup code</strong> the wizard printed (lost it? <code>docker compose exec app node selfhost/scripts/setup-code.mjs</code>; it is never written to the logs);</li>
+<li>your <strong>e-mail</strong> (the sign-in name; contact-form messages reach it unless <code>CONTACT_EMAIL</code> is set);</li>
+<li>a <strong>password</strong> of at least 10 characters, twice.</li>
+</ul>
+<p>The code works once: after the account exists, <code>/setup</code> leads to <code>/admin</code> for good. Automated installs can still set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in <code>.env</code> instead: then the account is created during the deployment and this page never shows.</p>
+<p><strong>Sign in</strong> at <strong><code>/admin</code></strong>:</p>
 <p><img alt="Admin sign-in" src="../images/admin-sign-in.jpg" /></p>
-<p>Sign in with the admin e-mail and password:</p>
 <p><img alt="Admin dashboard" src="../images/admin-dashboard.jpg" /></p>
-<p>Afterwards, change the password under <strong>My account</strong>, then clear <code>ADMIN_PASSWORD</code> in <code>.env</code>. The account already exists, so the value is no longer needed.</p>
 <h2 id="6-https">6. HTTPS<a class="headerlink" href="#6-https" title="Permanent link">&para;</a></h2>
 <p>The site runs on HTTPS only, from the first start; the certificate is free and renews by itself (Let's Encrypt through Caddy's on-demand TLS: Caddy asks the app which names it may serve).</p>
 <table>

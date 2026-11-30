@@ -872,9 +872,9 @@
 <p><strong>Helm:</strong></p>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>ea-hub<span class="w"> </span>oci://ghcr.io/e20e-tools/charts/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>--create-namespace<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--set<span class="w"> </span><span class="nv">appUrl</span><span class="o">=</span>https://hub.example.com<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--set<span class="w"> </span>ingress.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--set<span class="w"> </span>ingress.host<span class="o">=</span>hub.example.com<span class="w"> </span>--set<span class="w"> </span>ingress.tls<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--set<span class="w"> </span>admin.email<span class="o">=</span>you@example.com
+<span class="w">  </span>--set<span class="w"> </span>ingress.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--set<span class="w"> </span>ingress.host<span class="o">=</span>hub.example.com<span class="w"> </span>--set<span class="w"> </span>ingress.tls<span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
+<p>Then create the admin account in the browser at <code>/setup</code>, with the setup code from the release notes.</p>
 <h2 id="after-installing">After installing<a class="headerlink" href="#after-installing" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="en/backup/">Backup and restore</a></li>

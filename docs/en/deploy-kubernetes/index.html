@@ -1998,7 +1998,11 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>https://hub.example.com/healthz
 <span class="o">{</span><span class="s2">"ok"</span>:true,<span class="s2">"database"</span>:<span class="s2">"ok"</span><span class="o">}</span>
 </code></pre></div>
-<p><strong>Sign in:</strong> go to <code>/admin</code> and use the admin e-mail and password from Step 5:</p>
+<p><strong>Create the admin account:</strong> without <code>admin.email</code> in your values, open <code>/setup</code> (or <code>/admin</code>, which leads there) and enter the one-time setup code, your e-mail and a password. Read the code with:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>deploy/ea-hub<span class="w"> </span>-c<span class="w"> </span>app<span class="w"> </span>--<span class="w"> </span>node<span class="w"> </span>selfhost/scripts/setup-code.mjs
+</code></pre></div>
+<p>It works once: after the account exists the page closes for good. With <code>admin.email</code> (and <code>admin.password</code>) in your values, the account was created during the install instead.</p>
+<p><strong>Sign in:</strong> go to <code>/admin</code>:</p>
 <p><img alt="Admin sign-in page" src="../images/admin-sign-in.jpg" /></p>
 <p>After signing in you land on the dashboard:</p>
 <p><img alt="Admin dashboard" src="../images/admin-dashboard.jpg" /></p>
@@ -2241,7 +2245,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <tr>
 <td><code>admin.email</code> / <code>admin.password</code></td>
 <td>empty</td>
-<td>First admin account (created once)</td>
+<td>First admin account, created during the install. Empty: created in the browser at <code>/setup</code> with the setup code</td>
 </tr>
 <tr>
 <td><code>image.repository</code> / <code>image.tag</code></td>
