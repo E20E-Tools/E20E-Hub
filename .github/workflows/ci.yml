@@ -1780,9 +1780,10 @@ jobs:
             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password \
             --set metrics.enabled=true --set networkPolicy.enabled=true \
             --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk \
-            --timeout 10m
-          # Not --wait: with WaitForFirstConsumer storage (kind, k3s local-path, many CSI) the
-          # backups PVC stays Pending until the first backup runs. Wait for the workloads.
+            --wait --timeout 10m
+          # --wait as Rancher installs: every volume must bind at install (kind's storage waits
+          # for the first pod, like k3s local-path), including the backups volume.
+          kubectl -n ea-hub get pvc
           kubectl -n ea-hub rollout status statefulset/ea-hub-postgres --timeout=10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           kubectl -n ea-hub get pods
@@ -1853,11 +1854,133 @@ jobs:
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true
 
+  # Installing from an existing Rancher, as users do: Apps -> Repositories (the chart
+  # repository) -> Charts -> EA-Hub -> Install, through Rancher's own API (the same call as
+  # the Install button: Rancher runs helm with --wait). The Rancher here is only the test
+  # fixture: K3s with Rancher installed by Helm, as on a real Rancher server.
+  rancher-apps:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-22.04]
+    name: rancher-apps (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    env:
+      RANCHER: rancher.127-0-0-1.sslip.io
+      EAHUB: ea-hub.127-0-0-1.sslip.io
+      KUBECONFIG: /home/runner/k3s.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the app image
+        run: |
+          docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
+          docker save ea-hub-selfhost:ci -o /tmp/ea-hub.tar
+      - name: A Rancher server (K3s at a version Rancher supports, cert-manager, Rancher)
+        run: |
+          helm repo add rancher-stable https://releases.rancher.com/server-charts/stable
+          helm repo add jetstack https://charts.jetstack.io
+          helm repo update
+          chart=$(helm show chart rancher-stable/rancher)
+          echo "$chart" | grep -E '^(version|kubeVersion):'
+          # K3s's newest release is often ahead of what Rancher supports ("< 1.37.0-0").
+          minor=$(awk -F'[<.]' '/^kubeVersion:/{gsub(/ /,""); for(i=1;i<=NF;i++) if($i ~ /^1$/){print $(i+1)-1; exit}}' <<<"$chart")
+          curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="v1.$minor" sh -s - --write-kubeconfig-mode 644
+          cp /etc/rancher/k3s/k3s.yaml "$KUBECONFIG"
+          for i in $(seq 1 60); do kubectl get nodes 2>/dev/null | grep -q ' Ready' && break; sleep 5; done
+          for i in $(seq 1 60); do kubectl -n kube-system get deploy traefik >/dev/null 2>&1 && break; sleep 5; done
+          kubectl -n kube-system rollout status deploy/traefik --timeout=5m
+          sudo k3s ctr images import /tmp/ea-hub.tar
+          helm install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true --wait --timeout 10m
+          helm install rancher rancher-stable/rancher -n cattle-system --create-namespace \
+            --set hostname="$RANCHER" --set replicas=1 --set bootstrapPassword=ci-rancher-bootstrap \
+            --set ingress.tls.source=rancher --set ingress.ingressClassName=traefik --wait --timeout 15m
+          for i in $(seq 1 60); do curl -fsk "https://$RANCHER/ping" >/dev/null && break; sleep 5; done
+      - name: "Rancher: Apps -> Repositories -> Create (this change's chart, as an http index)"
+        run: |
+          ip=$(hostname -I | awk '{print $1}')
+          mkdir -p /tmp/charts
+          helm package deploy/helm/ea-hub -d /tmp/charts
+          helm repo index /tmp/charts --url "http://$ip:8879"
+          (cd /tmp/charts && nohup python3 -m http.server 8879 >/tmp/charts.log 2>&1 &)
+          kubectl apply -f - <<YAML
+          apiVersion: catalog.cattle.io/v1
+          kind: ClusterRepo
+          metadata: { name: ea-hub }
+          spec: { url: "http://$ip:8879" }
+          YAML
+          for i in $(seq 1 60); do
+            [ -n "$(kubectl get clusterrepo ea-hub -o jsonpath='{.status.downloadTime}' 2>/dev/null)" ] && break; sleep 5
+          done
+          kubectl get clusterrepo ea-hub -o jsonpath='{.status}'; echo
+          test -n "$(kubectl get clusterrepo ea-hub -o jsonpath='{.status.downloadTime}')"
+      - name: "Rancher: Apps -> Charts -> EA-Hub -> Install"
+        run: |
+          token=$(curl -fsk -X POST "https://$RANCHER/v3-public/localProviders/local?action=login" \
+            -H 'content-type: application/json' \
+            -d '{"username":"admin","password":"ci-rancher-bootstrap","responseType":"json"}' | jq -r .token)
+          version=$(awk '/^version:/{print $2}' deploy/helm/ea-hub/Chart.yaml)
+          jq -n --arg v "$version" --arg host "$EAHUB" '{
+            charts: [{ chartName: "ea-hub", version: $v, releaseName: "ea-hub",
+              annotations: { "catalog.cattle.io/ui-source-repo-type": "cluster", "catalog.cattle.io/ui-source-repo": "ea-hub" },
+              values: { appUrl: ("http://" + $host),
+                ingress: { enabled: true, className: "traefik", host: $host },
+                admin: { email: "ci-admin@example.com" },
+                image: { repository: "docker.io/library/ea-hub-selfhost", tag: "ci", pullPolicy: "Never" } } }],
+            namespace: "ea-hub", wait: true, timeout: "900s", noHooks: false,
+            disableOpenAPIValidation: false, skipCRDs: false }' > install.json
+          kubectl create namespace ea-hub
+          curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
+            -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
+          op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
+          # The operation lives in the app's namespace; its helm pod in cattle-system.
+          for i in $(seq 1 30); do
+            pod=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podName}' 2>/dev/null || true)
+            [ -n "$pod" ] && break; sleep 2
+          done
+          ns=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podNamespace}')
+          op=$pod
+          # As in Rancher's UI: the operation's helm log, until the app is deployed or failed.
+          for i in $(seq 1 120); do
+            state=$(kubectl -n ea-hub get apps.catalog.cattle.io ea-hub -o jsonpath='{.status.summary.state}' 2>/dev/null || true)
+            [ "$state" = deployed ] && break
+            phase=$(kubectl -n "$ns" get pod "$op" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+            [ "$phase" = Failed ] && break
+            sleep 10
+          done
+          kubectl -n "$ns" logs "$op" -c helm | tail -n 30
+          kubectl -n "$ns" logs "$op" -c helm | grep -q -- '--wait'
+          test "$(kubectl -n ea-hub get apps.catalog.cattle.io ea-hub -o jsonpath='{.status.summary.state}')" = deployed
+      - name: The installed app works
+        run: |
+          kubectl -n ea-hub get pods,pvc
+          test -z "$(kubectl -n ea-hub get pvc --no-headers | grep -v Bound || true)"
+          curl -fsS "http://$EAHUB/healthz" | grep -q '"ok":true'
+          test "$(kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
+          test "$(kubectl -n ea-hub get pod ea-hub-postgres-0 -o jsonpath='{.spec.securityContext.runAsUser}')" = 70
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods,pvc,ingress -A || true
+          kubectl -n ea-hub describe pods || true
+          kubectl -n ea-hub get events --sort-by=.lastTimestamp || true
+          kubectl -n ea-hub logs ea-hub-postgres-0 --tail=60 || true
+          kubectl -n ea-hub logs ea-hub-postgres-0 --previous --tail=40 || true
+          kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=60 || true
+          # What blocks a process inside the database container (AppArmor, seccomp)?
+          kubectl -n ea-hub exec ea-hub-postgres-0 -- cat /proc/1/attr/current || true
+          kubectl -n ea-hub exec ea-hub-postgres-0 -- grep -E 'Seccomp|NoNewPrivs' /proc/1/status || true
+          sudo dmesg | grep -iE 'apparmor="DENIED"|audit' | tail -n 30 || true
+          uname -r; apparmor_status 2>/dev/null | head -n 5 || sudo aa-status 2>/dev/null | head -n 5 || true
+          kubectl get clusterrepo ea-hub -o yaml || true
+          cat /tmp/charts.log || true
+
   # One check for branch protection: every job above passed (or was skipped for docs only).
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:

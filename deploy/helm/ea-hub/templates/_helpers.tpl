@@ -223,6 +223,16 @@ checksum/secret annotation, which renders secret.yaml again, sees the same value
 {{- if and .Values.openshift.enabled (eq .Values.postgres.image "postgres:16-alpine") -}}postgres:16{{- else -}}{{ .Values.postgres.image }}{{- end -}}
 {{- end -}}
 
+{{/*
+The backups volume is also mounted (read-only, unused) in the web pod when there is a single
+one, so it is bound at install: with WaitForFirstConsumer storage (local-path, k3s, kind,
+most CSI) it would otherwise stay Pending until the first backup, and `helm install --wait`
+(Rancher's default) would time out. The backup runs next to the web pod.
+*/}}
+{{- define "ea-hub.backupsInWeb" -}}
+{{- if and .Values.backup.enabled (eq (int .Values.replicaCount) 1) (not .Values.autoscaling.enabled) -}}true{{- end -}}
+{{- end -}}
+
 {{/* Uploads live on a volume ("true") or in an S3 bucket (empty). */}}
 {{- define "ea-hub.fileStorage" -}}
 {{- if ne .Values.storage.backend "s3" -}}true{{- end -}}
@@ -244,8 +254,8 @@ template:
     securityContext:
       seccompProfile:
         type: RuntimeDefault
-    {{- if and (include "ea-hub.fileStorage" .) (eq .Values.storage.accessMode "ReadWriteOnce") }}
-    # The uploads volume is ReadWriteOnce: run next to the web pod to read it.
+    {{- if or (and (include "ea-hub.fileStorage" .) (eq .Values.storage.accessMode "ReadWriteOnce")) (include "ea-hub.backupsInWeb" .) }}
+    # The uploads volume is ReadWriteOnce, or the web pod holds the backups volume: run next to it.
     affinity:
       podAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:

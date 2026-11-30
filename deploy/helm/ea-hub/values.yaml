@@ -209,7 +209,10 @@ migrate:
 # Scheduled jobs (replace Vercel Cron). Times are UTC.
 cron:
   enabled: true
-  timeZone: "Etc/UTC"
+  # "UTC" works on every cluster. A named zone such as "Europe/Berlin" needs the time zone
+  # database on the Kubernetes API server: k3s inside Rancher's container has none, and
+  # rejects it ("unknown time zone"). Empty: the controller's own time zone.
+  timeZone: "UTC"
   schedules:
     newsletter: "0 6 * * *"
     dailyCleanup: "30 2 * * *"

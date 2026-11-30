@@ -4,6 +4,10 @@ Rancher manages Kubernetes clusters (RKE2, K3s, or imported AKS/EKS/GKE). EA-Hub
 
 ## 1. Requirements
 
+> **Which cluster:** one that Rancher manages and that has a default StorageClass and an Ingress controller: a downstream cluster (RKE2, K3s, AKS, EKS, GKE…), or the `local` cluster of a Rancher installed with Helm on K3s/RKE2.
+>
+> **Not the built-in `local` cluster of a Rancher started with `docker run`.** That cluster runs inside Rancher's own container: it has no StorageClass, no Ingress controller and no ports open to the outside. EA-Hub's volumes would stay `Pending` and the site could not be reached. Add a downstream cluster instead (**Cluster Management → Create**, or **Import Existing**).
+
 ### Downstream cluster (where EA-Hub runs)
 
 | | Minimum | Recommended |
@@ -96,6 +100,8 @@ kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
 In the Rancher UI, under Explore → **Apps → Installed Apps**, the release `ea-hub` appears with its status. **Workloads** shows the `ea-hub` Deployment, the `ea-hub-postgres` StatefulSet and the CronJobs.
 
 ### Alternatives inside Rancher
+
+The quickest way is **Apps → Charts**, with no CLI (first row below). Rancher installs with `--wait`: since 1.4.10 every volume is bound during the install, so the app reaches *Deployed* without waiting for the first backup.
 
 | Method | When | How |
 |---|---|---|
