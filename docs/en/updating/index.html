@@ -1227,7 +1227,11 @@ helm<span class="w"> </span>upgrade<span class="w"> </span>ea-hub<span class="w"
 <li>It opens a pull request to <code>main</code>, or updates the open one.</li>
 </ol>
 <p>Nothing is merged automatically. Review the pull request, wait for CI (tests, Compose, Kubernetes) to pass, then merge it.</p>
-<p>To publish a release: set the version with <code>selfhost/scripts/set-version.sh X.Y.Z</code>, merge, then tag the merge commit (<code>git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' &lt;commit&gt; &amp;&amp; git push origin vX.Y.Z</code>). Images, the chart and the release files are published only for tags.</p>
+<p><strong>Releases after an upstream sync are one approval</strong> (<code>.github/workflows/release.yml</code>):
+1. The sync pull request lists the new upstream commits, and the workflow's bot mentions you in a comment, so you get a notification.
+2. When you merge it (squash), a <strong>Release vX.Y.Z</strong> pull request opens by itself: the next patch version set in every file that names it, with the Azure template rebuilt.
+3. When you merge that one, its commit is tagged <code>vX.Y.Z</code>, which publishes the images, the chart and the release files. Servers then update with <code>./update.sh</code>.</p>
+<p>A release by hand still works: set the version with <code>selfhost/scripts/set-version.sh X.Y.Z</code>, merge, then tag the merge commit (<code>git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' &lt;commit&gt; &amp;&amp; git push origin vX.Y.Z</code>). Images, the chart and the release files are published only for tags.</p>
 <h3 id="one-time-setup-read-access-to-the-original-repository">One-time setup: read access to the original repository<a class="headerlink" href="#one-time-setup-read-access-to-the-original-repository" title="Permanent link">&para;</a></h3>
 <p>The original repository is private, so the workflow needs a token:</p>
 <ol>
