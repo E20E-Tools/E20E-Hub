@@ -218,8 +218,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add deploy/kubernetes
           git commit -m "chore: regenerate deploy/kubernetes from the Helm chart"
-          # Another bot job may push first: rebase on it and try again.
-          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push && exit 0; sleep $((i * 5)); done
+          # Another bot job may push first: then rebase on it and try again.
+          git push && exit 0
+          for i in 1 2 3 4 5; do
+            sleep $((i * 5))
+            git pull -q --rebase --autostash origin main && git push && exit 0
+          done
           exit 1
       - name: Note when manifests differ (pull requests)
         if: github.event_name != 'push'
@@ -1251,8 +1255,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add deploy/cloud/azure/azuredeploy.json
           git commit -m "chore: regenerate deploy/cloud/azure/azuredeploy.json from main.bicep"
-          # Another bot job may push first: rebase on it and try again.
-          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push && exit 0; sleep $((i * 5)); done
+          # Another bot job may push first: then rebase on it and try again.
+          git push && exit 0
+          for i in 1 2 3 4 5; do
+            sleep $((i * 5))
+            git pull -q --rebase --autostash origin main && git push && exit 0
+          done
           exit 1
 
   # Upgrade path: install the latest published release with data, upgrade to this code,
