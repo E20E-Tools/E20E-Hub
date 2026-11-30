@@ -419,6 +419,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../multiple-sites/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Several sites on one server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../deploy-kubernetes/" class="md-nav__link">
         
   
@@ -1208,6 +1236,7 @@ sudo<span class="w"> </span>./update.sh<span class="w">      </span><span class=
 3. Downloads the image and restarts; the <code>migrate</code> service applies the database updates.
 4. Waits until the site is healthy. If it is not, it starts the previous version again and prints the commands to restore the backup.</p>
 <p>Your <code>.env</code>, uploaded files and backups are not changed. Other options: <code>--version v1.4.1</code> for a given release, <code>--yes</code> to not be asked, <code>--auto weekly</code> (or <code>daily</code>) to update by itself, <code>--auto off</code> to stop that.</p>
+<p><strong>Several sites on one server:</strong> each site is updated on its own with the same steps: <code>selfhost/scripts/instances.sh update &lt;name&gt;</code> (<a href="../multiple-sites/#updating">multiple-sites.md</a>).</p>
 <h3 id="update-now-in-the-admin-panel">"Update now" in the admin panel<a class="headerlink" href="#update-now-in-the-admin-panel" title="Permanent link">&para;</a></h3>
 <p>To let admins update from the panel instead of the command line, turn it on once on the server:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>./update.sh<span class="w"> </span>--panel<span class="w"> </span>on<span class="w">      </span><span class="c1"># off again: sudo ./update.sh --panel off</span>

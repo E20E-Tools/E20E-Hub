@@ -1,0 +1,1493 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://e20e-tools.github.io/ea-hub-selfhost/docs/en/multiple-sites/">
+      
+      
+        <link rel="prev" href="../deploy-docker/">
+      
+      
+        <link rel="next" href="../deploy-kubernetes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Several sites on one server - EA-Hub self-host</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#several-sites-on-one-server" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="EA-Hub self-host" class="md-header__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EA-Hub self-host
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Several sites on one server
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/E20E-Tools/ea-hub-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="EA-Hub self-host" class="md-nav__button md-logo" aria-label="EA-Hub self-host" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    EA-Hub self-host
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/E20E-Tools/ea-hub-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platforms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deploy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker Compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Several sites on one server
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Several sites on one server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#every-day" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every day
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#updating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Updating
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remove-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remove a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#move-a-single-installation-into-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Move a single installation into a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The gateway
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes (Helm or YAML)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-kubernetes-local/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes on your computer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-openshift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenShift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-rancher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rancher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-aws-ecs-fargate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS ECS Fargate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-azure-container-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure Container Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-google-cloud-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Google Cloud Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backup and restore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updating/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Updating
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../single-sign-on/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single sign-on
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#every-day" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every day
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#updating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Updating
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remove-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remove a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#move-a-single-installation-into-a-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Move a single installation into a site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The gateway
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="several-sites-on-one-server">Several sites on one server<a class="headerlink" href="#several-sites-on-one-server" title="Permanent link">&para;</a></h1>
+<p>One server can run several EA-Hub sites, each fully separate from the others. Each site has its own address, database, design, content, admins, backups and updates. The command <code>selfhost/scripts/instances.sh</code> creates and manages them.</p>
+<ul>
+<li><strong>Separate:</strong> each site is its own Docker Compose project in <code>instances/&lt;name&gt;/</code>. It has its own copy of the EA-Hub files, its own <code>.env</code>, database, uploaded files, backups and HTTPS certificates. Sites share no database or volume.</li>
+<li><strong>Isolated:</strong> each site has its own private Docker network. One site cannot reach another site's database, app or web server, and cannot resolve its names. The CI tests this on every change.</li>
+<li><strong>Independent:</strong> stopping, updating, restoring or removing one site does not touch the others. A site that crashes or fails an update does not affect them either.</li>
+<li><strong>Limited:</strong> each site has CPU and memory limits, so one busy site cannot slow down the others.</li>
+<li><strong>One pair of ports:</strong> a small shared <strong>gateway</strong> owns ports 80 and 443. It sends each visitor to the site that owns the address they typed.</li>
+</ul>
+<p>The admin panel of each site works as on a single installation: <strong>Site address</strong> and <strong>New SSL certificate</strong> (Settings → Application health), backups, mail and keys.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>                     internet: ports 80 and 443
+                                  │
+                    ┌─────────────▼──────────────┐
+                    │  gateway (ea-hub-gateway)  │  reads only the name asked for;
+                    │  never decrypts anything   │  passes the connection on unchanged
+                    └──────┬──────────────┬──────┘
+         edge network of A │              │ edge network of B   (gateway + that site's Caddy only)
+                  ┌────────▼───────┐ ┌────▼───────────┐
+                  │ Caddy of A     │ │ Caddy of B     │  each site's own HTTPS certificates
+                  ├────────────────┤ ├────────────────┤
+                  │ app, db, cron, │ │ app, db, cron, │  private network of each site:
+                  │ backup  (A)    │ │ backup  (B)    │  no path between A and B
+                  └────────────────┘ └────────────────┘
+</code></pre></div>
+<ul>
+<li>On port 443 the gateway reads the TLS server name (SNI). On port 80 it reads the <code>Host</code> header. It then connects the visitor to that site's Caddy, over a network that only the gateway and that Caddy join. The encrypted traffic passes through unchanged: each site keeps its own certificates and private keys.</li>
+<li><strong>Which site owns a name:</strong> the gateway asks each site the same question that site's own Caddy asks before it requests a certificate. Its approved names are its address, an address being moved to, and earlier addresses that redirect. The first site that approves a name keeps it for as long as it still approves it, so a second site cannot take it over. A name that two sites approve at the same time is not served at all. The gateway remembers which site owns which name across restarts, so a stopped site keeps its names.</li>
+<li><strong>Visitor addresses:</strong> the gateway starts each connection with a PROXY protocol header. The site sees the visitor's real address for sign-in rate limits and logs, not the gateway's.</li>
+<li><strong>A site that is down:</strong> its visitors get "This site is stopped or starting" on HTTP, and the HTTPS connection is closed. The gateway and the other sites keep working.</li>
+<li>HTTP/3 (QUIC) is not used behind the gateway: the gateway passes TCP only, so visitors use HTTP/2.</li>
+</ul>
+<h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A Linux server prepared with <a href="../deploy-docker/#1-requirements"><code>prepare-server.sh</code></a>. It installs Docker and checks for <strong>Docker Compose 2.24.4 or newer</strong> and for container CPU/memory limits. Both are needed here.</li>
+<li><strong>Memory:</strong> about 1 GB for the server, plus about 2 GB for each site with the built-in AI search model, or about 1 GB without it (<code>WITH_LOCAL_MODEL=0</code>). Two sites fit on a 4–6 GB server; plan 2 GB per extra site.</li>
+<li><strong>Disk:</strong> 10 GB plus each site's data and backups.</li>
+<li><strong>One DNS name per site</strong>, pointing to this server (an A record). Ports 80 and 443 must be open, as for one site.</li>
+</ul>
+<p>Run the commands from the EA-Hub folder (<code>/opt/ea-hub</code> after <code>prepare-server.sh</code>), as root or as a user in the <code>docker</code> group.</p>
+<h2 id="create-a-site">Create a site<a class="headerlink" href="#create-a-site" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub
+sudo<span class="w"> </span>selfhost/scripts/instances.sh<span class="w"> </span>create<span class="w"> </span>shop<span class="w"> </span>--address<span class="w"> </span>shop.example.com
+</code></pre></div>
+<p>It copies the EA-Hub files of this folder's release to <code>instances/shop/</code>, writes the site's <code>.env</code> with new secrets, connects the site to the gateway (and starts the gateway the first time), and starts the site. No account questions are asked. At the end it prints the link and the <strong>one-time setup code</strong> of the first admin, as the setup wizard does:</p>
+<div class="highlight"><pre><span></span><code>Create the admin account: open https://shop.example.com/setup
+  Setup code: 7KQ2-…
+</code></pre></div>
+<p>Open the link, type the code, and choose the admin's e-mail and password. The code works only until the admin account exists. To print it again: <code>cd instances/shop &amp;&amp; docker compose exec app node selfhost/scripts/setup-code.mjs</code>.</p>
+<p>Options:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--address &lt;domain or IP&gt;</code></td>
+<td>The site's address. A public IP gets a temporary <code>…sslip.io</code> HTTPS name. Each site needs its own address.</td>
+</tr>
+<tr>
+<td><code>--cpus 1.5</code></td>
+<td>CPU limit of the app (default: 2, or 1 on a one-core server).</td>
+</tr>
+<tr>
+<td><code>--memory 3g</code></td>
+<td>Memory limit of the app (default <code>2g</code>).</td>
+</tr>
+<tr>
+<td><code>--version v1.6.0</code></td>
+<td>Use another release for this site (default: the release of this folder).</td>
+</tr>
+<tr>
+<td><code>--set KEY=VALUE</code></td>
+<td>Any <code>.env</code> setting from the start, for example <code>--set SEED_CONTENT=false</code> (an empty site, no E20E design) or <code>--set WITH_LOCAL_MODEL=0</code>. Repeat as needed.</td>
+</tr>
+</tbody>
+</table>
+<p>Each site then has its own design, content and name, set in its own admin panel. The <strong>built-in E20E design</strong> is loaded into every new site unless <code>SEED_CONTENT=false</code>.</p>
+<h2 id="every-day">Every day<a class="headerlink" href="#every-day" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>list<span class="w">              </span><span class="c1"># every site: address, status, version</span>
+selfhost/scripts/instances.sh<span class="w"> </span>stop<span class="w"> </span>shop<span class="w">         </span><span class="c1"># the others keep running</span>
+selfhost/scripts/instances.sh<span class="w"> </span>start<span class="w"> </span>shop
+selfhost/scripts/instances.sh<span class="w"> </span>restart<span class="w"> </span>shop
+selfhost/scripts/instances.sh<span class="w"> </span>logs<span class="w"> </span>shop<span class="w">         </span><span class="c1"># add a service (app, caddy, db…) or -f</span>
+selfhost/scripts/instances.sh<span class="w"> </span>backup<span class="w"> </span>shop<span class="w">       </span><span class="c1"># a backup now, in instances/shop/backups</span>
+</code></pre></div>
+<p><code>list</code> shows each site's address as its admin panel set it, its status (<code>up</code>, <code>starting</code>, <code>exited</code>…), its release, and the gateway:</p>
+<div class="highlight"><pre><span></span><code>SITE             ADDRESS                                      STATUS     VERSION
+blog             https://blog.example.com                     up         v1.6.0 (ea-hub-selfhost:1.6.0)
+shop             https://shop.example.com                     up         v1.6.0 (ea-hub-selfhost:1.6.0)
+(gateway)        ports 80 and 443                             up         v1.6.0
+</code></pre></div>
+<p>Inside <code>instances/&lt;name&gt;/</code> every Docker Compose command works as on a single installation, because the site's <code>.env</code> names its project and files. For example: <code>cd instances/shop &amp;&amp; docker compose ps</code>, and the <a href="../backup/">backup and restore</a> commands.</p>
+<h2 id="updating">Updating<a class="headerlink" href="#updating" title="Permanent link">&para;</a></h2>
+<p>Each site is updated on its own, with the same safety as <code>update.sh</code>: a backup first, then the new release, then a health check. If the new version is not healthy, it goes back to the previous version by itself.</p>
+<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w"> </span>--check<span class="w">     </span><span class="c1"># is there a newer release?</span>
+selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w">             </span><span class="c1"># update it (asks first; --yes does not)</span>
+selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w"> </span>--version<span class="w"> </span>v1.6.1
+sudo<span class="w"> </span>selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w"> </span>--auto<span class="w"> </span>weekly<span class="w">   </span><span class="c1"># by itself every Sunday 03:17</span>
+</code></pre></div>
+<p>Automatic updates get one schedule per site (<code>/etc/cron.d/ea-hub-update-&lt;name&gt;</code>) and one log per site (<code>/var/log/ea-hub-update-&lt;name&gt;.log</code>). Update one site first and check it before the others.</p>
+<p><strong>The gateway and <code>instances.sh</code></strong> come from the files of the main folder (<code>/opt/ea-hub</code>). Update them with:</p>
+<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>update<span class="w">          </span><span class="c1"># this folder → newest release; restarts the gateway (a second or two)</span>
+</code></pre></div>
+<h2 id="remove-a-site">Remove a site<a class="headerlink" href="#remove-a-site" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>remove<span class="w"> </span>shop
+</code></pre></div>
+<p>It asks you to type the site's name. Then it takes a <strong>final backup</strong> and keeps it, with the site's <code>.env</code>, in <code>instances/.removed/shop-&lt;date&gt;/</code>. Finally it deletes the site's containers, data and network. The other sites are not touched. <code>--no-backup</code> keeps nothing. <code>--yes</code> does not ask.</p>
+<p>The kept <code>.env</code> holds the site's secrets: delete the folder when you no longer need it.</p>
+<h2 id="move-a-single-installation-into-a-site">Move a single installation into a site<a class="headerlink" href="#move-a-single-installation-into-a-site" title="Permanent link">&para;</a></h2>
+<p>An existing single installation (set up with <code>setup.sh</code>) becomes the first site with one command. It keeps the same data, uploaded files, admins, HTTPS certificates and backups. Nothing is copied: the site uses the same Docker volumes.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub
+sudo<span class="w"> </span>selfhost/scripts/instances.sh<span class="w"> </span>migrate<span class="w"> </span>main
+</code></pre></div>
+<p>It:
+1. takes a backup;
+2. stops the single installation and moves its <code>.env</code> and <code>backups/</code> to <code>instances/main/</code>;
+3. starts the gateway on the installation's ports and starts the site behind it.</p>
+<p>The site is offline for a minute or two. If the site does not become healthy, the single installation is started again as it was. After the move:</p>
+<ul>
+<li>Its address is unchanged, and its automatic updates now update the site. If <code>/etc/cron.d</code> cannot be written, the command shows what to run.</li>
+<li>The main folder is no longer an installation of its own: <code>./setup.sh</code> and <code>./update.sh</code> there point you to <code>instances.sh</code>.</li>
+<li>Add the next site: <code>selfhost/scripts/instances.sh create blog --address blog.example.com</code>.</li>
+</ul>
+<h2 id="the-gateway">The gateway<a class="headerlink" href="#the-gateway" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>status<span class="w">     </span><span class="c1"># is it running?</span>
+selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>routes<span class="w">     </span><span class="c1"># which site owns which name</span>
+selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>logs
+selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>restart<span class="w">    </span><span class="c1"># every site is unreachable for a second or two</span>
+</code></pre></div>
+<ul>
+<li>It runs the EA-Hub image (its Node.js) with only one file, <code>deploy/gateway/router.mjs</code>. It runs read-only, without privileges, limited to 1 CPU and 256 MB. No extra image is needed, and it works offline.</li>
+<li>Its settings are in <code>instances/gateway/</code>: the ports in <code>gateway.env</code>, the site list and networks generated by <code>instances.sh</code>. Other ports, for example behind another proxy: set <code>HTTP_PORT</code>/<code>HTTPS_PORT</code> in <code>instances/gateway/gateway.env</code>, the same values in each site's <code>.env</code>, then <code>gateway restart</code>.</li>
+<li>A name stays with its first site while that site approves it. To give a name to another site, first set another address in the first site's admin panel. Its old address still redirects to the new one, so it is still approved: remove the old site, or wait until it no longer lists that name. Then set the name in the other site.</li>
+</ul>
+<h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Each site has its own <code>.env</code> (secrets, mode 600), database password, encryption key, setup code and certificates.</li>
+<li><strong>Networks:</strong> a site's database, app and jobs are only on that site's private network. Its Caddy is also on an <strong>edge network</strong> that only the gateway joins. Edge networks are <code>internal</code>, with no route to the internet. Docker keeps networks apart, so there is no path from one site to another.</li>
+<li><strong>The gateway does not decrypt traffic</strong> and holds no certificate or key. It reads only the name asked for. It refuses input that is not TLS or HTTP, a name that does not arrive within 10 seconds, and more than 32 KB before the name. It asks the sites about unknown names, at most 64 questions at a time.</li>
+<li><strong>Limits</strong> (each site's <code>.env</code>, then <code>docker compose up -d</code> in its folder):</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LIMIT_APP_CPUS</code>, <code>LIMIT_APP_MEMORY</code></td>
+<td>2, <code>2g</code></td>
+<td>the app (and the database migrations)</td>
+</tr>
+<tr>
+<td><code>LIMIT_DB_CPUS</code>, <code>LIMIT_DB_MEMORY</code></td>
+<td>1, <code>1g</code></td>
+<td>PostgreSQL</td>
+</tr>
+<tr>
+<td><code>LIMIT_CADDY_CPUS</code>, <code>LIMIT_CADDY_MEMORY</code></td>
+<td>1, <code>256m</code></td>
+<td>the site's Caddy</td>
+</tr>
+<tr>
+<td><code>LIMIT_SMALL_CPUS</code>, <code>LIMIT_SMALL_MEMORY</code>, <code>LIMIT_BACKUP_MEMORY</code></td>
+<td>0.5, <code>256m</code>, <code>512m</code></td>
+<td>jobs, backups, off-server copies</td>
+</tr>
+</tbody>
+</table>
+<h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Docker Compose … is too old</code></td>
+<td><code>sudo ./prepare-server.sh</code> (it offers to update it), or install <code>docker-compose-plugin</code> from Docker's repository.</td>
+</tr>
+<tr>
+<td>A site shows "This site is stopped or starting"</td>
+<td><code>instances.sh list</code>, then <code>instances.sh logs &lt;name&gt;</code> and <code>instances.sh start &lt;name&gt;</code>.</td>
+</tr>
+<tr>
+<td>A new address does not get a certificate</td>
+<td>Check that its DNS points to this server. Then check that no other site owns the name: <code>instances.sh gateway routes</code>.</td>
+</tr>
+<tr>
+<td>"…is claimed by a and b" in <code>gateway logs</code></td>
+<td>Two sites approve the same name: change the address in one of them.</td>
+</tr>
+<tr>
+<td>The gateway does not start: <code>network … not found</code></td>
+<td><code>instances.sh gateway start</code> creates the missing networks again.</td>
+</tr>
+<tr>
+<td><code>instances/&lt;name&gt; already exists</code></td>
+<td>A folder left by an interrupted <code>create</code>: <code>instances.sh remove &lt;name&gt; --no-backup</code>, or delete the folder if <code>list</code> does not show it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>selfhost/scripts/instances.sh</code></td>
+<td>the command</td>
+</tr>
+<tr>
+<td><code>instances/&lt;name&gt;/</code></td>
+<td>a site: its own copy of the EA-Hub files, <code>.env</code>, <code>backups/</code></td>
+</tr>
+<tr>
+<td><code>instances/gateway/</code></td>
+<td>the gateway's settings (<code>gateway.env</code>, generated <code>sites</code> and <code>networks.yml</code>)</td>
+</tr>
+<tr>
+<td><code>instances/.removed/</code></td>
+<td>final backups and <code>.env</code> of removed sites</td>
+</tr>
+<tr>
+<td><code>deploy/gateway/</code></td>
+<td>the gateway (<code>docker-compose.yml</code>, <code>router.mjs</code>)</td>
+</tr>
+<tr>
+<td><code>deploy/compose/instance.yml</code></td>
+<td>what makes a site a site: no published port, edge network, limits</td>
+</tr>
+<tr>
+<td><code>deploy/compose/Caddyfile.instance</code></td>
+<td>a site's Caddy: visitor address from the gateway, no HTTP/3</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
