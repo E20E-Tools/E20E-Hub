@@ -1976,7 +1976,8 @@ jobs:
           psql "select status, detail from selfhost_ops.jobs where id = $id"
           helm history ea-hub -n ea-hub
           test "$(psql "select status from selfhost_ops.jobs where id = $id")" = done
-          psql "select detail from selfhost_ops.jobs where id = $id" | grep -q 'updated to 99.0.0'
+          # One plain line in the panel, not Helm's output.
+          psql "select detail from selfhost_ops.jobs where id = $id" | grep -Eqx 'updated [0-9.]+ -> 99\.0\.0'
           helm list -n ea-hub -o json | jq -e '.[] | select(.name == "ea-hub") | .chart == "ea-hub-99.0.0" and .status == "deployed"'
           # The values set at install were kept, and the update took a backup first.
           helm get values ea-hub -n ea-hub -o json | jq -e '.image.tag == "ci" and .selfUpdate.enabled == true'
@@ -2074,17 +2075,22 @@ jobs:
                 image: { repository: "docker.io/library/ea-hub-selfhost", tag: "ci", pullPolicy: "Never" } } }],
             namespace: "ea-hub", wait: true, timeout: "900s", noHooks: false,
             disableOpenAPIValidation: false, skipCRDs: false }' > install.json
-          # Rancher's webhook may still be starting: retry until it admits the namespace.
+          # Rancher's webhook may still be starting: wait for it, then retry until it admits the
+          # namespace (a webhook not ready yet also delays the install operation's helm pod).
+          for i in $(seq 1 60); do kubectl -n cattle-system get deploy rancher-webhook >/dev/null 2>&1 && break; sleep 5; done
+          kubectl -n cattle-system rollout status deploy/rancher-webhook --timeout=10m
           for i in $(seq 1 30); do kubectl create namespace ea-hub && break; sleep 10; done
           kubectl get namespace ea-hub
           curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
             -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
           op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
           # The operation lives in the app's namespace; its helm pod in cattle-system.
-          for i in $(seq 1 30); do
+          # Up to 5 minutes: Rancher starts the helm pod once its webhook admits it.
+          for i in $(seq 1 150); do
             pod=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podName}' 2>/dev/null || true)
             [ -n "$pod" ] && break; sleep 2
           done
+          [ -n "$pod" ] || { echo "::error::Rancher started no helm pod for $op"; kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o yaml || true; exit 1; }
           ns=$(kubectl -n "$opns" get operations.catalog.cattle.io "$op" -o jsonpath='{.status.podNamespace}')
           op=$pod
           # As in Rancher's UI: the operation's helm log, until the app is deployed or failed.
