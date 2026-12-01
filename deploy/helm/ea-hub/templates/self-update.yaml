@@ -1,4 +1,6 @@
-{{- if .Values.selfUpdate.enabled }}
+{{- /* dig: values saved by an older release (helm upgrade --reuse-values) lack selfUpdate. */}}
+{{- $su := .Values.selfUpdate | default dict }}
+{{- if dig "enabled" false $su }}
 {{- /*
 "Update now" in the admin panel (Helm installs only, off by default). The app only records the
 request; this CronJob's pod runs `helm upgrade` for the release. Helm upgrades every object of
@@ -92,7 +94,7 @@ spec:
             # Only the helm binary is taken from this image; the agent runs in the postgres
             # image (psql), as the backups do.
             - name: helm
-              image: {{ .Values.selfUpdate.helmImage | quote }}
+              image: {{ dig "helmImage" "alpine/helm:3.22.1" $su | quote }}
               command: ["/bin/sh", "-c", "cp \"$(command -v helm)\" /tools/helm"]
               securityContext:
                 runAsNonRoot: true
@@ -130,11 +132,11 @@ spec:
                 - name: NAMESPACE
                   value: {{ .Release.Namespace | quote }}
                 - name: REPO_URL
-                  value: {{ .Values.selfUpdate.repository | quote }}
+                  value: {{ dig "repository" "https://e20e-tools.github.io/ea-hub-selfhost" $su | quote }}
                 - name: CHART
-                  value: {{ .Values.selfUpdate.chart | quote }}
+                  value: {{ dig "chart" "ea-hub" $su | quote }}
                 - name: TIMEOUT
-                  value: {{ .Values.selfUpdate.timeout | quote }}
+                  value: {{ dig "timeout" "30m" $su | quote }}
                 - name: HELM
                   value: /tools/helm
                 - name: HOME
