@@ -58,7 +58,9 @@ jobs:
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "::warning::UPSTREAM_TOKEN is not set: nothing offered"; exit 0; fi
           # What the catalog lists: nothing yet means the first pull request is still under review.
-          have=$(gh api "repos/$CATALOG/contents/operators/ea-hub" --jq '.[]|select(.type=="dir")|.name' 2>/dev/null | sort -V || true)
+          # On a 404 gh prints the error body to stdout: keep only names that are versions.
+          have=$(gh api "repos/$CATALOG/contents/operators/ea-hub" --jq '.[]|select(.type=="dir")|.name' 2>/dev/null |
+            grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V || true)
           if [ -z "$have" ]; then
             echo "::notice::$CATALOG does not list ea-hub yet (the first pull request is under review): nothing offered"; exit 0
           fi
