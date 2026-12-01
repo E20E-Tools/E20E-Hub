@@ -198,12 +198,20 @@ describe("platform", () => {
       backupsList: true,
       backupTasks: true,
       offsitePanel: true,
+      selfUpdate: true,
     });
     expect(capabilities("kubernetes")).toMatchObject({
       siteAddress: false,
       backupsList: true,
       backupTasks: false,
+      selfUpdate: false,
     });
+    // The Helm chart's updater (selfUpdate.enabled) sets EA_HUB_SELF_UPDATE=helm.
+    vi.stubEnv("EA_HUB_SELF_UPDATE", "helm");
+    expect(capabilities("kubernetes").selfUpdate).toBe(true);
+    expect(capabilities("openshift").selfUpdate).toBe(true);
+    expect(capabilities("cloudrun").selfUpdate).toBe(false);
+    vi.stubEnv("EA_HUB_SELF_UPDATE", "");
     expect(capabilities("cloudrun")).toMatchObject({
       siteAddress: false,
       backupsList: false,

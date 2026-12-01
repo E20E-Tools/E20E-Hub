@@ -220,3 +220,32 @@ tests:
         documentIndex: 0
       - notExists: { path: spec.replicas }
         template: templates/deployment.yaml
+
+  - it: the updater for "Update now" is off by default
+    template: templates/self-update.yaml
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: the updater runs helm in its own ServiceAccount, limited to the release's namespace
+    template: templates/self-update.yaml
+    set:
+      selfUpdate.enabled: true
+    asserts:
+      - hasDocuments: { count: 5 }
+      - isKind: { of: Role }
+        documentSelector: { path: kind, value: Role }
+      - equal: { path: "subjects[0].namespace", value: ea-hub }
+        documentSelector: { path: kind, value: RoleBinding }
+      - equal: { path: spec.concurrencyPolicy, value: Forbid }
+        documentSelector: { path: kind, value: CronJob }
+      - equal: { path: spec.jobTemplate.spec.template.spec.serviceAccountName, value: ea-hub-updater }
+        documentSelector: { path: kind, value: CronJob }
+
+  - it: the app knows the updater is there
+    template: templates/deployment.yaml
+    set:
+      selfUpdate.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: EA_HUB_SELF_UPDATE, value: helm }

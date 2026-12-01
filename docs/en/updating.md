@@ -57,6 +57,24 @@ Use `--reset-then-reuse-values` (Helm 3.14 or newer) rather than `--reuse-values
 
 With GitOps (Argo CD, Flux, Rancher Fleet), change the chart version in Git.
 
+### "Update now" in the admin panel (Helm)
+
+Off by default. To turn it on:
+
+```bash
+helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <installed version> -n ea-hub \
+  --reset-then-reuse-values --set selfUpdate.enabled=true
+```
+
+From then on, **A new version is available** has an **Update now** button, as on Docker Compose. The app itself never gets access to Kubernetes: the button only records the request. A CronJob (`ea-hub-updater`) checks every minute, in its own pod, and runs `helm upgrade` of the release to the newest chart in the Helm repository, with `--reset-then-reuse-values --atomic`: the backup before the upgrade and the migrations run as in an update by hand, and Helm puts the previous version back if the new one does not become ready. The panel follows it and shows the result, and the admins get an e-mail. Only one update runs at a time; a request not picked up within 15 minutes is dropped. The log: `kubectl -n ea-hub logs job/<newest ea-hub-updater-… job>` and `helm history ea-hub -n ea-hub`.
+
+Before turning it on:
+
+- **It is powerful.** The updater's ServiceAccount may change everything in the release's namespace (Helm upgrades every object of the release), and nothing outside it. Keep EA-Hub in a namespace of its own.
+- **Not with GitOps or the operator.** Argo CD, Flux, Rancher Fleet or the OpenShift operator would put the old version back. Update through them instead.
+- **Air-gapped clusters:** set `selfUpdate.repository` to your mirror of the chart repository, and mirror `selfUpdate.helmImage` (`alpine/helm`, the image the helm binary is taken from).
+- It always installs the newest chart version of the repository, including a new major version: read the release notes before you press the button.
+
 ## Cloud services (AWS ECS, Azure Container Apps, Google Cloud Run)
 
 Change the image tag to the new version in your template or with the platform's command (see each platform's guide). The platform rolls out the new version, and `MIGRATE_ON_START=true` applies the database updates.

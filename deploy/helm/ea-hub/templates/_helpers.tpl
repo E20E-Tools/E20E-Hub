@@ -86,6 +86,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 # What the admin panel manages itself here (address and TLS: the ingress or Route).
 - name: EA_HUB_PLATFORM
   value: {{ if .Values.openshift.enabled }}openshift{{ else }}kubernetes{{ end }}
+{{- if dig "enabled" false (.Values.selfUpdate | default dict) }}
+# "Update now" in the panel: the updater CronJob (templates/self-update.yaml) runs it.
+- name: EA_HUB_SELF_UPDATE
+  value: helm
+{{- end }}
 - name: TRUST_PROXY_HOPS
   value: {{ .Values.trustProxyHops | quote }}
 - name: STORAGE_MAX_UPLOAD_MB

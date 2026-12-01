@@ -5,8 +5,9 @@
  * The app never gets access to Docker or to the database files.
  *
  * "Update now" is a task of the same list (kind 'update'), run on the server itself by
- * update.sh --panel-run (cron, installed with ./update.sh --panel on), which also records that
- * it is alive: the panel offers the button only then (updateAgent()).
+ * update.sh --panel-run (cron, installed with ./update.sh --panel on), or on a Helm install by
+ * the chart's updater CronJob (selfUpdate.enabled, files/self-update.sh). Both record that they
+ * are alive: the panel offers the button only then (updateAgent()).
  *
  * While a restore runs the backup service sets selfhost_ops.state 'maintenance': every page
  * then answers 503 with a page that reloads itself, except what the panel needs to follow it.
@@ -18,6 +19,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
+import { helmUpdater } from "./platform";
 
 export type JobKind = "backup" | "verify" | "restore" | "import" | "update";
 export type Job = {
@@ -51,7 +53,9 @@ export async function requestJob(
     // Always the newest release: the request carries nothing the server uses.
     if (!(await updateAgent()))
       throw new JobError(
-        "updates from the panel are off on this server: run sudo ./update.sh --panel on",
+        helmUpdater()
+          ? "the update agent has not run in the last 3 minutes: check the CronJob <release>-updater"
+          : "updates from the panel are off on this server: run sudo ./update.sh --panel on",
       );
     const busy = await db().unsafe(
       "select 1 from selfhost_ops.jobs where kind = 'update' and status in ('pending', 'running') limit 1",
