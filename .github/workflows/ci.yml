@@ -726,7 +726,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/ci/test-installer-cloud.sh
+        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/ci/test-installer-cloud.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -786,7 +786,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: First run installs
         run: |
-          sudo bash install.sh --yes --target docker --from "$PWD" --no-firewall --address localhost | tee first.log
+          sudo bash deploy/install.sh --yes --target docker --from "$PWD" --no-firewall --address localhost | tee first.log
           grep -q "New installation on this server" first.log
           sudo test -f /opt/ea-hub/.env
           for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
@@ -795,7 +795,7 @@ jobs:
           sudo sha256sum /opt/ea-hub/.env > env.sum
       - name: Second run updates instead
         run: |
-          sudo bash install.sh --yes --target docker --check | tee second.log
+          sudo bash deploy/install.sh --yes --target docker --check | tee second.log
           grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
           sudo sha256sum -c env.sum   # no secret or setting changed
       - name: Logs on failure
@@ -817,9 +817,10 @@ jobs:
           # The system's own commands without kubectl and helm, until the installer adds them.
           mkdir -p /tmp/sysbin
           for f in /usr/bin/* /bin/*; do
-            case "${f##*/}" in kubectl|helm) ;; *) ln -sf "$f" "/tmp/sysbin/${f##*/}" ;; esac
+            [ -d "$f" ] && continue   # folders such as /usr/bin/X11
+            case "${f##*/}" in kubectl|helm) ;; *) ln -sfn "$f" "/tmp/sysbin/${f##*/}" ;; esac
           done
-          env PATH=/tmp/sysbin HOME="$HOME" bash install.sh --yes --target kubernetes --from "$PWD" | tee first.log
+          env PATH=/tmp/sysbin HOME="$HOME" bash deploy/install.sh --yes --target kubernetes --from "$PWD" | tee first.log
           grep -q "kubectl installed" first.log
           grep -q "helm installed" first.log
           grep -q "Create the admin account" first.log
@@ -827,7 +828,7 @@ jobs:
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=5m
       - name: Second run finds the release
         run: |
-          env PATH="$HOME/.local/bin:/tmp/sysbin" bash install.sh --yes --target kubernetes --from "$PWD" | tee second.log
+          env PATH="$HOME/.local/bin:/tmp/sysbin" bash deploy/install.sh --yes --target kubernetes --from "$PWD" | tee second.log
           grep -q "kubectl found" second.log
           grep -q "EA-Hub is installed (release ea-hub in ea-hub): updating it" second.log
           grep -q "Already on" second.log
@@ -2188,7 +2189,7 @@ jobs:
       - name: install.sh on the Rancher cluster shows in Rancher's apps
         if: matrix.os == 'ubuntu-24.04'
         run: |
-          bash install.sh --yes --target kubernetes --from "$PWD" --namespace ea-hub-cli --release cli | tee cli.log
+          bash deploy/install.sh --yes --target kubernetes --from "$PWD" --namespace ea-hub-cli --release cli | tee cli.log
           grep -q "Rancher manages this cluster" cli.log
           for i in $(seq 1 30); do kubectl -n ea-hub-cli get apps.catalog.cattle.io cli >/dev/null 2>&1 && break; sleep 5; done
           kubectl -n ea-hub-cli get apps.catalog.cattle.io cli

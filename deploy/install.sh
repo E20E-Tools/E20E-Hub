@@ -3,9 +3,9 @@
 # needed, asks only what that platform needs, installs EA-Hub, and on a later run finds the
 # installation and updates it instead.
 #
-#   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | sudo bash
-#   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target kubernetes
-#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target openshift
+#   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | sudo bash
+#   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
+#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target openshift
 #
 # Options:
 #   --target T        docker | kubernetes | rancher | openshift | aws | azure | gcp (asked when

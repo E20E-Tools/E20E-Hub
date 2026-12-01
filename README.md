@@ -25,18 +25,18 @@ The installer checks what the platform needs and installs what is missing (Docke
 
 ```bash
 # Your own Linux server (Docker, HTTPS included)
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | sudo bash
 
 # The Kubernetes cluster kubectl points to (also Rancher clusters)
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target kubernetes
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
 
 # OpenShift / OKD
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target openshift
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target openshift
 
 # AWS (ECS on Fargate), Azure (Container Apps), Google Cloud (Cloud Run): best in the provider's Cloud Shell
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target aws
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target azure
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target gcp
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target aws
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target azure
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target gcp
 ```
 
 **Cloud:**
@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/ins
 - Before it creates anything, it lists the billable resources and asks.
 - Azure keeps the generated secrets in `~/.ea-hub/azure-<group>.env`, and Google Cloud keeps its Terraform state in `~/.ea-hub/gcp-<project>`. Keep those folders.
 
-Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. All options: `install.sh --help`. The sections below are the same steps by hand.
+Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. All options: `deploy/install.sh --help`. The sections below are the same steps by hand.
 
 ## Choose your platform
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh's cloud paths (AWS, Azure, Google Cloud) against stand-in CLIs that record their
+# deploy/install.sh's cloud paths (AWS, Azure, Google Cloud) against stand-in CLIs that record their
 # arguments: a first run creates, a second run updates (and keeps every secret). Nothing is
 # created in any cloud.   bash selfhost/ci/test-installer-cloud.sh
 set -euo pipefail
@@ -62,7 +62,7 @@ run() { # run <target> [env…] — the installer with the stand-ins, no questio
   local target=$1; shift
   env -i PATH="$t/bin:$sys" HOME="$t/home" CALLS="$log" STUB="$t/state" \
     EA_HUB_STATE_DIR="$t/home/.ea-hub" EA_HUB_TOOLS_DIR="$t/bin" "$@" \
-    bash "$root/install.sh" --yes --target "$target" --from "$root" </dev/null
+    bash "$root/deploy/install.sh" --yes --target "$target" --from "$root" </dev/null
 }
 check() { grep -q -- "$1" "$log" || { echo "FAIL: no call matching: $1"; echo "--- calls:"; cat "$log"; exit 1; }; }
 version=$(sed -n 's/^version: *//p' deploy/helm/ea-hub/Chart.yaml)
