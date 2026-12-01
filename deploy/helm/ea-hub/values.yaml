@@ -303,6 +303,21 @@ tracing:
 podDisruptionBudget:
   enabled: true
 
+# "Update now" in the admin panel (Helm installs only). A CronJob checks every minute for an
+# update an admin asked for, then runs `helm upgrade` of this release to the newest chart in
+# `repository` (with the backup before it and the migrations, as an update by hand).
+# Off by default: its ServiceAccount may change everything in this namespace. Leave it off when
+# Argo CD, Flux or the operator manage the release (they would put the old version back).
+selfUpdate:
+  enabled: false
+  # -- Helm repository the newer versions come from (a mirror for air-gapped clusters).
+  repository: "https://e20e-tools.github.io/ea-hub-selfhost"
+  chart: ea-hub
+  # -- helm upgrade --timeout
+  timeout: "30m"
+  # -- The image the helm binary is taken from (pulled from Docker Hub; mirror it if needed).
+  helmImage: "alpine/helm:3.22.1"
+
 # Restrict traffic to PostgreSQL (only this release's pods may connect) and to the app
 # (only the ingress controller / router namespaces you list, plus this release's jobs).
 networkPolicy:

@@ -1919,10 +1919,80 @@ jobs:
           helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values --timeout 10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           test "$(get app-db-password)" = "$db"; test "$(get postgres-password)" = "$pg"
+      - name: Update now from the admin panel (selfUpdate.enabled)
+        run: |
+          # A chart repository with a newer version of this chart (99.0.0), served in the cluster.
+          cp -r deploy/helm/ea-hub /tmp/newer
+          sed -i 's/^version: .*/version: 99.0.0/' /tmp/newer/Chart.yaml
+          mkdir -p /tmp/repo && helm package /tmp/newer -d /tmp/repo
+          helm repo index /tmp/repo --url http://chart-repo.charts.svc
+          kubectl create namespace charts
+          kubectl -n charts create configmap repo --from-file=/tmp/repo
+          kubectl -n charts apply -f - <<'EOF'
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata: { name: chart-repo }
+          spec:
+            selector: { matchLabels: { app: chart-repo } }
+            template:
+              metadata: { labels: { app: chart-repo } }
+              spec:
+                containers:
+                  - name: nginx
+                    image: nginx:1.27-alpine
+                    volumeMounts: [{ name: repo, mountPath: /usr/share/nginx/html }]
+                volumes: [{ name: repo, configMap: { name: repo } }]
+          EOF
+          kubectl -n charts expose deployment chart-repo --port 80
+          kubectl -n charts rollout status deploy/chart-repo --timeout=5m
+          # Turn the updater on, as the docs say.
+          helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values \
+            --set selfUpdate.enabled=true --set selfUpdate.repository=http://chart-repo.charts.svc \
+            --wait --timeout 10m
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
+          psql() { kubectl -n ea-hub exec ea-hub-postgres-0 -- psql -U postgres -d eahub -qtAc "$1"; }
+          # The agent runs every minute and records that it is alive.
+          for i in $(seq 1 30); do
+            [ -n "$(psql "select 1 from selfhost_ops.state where key = 'update_agent' and value = 'helm'")" ] && break; sleep 10
+          done
+          psql "select updated_at from selfhost_ops.state where key = 'update_agent'" | grep -q .
+          # The button, through the API, as the panel calls it.
+          kubectl -n ea-hub port-forward svc/ea-hub 8082:80 >/dev/null 2>&1 &
+          sleep 5
+          A=http://localhost:8082/api/selfhost
+          token=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"kind-admin@example.com","password":"kind-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          # Only updates: backup tasks stay with the cluster's tools.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "authorization: Bearer $token" \
+            -H 'content-type: application/json' -d '{"kind":"backup"}' "$A/backups/jobs")" = 409
+          id=$(curl -fsS -X POST -H "authorization: Bearer $token" -H 'content-type: application/json' \
+            -d '{"kind":"update"}' "$A/backups/jobs" | jq -r .job.id)
+          echo "task $id"
+          for i in $(seq 1 90); do
+            s=$(psql "select status from selfhost_ops.jobs where id = $id")
+            case "$s" in done|failed) break ;; esac; sleep 10
+          done
+          psql "select status, detail from selfhost_ops.jobs where id = $id"
+          helm history ea-hub -n ea-hub
+          test "$(psql "select status from selfhost_ops.jobs where id = $id")" = done
+          psql "select detail from selfhost_ops.jobs where id = $id" | grep -q 'updated to 99.0.0'
+          helm list -n ea-hub -o json | jq -e '.[] | select(.name == "ea-hub") | .chart == "ea-hub-99.0.0" and .status == "deployed"'
+          # The values set at install were kept, and the update took a backup first.
+          helm get values ea-hub -n ea-hub -o json | jq -e '.image.tag == "ci" and .selfUpdate.enabled == true'
+          kubectl -n ea-hub logs job/ea-hub-backup-before-upgrade -c backup | grep '\[backup\].*saved'
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=5m
+          curl -fsS http://localhost:8082/healthz | grep '"ok":true' ||
+            { kubectl -n ea-hub port-forward svc/ea-hub 8083:80 >/dev/null 2>&1 & sleep 5; curl -fsS http://localhost:8083/healthz | grep '"ok":true'; }
+          # Turned off again: nothing of it is left.
+          helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values --set selfUpdate.enabled=false --wait --timeout 10m
+          if kubectl -n ea-hub get cronjob/ea-hub-updater role/ea-hub-updater 2>/dev/null; then exit 1; fi
       - name: Diagnostics on failure
         if: failure()
         run: |
           kubectl -n ea-hub get all
+          for j in $(kubectl -n ea-hub get jobs -l app.kubernetes.io/component=updater -o name); do kubectl -n ea-hub logs "$j" -c updater --tail=60 || true; done
+          helm history ea-hub -n ea-hub || true
           kubectl -n ea-hub describe pods | tail -100
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true

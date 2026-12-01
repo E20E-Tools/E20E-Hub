@@ -359,7 +359,9 @@ async function backupTasks(
   const token = bearer(request);
   const claims = token ? await adminClaims(token) : null;
   if (!claims) return json({ message: "Admins only" }, 403);
-  if (!capabilities().backupTasks)
+  // A Helm install with the chart's updater has the task list for "Update now" only.
+  const updateOnly = !capabilities().backupTasks && capabilities().selfUpdate;
+  if (!capabilities().backupTasks && !updateOnly)
     return json(
       {
         message:
@@ -377,6 +379,8 @@ async function backupTasks(
     return json({ message: "Cross-site request refused" }, 403);
   const who = typeof claims["email"] === "string" ? claims["email"] : "admin";
   try {
+    if (updateOnly && route !== "backups/jobs")
+      return json({ message: "Only updates run from the panel here." }, 409);
     if (route === "backups/upload") return json(await receiveUpload(request));
     const body = (await request.json().catch(() => ({}))) as {
       kind?: unknown;
@@ -384,6 +388,8 @@ async function backupTasks(
       id?: unknown;
       password?: unknown;
     };
+    if (updateOnly && body.kind !== "update")
+      return json({ message: "Only updates run from the panel here." }, 409);
     // Replacing the site's data needs the admin's password again, not only a session.
     if (
       (body.kind === "restore" || body.kind === "import") &&

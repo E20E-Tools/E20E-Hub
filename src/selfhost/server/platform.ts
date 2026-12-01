@@ -45,7 +45,17 @@ export function capabilities(p: Platform = platform()) {
     backupTasks: compose,
     /** Off-server copies set in the panel (the app copies the folder). */
     offsitePanel: compose,
+    /** "Update now" in the panel: update.sh --panel on (Compose), or the Helm chart's updater
+     *  CronJob (selfUpdate.enabled, which sets EA_HUB_SELF_UPDATE=helm). */
+    selfUpdate: compose || (cluster && helmUpdater()),
   };
+}
+
+/** The Helm chart's updater runs here (selfUpdate.enabled). */
+export function helmUpdater(): boolean {
+  return (
+    (process.env["EA_HUB_SELF_UPDATE"] ?? "").trim().toLowerCase() === "helm"
+  );
 }
 
 /** The update command shown with a new release. */

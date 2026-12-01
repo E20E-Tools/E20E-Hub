@@ -177,8 +177,9 @@ export async function statusReport(): Promise<Record<string, unknown>> {
         ? {
             ...latest,
             update: updateHint(latest.version),
-            // "Update now" in the panel: Docker Compose with the server's update agent on.
-            selfUpdate: capabilities().backupTasks && (await updateAgent()),
+            // "Update now" in the panel: Docker Compose with the server's update agent on, or
+            // a Helm install with the chart's updater (selfUpdate.enabled) running.
+            selfUpdate: capabilities().selfUpdate && (await updateAgent()),
           }
         : null,
     platform: platform(),

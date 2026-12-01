@@ -1,0 +1,168 @@
+{{- /* dig: values saved by an older release (helm upgrade --reuse-values) lack selfUpdate. */}}
+{{- $su := .Values.selfUpdate | default dict }}
+{{- if dig "enabled" false $su }}
+{{- /*
+"Update now" in the admin panel (Helm installs only, off by default). The app only records the
+request; this CronJob's pod runs `helm upgrade` for the release. Helm upgrades every object of
+the release, so its ServiceAccount may change everything in this namespace (and nothing outside
+it): that is why it is off by default. Not for installs managed by GitOps (Argo CD, Flux) or the
+operator, which would put the old version back.
+*/}}
+{{- $name := printf "%s-updater" (include "ea-hub.fullname" .) }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: updater
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: updater
+rules:
+  # helm upgrade of this release: every kind of object a chart version may add, in this
+  # namespace (a narrower list would make a later version fail Kubernetes' escalation check).
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: updater
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: updater
+data:
+  self-update.sh: |
+    {{- .Files.Get "files/self-update.sh" | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: updater
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            {{- include "ea-hub.selector" . | nindent 12 }}
+            app.kubernetes.io/component: updater
+        spec:
+          serviceAccountName: {{ $name }}
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          initContainers:
+            # Only the helm binary is taken from this image; the agent runs in the postgres
+            # image (psql), as the backups do.
+            - name: helm
+              image: {{ dig "helmImage" "alpine/helm:3.22.1" $su | quote }}
+              command: ["/bin/sh", "-c", "cp \"$(command -v helm)\" /tools/helm"]
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 65534
+                {{- include "ea-hub.containerSecurity" . | nindent 16 }}
+              volumeMounts:
+                - name: tools
+                  mountPath: /tools
+          containers:
+            - name: updater
+              image: {{ include "ea-hub.postgresImage" . }}
+              command: ["/bin/sh", "/agent/self-update.sh"]
+              securityContext:
+                runAsNonRoot: true
+                {{- if not .Values.openshift.enabled }}
+                runAsUser: 70
+                {{- end }}
+                {{- include "ea-hub.containerSecurity" . | nindent 16 }}
+              env:
+                - name: PGHOST
+                  value: {{ include "ea-hub.dbHost" . | quote }}
+                - name: PGPORT
+                  value: {{ include "ea-hub.dbPort" . | quote }}
+                - name: PGDATABASE
+                  value: {{ include "ea-hub.dbName" . | quote }}
+                - name: PGUSER
+                  value: {{ include "ea-hub.dbAdminUser" . | quote }}
+                {{- include "ea-hub.secretEnv" (dict "root" . "name" "PGPASSWORD" "key" "postgres-password") | nindent 16 }}
+                {{- if and (not .Values.postgres.enabled) .Values.externalDatabase.sslmode }}
+                - name: PGSSLMODE
+                  value: {{ .Values.externalDatabase.sslmode | quote }}
+                {{- end }}
+                - name: RELEASE
+                  value: {{ .Release.Name | quote }}
+                - name: NAMESPACE
+                  value: {{ .Release.Namespace | quote }}
+                - name: REPO_URL
+                  value: {{ dig "repository" "https://e20e-tools.github.io/ea-hub-selfhost" $su | quote }}
+                - name: CHART
+                  value: {{ dig "chart" "ea-hub" $su | quote }}
+                - name: TIMEOUT
+                  value: {{ dig "timeout" "30m" $su | quote }}
+                - name: HELM
+                  value: /tools/helm
+                - name: HOME
+                  value: /tmp
+                - name: HELM_CACHE_HOME
+                  value: /tmp/helm/cache
+                - name: HELM_CONFIG_HOME
+                  value: /tmp/helm/config
+                - name: HELM_DATA_HOME
+                  value: /tmp/helm/data
+              volumeMounts:
+                - name: agent
+                  mountPath: /agent
+                - name: tools
+                  mountPath: /tools
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests: { cpu: 10m, memory: 64Mi }
+                limits: { memory: 256Mi }
+          volumes:
+            - name: agent
+              configMap:
+                name: {{ $name }}
+            - name: tools
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+{{- end }}

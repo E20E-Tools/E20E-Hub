@@ -20,6 +20,7 @@ import {
   LOW_DISK,
 } from "./ops";
 import { selfhostConfig } from "./config";
+import { helmUpdater } from "./platform";
 import { offsiteTarget } from "./offsite";
 
 export type Alert = {
@@ -167,12 +168,18 @@ ${link}
           `(the backup taken before it is kept).
 ${update.detail ?? ""}
 ` +
-          `Log on the server: /var/log/ea-hub-update.log (a site of several: ea-hub-update-<name>.log)
+          (helmUpdater()
+            ? "Log: kubectl logs of the newest <release>-updater job, and helm history <release>"
+            : "Log on the server: /var/log/ea-hub-update.log (a site of several: ea-hub-update-<name>.log)") +
+          `
 ${link}
 
 ` +
           `فشل التحديث الذي بدأه ${update.requestedBy ?? "أحد المسؤولين"} من لوحة الإدارة، وعاد الخادم إلى الإصدار السابق ` +
-          "(النسخة الاحتياطية المأخوذة قبله محفوظة). السجل على الخادم: /var/log/ea-hub-update.log",
+          "(النسخة الاحتياطية المأخوذة قبله محفوظة). " +
+          (helmUpdater()
+            ? "السجل: kubectl logs لأحدث job باسم <release>-updater، و helm history <release>"
+            : "السجل على الخادم: /var/log/ea-hub-update.log"),
     });
   }
   return alerts;
@@ -185,7 +192,8 @@ async function finishedUpdate(): Promise<{
   detail: string | null;
   requestedBy: string | null;
 } | null> {
-  if (!process.env["BACKUP_DIR"]) return null; // the panel's tasks run on Docker Compose only
+  // The panel's tasks run on Docker Compose, and "Update now" with the Helm chart's updater.
+  if (!process.env["BACKUP_DIR"] && !helmUpdater()) return null;
   const rows = await db().unsafe<
     {
       id: string;
