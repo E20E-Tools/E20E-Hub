@@ -42,9 +42,10 @@ finish() { # status detail
   i=0
   # The database restarts during the upgrade when its own image changes.
   while [ $i -lt 30 ]; do
-    q -v s="$1" -v d="$2" -v id="$id" \
-      -c "update selfhost_ops.jobs set status = :'s', finished_at = now(), detail = left(:'d', 300)
-          where id = :'id'::bigint" >/dev/null && return 0
+    # psql substitutes :'variables' only in what it reads, not in -c.
+    printf '%s\n' "update selfhost_ops.jobs set status = :'s', finished_at = now(),
+        detail = left(:'d', 300) where id = :'id'::bigint;" |
+      q -v s="$1" -v d="$2" -v id="$id" >/dev/null && return 0
     i=$((i + 1)); sleep 10
   done
   echo "could not record the result of task $id: $1 $2" >&2

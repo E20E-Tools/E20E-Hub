@@ -1974,6 +1974,7 @@ jobs:
             case "$s" in done|failed) break ;; esac; sleep 10
           done
           psql "select status, detail from selfhost_ops.jobs where id = $id"
+          helm history ea-hub -n ea-hub
           test "$(psql "select status from selfhost_ops.jobs where id = $id")" = done
           psql "select detail from selfhost_ops.jobs where id = $id" | grep -q 'updated to 99.0.0'
           helm list -n ea-hub -o json | jq -e '.[] | select(.name == "ea-hub") | .chart == "ea-hub-99.0.0" and .status == "deployed"'
@@ -1990,7 +1991,8 @@ jobs:
         if: failure()
         run: |
           kubectl -n ea-hub get all
-          kubectl -n ea-hub logs -l app.kubernetes.io/component=updater --tail=100 --prefix || true
+          for j in $(kubectl -n ea-hub get jobs -l app.kubernetes.io/component=updater -o name); do kubectl -n ea-hub logs "$j" -c updater --tail=60 || true; done
+          helm history ea-hub -n ea-hub || true
           kubectl -n ea-hub describe pods | tail -100
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true
