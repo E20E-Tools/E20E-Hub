@@ -23,4 +23,6 @@ adds the released bundle as `operators/ea-hub/<version>/` to
 [k8s-operatorhub/community-operators](https://github.com/k8s-operatorhub/community-operators) and
 [redhat-openshift-ecosystem/community-operators-prod](https://github.com/redhat-openshift-ecosystem/community-operators-prod)
 (signed-off commits, CI there runs its own checks). After a catalog has accepted the first one, `.github/workflows/catalogs.yml` opens
-the pull request for every new release by itself (or run it by hand for a given version).
+the pull request for every new release by itself (or run it by hand for a given version). It needs the repository secret
+`CATALOG_TOKEN`: a classic token with the `public_repo` scope of the account that opened the first
+pull requests (a fine-grained token is refused outside its own organization).
