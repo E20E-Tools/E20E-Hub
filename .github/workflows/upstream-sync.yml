@@ -26,6 +26,9 @@ env:
   UPSTREAM_REPO: E20E-Tools/ea-hub-v2
   UPSTREAM_BRANCH: main
   SYNC_BRANCH: upstream-sync
+  # gh works on this repository: with the "upstream" git remote added below, it would
+  # otherwise pick the original project and fail with "Head ref must be a branch".
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   sync:
