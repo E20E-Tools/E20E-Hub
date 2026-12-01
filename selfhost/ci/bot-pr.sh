@@ -5,6 +5,8 @@
 #
 #   selfhost/ci/bot-pr.sh <branch> <title> <path>...
 #   BOT_PR_BODY='...' selfhost/ci/bot-pr.sh ...    the pull request's description (default: a short note)
+#   BOT_PR_AUTOMERGE=1 selfhost/ci/bot-pr.sh ...   merge it by itself once its required checks pass
+#                                                  (files CI regenerates; never for a release)
 set -euo pipefail
 branch=${1:?usage: bot-pr.sh <branch> <title> <path>...}
 title=${2:?usage: bot-pr.sh <branch> <title> <path>...}
@@ -33,4 +35,9 @@ if [ -z "$open" ]; then
 else
   [ -z "${BOT_PR_BODY:-}" ] || gh pr edit "$open" --body "$body"
   echo "pull request #$open updated"
+fi
+if [ "${BOT_PR_AUTOMERGE:-}" = 1 ]; then
+  # Needs "Allow auto-merge" in the repository settings; the required checks still decide.
+  gh pr merge "$branch" --auto --squash ||
+    echo "::warning::auto-merge could not be turned on (Settings > General > Allow auto-merge): merge it by hand"
 fi

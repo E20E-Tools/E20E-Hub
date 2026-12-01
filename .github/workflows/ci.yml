@@ -73,9 +73,16 @@ jobs:
         env:
           # The app's least-privilege login role, exactly as in production.
           SELFHOST_TEST_DATABASE_URL: postgres://eahub_app:ci-app-password@localhost:5432/eahub
-        # The newsletter delivery test (an ea-hub-v2 file) depends on the date: it fails on the
-        # last day of a month after 21:00 UTC. Not used by the self-host: left out here.
-        run: npx vitest run --exclude src/test/newsletter-delivery.test.ts --exclude '**/node_modules/**'
+        # The newsletter delivery test (an ea-hub-v2 file) counted months in UTC, not Asia/Riyadh
+        # as the code does, and failed on the last day of a month after 21:00 UTC. Fixed in
+        # ea-hub-v2 (#13): left out only while the synced copy is still the old one.
+        run: |
+          skip=()
+          if ! grep -q "now() at time zone 'Asia/Riyadh')-interval '1 month'" src/test/newsletter-delivery.test.ts; then
+            echo "::notice::newsletter-delivery.test.ts is still the date-dependent version: left out until the upstream sync brings the fix"
+            skip=(--exclude src/test/newsletter-delivery.test.ts --exclude '**/node_modules/**')
+          fi
+          npx vitest run "${skip[@]}"
       - name: Uploads on S3 (test S3 server) — signer, blob store and the storage API
         env:
           SELFHOST_TEST_DATABASE_URL: postgres://eahub_app:ci-app-password@localhost:5432/eahub
@@ -228,7 +235,7 @@ jobs:
           PY
       - name: Red Hat chart-verifier (community profile)
         run: |
-          docker run --rm -v "$PWD/deploy/helm:/charts:z" quay.io/redhat-certification/chart-verifier:latest             verify --set profile.vendortype=community -x chart-testing /charts/ea-hub > /tmp/report.yaml || true
+          docker run --rm -v "$PWD/deploy/helm:/charts:z" quay.io/redhat-certification/chart-verifier:1.16.2             verify --set profile.vendortype=community -x chart-testing /charts/ea-hub > /tmp/report.yaml || true
           cat /tmp/report.yaml
           python3 - <<'PY'
           import yaml
@@ -243,6 +250,7 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+          BOT_PR_AUTOMERGE: "1" # regenerated files: merged by themselves once CI passes
         run: |
           bash selfhost/ci/bot-pr.sh bot/kubernetes-manifests "chore: regenerate deploy/kubernetes from the Helm chart" deploy/kubernetes
       - name: Note when manifests differ (pull requests)
@@ -1448,6 +1456,7 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+          BOT_PR_AUTOMERGE: "1"
         run: |
           bash selfhost/ci/bot-pr.sh bot/azure-template "chore: regenerate deploy/cloud/azure/azuredeploy.json from main.bicep" deploy/cloud/azure/azuredeploy.json
 

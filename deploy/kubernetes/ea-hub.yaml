@@ -257,10 +257,14 @@ data:
     
     backup_now() {
       name=$(date -u +%Y-%m-%d_%H%M)
-      # Never replace an existing backup (one a restore is about to use may have this minute's name).
-      while [ -e "$BACKUPS/$name" ]; do sleep 5; name=$(date -u +%Y-%m-%d_%H%M); done
+      # Never replace an existing backup (one a restore is about to use may have this minute's name),
+      # and never share a name with another backup started in the same minute (the daily one of the
+      # backup service and the one before the migrations, when the site starts in the backup hour):
+      # creating the .partial folder claims the name, the other waits for the next minute.
+      while [ -e "$BACKUPS/$name" ] || ! mkdir "$BACKUPS/$name.partial" 2>/dev/null; do
+        sleep 5; name=$(date -u +%Y-%m-%d_%H%M)
+      done
       dir="$BACKUPS/$name"
-      mkdir -p "$dir.partial"
       # selfhost_ops (tasks, maintenance flag) is never in a backup: a restore must not bring it back.
       pg_dump --format=custom --no-owner --exclude-schema=selfhost_ops --file="$dir.partial/database.dump"
       if [ -d "$STORAGE" ]; then

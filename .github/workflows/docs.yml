@@ -48,6 +48,7 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+          BOT_PR_AUTOMERGE: "1"
         run: |
           bash selfhost/ci/bot-pr.sh bot/deployment-guide "docs: rebuild the PDF and Word deployment guide" docs/en/EA-Hub-Deployment-Guide.pdf docs/en/EA-Hub-Deployment-Guide.docx docs/en/.guide-source
 
