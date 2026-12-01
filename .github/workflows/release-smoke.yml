@@ -1,0 +1,96 @@
+# Weekly: installs the newest published release the way a customer does, from what is published
+# (not from this repository's code): the images on ghcr.io and the chart in the Helm repository.
+# Catches a broken or missing image, chart or repository before a customer does.
+#   compose  the release's files, its image, then the first-visit setup page and the version
+#   helm     helm repo add + helm install of the release's chart on kind
+name: Release smoke test
+
+on:
+  schedule:
+    - cron: "41 6 * * 3"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to test, for example 1.6.0 (default: the latest)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.inputs.version }}
+        run: |
+          if [ -n "$WANT" ]; then tag="v${WANT#v}"; else tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName); fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Testing $tag"
+
+  compose:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - name: Published image, as the setup wizard installs it
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          v=${TAG#v}
+          {
+            echo "APP_URL=http://localhost:8080"
+            echo "SITE_ADDRESS=:80"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
+            echo "WITH_LOCAL_MODEL=0"
+            echo "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:$v'"
+          } > .env
+          bash selfhost/ci/retry.sh docker compose pull -q
+          docker compose up -d
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          # No admin yet: the first visit goes to the setup page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/setup)" = 200
+          docker compose exec -T app printenv EA_HUB_VERSION | grep -qx "$v"
+          echo "Docker Compose: $TAG runs"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
+
+  helm:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      - name: helm install from the published repository
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          v=${TAG#v}
+          bash selfhost/ci/retry.sh helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
+          helm repo update ea-hub
+          helm search repo ea-hub/ea-hub --version "$v" | grep -q "$v"
+          helm show chart oci://ghcr.io/e20e-tools/charts/ea-hub --version "$v" | grep -qx "version: $v"
+          helm install ea-hub ea-hub/ea-hub --version "$v" -n ea-hub --create-namespace \
+            --set appUrl=http://localhost:8080 --timeout 10m
+          kubectl -n ea-hub rollout status statefulset/ea-hub-postgres --timeout=10m
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
+          kubectl -n ea-hub get deploy ea-hub -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -q ":$v$"
+          echo "Helm: chart $v runs"
+      - name: State on failure
+        if: failure()
+        run: |
+          kubectl -n ea-hub get pods,events || true
+          kubectl -n ea-hub logs deploy/ea-hub --tail=80 || true

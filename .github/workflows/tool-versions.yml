@@ -1,0 +1,29 @@
+# Weekly: the tools CI downloads by a fixed version (Helm 3, helm-unittest, CloudNativePG,
+# operator-sdk, Prometheus' promtool, chart-verifier) move to their newest release within the
+# same major version, as a pull request whose CI tests them. Dependabot does the same for actions
+# and images in Dockerfiles and compose files (.github/dependabot.yml).
+name: Tool versions
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Newest versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash selfhost/ci/bump-tools.sh
+      - name: Pull request
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+          BOT_PR_BODY: "Newer releases of the tools CI downloads by a fixed version (selfhost/ci/bump-tools.sh). Merge it once its checks pass."
+        run: |
+          bash selfhost/ci/bot-pr.sh bot/tool-versions "ci: newer versions of the tools CI downloads" .github/workflows/ci.yml
