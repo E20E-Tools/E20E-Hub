@@ -1280,8 +1280,9 @@ shop             https://shop.example.com                     up         v1.6.0 
 selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w">             </span><span class="c1"># update it (asks first; --yes does not)</span>
 selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w"> </span>--version<span class="w"> </span>v1.6.1
 sudo<span class="w"> </span>selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w"> </span>--auto<span class="w"> </span>weekly<span class="w">   </span><span class="c1"># by itself every Sunday 03:17</span>
+sudo<span class="w"> </span>selfhost/scripts/instances.sh<span class="w"> </span>update<span class="w"> </span>shop<span class="w"> </span>--panel<span class="w"> </span>on<span class="w">      </span><span class="c1"># an "Update now" button in that site's admin panel</span>
 </code></pre></div>
-<p>Automatic updates get one schedule per site (<code>/etc/cron.d/ea-hub-update-&lt;name&gt;</code>) and one log per site (<code>/var/log/ea-hub-update-&lt;name&gt;.log</code>). Update one site first and check it before the others.</p>
+<p>Automatic updates and "Update now" get one schedule per site (<code>/etc/cron.d/ea-hub-update-&lt;name&gt;</code>, <code>/etc/cron.d/ea-hub-panel-update-&lt;name&gt;</code>) and one log per site (<code>/var/log/ea-hub-update-&lt;name&gt;.log</code>). "Update now" updates only the site whose admin clicked it, and the admins of that site get an e-mail with the result. Update one site first and check it before the others.</p>
 <p><strong>The gateway and <code>instances.sh</code></strong> come from the files of the main folder (<code>/opt/ea-hub</code>). Update them with:</p>
 <div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>update<span class="w">          </span><span class="c1"># this folder → newest release; restarts the gateway (a second or two)</span>
 </code></pre></div>
