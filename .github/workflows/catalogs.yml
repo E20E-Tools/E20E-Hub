@@ -9,8 +9,7 @@
 # Runs after the Publish workflow of a version tag (the release's bundle is attached to it), or by
 # hand for a given version. Needs CATALOG_TOKEN: a classic token with public_repo of the account
 # that forks the catalogs (a fine-grained token cannot open pull requests in repositories outside
-# its owner, GitHub answers 403). Without it the run uses UPSTREAM_TOKEN, and with neither it says
-# so and stops.
+# its owner, GitHub answers 403). Without it the run says so (a warning) and stops.
 name: Catalogs
 
 on:
@@ -54,10 +53,13 @@ jobs:
 
       - name: Pull request to ${{ matrix.catalog }}
         env:
-          GH_TOKEN: ${{ secrets.CATALOG_TOKEN || secrets.UPSTREAM_TOKEN }}
+          GH_TOKEN: ${{ secrets.CATALOG_TOKEN }}
           CATALOG: ${{ matrix.catalog }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then echo "::warning::neither CATALOG_TOKEN nor UPSTREAM_TOKEN is set: nothing offered"; exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::CATALOG_TOKEN is not set: $VERSION was not offered to $CATALOG. Add the secret (a classic token with public_repo, deploy/operator/README.md), then run this workflow by hand for $VERSION."
+            exit 0
+          fi
           # What the catalog lists: nothing yet means the first pull request is still under review.
           # On a 404 gh prints the error body to stdout: keep only names that are versions.
           have=$(gh api "repos/$CATALOG/contents/operators/ea-hub" --jq '.[]|select(.type=="dir")|.name' 2>/dev/null |
