@@ -726,7 +726,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh install.sh setup.sh selfhost/scripts/mount-offsite.sh
+        run: shellcheck -S warning prepare-server.sh install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/ci/test-installer-cloud.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -814,8 +814,12 @@ jobs:
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
       - name: First run installs (tools downloaded)
         run: |
-          # Only the system's own folders: no kubectl or helm until the installer adds them.
-          env PATH=/usr/bin:/bin HOME="$HOME" bash install.sh --yes --target kubernetes --from "$PWD" | tee first.log
+          # The system's own commands without kubectl and helm, until the installer adds them.
+          mkdir -p /tmp/sysbin
+          for f in /usr/bin/* /bin/*; do
+            case "${f##*/}" in kubectl|helm) ;; *) ln -sf "$f" "/tmp/sysbin/${f##*/}" ;; esac
+          done
+          env PATH=/tmp/sysbin HOME="$HOME" bash install.sh --yes --target kubernetes --from "$PWD" | tee first.log
           grep -q "kubectl installed" first.log
           grep -q "helm installed" first.log
           grep -q "Create the admin account" first.log
@@ -823,7 +827,8 @@ jobs:
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=5m
       - name: Second run finds the release
         run: |
-          env PATH="$HOME/.local/bin:/usr/bin:/bin" bash install.sh --yes --target kubernetes --from "$PWD" | tee second.log
+          env PATH="$HOME/.local/bin:/tmp/sysbin" bash install.sh --yes --target kubernetes --from "$PWD" | tee second.log
+          grep -q "kubectl found" second.log
           grep -q "EA-Hub is installed (release ea-hub in ea-hub): updating it" second.log
           grep -q "Already on" second.log
       - name: State on failure
@@ -831,6 +836,16 @@ jobs:
         run: |
           kubectl -n ea-hub get pods,events || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=80 || true
+
+  # install.sh's cloud paths (AWS, Azure, Google Cloud) against stand-in CLIs that record their
+  # arguments: create, then update with every secret kept. Nothing is created in any cloud.
+  installer-cloud:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash selfhost/ci/test-installer-cloud.sh
 
   # The setup wizard exactly as the docs run it (./setup.sh, answers typed at the prompts),
   # twice: the second run must keep every secret and the admin account.
@@ -2531,7 +2546,7 @@ jobs:
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:

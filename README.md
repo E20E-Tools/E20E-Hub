@@ -32,9 +32,19 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/ins
 
 # OpenShift / OKD
 curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target openshift
+
+# AWS (ECS on Fargate), Azure (Container Apps), Google Cloud (Cloud Run): best in the provider's Cloud Shell
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target aws
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target azure
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target gcp
 ```
 
-Without questions: add `--yes --address hub.example.com`. To see what it would do: add `--check`. All options: `install.sh --help`. The sections below are the same steps by hand, and the cloud services (Azure, AWS, Google Cloud), which this installer does not cover yet.
+**Cloud:**
+- The installer never asks for your cloud keys. When you are not signed in, it starts the provider's own sign-in (`aws configure`, `az login`, `gcloud auth login`).
+- Before it creates anything, it lists the billable resources and asks.
+- Azure keeps the generated secrets in `~/.ea-hub/azure-<group>.env`, and Google Cloud keeps its Terraform state in `~/.ea-hub/gcp-<project>`. Keep those folders.
+
+Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. All options: `install.sh --help`. The sections below are the same steps by hand.
 
 ## Choose your platform
 

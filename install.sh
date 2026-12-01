@@ -8,7 +8,9 @@
 #   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target openshift
 #
 # Options:
-#   --target T        docker | kubernetes | rancher | openshift (asked when not given)
+#   --target T        docker | kubernetes | rancher | openshift | aws | azure | gcp (asked when
+#                     not given). Cloud: run it where the provider's CLI is signed in, e.g. its
+#                     Cloud Shell; a missing CLI is installed into your home folder.
 #   --address A       the site's domain (or the server's IP on Docker)
 #   --namespace N     Kubernetes namespace (default ea-hub)
 #   --release R       Helm release name (default ea-hub)
@@ -125,7 +127,9 @@ if [ -z "$TARGET" ]; then
     info "1) docker      this server (Docker Compose, HTTPS included)"
     info "2) kubernetes  the cluster kubectl points to (also Rancher clusters)"
     info "3) openshift   an OpenShift / OKD cluster"
-    info "Cloud services (AWS, Azure, Google Cloud): see the README for now."
+    info "4) aws         AWS ECS on Fargate (CloudFormation)"
+    info "5) azure       Azure Container Apps"
+    info "6) gcp         Google Cloud Run (Terraform)"
     ask TARGET "Choice" "$guess"
   fi
 fi
@@ -134,8 +138,10 @@ case "$TARGET" in
   2|kubernetes|k8s|helm) TARGET=kubernetes ;;
   rancher) TARGET=rancher ;;
   3|openshift|okd) TARGET=openshift ;;
-  aws|azure|gcp|google) fail "$TARGET: not in this installer yet. Follow the README section for it." ;;
-  *) fail "Unknown target: $TARGET (docker, kubernetes, rancher or openshift)" ;;
+  4|aws|ecs) TARGET=aws ;;
+  5|azure|aca) TARGET=azure ;;
+  6|gcp|google|cloudrun) TARGET=gcp ;;
+  *) fail "Unknown target: $TARGET (docker, kubernetes, rancher, openshift, aws, azure or gcp)" ;;
 esac
 
 # ================================================================ Docker (own server)
@@ -344,7 +350,235 @@ kubernetes_target() {
   info "Run this installer again later to update EA-Hub."
 }
 
+# ================================================================ cloud services
+# The installer never asks for cloud credentials: the provider's CLI signs in itself (its own
+# login command, in your terminal or browser). In the provider's Cloud Shell the CLI is there
+# and signed in already.
+TERRAFORM_VERSION=1.17.2
+STATE=${EA_HUB_STATE_DIR:-$HOME/.ea-hub}
+
+secret() { openssl rand -hex "${1:-32}" 2>/dev/null || head -c "${1:-32}" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+release_file() { # release_file <path in the repository> <local file>
+  if [ -n "$FROM" ]; then cp "$FROM/$1" "$2"
+  else curl -fsSL "https://raw.githubusercontent.com/$REPO/$TAG/$1" -o "$2" || fail "Could not download $1 of $TAG."; fi
+}
+use_tools_dir() { case ":$PATH:" in *":$TOOLS:"*) ;; *) PATH="$TOOLS:$PATH" ;; esac; mkdir -p "$TOOLS"; }
+billable() { # billable "what is created" — shown, then confirmed, before anything is created
+  bold "This creates billable resources in your account"
+  local line
+  while IFS= read -r line; do info "- $line"; done <<<"$1"
+  info "The provider bills them until you delete them (see the README section for deleting)."
+  confirm "Create them now?" || fail "Stopped: nothing was created."
+}
+signed_in() { # signed_in "check command" "login command" "name"
+  if eval "$1" >/dev/null 2>&1; then ok "$3: signed in"; return; fi
+  [ "$CHECK" = 1 ] && { info "would ask you to sign in: $2"; return; }
+  [ "$YES" = 1 ] && fail "$3: not signed in. Run: $2 (or use the provider's Cloud Shell), then run this again."
+  info "$3: not signed in. The provider's own sign-in starts now ($2)."
+  eval "$2" <"$TTY" || fail "Sign-in did not finish."
+  eval "$1" >/dev/null 2>&1 || fail "$3: still not signed in."
+}
+
+# ------------------------------------------------ AWS (ECS on Fargate, CloudFormation)
+aws_target() {
+  use_tools_dir
+  bold "1. AWS CLI"
+  if have aws; then ok "aws found"
+  elif [ "$CHECK" = 1 ]; then info "would install the AWS CLI into $HOME/.local/aws-cli"
+  else
+    [ "$(uname -s)" = Linux ] || fail "Install the AWS CLI (https://aws.amazon.com/cli/), or use AWS CloudShell, then run this again."
+    have unzip || fail "unzip is needed to install the AWS CLI: install it (apt install unzip), then run this again."
+    local tmp; tmp=$(mktemp -d)
+    info "Installing the AWS CLI into $HOME/.local/aws-cli (from awscli.amazonaws.com)"
+    curl -fsSL -o "$tmp/awscli.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip"
+    unzip -q "$tmp/awscli.zip" -d "$tmp"
+    "$tmp/aws/install" -i "$HOME/.local/aws-cli" -b "$TOOLS" --update >/dev/null
+    rm -rf "$tmp"; ok "aws installed"
+  fi
+  signed_in "aws sts get-caller-identity" "aws configure" "AWS"
+  local region
+  region=$(aws configure get region 2>/dev/null || true); region=${AWS_REGION:-${AWS_DEFAULT_REGION:-$region}}
+  [ -n "$region" ] || ask region "AWS region" "eu-central-1"
+  export AWS_REGION=$region
+  local stack=${EA_HUB_STACK:-ea-hub} tpl; tpl=$(mktemp)
+  release_file deploy/cloud/aws/ea-hub.cfn.yaml "$tpl"
+
+  local status
+  status=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || true)
+  case "$status" in
+    ROLLBACK_COMPLETE|ROLLBACK_FAILED|DELETE_FAILED)
+      fail "The stack $stack is $status (a failed first creation): delete it (README, AWS section), then run this again." ;;
+    *_IN_PROGRESS) fail "The stack $stack is busy ($status): run this again when it is done." ;;
+  esac
+  if [ -n "$status" ]; then
+    bold "2. EA-Hub runs in the stack $stack ($region): updating it"
+    # The release's template with the new image; every other parameter keeps its value, and the
+    # secrets stay in Secrets Manager. The database is snapshotted by RDS before replacements.
+    confirm "Update to $VERSION?" || fail "Stopped."
+    run aws cloudformation deploy --stack-name "$stack" --template-file "$tpl" --capabilities CAPABILITY_IAM \
+      --no-fail-on-empty-changeset --parameter-overrides "Image=ghcr.io/e20e-tools/ea-hub-selfhost:$VERSION"
+  else
+    bold "2. Settings"
+    local admin="" free=n params=("Image=ghcr.io/e20e-tools/ea-hub-selfhost:$VERSION")
+    info "Admin e-mail: empty = create the admin in the browser at <Url>/setup (recommended)."
+    ask admin "Admin e-mail" "${EA_HUB_ADMIN_EMAIL:-}"
+    [ -n "$admin" ] && params+=("AdminEmail=$admin")
+    ask free "Is this account on the AWS Free plan (small database, 1-day backups)? y/n" "n"
+    case "$free" in [yY]*) params+=(DbInstanceClass=db.t4g.micro DbBackupRetentionDays=1) ;; esac
+    [ "$CHECK" = 1 ] || billable "A VPC with a NAT gateway, an Application Load Balancer and CloudFront (HTTPS)
+ECS on Fargate (the app), RDS PostgreSQL 16, EFS (uploads), Secrets Manager
+Region $region, stack $stack: 15 to 25 minutes"
+    run aws cloudformation deploy --stack-name "$stack" --template-file "$tpl" --capabilities CAPABILITY_IAM \
+      --parameter-overrides "${params[@]}"
+  fi
+  rm -f "$tpl"
+  [ "$CHECK" = 1 ] && return
+  local url setup
+  url=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='Url'].OutputValue" --output text)
+  setup=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='SetupCode'].OutputValue" --output text)
+  ok "EA-Hub $VERSION is running: $url"
+  [ -n "$setup" ] && [ "$setup" != None ] && info "Setup code for the first admin: $setup"
+  info "Run this installer again later to update EA-Hub."
+}
+
+# ------------------------------------------------ Azure (Container Apps)
+azure_target() {
+  use_tools_dir
+  bold "1. Azure CLI"
+  if have az; then ok "az found"
+  elif [ "$CHECK" = 1 ]; then info "would install the Azure CLI into $HOME/.local/azure-cli"
+  else
+    have python3 || fail "Install the Azure CLI (https://aka.ms/installazurecli), or use Azure Cloud Shell, then run this again."
+    info "Installing the Azure CLI into $HOME/.local/azure-cli (from PyPI, a few minutes)"
+    python3 -m venv "$HOME/.local/azure-cli" || fail "python3 venv is missing (apt install python3-venv), or install the Azure CLI yourself."
+    "$HOME/.local/azure-cli/bin/pip" install -q azure-cli
+    ln -sf "$HOME/.local/azure-cli/bin/az" "$TOOLS/az"; ok "az installed"
+  fi
+  signed_in "az account show" "az login --use-device-code" "Azure"
+  # The containerapp commands come from an az extension: installed when needed, without asking.
+  export AZURE_EXTENSION_USE_DYNAMIC_INSTALL=yes_without_prompt
+  local rg=${EA_HUB_RESOURCE_GROUP:-} name=${EA_HUB_APP_NAME:-eahub}
+  [ -n "$rg" ] || ask rg "Resource group" "ea-hub-rg"
+  local image="ghcr.io/e20e-tools/ea-hub-selfhost:$VERSION"
+
+  if az containerapp show -n "$name" -g "$rg" >/dev/null 2>&1; then
+    bold "2. EA-Hub runs in $rg: updating it"
+    # Only the image of the app and of its scheduled jobs: the secrets and the database stay.
+    confirm "Update to $VERSION?" || fail "Stopped."
+    run az containerapp update -n "$name" -g "$rg" --image "$image" -o none
+    local job
+    for job in $(az containerapp job list -g "$rg" --query "[?starts_with(name, '$name-')].name" -o tsv 2>/dev/null); do
+      run az containerapp job update -n "$job" -g "$rg" --image "$image" -o none
+    done
+  else
+    bold "2. Settings"
+    local location admin
+    location=$(az group show -n "$rg" --query location -o tsv 2>/dev/null || true)
+    [ -n "$location" ] || ask location "Azure region" "westeurope"
+    ask admin "Admin e-mail (the first admin account)" "${EA_HUB_ADMIN_EMAIL:-}"
+    [ -n "$admin" ] || fail "Azure needs the admin e-mail: give it, or EA_HUB_ADMIN_EMAIL with --yes."
+    [ "$CHECK" = 1 ] || billable "Container Apps environment, the EA-Hub app and 3 scheduled jobs
+Azure Database for PostgreSQL Flexible Server 16 (Burstable B1ms)
+A storage account with a file share (uploads), Log Analytics
+Resource group $rg in $location: about 10 minutes"
+    # The secrets are generated here and kept in a file only you can read: the root key must
+    # never change, and Azure does not show secure parameters again.
+    mkdir -p "$STATE"; chmod 700 "$STATE"
+    local keep="$STATE/azure-$rg.env"
+    if [ "$CHECK" = 1 ]; then : # nothing is written in check mode
+    elif [ ! -f "$keep" ]; then
+      ( umask 077
+        printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\nPOSTGRES_PASSWORD=%s\nENCRYPTION_KEY=%s\nCRON_SECRET=%s\n' \
+          "$admin" "$(secret 12)" "$(secret 24)" "$(secret 32)" "$(secret 24)" >"$keep" )
+    fi
+    # shellcheck disable=SC1090
+    [ -f "$keep" ] && . "$keep"
+    local tpl; tpl=$(mktemp)
+    release_file deploy/cloud/azure/azuredeploy.json "$tpl"
+    run az group create -n "$rg" -l "$location" -o none
+    run az deployment group create -g "$rg" -n main --template-file "$tpl" -o none -p \
+      "image=$image" "adminEmail=$ADMIN_EMAIL" "adminPassword=$ADMIN_PASSWORD" \
+      "postgresPassword=$POSTGRES_PASSWORD" "encryptionKey=$ENCRYPTION_KEY" "cronSecret=$CRON_SECRET"
+    rm -f "$tpl"
+    [ "$CHECK" = 1 ] || info "The admin password and the other secrets are in $keep (only you can read it): keep it."
+  fi
+  [ "$CHECK" = 1 ] && return
+  local url
+  url=$(az deployment group show -g "$rg" -n main --query properties.outputs.url.value -o tsv 2>/dev/null || true)
+  ok "EA-Hub $VERSION is running${url:+: $url}"
+  info "Run this installer again later to update EA-Hub."
+}
+
+# ------------------------------------------------ Google Cloud (Cloud Run, Terraform)
+gcp_target() {
+  use_tools_dir
+  bold "1. Tools"
+  if have gcloud; then ok "gcloud found"
+  elif [ "$CHECK" = 1 ]; then info "would install the Google Cloud CLI into $HOME/.local/google-cloud-sdk"
+  else
+    local os arch; read -r os arch <<<"$(platform)"
+    [ "$arch" = amd64 ] && arch=x86_64; [ "$arch" = arm64 ] && arch=arm
+    info "Installing the Google Cloud CLI into $HOME/.local/google-cloud-sdk (from dl.google.com)"
+    curl -fsSL "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$os-$arch.tar.gz" | tar -xz -C "$HOME/.local"
+    ln -sf "$HOME/.local/google-cloud-sdk/bin/gcloud" "$TOOLS/gcloud"; ok "gcloud installed"
+  fi
+  if have terraform; then ok "terraform found"
+  elif [ "$CHECK" = 1 ]; then info "would install terraform $TERRAFORM_VERSION into $TOOLS"
+  else
+    have unzip || fail "unzip is needed to install terraform: install it (apt install unzip), then run this again."
+    local os arch tmp f; read -r os arch <<<"$(platform)"; tmp=$(mktemp -d)
+    f="terraform_${TERRAFORM_VERSION}_${os}_${arch}.zip"
+    curl -fsSL -o "$tmp/$f" "https://releases.hashicorp.com/terraform/$TERRAFORM_VERSION/$f"
+    curl -fsSL -o "$tmp/sums" "https://releases.hashicorp.com/terraform/$TERRAFORM_VERSION/terraform_${TERRAFORM_VERSION}_SHA256SUMS"
+    [ "$(sha256_of "$tmp/$f")" = "$(grep " $f\$" "$tmp/sums" | cut -d' ' -f1)" ] || { rm -rf "$tmp"; fail "terraform: the download does not match its checksum."; }
+    unzip -q -o "$tmp/$f" terraform -d "$TOOLS"; rm -rf "$tmp"; ok "terraform installed"
+  fi
+  signed_in "gcloud auth print-access-token" "gcloud auth login --no-launch-browser" "Google Cloud"
+  signed_in "gcloud auth application-default print-access-token" "gcloud auth application-default login --no-launch-browser" "Terraform's Google credentials"
+  local project=${EA_HUB_PROJECT:-} region=${EA_HUB_REGION:-} name=ea-hub
+  [ -n "$project" ] || project=$(gcloud config get-value project 2>/dev/null || true)
+  ask project "Google Cloud project" "$project"
+  [ -n "$project" ] || fail "A project is needed: give one with EA_HUB_PROJECT."
+  [ -n "$region" ] || ask region "Region" "europe-west1"
+  # Terraform keeps what it created in this folder: the next run updates from it.
+  local work="$STATE/gcp-$project"
+  mkdir -p "$work"; chmod 700 "$STATE"
+  release_file deploy/cloud/gcp/main.tf "$work/main.tf"
+  local vars=(-var "project=$project" -var "region=$region" -var "image_tag=$VERSION")
+  if [ -f "$work/terraform.tfstate" ]; then
+    bold "2. EA-Hub runs in $project ($region): updating it"
+    confirm "Update to $VERSION?" || fail "Stopped."
+    # terraform.tfvars in that folder keeps the first run's answers (the admin e-mail).
+  elif gcloud run services describe "$name" --region "$region" --project "$project" >/dev/null 2>&1; then
+    # Installed from another computer (its Terraform folder is not here): only the image moves.
+    bold "2. EA-Hub runs in $project ($region), installed from elsewhere: updating its image"
+    confirm "Update to $VERSION?" || fail "Stopped."
+    local cur; cur=$(gcloud run services describe "$name" --region "$region" --project "$project" --format='value(spec.template.spec.containers[0].image)')
+    run gcloud run services update "$name" --region "$region" --project "$project" --image "${cur%:*}:$VERSION" --quiet
+    [ "$CHECK" = 1 ] || ok "EA-Hub $VERSION is running. Keep updating from the computer that has $work, or from here."
+    return
+  else
+    bold "2. Settings"
+    local admin; ask admin "Admin e-mail (the first admin account)" "${EA_HUB_ADMIN_EMAIL:-}"
+    [ -n "$admin" ] || fail "Google Cloud needs the admin e-mail: give it, or EA_HUB_ADMIN_EMAIL with --yes."
+    [ "$CHECK" = 1 ] || printf 'admin_email = "%s"\n' "$admin" >"$work/terraform.tfvars"
+    [ "$CHECK" = 1 ] && vars+=(-var "admin_email=$admin")
+    [ "$CHECK" = 1 ] || billable "Cloud Run (the app), Cloud SQL PostgreSQL 16 (db-custom-1-3840)
+A Cloud Storage bucket (uploads), Secret Manager, Cloud Scheduler, an Artifact Registry mirror
+Project $project, region $region: about 15 minutes"
+  fi
+  run terraform -chdir="$work" init -input=false -upgrade >/dev/null
+  run terraform -chdir="$work" apply -input=false -auto-approve "${vars[@]}"
+  [ "$CHECK" = 1 ] && return
+  ok "EA-Hub $VERSION is running: $(terraform -chdir="$work" output -raw url)"
+  info "First admin password: terraform -chdir=$work output -raw admin_password"
+  info "Keep $work: Terraform updates EA-Hub from it. Run this installer again later to update."
+}
+
 case "$TARGET" in
   docker) docker_target ;;
   kubernetes|rancher|openshift) kubernetes_target ;;
+  aws) aws_target ;;
+  azure) azure_target ;;
+  gcp) gcp_target ;;
 esac
