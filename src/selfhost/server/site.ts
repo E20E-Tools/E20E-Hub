@@ -205,7 +205,10 @@ export function certificateOf(
       host: caddyHost(),
       port: 443,
       servername: name,
-      rejectUnauthorized: false,
+      // On purpose: this only reads the certificate Caddy serves, to show it in the panel
+      // (also Caddy's own local one, which no system trusts). Nothing is sent over this
+      // connection; it is closed as soon as the certificate is read.
+      rejectUnauthorized: false, // CodeQL alert #14: dismissed as intended for this reason
       timeout: timeoutMs,
     });
     const done = (e?: Error) => {

@@ -212,7 +212,7 @@ const report = [
   "|---|---|---|---|",
   ...rows.map(
     (r) =>
-      `| \`${r.path}\` | ${r.lang} | ${Math.round(r.sim * 100)}% | ${r.problems.length ? r.problems.join("<br>").replace(/\|/g, "\\|") : "same"} |`,
+      `| \`${r.path}\` | ${r.lang} | ${Math.round(r.sim * 100)}% | ${r.problems.length ? r.problems.join("<br>").replace(/[\\|]/g, "\\$&") : "same"} |`,
   ),
   "",
 ].join("\n");
