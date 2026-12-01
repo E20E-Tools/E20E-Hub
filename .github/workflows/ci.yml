@@ -2183,6 +2183,15 @@ jobs:
           curl -fsS "http://$EAHUB/healthz" | grep -q '"ok":true'
           test "$(kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
           test "$(kubectl -n ea-hub get pod ea-hub-postgres-0 -o jsonpath='{.spec.securityContext.runAsUser}')" = 70
+      # install.sh on a Rancher cluster: a Helm release it installs is listed in Rancher under
+      # Apps → Installed Apps, as the installer says.
+      - name: install.sh on the Rancher cluster shows in Rancher's apps
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          bash install.sh --yes --target kubernetes --from "$PWD" --namespace ea-hub-cli --release cli | tee cli.log
+          grep -q "Rancher manages this cluster" cli.log
+          for i in $(seq 1 30); do kubectl -n ea-hub-cli get apps.catalog.cattle.io cli >/dev/null 2>&1 && break; sleep 5; done
+          kubectl -n ea-hub-cli get apps.catalog.cattle.io cli
       - name: Diagnostics on failure
         if: failure()
         run: |
