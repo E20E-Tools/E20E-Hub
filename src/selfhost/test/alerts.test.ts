@@ -124,6 +124,24 @@ describe("e-mail alerts", () => {
     expect(await runAlerts(clock)).toEqual(["version"]);
   });
 
+  it("gives the update command of the platform in the release mail", async () => {
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.0",
+      url: "u",
+      publishedAt: "",
+    });
+    ops.listBackups.mockResolvedValue(null);
+    vi.stubEnv("EA_HUB_PLATFORM", "kubernetes");
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["version"]);
+    const text = String(
+      (mail.sendMail.mock.calls[0]![0] as { text?: string }).text,
+    );
+    expect(text).toContain("helm upgrade ea-hub ea-hub/ea-hub --version 1.5.0");
+    expect(text).not.toContain("update.sh");
+    vi.stubEnv("EA_HUB_PLATFORM", "");
+  });
+
   it("does nothing without mail or when turned off, and retries a failed delivery", async () => {
     ops.latestRelease.mockResolvedValue({
       version: "1.5.0",

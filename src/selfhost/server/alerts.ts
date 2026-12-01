@@ -20,7 +20,7 @@ import {
   LOW_DISK,
 } from "./ops";
 import { selfhostConfig } from "./config";
-import { helmUpdater } from "./platform";
+import { helmUpdater, updateHint } from "./platform";
 import { offsiteTarget } from "./offsite";
 
 export type Alert = {
@@ -142,9 +142,10 @@ ${link}
       subject: `EA-Hub ${latest.version} is available / إصدار جديد متاح`,
       text:
         `EA-Hub ${latest.version} is published (this server runs ${version}).\n` +
-        `Update on the server: cd /opt/ea-hub && sudo ./update.sh\n${latest.url}\n\n` +
+        // The command for this platform (Compose, Helm, OpenShift, cloud), as in the panel.
+        `To update: ${updateHint(latest.version)}\n${latest.url}\n\n` +
         `صدر EA-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
-        "للتحديث على الخادم: cd /opt/ea-hub && sudo ./update.sh",
+        `للتحديث: ${updateHint(latest.version)}`,
     });
   const update = await finishedUpdate();
   if (update) {

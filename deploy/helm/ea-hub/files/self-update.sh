@@ -52,24 +52,31 @@ finish() { # status detail
 }
 
 out=/tmp/update.log
+# The task's result in the panel: one plain line (Helm's full output is in this pod's log).
+err() { grep -m 1 -i '^error' "$out" | cut -c1-200; }
 run() {
+  result="could not read the chart repository $REPO_URL"
   "$HELM" repo add ea-hub-updates "$REPO_URL" --force-update >/dev/null &&
     current=$("$HELM" list -n "$NAMESPACE" -f "^${RELEASE}\$" -o json |
       sed -n 's/.*"chart":"[^"]*-\([0-9][0-9.]*\)".*/\1/p') &&
     newest=$("$HELM" search repo "ea-hub-updates/$CHART" -o json |
-      sed -n 's/.*"version":"\([0-9][0-9.]*\)".*/\1/p' | head -n 1) || return 1
-  [ -n "$newest" ] || { echo "no chart $CHART in $REPO_URL"; return 1; }
+      sed -n 's/.*"version":"\([0-9][0-9.]*\)".*/\1/p' | head -n 1) || { result="$result: $(err)"; return 1; }
+  [ -n "$newest" ] || { result="no chart $CHART in $REPO_URL"; return 1; }
   echo "installed: ${current:-unknown}, newest: $newest"
-  if [ "$current" = "$newest" ]; then echo "already on $newest"; return 0; fi
+  if [ "$current" = "$newest" ]; then result="already on $newest"; return 0; fi
   # The newest, not an older one (a repository that lags behind).
   if [ "$(printf '%s\n%s\n' "$current" "$newest" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" != "$newest" ]; then
-    echo "the repository's newest ($newest) is older than the installed $current"; return 1
+    result="the repository's newest ($newest) is older than the installed $current"; return 1
   fi
-  "$HELM" upgrade "$RELEASE" "ea-hub-updates/$CHART" --version "$newest" -n "$NAMESPACE" \
-    --reset-then-reuse-values --atomic --wait --timeout "$TIMEOUT" &&
-    echo "updated to $newest"
+  if "$HELM" upgrade "$RELEASE" "ea-hub-updates/$CHART" --version "$newest" -n "$NAMESPACE" \
+    --reset-then-reuse-values --atomic --wait --timeout "$TIMEOUT"; then
+    result="updated ${current:-?} -> $newest"; return 0
+  fi
+  result="the update to $newest failed, ${current:-the previous version} runs again: $(err)"
+  return 1
 }
 if run >"$out" 2>&1; then status=done; else status=failed; fi
 cat "$out"
-finish "$status" "$(grep -v '^[[:space:]]*$' "$out" | tail -n 3 | tr '\n' ' ')"
+echo "$result"
+finish "$status" "$result"
 [ "$status" = done ]
