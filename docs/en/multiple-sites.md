@@ -102,9 +102,10 @@ selfhost/scripts/instances.sh update shop --check     # is there a newer release
 selfhost/scripts/instances.sh update shop             # update it (asks first; --yes does not)
 selfhost/scripts/instances.sh update shop --version v1.6.1
 sudo selfhost/scripts/instances.sh update shop --auto weekly   # by itself every Sunday 03:17
+sudo selfhost/scripts/instances.sh update shop --panel on      # an "Update now" button in that site's admin panel
 ```
 
-Automatic updates get one schedule per site (`/etc/cron.d/ea-hub-update-<name>`) and one log per site (`/var/log/ea-hub-update-<name>.log`). Update one site first and check it before the others.
+Automatic updates and "Update now" get one schedule per site (`/etc/cron.d/ea-hub-update-<name>`, `/etc/cron.d/ea-hub-panel-update-<name>`) and one log per site (`/var/log/ea-hub-update-<name>.log`). "Update now" updates only the site whose admin clicked it, and the admins of that site get an e-mail with the result. Update one site first and check it before the others.
 
 **The gateway and `instances.sh`** come from the files of the main folder (`/opt/ea-hub`). Update them with:
 

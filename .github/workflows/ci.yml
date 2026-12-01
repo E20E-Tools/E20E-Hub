@@ -166,10 +166,11 @@ jobs:
           docker run --rm -v /tmp/rules.yaml:/rules.yaml:ro --entrypoint promtool prom/prometheus:v3.16.0 check rules /rules.yaml
       - name: Chart unit tests (helm-unittest, Helm 3)
         run: |
+          retry="$PWD/selfhost/ci/retry.sh"
           mkdir -p /tmp/helm3 && cd /tmp/helm3
-          curl -fsSL https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz | tar xz
+          bash "$retry" bash -c 'curl -fsSL https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz | tar xz'
           H=/tmp/helm3/linux-amd64/helm
-          $H plugin install https://github.com/helm-unittest/helm-unittest --version v1.3.0
+          bash "$retry" bash -c "$H plugin uninstall unittest >/dev/null 2>&1; $H plugin install https://github.com/helm-unittest/helm-unittest --version v1.3.0"
           cd "$GITHUB_WORKSPACE" && $H unittest deploy/helm/ea-hub
       - name: checksum/secret matches the rendered Secret (no pod restart on the first upgrade)
         run: |
@@ -522,7 +523,7 @@ jobs:
           cluster_name: ea-hub
       - name: CloudNativePG operator
         run: |
-          kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.30.2/cnpg-1.30.2.yaml
+          bash selfhost/ci/retry.sh kubectl apply --server-side -f https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.30.2/cnpg-1.30.2.yaml
           kubectl -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=5m
       - name: Build image and load it into kind
         run: |
@@ -587,7 +588,7 @@ jobs:
       - name: operator-sdk bundle validate
         run: |
           base=https://github.com/operator-framework/operator-sdk/releases/download/$SDK_VERSION
-          curl -fsSLO "$base/operator-sdk_linux_amd64" && curl -fsSLO "$base/checksums.txt"
+          bash selfhost/ci/retry.sh curl -fsSLO "$base/operator-sdk_linux_amd64" && bash selfhost/ci/retry.sh curl -fsSLO "$base/checksums.txt"
           grep ' operator-sdk_linux_amd64$' checksums.txt | sha256sum -c -
           chmod +x operator-sdk_linux_amd64
           ./operator-sdk_linux_amd64 bundle validate ./deploy/operator/bundle --select-optional suite=operatorframework
@@ -1942,14 +1943,15 @@ jobs:
           docker save ea-hub-selfhost:ci -o /tmp/ea-hub.tar
       - name: A Rancher server (K3s at a version Rancher supports, cert-manager, Rancher)
         run: |
-          helm repo add rancher-stable https://releases.rancher.com/server-charts/stable
-          helm repo add jetstack https://charts.jetstack.io
-          helm repo update
+          bash selfhost/ci/retry.sh helm repo add rancher-stable https://releases.rancher.com/server-charts/stable
+          bash selfhost/ci/retry.sh helm repo add jetstack https://charts.jetstack.io
+          bash selfhost/ci/retry.sh helm repo update
           chart=$(helm show chart rancher-stable/rancher)
           echo "$chart" | grep -E '^(version|kubeVersion):'
           # K3s's newest release is often ahead of what Rancher supports ("< 1.37.0-0").
           minor=$(awk -F'[<.]' '/^kubeVersion:/{gsub(/ /,""); for(i=1;i<=NF;i++) if($i ~ /^1$/){print $(i+1)-1; exit}}' <<<"$chart")
-          curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="v1.$minor" sh -s - --write-kubeconfig-mode 644
+          # The install script downloads K3s from GitHub releases, which fails now and then.
+          bash selfhost/ci/retry.sh bash -c 'curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="v1.'"$minor"'" sh -s - --write-kubeconfig-mode 644'
           cp /etc/rancher/k3s/k3s.yaml "$KUBECONFIG"
           for i in $(seq 1 60); do kubectl get nodes 2>/dev/null | grep -q ' Ready' && break; sleep 5; done
           for i in $(seq 1 60); do kubectl -n kube-system get deploy traefik >/dev/null 2>&1 && break; sleep 5; done
