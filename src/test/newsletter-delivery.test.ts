@@ -70,7 +70,7 @@ it("confirms consent and sends a monthly digest only once, then unsubscribes", a
     expect(await n.manage(token, "confirm")).toBe(true);
     await n.addUpdate("مستجد تجريبي", "Fixture update", "/discover");
     await db.exec(
-      "update newsletter_members set confirmed_at=now()-interval '2 months'; update newsletter_updates set created_at=date_trunc('month',now())-interval '3 days'",
+      "update newsletter_members set confirmed_at=now()-interval '2 months'; update newsletter_updates set created_at=(date_trunc('month',now() at time zone 'Asia/Riyadh')-interval '3 days') at time zone 'Asia/Riyadh'",
     );
     await n.subscribe("only-radar@example.test", "en", {
       general: false,
@@ -81,11 +81,13 @@ it("confirms consent and sends a monthly digest only once, then unsubscribes", a
     )!;
     await n.manage(secondToken, "confirm");
     await db.exec(
-      "update newsletter_members set confirmed_at=now()-interval '2 months';update products set description='رادار',description_en='Radar release',updated_at=date_trunc('month',now())-interval '3 days' where id='radar'",
+      "update newsletter_members set confirmed_at=now()-interval '2 months';update products set description='رادار',description_en='Radar release',updated_at=(date_trunc('month',now() at time zone 'Asia/Riyadh')-interval '3 days') at time zone 'Asia/Riyadh' where id='radar'",
     );
+    // Months as the newsletter counts them (Asia/Riyadh), not UTC: on the last day of a month
+    // after 21:00 UTC the two differ.
     const issueMonth = (
       await db.query<{ month: string }>(
-        "select to_char(now()-interval '1 month','YYYY-MM') as month",
+        "select to_char((now() at time zone 'Asia/Riyadh')-interval '1 month','YYYY-MM') as month",
       )
     ).rows[0]!.month;
     const sources = await n.previewIssue(issueMonth);
