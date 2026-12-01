@@ -813,6 +813,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
       - name: First run installs (tools downloaded)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           # The system's own commands without kubectl and helm, until the installer adds them.
           mkdir -p /tmp/sysbin
@@ -820,7 +822,11 @@ jobs:
             [ -d "$f" ] && continue   # folders such as /usr/bin/X11
             case "${f##*/}" in kubectl|helm) ;; *) ln -sfn "$f" "/tmp/sysbin/${f##*/}" ;; esac
           done
-          env PATH=/tmp/sysbin HOME="$HOME" bash deploy/install.sh --yes --target kubernetes --from "$PWD" | tee first.log
+          # The newest published image: a release pull request names a version not published yet.
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          echo "TAG=${tag#v}" >> "$GITHUB_ENV"
+          env PATH=/tmp/sysbin HOME="$HOME" bash deploy/install.sh --yes --target kubernetes --from "$PWD" \
+            --set "image.tag=${tag#v}" | tee first.log
           grep -q "kubectl installed" first.log
           grep -q "helm installed" first.log
           grep -q "Create the admin account" first.log
