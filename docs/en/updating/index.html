@@ -839,6 +839,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Helm (Kubernetes, Rancher, OpenShift)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#update-now-in-the-admin-panel-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "Update now" in the admin panel (Helm)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1108,6 +1125,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Helm (Kubernetes, Rancher, OpenShift)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#update-now-in-the-admin-panel-helm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        "Update now" in the admin panel (Helm)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1257,6 +1291,19 @@ helm<span class="w"> </span>upgrade<span class="w"> </span>ea-hub<span class="w"
 </code></pre></div>
 <p>Use <code>--reset-then-reuse-values</code> (Helm 3.14 or newer) rather than <code>--reuse-values</code>: it keeps your settings and adds the defaults of any new setting in the new release. New pods must be ready before the old ones stop, so with two or more replicas there is no downtime. To go back: <code>helm rollback ea-hub</code>.</p>
 <p>With GitOps (Argo CD, Flux, Rancher Fleet), change the chart version in Git.</p>
+<h3 id="update-now-in-the-admin-panel-helm">"Update now" in the admin panel (Helm)<a class="headerlink" href="#update-now-in-the-admin-panel-helm" title="Permanent link">&para;</a></h3>
+<p>Off by default. To turn it on:</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>ea-hub<span class="w"> </span>oci://ghcr.io/e20e-tools/charts/ea-hub<span class="w"> </span>--version<span class="w"> </span>&lt;installed<span class="w"> </span>version&gt;<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reset-then-reuse-values<span class="w"> </span>--set<span class="w"> </span>selfUpdate.enabled<span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<p>From then on, <strong>A new version is available</strong> has an <strong>Update now</strong> button, as on Docker Compose. The app itself never gets access to Kubernetes: the button only records the request. A CronJob (<code>ea-hub-updater</code>) checks every minute, in its own pod, and runs <code>helm upgrade</code> of the release to the newest chart in the Helm repository, with <code>--reset-then-reuse-values --atomic</code>: the backup before the upgrade and the migrations run as in an update by hand, and Helm puts the previous version back if the new one does not become ready. The panel follows it and shows the result, and the admins get an e-mail. Only one update runs at a time; a request not picked up within 15 minutes is dropped. The log: <code>kubectl -n ea-hub logs job/&lt;newest ea-hub-updater-… job&gt;</code> and <code>helm history ea-hub -n ea-hub</code>.</p>
+<p>Before turning it on:</p>
+<ul>
+<li><strong>It is powerful.</strong> The updater's ServiceAccount may change everything in the release's namespace (Helm upgrades every object of the release), and nothing outside it. Keep EA-Hub in a namespace of its own.</li>
+<li><strong>Not with GitOps or the operator.</strong> Argo CD, Flux, Rancher Fleet or the OpenShift operator would put the old version back. Update through them instead.</li>
+<li><strong>Air-gapped clusters:</strong> set <code>selfUpdate.repository</code> to your mirror of the chart repository, and mirror <code>selfUpdate.helmImage</code> (<code>alpine/helm</code>, the image the helm binary is taken from).</li>
+<li>It always installs the newest chart version of the repository, including a new major version: read the release notes before you press the button.</li>
+</ul>
 <h2 id="cloud-services-aws-ecs-azure-container-apps-google-cloud-run">Cloud services (AWS ECS, Azure Container Apps, Google Cloud Run)<a class="headerlink" href="#cloud-services-aws-ecs-azure-container-apps-google-cloud-run" title="Permanent link">&para;</a></h2>
 <p>Change the image tag to the new version in your template or with the platform's command (see each platform's guide). The platform rolls out the new version, and <code>MIGRATE_ON_START=true</code> applies the database updates.</p>
 <hr />
