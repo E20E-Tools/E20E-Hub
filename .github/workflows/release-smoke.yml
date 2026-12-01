@@ -3,6 +3,8 @@
 # Catches a broken or missing image, chart or repository before a customer does.
 #   compose  the release's files, its image, then the first-visit setup page and the version
 #   helm     helm repo add + helm install of the release's chart on kind
+#   installer  the README's one command (curl … deploy/install.sh | sudo bash) with --yes on a
+#              server, then again: the second run finds the installation and updates instead
 name: Release smoke test
 
 on:
@@ -70,6 +72,33 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=80
+
+  installer:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - name: The one command from the README, no questions
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          v=${TAG#v}
+          url=https://raw.githubusercontent.com/${{ github.repository }}/main/deploy/install.sh
+          curl -fsSL "$url" | sudo bash -s -- --yes --no-firewall --address localhost --version "$v" | tee first.log
+          grep -q "New installation on this server" first.log
+          for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost/healthz | grep '"ok":true'
+          grep -q "Create the admin account: open http://localhost/setup" first.log
+          sudo grep -q "ea-hub-selfhost:$v'" /opt/ea-hub/.env
+          sudo sha256sum /opt/ea-hub/.env > env.sum
+          # Again: the installation is found and only updated (already on this version).
+          curl -fsSL "$url" | sudo bash -s -- --yes --version "$v" | tee second.log
+          grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
+          sudo sha256sum -c env.sum
+          echo "Installer: $TAG installs and updates with one command"
+      - name: Logs on failure
+        if: failure()
+        working-directory: /opt/ea-hub
+        run: sudo docker compose logs --tail=80 || true
 
   helm:
     needs: version
