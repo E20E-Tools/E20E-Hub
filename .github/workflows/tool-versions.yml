@@ -1,4 +1,4 @@
-# Weekly: the tools CI downloads by a fixed version (Helm 3, helm-unittest, CloudNativePG,
+# Weekly: the tools CI and deploy/install.sh download by a fixed version (Helm 3, helm-unittest, CloudNativePG,
 # operator-sdk, Prometheus' promtool, chart-verifier) move to their newest release within the
 # same major version, as a pull request whose CI tests them. Dependabot does the same for actions
 # and images in Dockerfiles and compose files (.github/dependabot.yml).
@@ -26,4 +26,4 @@ jobs:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
           BOT_PR_BODY: "Newer releases of the tools CI downloads by a fixed version (selfhost/ci/bump-tools.sh). Merge it once its checks pass."
         run: |
-          bash selfhost/ci/bot-pr.sh bot/tool-versions "ci: newer versions of the tools CI downloads" .github/workflows/ci.yml
+          bash selfhost/ci/bot-pr.sh bot/tool-versions "ci: newer versions of the tools CI and the installer download" .github/workflows/ci.yml deploy/install.sh
