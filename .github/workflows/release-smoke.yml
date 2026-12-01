@@ -61,8 +61,11 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           # No admin yet: the first visit goes to the setup page.
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/setup)" = 200
-          docker compose exec -T app printenv EA_HUB_VERSION | grep -qx "$v"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/setup)
+          echo "/setup: $code"; test "$code" = 200
+          # The image is distroless (no shell, no printenv): ask node. The tag name may keep its "v".
+          got=$(docker compose exec -T app node -e 'console.log(process.env.EA_HUB_VERSION)' | tr -d '\r')
+          echo "EA_HUB_VERSION: $got"; test "${got#v}" = "$v"
           echo "Docker Compose: $TAG runs"
       - name: Logs on failure
         if: failure()
