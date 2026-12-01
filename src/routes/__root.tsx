@@ -46,11 +46,21 @@ import { reloadForStaleChunk } from "@/lib/stale-chunk";
  * `dir` attributes belong to the rendered document, and changing them here
  * before hydration would leave React's view of the page out of step with the DOM.
  */
+/**
+ * A string as a JavaScript literal that is safe inside an inline <script>: JSON.stringify,
+ * plus the characters that could end the script element or the line (</script>, <!--).
+ */
+const jsString = (value: string) =>
+  JSON.stringify(value).replace(
+    /[<>/\u2028\u2029]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
 /** First-paint direction hint; with Arabic switched off it applies only inside the admin console. */
 const languageBootstrap = (arabicEnabled: boolean) =>
-  `(function(){try{var a=${arabicEnabled ? "true" : "false"}||location.pathname.indexOf("/admin")===0;if(a&&localStorage.getItem(${JSON.stringify(LANGUAGE_STORAGE_KEY)})==="ar"){var e=document.documentElement;e.style.direction="rtl";e.style.textAlign="right";}}catch(err){}})();`;
+  `(function(){try{var a=${arabicEnabled ? "true" : "false"}||location.pathname.indexOf("/admin")===0;if(a&&localStorage.getItem(${jsString(LANGUAGE_STORAGE_KEY)})==="ar"){var e=document.documentElement;e.style.direction="rtl";e.style.textAlign="right";}}catch(err){}})();`;
 /** Hides only a pending tour's middle state; the stage reveals it after applying Legacy. */
-const archyTourBootstrap = `(function(){var e=document.documentElement;if(location.pathname!=="/"||e.dataset.designTheme!=="transformation-board"||innerWidth<640||e.dataset.motion==="off"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;var forced=new URLSearchParams(location.search).get("archyTour")==="1",done=false;try{done=localStorage.getItem(${JSON.stringify(ARCHY_TOUR_KEY)})==="done";}catch(err){}if(forced||!done){e.setAttribute("data-archy-tour-pending","");e.style.setProperty("--archy-tour-board-opacity","0");}})();`;
+const archyTourBootstrap = `(function(){var e=document.documentElement;if(location.pathname!=="/"||e.dataset.designTheme!=="transformation-board"||innerWidth<640||e.dataset.motion==="off"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;var forced=new URLSearchParams(location.search).get("archyTour")==="1",done=false;try{done=localStorage.getItem(${jsString(ARCHY_TOUR_KEY)})==="done";}catch(err){}if(forced||!done){e.setAttribute("data-archy-tour-pending","");e.style.setProperty("--archy-tour-board-opacity","0");}})();`;
 
 function SiteTheme({ settings }: { settings: SiteSettings }) {
   useFontStylesheet(fontsHref(settings.headingFont, settings.bodyFont));

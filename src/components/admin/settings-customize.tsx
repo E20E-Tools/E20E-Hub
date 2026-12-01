@@ -674,7 +674,7 @@ export function CustomizeSettings({
         <div className="mt-4">
           <Button asChild variant="outline" size="sm">
             <a
-              href={`/enterprise-services?preview-theme=${theme}`}
+              href={`/enterprise-services?preview-theme=${encodeURIComponent(theme)}`}
               target="_blank"
               rel="noopener noreferrer"
             >
