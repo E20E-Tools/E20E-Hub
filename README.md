@@ -15,9 +15,26 @@
 
 > This repository is derived from the original `E20E-Tools/ea-hub-v2` and never changes it.
 
-**Contents:** [Choose your platform](#choose-your-platform) · [Docker Compose](#1-docker-compose-one-server) · [Helm](#2-kubernetes-with-helm) · [OpenShift](#3-red-hat-openshift) · [Rancher](#4-rancher) · [Plain Kubernetes YAML](#5-plain-kubernetes-yaml) · [Local Kubernetes](#6-kubernetes-on-your-computer) · [Azure](#7-azure-container-apps) · [AWS](#8-aws-ecs-on-fargate) · [Google Cloud](#9-google-cloud-run) · [No internet](#10-a-server-without-internet-air-gapped) · [After installing](#after-installing) · [Updating](#updating)
+**Contents:** [One command](#one-command) · [Choose your platform](#choose-your-platform) · [Docker Compose](#1-docker-compose-one-server) · [Helm](#2-kubernetes-with-helm) · [OpenShift](#3-red-hat-openshift) · [Rancher](#4-rancher) · [Plain Kubernetes YAML](#5-plain-kubernetes-yaml) · [Local Kubernetes](#6-kubernetes-on-your-computer) · [Azure](#7-azure-container-apps) · [AWS](#8-aws-ecs-on-fargate) · [Google Cloud](#9-google-cloud-run) · [No internet](#10-a-server-without-internet-air-gapped) · [After installing](#after-installing) · [Updating](#updating)
 
 ---
+
+## One command
+
+The installer checks what the platform needs and installs what is missing (Docker on a new server; kubectl and helm for a cluster). It asks only that platform's questions, installs EA-Hub, and prints the admin setup link. Run it again later and it finds the installation and updates it: your settings are kept and a backup is taken first.
+
+```bash
+# Your own Linux server (Docker, HTTPS included)
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | sudo bash
+
+# The Kubernetes cluster kubectl points to (also Rancher clusters)
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target kubernetes
+
+# OpenShift / OKD
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/install.sh | bash -s -- --target openshift
+```
+
+Without questions: add `--yes --address hub.example.com`. To see what it would do: add `--check`. All options: `install.sh --help`. The sections below are the same steps by hand, and the cloud services (Azure, AWS, Google Cloud), which this installer does not cover yet.
 
 ## Choose your platform
 

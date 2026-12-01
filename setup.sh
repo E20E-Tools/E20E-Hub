@@ -68,6 +68,9 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# install.sh: no questions (EA_HUB_YES=1) and the address it was given (EA_HUB_ADDRESS).
+NEW_ADDRESS=$(printf '%s' "${EA_HUB_ADDRESS:-}" | sed -E 's#^https?://##; s#/.*$##')
+[ "${EA_HUB_YES:-0}" = 1 ] && NONINTERACTIVE=1
 if [ -n "$ADDRESS" ]; then
   # Change the address only: every other answer is kept from .env, nothing is asked.
   ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
@@ -112,6 +115,10 @@ if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
   esac
 fi
 [ -n "$ADDRESS" ] && default_host=${ADDRESS%%:*}
+[ -z "$ADDRESS" ] && [ -n "$NEW_ADDRESS" ] && default_host=${NEW_ADDRESS%%:*}
+if [ -n "$NONINTERACTIVE" ] && [ -z "$default_host" ]; then
+  warn "No address given (--address) and no public IP found: EA-Hub answers on this computer only (http://localhost)."
+fi
 ask HOST "Address" "$default_host"
 HOST=$(printf '%s' "$HOST" | sed -E 's#^https?://##; s#/.*$##')
 HTTP_PORT=$(old HTTP_PORT 80)

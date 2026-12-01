@@ -726,7 +726,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh selfhost/scripts/mount-offsite.sh
+        run: shellcheck -S warning prepare-server.sh install.sh setup.sh selfhost/scripts/mount-offsite.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -774,6 +774,63 @@ jobs:
           sudo docker compose up -d
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+
+  # install.sh on a server, as the README runs it (this commit's files through --from), twice:
+  # the first run prepares the server and installs; the second finds the installation, takes
+  # the update path and changes nothing.
+  installer-docker:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: First run installs
+        run: |
+          sudo bash install.sh --yes --target docker --from "$PWD" --no-firewall --address localhost | tee first.log
+          grep -q "New installation on this server" first.log
+          sudo test -f /opt/ea-hub/.env
+          for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost/healthz | grep '"ok":true'
+          grep -q "Create the admin account: open http://localhost/setup" first.log
+          sudo sha256sum /opt/ea-hub/.env > env.sum
+      - name: Second run updates instead
+        run: |
+          sudo bash install.sh --yes --target docker --check | tee second.log
+          grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
+          sudo sha256sum -c env.sum   # no secret or setting changed
+      - name: Logs on failure
+        if: failure()
+        working-directory: /opt/ea-hub
+        run: sudo docker compose logs --tail=80 || true
+
+  # install.sh on a cluster (kind), twice, with kubectl and helm missing from PATH: the
+  # installer downloads them (checksums), installs the chart, then finds the release.
+  installer-kubernetes:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      - name: First run installs (tools downloaded)
+        run: |
+          # Only the system's own folders: no kubectl or helm until the installer adds them.
+          env PATH=/usr/bin:/bin HOME="$HOME" bash install.sh --yes --target kubernetes --from "$PWD" | tee first.log
+          grep -q "kubectl installed" first.log
+          grep -q "helm installed" first.log
+          grep -q "Create the admin account" first.log
+          grep -Eq "Setup code: [A-Z0-9-]{8,}" first.log
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=5m
+      - name: Second run finds the release
+        run: |
+          env PATH="$HOME/.local/bin:/usr/bin:/bin" bash install.sh --yes --target kubernetes --from "$PWD" | tee second.log
+          grep -q "EA-Hub is installed (release ea-hub in ea-hub): updating it" second.log
+          grep -q "Already on" second.log
+      - name: State on failure
+        if: failure()
+        run: |
+          kubectl -n ea-hub get pods,events || true
+          kubectl -n ea-hub logs deploy/ea-hub --tail=80 || true
 
   # The setup wizard exactly as the docs run it (./setup.sh, answers typed at the prompts),
   # twice: the second run must keep every secret and the admin account.
@@ -2474,7 +2531,7 @@ jobs:
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:
