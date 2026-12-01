@@ -1,0 +1,92 @@
+# Offers every new release to the operator catalogs (OperatorHub.io and the OpenShift console):
+#   k8s-operatorhub/community-operators
+#   redhat-openshift-ecosystem/community-operators-prod
+# For each, once the catalog lists ea-hub (the first pull request was accepted by hand), a pull
+# request from the e20etools fork adds the release's bundle as operators/ea-hub/<version>/, with
+# `replaces` set to the newest version the catalog has (ci.yaml: replaces-mode). Before that, or
+# when the version is there already, nothing is opened. Commits are signed off (DCO).
+#
+# Runs after the Publish workflow of a version tag (the release's bundle is attached to it), or by
+# hand for a given version. Needs UPSTREAM_TOKEN to be able to push to the forks and open pull
+# requests in those repositories (a classic token with public_repo, or fine-grained with access to
+# the forks); without it the run says so and stops.
+name: Catalogs
+
+on:
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to offer, for example 1.6.0 (default: the latest release)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  offer:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        catalog:
+          - k8s-operatorhub/community-operators
+          - redhat-openshift-ecosystem/community-operators-prod
+    steps:
+      - name: The release and its bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.inputs.version || github.event.workflow_run.head_branch }}
+        run: |
+          if [ -n "$WANT" ]; then tag="v${WANT#v}"; else tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName); fi
+          v=${tag#v}
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release: $tag"; exit 1; }
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "ea-hub-operator-bundle-$v.tar.gz" --dir /tmp
+          mkdir -p /tmp/bundle && tar -xzf "/tmp/ea-hub-operator-bundle-$v.tar.gz" -C /tmp/bundle
+          test -f /tmp/bundle/bundle/manifests/ea-hub.clusterserviceversion.yaml
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      - name: Pull request to ${{ matrix.catalog }}
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
+          CATALOG: ${{ matrix.catalog }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::UPSTREAM_TOKEN is not set: nothing offered"; exit 0; fi
+          # What the catalog lists: nothing yet means the first pull request is still under review.
+          have=$(gh api "repos/$CATALOG/contents/operators/ea-hub" --jq '.[]|select(.type=="dir")|.name' 2>/dev/null | sort -V || true)
+          if [ -z "$have" ]; then
+            echo "::notice::$CATALOG does not list ea-hub yet (the first pull request is under review): nothing offered"; exit 0
+          fi
+          if grep -qx "$VERSION" <<<"$have"; then echo "::notice::$CATALOG has $VERSION already"; exit 0; fi
+          previous=$(tail -n 1 <<<"$have")
+          branch="add-ea-hub-$VERSION"
+          if gh pr list --repo "$CATALOG" --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "::notice::a pull request for $VERSION is open already"; exit 0
+          fi
+          me=$(gh api user --jq .login)
+          id=$(gh api user --jq .id)
+          fork="$me/${CATALOG#*/}"
+          gh repo view "$fork" >/dev/null 2>&1 || gh repo fork "$CATALOG" --clone=false
+          gh api -X POST "repos/$fork/merge-upstream" -f branch=main >/dev/null || true
+          git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/$fork.git" /tmp/catalog
+          cd /tmp/catalog
+          git sparse-checkout set operators/ea-hub
+          git switch -q -c "$branch"
+          mkdir -p "operators/ea-hub/$VERSION"
+          cp -r /tmp/bundle/bundle/manifests /tmp/bundle/bundle/metadata "operators/ea-hub/$VERSION/"
+          # The upgrade path: this version replaces the newest one the catalog has.
+          yq -i ".spec.replaces = \"ea-hub.v$previous\"" "operators/ea-hub/$VERSION/manifests/ea-hub.clusterserviceversion.yaml"
+          git config user.name "$me"
+          git config user.email "$id+$me@users.noreply.github.com"
+          git add "operators/ea-hub/$VERSION"
+          git commit -q -s -m "operator ea-hub ($VERSION)"
+          git -c http.https://github.com/.extraheader= push -q --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/$fork.git" "HEAD:refs/heads/$branch"
+          gh pr create --repo "$CATALOG" --head "$me:$branch" --base main \
+            --title "operator ea-hub ($VERSION)" \
+            --body "EA-Hub operator $VERSION, replacing $previous. Bundle from https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION (opened by its catalogs workflow)."

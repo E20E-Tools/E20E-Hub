@@ -3,6 +3,7 @@
  *   backups  no finished backup in the last 26 hours        (again every day while it lasts)
  *   disk     less than 10% free on the uploads or backups volume   (again every day)
  *   version  a newer EA-Hub release is published             (once per version)
+ *   update   an update started with "Update now" finished or failed   (once per update)
  * Checked one minute after start and then every hour. With several replicas only one sends:
  * selfhost.alerts records each alert, and the row is claimed in one atomic statement.
  * ALERTS=false turns them off.
@@ -28,7 +29,8 @@ export type Alert = {
     | "offsite"
     | "disk:storage"
     | "disk:backups"
-    | "version";
+    | "version"
+    | "update";
   /** What it is about; a new detail always sends, the same one repeats after `repeatHours`. */
   detail: string;
   repeatHours: number | null;
@@ -143,7 +145,69 @@ ${link}
         `صدر EA-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
         "للتحديث على الخادم: cd /opt/ea-hub && sudo ./update.sh",
     });
+  const update = await finishedUpdate();
+  if (update) {
+    const ok = update.status === "done";
+    alerts.push({
+      kind: "update",
+      detail: `task ${update.id}`,
+      repeatHours: null,
+      subject: ok
+        ? `EA-Hub updated to ${version} / تم التحديث`
+        : "EA-Hub: the update failed / فشل التحديث",
+      text: ok
+        ? `The update started in the admin panel by ${update.requestedBy ?? "an admin"} is done: this server runs ${version}.
+` +
+          `${update.detail ?? ""}
+${link}
+
+` +
+          `اكتمل التحديث الذي بدأه ${update.requestedBy ?? "أحد المسؤولين"} من لوحة الإدارة، والخادم يعمل الآن بالإصدار ${version}.`
+        : `The update started in the admin panel by ${update.requestedBy ?? "an admin"} failed; the previous version runs again ` +
+          `(the backup taken before it is kept).
+${update.detail ?? ""}
+` +
+          `Log on the server: /var/log/ea-hub-update.log (a site of several: ea-hub-update-<name>.log)
+${link}
+
+` +
+          `فشل التحديث الذي بدأه ${update.requestedBy ?? "أحد المسؤولين"} من لوحة الإدارة، وعاد الخادم إلى الإصدار السابق ` +
+          "(النسخة الاحتياطية المأخوذة قبله محفوظة). السجل على الخادم: /var/log/ea-hub-update.log",
+    });
+  }
   return alerts;
+}
+
+/** The newest "Update now" task, when it finished in the last 24 hours (Docker Compose). */
+async function finishedUpdate(): Promise<{
+  id: string;
+  status: string;
+  detail: string | null;
+  requestedBy: string | null;
+} | null> {
+  if (!process.env["BACKUP_DIR"]) return null; // the panel's tasks run on Docker Compose only
+  const rows = await db().unsafe<
+    {
+      id: string;
+      status: string;
+      detail: string | null;
+      requested_by: string | null;
+    }[]
+  >(
+    `select id::text, status, detail, requested_by from selfhost_ops.jobs
+      where kind = 'update' and status in ('done', 'failed')
+        and finished_at > now() - interval '24 hours'
+      order by id desc limit 1`,
+  );
+  const r = rows[0];
+  return r
+    ? {
+        id: r.id,
+        status: r.status,
+        detail: r.detail,
+        requestedBy: r.requested_by,
+      }
+    : null;
 }
 
 /** Claims the alert for this process; false when another replica sent it recently. */
@@ -200,6 +264,8 @@ export function startAlerts(): void {
         console.error(`[selfhost] alerts: ${(e as Error)?.message ?? e}`);
     });
   setTimeout(round, 60_000).unref?.();
+  // After "Update now" the app restarts before the server records the result: look again soon.
+  setTimeout(round, 5 * 60_000).unref?.();
   timer = setInterval(round, 3600_000);
   timer.unref?.();
 }

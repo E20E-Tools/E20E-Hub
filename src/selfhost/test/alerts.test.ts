@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const sent = new Map<string, { detail: string; at: number }>();
 let admins = ["admin@hub.test"];
 let clock = 0;
+/** selfhost_ops.jobs rows the "Update now" alert reads. */
+let updateJobs: Record<string, string | null>[] = [];
 
 vi.mock("../server/db", () => ({
   db: () => ({
     unsafe: async (query: string, params: unknown[] = []) => {
+      if (query.includes("from selfhost_ops.jobs")) return updateJobs;
       if (query.includes("from auth.users"))
         return admins.map((email) => ({ email }));
       if (query.startsWith("delete")) {
@@ -51,6 +54,7 @@ vi.mock("../server/config", () => ({
 
 beforeEach(() => {
   sent.clear();
+  updateJobs = [];
   admins = ["admin@hub.test"];
   clock = Date.parse("2026-11-29T12:00:00Z");
   vi.stubEnv("EA_HUB_VERSION", "1.4.4");
@@ -156,6 +160,44 @@ describe("e-mail alerts", () => {
       expect(await runAlerts(clock)).toEqual([]);
     }
     expect(mail.sendMail).toHaveBeenCalledTimes(2);
+  });
+  it("reports an update from the panel once, done or failed (Docker Compose only)", async () => {
+    vi.stubEnv("EA_HUB_VERSION", "1.6.1");
+    updateJobs = [
+      {
+        id: "7",
+        status: "done",
+        detail: "EA-Hub v1.6.1 is running",
+        requested_by: "a@hub.test",
+      },
+    ];
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual([]); // no BACKUP_DIR: not Docker Compose
+    vi.stubEnv("BACKUP_DIR", "/backups");
+    expect(await runAlerts(clock)).toEqual(["update"]);
+    const done = mail.sendMail.mock.calls.at(-1)![0] as unknown as {
+      subject: string;
+      text: string;
+    };
+    expect(done.subject).toContain("updated to 1.6.1");
+    expect(done.text).toContain("a@hub.test");
+    clock += 3600_000;
+    expect(await runAlerts(clock)).toEqual([]); // once per update
+    updateJobs = [
+      {
+        id: "8",
+        status: "failed",
+        detail: "update to v1.6.2 failed",
+        requested_by: null,
+      },
+    ];
+    expect(await runAlerts(clock)).toEqual(["update"]);
+    const failed = mail.sendMail.mock.calls.at(-1)![0] as unknown as {
+      subject: string;
+      text: string;
+    };
+    expect(failed.subject).toContain("failed");
+    expect(failed.text).toContain("/var/log/ea-hub-update.log");
   });
   it("warns when the restore test failed or an off-server copy failed", async () => {
     vi.stubEnv("OFFSITE_S3_BUCKET", "b");

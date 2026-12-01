@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags, for the changes since the last release
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Next patch version, Azure template rebuilt
         id: version
@@ -37,6 +39,21 @@ jobs:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
           NEXT: ${{ steps.version.outputs.next }}
         run: |
+          # What the release brings: every change merged since the last release.
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          {
+            echo "## Release v$NEXT"
+            echo
+            echo "Changes since ${last:-the first commit}:"
+            echo
+            git log --no-merges --format='- %s' ${last:+"$last"..}HEAD | head -n 60
+            echo
+            echo "Merging this pull request tags v$NEXT on its merge commit, which publishes the release (images, chart, release files; the release page lists the same changes)."
+            echo
+            echo "Opened by .github/workflows/release.yml after the upstream sync."
+          } > /tmp/release-body.md
+          BOT_PR_BODY="$(cat /tmp/release-body.md)"
+          export BOT_PR_BODY
           # shellcheck disable=SC2046
           bash selfhost/ci/bot-pr.sh "bot/release-$NEXT" "Release v$NEXT" $(git diff --name-only)
 
