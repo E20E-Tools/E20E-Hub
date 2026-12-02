@@ -18,7 +18,7 @@ IMAGES=(
   "ghcr.io/e20e-tools/ea-hub-selfhost:${VERSION}"
   "postgres:16-alpine"
   "postgres:16"
-  "caddy:2-alpine"
+  "caddy:2.11.9-alpine"
   "rclone/rclone:1.76.0"
 )
 # A registry can drop a connection now and then (EOF): retry each pull a few times.

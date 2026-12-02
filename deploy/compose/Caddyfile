@@ -12,11 +12,10 @@
 	# Leave email empty to use Let's Encrypt anonymously; set one to get expiry notices.
 	# email you@example.com
 
-	# Only on the internal Docker network (no port is published): the app restarts Caddy
-	# through it when an administrator asks for a new certificate.
-	admin 0.0.0.0:2019 {
-		origins caddy:2019
-	}
+	# A unix socket in the control volume, which only the app and Caddy mount: no other container
+	# (database, backups, cron, the gateway or other sites) can reach the admin API. The app
+	# restarts Caddy through it when an administrator asks for a new certificate.
+	admin unix//control/admin.sock|0666
 
 	on_demand_tls {
 		ask http://app:3000/api/selfhost/tls/allowed

@@ -19,6 +19,8 @@ spec:
         app.kubernetes.io/component: migrate
     spec:
       restartPolicy: OnFailure
+      # The app never calls the Kubernetes API: no service account token in the pod.
+      automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -69,6 +71,7 @@ spec:
             app.kubernetes.io/component: cron
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           {{- with $.Values.imagePullSecrets }}
           imagePullSecrets:
             {{- toYaml . | nindent 12 }}

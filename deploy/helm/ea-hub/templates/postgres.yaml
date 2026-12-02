@@ -35,6 +35,7 @@ spec:
         {{- include "ea-hub.selector" . | nindent 8 }}
         app.kubernetes.io/component: database
     spec:
+      automountServiceAccountToken: false
       securityContext:
         {{- if not .Values.openshift.enabled }}
         # postgres:16-alpine's own user (uid/gid 70), from the start: started as root, the

@@ -15,6 +15,7 @@
  */
 import { resolve4, resolve6 } from "node:dns/promises";
 import { writeFile } from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import tls from "node:tls";
 import { resetSelfhostConfig, selfhostConfig } from "./config";
@@ -303,8 +304,42 @@ export async function changeSite(
 }
 
 /**
+ * Asks Caddy to stop through its admin API: `unix:/path` (the compose socket, reachable only by
+ * the app and Caddy) or an http:// address. The connection may close or answer oddly as Caddy
+ * stops, so errors are ignored: the certificate check afterwards is what counts.
+ */
+export function stopCaddy(admin: string): Promise<void> {
+  if (!admin.startsWith("unix:"))
+    return fetch(`${admin}/stop`, {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+    })
+      .then((r) => r.body?.cancel())
+      .catch(() => undefined);
+  return new Promise((resolve) => {
+    const req = http.request(
+      {
+        socketPath: admin.slice("unix:".length),
+        path: "/stop",
+        method: "POST",
+        headers: { host: "localhost" },
+        timeout: 10_000,
+      },
+      (res) => {
+        res.resume();
+        res.on("end", () => resolve());
+        res.on("error", () => resolve());
+      },
+    );
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => resolve());
+    req.end();
+  });
+}
+
+/**
  * A new certificate for the current address: the stored one is deleted and Caddy restarted
- * (its admin API, on the internal network only), so it requests a new one right away.
+ * (its admin API, a unix socket only the app can reach), so it requests a new one right away.
  */
 export async function renewCertificate(): Promise<Certificate> {
   const host = currentHost();
@@ -321,14 +356,7 @@ export async function renewCertificate(): Promise<Certificate> {
     },
   );
   const before = await certificateOf(host, 15_000).catch(() => null);
-  const admin = process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019";
-  // The connection may close or answer oddly as Caddy stops: the result below is what counts.
-  await fetch(`${admin}/stop`, {
-    method: "POST",
-    signal: AbortSignal.timeout(10_000),
-  })
-    .then((r) => r.body?.cancel())
-    .catch(() => undefined);
+  await stopCaddy(process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019");
   // Caddy comes back (restart: unless-stopped) and requests a new certificate on this visit.
   let last: Error | undefined;
   for (let i = 0; i < 30; i++) {
