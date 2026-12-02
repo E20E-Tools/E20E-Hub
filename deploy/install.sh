@@ -20,6 +20,10 @@
 #                     offline bundle) instead of downloading the release
 #   --set K=V         Helm: an extra chart value (repeatable), e.g. --set storage.size=20Gi
 #   --no-firewall     Docker: leave the server's firewall as it is
+#   --uninstall       remove EA-Hub; its data stays (database, uploads, backups), so installing
+#                     again picks it up. Cloud: what keeps costing money is removed.
+#   --purge           with --uninstall: delete the data too (Docker: the backups are copied out
+#                     first). Cannot be undone.
 #   --yes, -y         no questions: the defaults and the options above
 #   --check           show what would happen, change nothing
 #   -h, --help        this help
@@ -43,6 +47,8 @@ YES=${EA_HUB_YES:-0}
 FROM=${EA_HUB_FROM:-}
 CHECK=0
 NO_FIREWALL=0
+UNINSTALL=0
+PURGE=0
 EXTRA=()
 
 bold() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -62,13 +68,16 @@ while [ $# -gt 0 ]; do
     --from) FROM=${2:?--from needs a folder}; shift ;;
     --set) EXTRA+=(--set "${2:?--set needs key=value}"); shift ;;
     --no-firewall) NO_FIREWALL=1 ;;
+    --uninstall) UNINSTALL=1 ;;
+    --purge) PURGE=1 ;;
     --yes|-y) YES=1 ;;
     --check) CHECK=1 ;;
-    -h|--help) sed -n '2,26p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
     *) fail "Unknown option: $1 (see --help)" ;;
   esac
   shift
 done
+[ "$PURGE" = 0 ] || [ "$UNINSTALL" = 1 ] || fail "--purge goes with --uninstall."
 
 # Questions come from the terminal even when this script is piped from curl.
 TTY=""
@@ -87,6 +96,17 @@ confirm() { # confirm "question" (default yes)
   local a; printf '  %s [Y/n] ' "$1" >"$TTY"; read -r a <"$TTY" || a=""
   case "$a" in [nN]*) return 1 ;; *) return 0 ;; esac
 }
+confirm_removal() { # confirm_removal "what goes" — --purge asks to type "delete"
+  bold "Remove EA-Hub"
+  local line
+  while IFS= read -r line; do info "- $line"; done <<<"$1"
+  [ "$CHECK" = 1 ] && return 0
+  [ "$YES" = 1 ] && return 0
+  if [ "$PURGE" = 1 ]; then
+    local a; printf '  The data is deleted for good. Type delete to go on: ' >"$TTY"; read -r a <"$TTY" || a=""
+    [ "$a" = delete ] || fail "Stopped: nothing was removed."
+  else confirm "Remove it?" || fail "Stopped: nothing was removed."; fi
+}
 run() { # run a command, or only show it with --check
   if [ "$CHECK" = 1 ]; then info "would run: $*"; else "$@"; fi
 }
@@ -97,9 +117,15 @@ printf '\033[1mEA-Hub installer\033[0m\n'
 have curl || fail "curl is needed: install it (apt install curl, dnf install curl), then run this again."
 
 # ---------------------------------------------------------------- which release
-newest_release() {
-  curl -fsSL -m 20 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
-    sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n 1
+newest_release() { # the GitHub API, else the repository's tags (the API limits anonymous calls)
+  local v
+  v=$(curl -fsSL -m 20 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
+    sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n 1) || true
+  if [ -z "$v" ] && have git; then
+    v=$(git ls-remote --tags --refs "https://github.com/$REPO.git" 'v*' 2>/dev/null |
+      sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1) || true
+  fi
+  printf '%s' "$v"
 }
 if [ -n "$FROM" ]; then
   FROM=$(cd "$FROM" && pwd) || fail "--from: no such folder"
@@ -151,15 +177,54 @@ docker_target() {
     elif have sudo; then sudo -E "$@"
     else fail "Run as root: curl … | sudo bash"; fi
   }
+  if [ "$UNINSTALL" = 1 ]; then
+    if [ ! -f "$DIR/.env" ] && ls "$DIR"/instances/*/.env >/dev/null 2>&1; then
+      fail "Several sites run in $DIR: remove each with $DIR/selfhost/scripts/instances.sh remove <name>."
+    fi
+    [ -f "$DIR/.env" ] || fail "No EA-Hub installation in $DIR (another folder: --dir)."
+    local keep
+    keep="$DIR-backups-$(date +%Y%m%d-%H%M)"
+    if [ "$PURGE" = 1 ]; then
+      confirm_removal "EA-Hub's containers and scheduled tasks in $DIR
+Its data: the database, the uploaded files, the certificates and the folder $DIR
+A last backup is taken, and every backup is copied to $keep first"
+    else
+      confirm_removal "EA-Hub's containers and scheduled tasks in $DIR
+Kept: the data (Docker volumes) and $DIR with its backups; installing again picks them up"
+    fi
+    # The schedules this installation added (automatic updates, "Update now" agent).
+    run as_root bash "$DIR/update.sh" --auto off >/dev/null 2>&1 || true
+    run as_root bash "$DIR/update.sh" --panel off >/dev/null 2>&1 || true
+    if [ "$PURGE" = 1 ]; then
+      (cd "$DIR" && run as_root docker compose exec -T backup sh /backup/backup.sh now) || warn "No last backup (the backup service is not running): the existing ones are kept."
+      run as_root cp -a "$DIR/backups" "$keep"
+      (cd "$DIR" && run as_root docker compose down -v --remove-orphans)
+      run as_root rm -rf "$DIR"
+      [ "$CHECK" = 1 ] || ok "EA-Hub and its data are removed. The backups are in $keep."
+    else
+      (cd "$DIR" && run as_root docker compose down --remove-orphans)
+      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; its data and backups stay in $DIR and the Docker volumes. Delete them too: --uninstall --purge"
+    fi
+    return
+  fi
   # Already installed: update it (backup first, back to the previous version if it fails).
   if [ -f "$DIR/.env" ] && [ -f "$DIR/update.sh" ]; then
     bold "EA-Hub is installed in $DIR: updating it"
-    if [ -n "$FROM" ]; then
-      info "Installed from a local copy: update it with $DIR/update.sh (or the offline bundle's steps)."
+    if [ "$CHECK" = 1 ]; then
+      [ -n "$FROM" ] || as_root bash "$DIR/update.sh" --check
       return
     fi
-    if [ "$CHECK" = 1 ]; then as_root bash "$DIR/update.sh" --check; return; fi
-    as_root bash "$DIR/update.sh" --yes --version "$TAG"
+    if [ -n "$FROM" ]; then
+      info "Installed from a local copy: update it with $DIR/update.sh (or the offline bundle's steps)."
+    else
+      as_root bash "$DIR/update.sh" --yes --version "$TAG"
+    fi
+    # Running again after --uninstall (which keeps everything but the containers): start it.
+    if [ -z "$(cd "$DIR" && as_root docker compose ps -q 2>/dev/null)" ]; then
+      info "Starting EA-Hub again with its data"
+      (cd "$DIR" && as_root docker compose up -d --remove-orphans)
+      ok "EA-Hub is running again."
+    fi
     return
   fi
   if ls "$DIR"/instances/*/.env >/dev/null 2>&1; then
@@ -267,6 +332,29 @@ kubernetes_target() {
   if [ -z "$NAMESPACE" ]; then ask NAMESPACE "Namespace" "ea-hub"; fi
   local full
   case "$RELEASE" in *ea-hub*) full=$RELEASE ;; *) full=$RELEASE-ea-hub ;; esac
+
+  # ------------------------------------------------ remove it
+  if [ "$UNINSTALL" = 1 ]; then
+    helm status "$RELEASE" -n "$NAMESPACE" >/dev/null 2>&1 || fail "No release $RELEASE in the namespace $NAMESPACE."
+    if kubectl get eahubs.ea-hub.e20e-tools.github.io -n "$NAMESPACE" -o name 2>/dev/null | grep -q .; then
+      fail "The EA-Hub operator manages this installation: delete its EAHub resource instead."
+    fi
+    if [ "$PURGE" = 1 ]; then
+      confirm_removal "The Helm release $RELEASE in $NAMESPACE
+Its volumes (database, uploads, backups) and its secrets (the keys): everything labelled
+app.kubernetes.io/instance=$RELEASE. Copy a backup out first if you may need it (docs/en/backup.md)"
+      run helm uninstall "$RELEASE" -n "$NAMESPACE" --wait
+      run kubectl -n "$NAMESPACE" delete pvc,secret -l "app.kubernetes.io/instance=$RELEASE" --wait=true
+      [ "$CHECK" = 1 ] || ok "EA-Hub and its data are removed (the namespace $NAMESPACE itself stays)."
+    else
+      confirm_removal "The Helm release $RELEASE in $NAMESPACE (the app, the jobs, the services)
+Kept: the volumes (database, uploads, backups) and the secret with the keys; installing again in
+$NAMESPACE picks them up"
+      run helm uninstall "$RELEASE" -n "$NAMESPACE" --wait
+      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; its volumes and secrets stay in $NAMESPACE. Delete them too: --uninstall --purge"
+    fi
+    return
+  fi
 
   # ------------------------------------------------ already installed: update it
   if helm status "$RELEASE" -n "$NAMESPACE" >/dev/null 2>&1; then
@@ -380,6 +468,45 @@ signed_in() { # signed_in "check command" "login command" "name"
 }
 
 # ------------------------------------------------ AWS (ECS on Fargate, CloudFormation)
+aws_uninstall() { # aws_uninstall stack status template
+  local stack=$1 status=$2 tpl=$3 efs db protect
+  [ -n "$status" ] || fail "No stack $stack in $AWS_REGION (another name: EA_HUB_STACK)."
+  case "$status" in *_IN_PROGRESS) fail "The stack $stack is busy ($status): run this again when it is done." ;; esac
+  res() { aws cloudformation describe-stack-resources --stack-name "$stack" --logical-resource-id "$1" \
+    --query 'StackResources[0].PhysicalResourceId' --output text 2>/dev/null || true; }
+  efs=$(res Files); db=$(res Database)
+  if [ "$PURGE" = 1 ]; then
+    confirm_removal "The stack $stack: the app, load balancer, CloudFront, NAT gateway and the database
+Then what the template keeps on purpose: the final database snapshot and the EFS file system ${efs:-} (uploads)"
+  else
+    confirm_removal "The stack $stack: the app, load balancer, CloudFront, NAT gateway and the database server
+Kept by the template: a final snapshot of the database and the EFS file system ${efs:-} (uploads)"
+  fi
+  protect=$(aws cloudformation describe-stacks --stack-name "$stack" \
+    --query "Stacks[0].Parameters[?ParameterKey=='DatabaseDeletionProtection'].ParameterValue" --output text 2>/dev/null || true)
+  if [ "$protect" = true ]; then
+    info "Turning off the database's deletion protection first"
+    run aws cloudformation deploy --stack-name "$stack" --template-file "$tpl" --capabilities CAPABILITY_IAM \
+      --no-fail-on-empty-changeset --parameter-overrides DatabaseDeletionProtection=false
+  fi
+  run aws cloudformation delete-stack --stack-name "$stack"
+  run aws cloudformation wait stack-delete-complete --stack-name "$stack"
+  rm -f "$tpl"
+  if [ "$PURGE" = 1 ]; then
+    if [ -n "$efs" ] && [ "$efs" != None ]; then run aws efs delete-file-system --file-system-id "$efs"; fi
+    if [ -n "$db" ] && [ "$db" != None ]; then
+      local snap
+      for snap in $(aws rds describe-db-snapshots --db-instance-identifier "$db" --snapshot-type manual \
+          --query 'DBSnapshots[].DBSnapshotIdentifier' --output text 2>/dev/null); do
+        run aws rds delete-db-snapshot --db-snapshot-identifier "$snap" >/dev/null
+      done
+    fi
+    [ "$CHECK" = 1 ] || ok "EA-Hub and its data are removed from $AWS_REGION."
+  else
+    [ "$CHECK" = 1 ] || ok "EA-Hub is removed. Kept: the database snapshot (RDS → Snapshots) and the EFS file system $efs; delete them too: --uninstall --purge"
+  fi
+}
+
 aws_target() {
   use_tools_dir
   bold "1. AWS CLI"
@@ -405,6 +532,7 @@ aws_target() {
 
   local status
   status=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || true)
+  if [ "$UNINSTALL" = 1 ]; then aws_uninstall "$stack" "$status" "$tpl"; return; fi
   case "$status" in
     ROLLBACK_COMPLETE|ROLLBACK_FAILED|DELETE_FAILED)
       fail "The stack $stack is $status (a failed first creation): delete it (README, AWS section), then run this again." ;;
@@ -461,6 +589,28 @@ azure_target() {
   [ -n "$rg" ] || ask rg "Resource group" "ea-hub-rg"
   local image="ghcr.io/e20e-tools/ea-hub-selfhost:$VERSION"
 
+  if [ "$UNINSTALL" = 1 ]; then
+    az group show -n "$rg" >/dev/null 2>&1 || fail "No resource group $rg (another one: EA_HUB_RESOURCE_GROUP)."
+    if [ "$PURGE" = 1 ]; then
+      confirm_removal "The resource group $rg and everything in it: the app, its jobs, the PostgreSQL
+server with the data, the storage account with the uploads"
+      run az group delete -n "$rg" --yes
+      [ "$CHECK" = 1 ] || { rm -f "$STATE/azure-$rg.env"; ok "EA-Hub and its data are removed ($rg)."; }
+    else
+      confirm_removal "The app $name, its scheduled jobs and their environment $name-env
+Kept: the PostgreSQL server (still billed: az postgres flexible-server stop pauses it) and the
+storage account with the uploads; installing again in $rg picks them up"
+      local job
+      for job in $(az containerapp job list -g "$rg" --query "[?starts_with(name, '$name-')].name" -o tsv 2>/dev/null); do
+        run az containerapp job delete -n "$job" -g "$rg" --yes -o none
+      done
+      run az containerapp delete -n "$name" -g "$rg" --yes -o none
+      run az containerapp env delete -n "$name-env" -g "$rg" --yes -o none
+      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; the database and the uploads stay in $rg. Delete them too: --uninstall --purge"
+    fi
+    return
+  fi
+
   if az containerapp show -n "$name" -g "$rg" >/dev/null 2>&1; then
     bold "2. EA-Hub runs in $rg: updating it"
     # Only the image of the app and of its scheduled jobs: the secrets and the database stay.
@@ -475,7 +625,10 @@ azure_target() {
     local location admin
     location=$(az group show -n "$rg" --query location -o tsv 2>/dev/null || true)
     [ -n "$location" ] || ask location "Azure region" "westeurope"
-    ask admin "Admin e-mail (the first admin account)" "${EA_HUB_ADMIN_EMAIL:-}"
+    # Installed here before (--uninstall kept the data): the same admin and secrets.
+    local was=""
+    [ -f "$STATE/azure-$rg.env" ] && was=$(sed -n 's/^ADMIN_EMAIL=//p' "$STATE/azure-$rg.env")
+    ask admin "Admin e-mail (the first admin account)" "${EA_HUB_ADMIN_EMAIL:-$was}"
     [ -n "$admin" ] || fail "Azure needs the admin e-mail: give it, or EA_HUB_ADMIN_EMAIL with --yes."
     [ "$CHECK" = 1 ] || billable "Container Apps environment, the EA-Hub app and 3 scheduled jobs
 Azure Database for PostgreSQL Flexible Server 16 (Burstable B1ms)
@@ -545,6 +698,33 @@ gcp_target() {
   mkdir -p "$work"; chmod 700 "$STATE"
   release_file deploy/cloud/gcp/main.tf "$work/main.tf"
   local vars=(-var "project=$project" -var "region=$region" -var "image_tag=$VERSION")
+  if [ "$UNINSTALL" = 1 ]; then
+    local g=(--project "$project" --quiet)
+    if [ "$PURGE" = 1 ]; then
+      [ -f "$work/terraform.tfstate" ] ||
+        fail "Deleting the data needs the Terraform folder of the installation ($work), on the computer that installed it."
+      confirm_removal "Everything Terraform created in $project: Cloud Run, the scheduled jobs, the Cloud SQL
+database with the data, the uploads bucket ($project-$name-uploads), the secrets"
+      # The database is protected against deletion, and a bucket with files is not deleted.
+      run gcloud sql instances patch "$name-sql" --no-deletion-protection "${g[@]}"
+      run gcloud storage rm -r "gs://$project-$name-uploads/**" "${g[@]}" || true
+      run terraform -chdir="$work" init -input=false >/dev/null
+      run terraform -chdir="$work" destroy -input=false -auto-approve "${vars[@]}"
+      [ "$CHECK" = 1 ] || { rm -rf "$work"; ok "EA-Hub and its data are removed from $project."; }
+    else
+      gcloud run services describe "$name" --region "$region" --project "$project" >/dev/null 2>&1 ||
+        fail "EA-Hub does not run in $project ($region)."
+      confirm_removal "The Cloud Run service $name and its scheduled jobs
+Kept: the Cloud SQL database (still billed), the uploads bucket and the secrets; installing again picks them up"
+      local job
+      for job in $(gcloud scheduler jobs list --location "$region" "${g[@]}" --format='value(ID)' 2>/dev/null | grep "^$name-"); do
+        run gcloud scheduler jobs delete "$job" --location "$region" "${g[@]}"
+      done
+      run gcloud run services delete "$name" --region "$region" "${g[@]}"
+      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; the database and the uploads stay in $project. Delete them too: --uninstall --purge"
+    fi
+    return
+  fi
   if [ -f "$work/terraform.tfstate" ]; then
     bold "2. EA-Hub runs in $project ($region): updating it"
     confirm "Update to $VERSION?" || fail "Stopped."

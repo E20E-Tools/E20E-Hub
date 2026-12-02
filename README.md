@@ -52,7 +52,7 @@ With options such as `-Yes`, `-Address`, `-Uninstall` or `-Purge`, run it as `& 
 - Before it creates anything, it lists the billable resources and asks.
 - Azure keeps the generated secrets in `~/.ea-hub/azure-<group>.env`, and Google Cloud keeps its Terraform state in `~/.ea-hub/gcp-<project>`. Keep those folders.
 
-Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. All options: `deploy/install.sh --help`. The sections below are the same steps by hand.
+Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. To remove EA-Hub: `--uninstall` (its data stays, so installing again picks it up) or `--uninstall --purge` (the data too). All options: `deploy/install.sh --help`. The sections below are the same steps by hand.
 
 ## Choose your platform
 
