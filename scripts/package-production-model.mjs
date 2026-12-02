@@ -81,14 +81,11 @@ for (const fn of targets) {
       recursive: true,
       filter: (file) => {
         const rel = file.slice(from.length + 1);
+        // Only the Linux x64 binaries; the napi-vN folder changes between onnxruntime releases.
         if (name === "onnxruntime-node" && rel.startsWith("bin/"))
           return (
-            [
-              "bin/napi-v3",
-              "bin/napi-v3/linux",
-              "bin/napi-v3/linux/x64",
-            ].includes(rel) ||
-            /^bin\/napi-v3\/linux\/x64\/(onnxruntime_binding.node|libonnxruntime.so.1|libonnxruntime_providers_shared.so)$/.test(
+            /^bin\/napi-v\d+(\/linux(\/x64)?)?$/.test(rel) ||
+            /^bin\/napi-v\d+\/linux\/x64\/(onnxruntime_binding.node|libonnxruntime.so[.\d]*|libonnxruntime_providers_shared.so)$/.test(
               rel,
             )
           );
@@ -96,21 +93,16 @@ for (const fn of targets) {
       },
     });
   }
-  // The distributed .so.1 link must resolve inside the deployed function.
+  // The native library must be present inside the deployed function.
+  const bin = join(dest, "node_modules/onnxruntime-node/bin");
+  const napi = (await readdir(bin)).find((d) => /^napi-v\d+$/.test(d));
   const lib = join(
-    dest,
-    "node_modules/onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime.so.1",
+    bin,
+    napi ?? "napi-missing",
+    "linux/x64/libonnxruntime.so.1",
   );
-  try {
-    await stat(lib);
-  } catch {
-    await copyFile(
-      join(
-        modules,
-        "onnxruntime-node/bin/napi-v3/linux/x64/libonnxruntime.so.1.21.0",
-      ),
-      join(dirname(lib), "libonnxruntime.so.1.21.0"),
-    );
+  if (!(await stat(lib).catch(() => null))?.size) {
+    throw Error("onnxruntime Linux x64 library missing: " + lib);
   }
   const runtime = await import(join(dest, "semantic.mjs"));
   const test = await runtime.suggest(
