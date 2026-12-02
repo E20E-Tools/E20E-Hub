@@ -204,12 +204,21 @@ Kept: the data (Docker volumes) and $DIR with its backups; installing again pick
   # Already installed: update it (backup first, back to the previous version if it fails).
   if [ -f "$DIR/.env" ] && [ -f "$DIR/update.sh" ]; then
     bold "EA-Hub is installed in $DIR: updating it"
-    if [ -n "$FROM" ]; then
-      info "Installed from a local copy: update it with $DIR/update.sh (or the offline bundle's steps)."
+    if [ "$CHECK" = 1 ]; then
+      [ -n "$FROM" ] || as_root bash "$DIR/update.sh" --check
       return
     fi
-    if [ "$CHECK" = 1 ]; then as_root bash "$DIR/update.sh" --check; return; fi
-    as_root bash "$DIR/update.sh" --yes --version "$TAG"
+    if [ -n "$FROM" ]; then
+      info "Installed from a local copy: update it with $DIR/update.sh (or the offline bundle's steps)."
+    else
+      as_root bash "$DIR/update.sh" --yes --version "$TAG"
+    fi
+    # Running again after --uninstall (which keeps everything but the containers): start it.
+    if [ -z "$(cd "$DIR" && as_root docker compose ps -q 2>/dev/null)" ]; then
+      info "Starting EA-Hub again with its data"
+      (cd "$DIR" && as_root docker compose up -d --remove-orphans)
+      ok "EA-Hub is running again."
+    fi
     return
   fi
   if ls "$DIR"/instances/*/.env >/dev/null 2>&1; then
