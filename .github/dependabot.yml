@@ -21,3 +21,13 @@ updates:
       # never as an automatic image bump. Minor/patch updates of 16.x are still proposed.
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]
+  # The app's npm packages (the root and local-backend) belong to ea-hub-v2 and arrive with the
+  # upstream sync. A PR here would fail the app-files check and clash with the next sync, so
+  # Dependabot opens no PRs for them: no version updates (limit 0), and the ignore rule also
+  # stops its security-update PRs. The alerts stay visible; fix them in ea-hub-v2.
+  - package-ecosystem: npm
+    directories: ["/", "/local-backend"]
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"
