@@ -22,7 +22,7 @@ EA-Hub runs anywhere that can run a Linux container and a PostgreSQL 16 database
 
 **Server status:** the admin console's **Settings → Application health** page shows the version, database, migrations, storage, e-mail, SSO, jobs, metrics and search status.
 
-**Admin audit log:** the admin console's **Activity** page lists who did what, and when, with search, filters and a CSV export. It includes the self-hosted server's own actions (search for `server.`):
+**Admin audit log:** the admin console's **Security → Activity log** tab lists who did what, and when, with search, filters and a CSV export. It includes the self-hosted server's own actions (search for `server.`):
 - mail and key changes (key names only, never their values);
 - site address and certificate changes;
 - backups, restore tests, restores, imports and updates asked for in the panel;

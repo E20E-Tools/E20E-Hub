@@ -115,6 +115,12 @@ restore_check() { # restore_check NAME: why it cannot be restored here, or nothi
   fi
 }
 
+audit_restore() { # audit_restore WHO TARGET: the restore in the admin audit log
+  printf '%s\n' "insert into public.admin_activity (actor_id, actor_email, action, target)
+    values ('00000000-0000-0000-0000-000000000000', left(:'who', 320), 'server.restore', left(:'v1', 200))" |
+    psql -q -v ON_ERROR_STOP=1 -v who="$1" -v v1="$2" >/dev/null 2>&1 || log "could not write the restore to the admin audit log"
+}
+
 restore_backup() { # restore_backup NAME [WHO]
   name=$1 who=${2:-command line}
   dir="$BACKUPS/$name"
@@ -145,19 +151,25 @@ restore_backup() { # restore_backup NAME [WHO]
       echo "insert into public.admin_activity (id, actor_id, actor_email, action, target, created_at)"
       echo "  select * from activity_keep on conflict (id) do nothing;"
     fi
-    echo "insert into public.admin_activity (actor_id, actor_email, action, target)"
-    echo "  values ('00000000-0000-0000-0000-000000000000', left(:'who', 320), 'server.restore', left(:'name', 200));"
+    # A backup from before the audit trigger existed brings back user_roles without it.
+    echo "do \$\$ begin if to_regprocedure('selfhost.audit_user_roles()') is not null"
+    echo "  and to_regclass('public.user_roles') is not null then"
+    echo "  drop trigger if exists selfhost_audit on public.user_roles;"
+    echo "  create trigger selfhost_audit after insert or delete on public.user_roles"
+    echo "    for each row execute function selfhost.audit_user_roles(); end if; end \$\$;"
     echo "commit;"
-  } | psql -q -v ON_ERROR_STOP=1 -v who="$who" -v name="$name" >/dev/null 2>&1 \
-    || log "could not write the restore to the admin audit log"
+  } | psql -q -v ON_ERROR_STOP=1 >/dev/null 2>&1 \
+    || log "could not put back the admin audit log"
   # Every table of the backup must be there now.
   expected=$(dump_tables "$dir/database.dump")
   present=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA" {print $5 "." $6}' |
     while read -r t; do psql -qAt -c "select to_regclass('$t') is not null" 2>/dev/null; done | grep -c '^t$' || true)
   if [ "$present" != "$expected" ]; then
+    audit_restore "$who" "$name (failed: $present of $expected tables)"
     echo "only $present of $expected tables came back: $(grep -i error /tmp/restore.err | head -c 300)"
     return 1
   fi
+  audit_restore "$who" "$name"
   if [ -f "$dir/storage.tar.gz" ]; then
     if [ -w "$STORAGE" ]; then
       log "restoring uploads …"

@@ -2,7 +2,7 @@ import { db } from "./db";
 
 /**
  * Server actions in the admin audit log. They go to the app's own table,
- * public.admin_activity, so they show on the admin console's Activity page (filters, search,
+ * public.admin_activity, so they show in the admin console's Security → Activity log tab (filters, search,
  * CSV) next to the app's entries. Each one is also printed as one JSON line ({"audit": …}) so
  * a log collector keeps a copy outside the database.
  *

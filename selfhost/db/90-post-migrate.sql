@@ -124,7 +124,7 @@ revoke all on all tables in schema selfhost_ops from public, anon, authenticated
 
 -- Admin audit log: granting or removing the admin role, whoever does it (first-run setup, SSO
 -- with an admin group, the command line, SQL). Written to the app's own public.admin_activity,
--- so it shows on the admin console's Activity page. The actor is the signed-in user of the
+-- so it shows in the admin console's Security → Activity log tab. The actor is the signed-in user of the
 -- request when there is one, otherwise the system id. Never blocks the change itself.
 create or replace function selfhost.audit_user_roles() returns trigger
 language plpgsql security definer set search_path = pg_catalog as $$
