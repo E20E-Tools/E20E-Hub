@@ -338,10 +338,18 @@ export function stopCaddy(admin: string): Promise<void> {
 }
 
 /**
- * A new certificate for the current address: the stored one is deleted and Caddy restarted
- * (its admin API, a unix socket only the app can reach), so it requests a new one right away.
+ * Asks for a new certificate for the current address: the stored one is deleted and Caddy
+ * restarted (its admin API, a unix socket only the app can reach), so it requests a new one
+ * on the next visit.
+ *
+ * The administrator's request itself passes through Caddy, and Caddy waits for open requests
+ * before it stops. So this returns at once, with the start date of the current certificate,
+ * and Caddy is stopped a second later, once the answer has left. The caller then reads
+ * `GET settings/site` until the certificate differs.
  */
-export async function renewCertificate(): Promise<Certificate> {
+export async function requestCertificateRenewal(): Promise<{
+  previous: string | null;
+}> {
   const host = currentHost();
   if (!host || !currentIsHttps())
     throw new SiteError("the site has no HTTPS address yet");
@@ -356,27 +364,11 @@ export async function renewCertificate(): Promise<Certificate> {
     },
   );
   const before = await certificateOf(host, 15_000).catch(() => null);
-  await stopCaddy(process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019");
-  // Caddy comes back (restart: unless-stopped) and requests a new certificate on this visit.
-  let last: Error | undefined;
-  for (let i = 0; i < 30; i++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    try {
-      const now = await certificateOf(host, 60_000);
-      if (
-        !before ||
-        now.validFrom !== before.validFrom ||
-        now.validTo !== before.validTo
-      )
-        return now;
-      last = new Error("still the previous certificate");
-    } catch (e) {
-      last = e as Error;
-    }
-  }
-  throw new SiteError(
-    `no new certificate after restarting Caddy: ${last?.message ?? ""}`,
-  );
+  // Caddy comes back by itself (restart: unless-stopped).
+  setTimeout(() => {
+    void stopCaddy(process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019");
+  }, 1000);
+  return { previous: before?.validFrom ?? null };
 }
 
 export async function siteInfo(): Promise<Record<string, unknown>> {

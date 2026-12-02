@@ -107,14 +107,37 @@ export function SiteAddress({ ar }: { ar: boolean }) {
     setMessage(null);
     try {
       const body = await call("settings/site/renew", { method: "POST" });
-      const c = body["certificate"] as Certificate;
+      const previous = (body["previous"] as string | null) ?? null;
       setMessage({
         ok: true,
-        text:
-          t("شهادة جديدة حتى ", "New certificate, valid until ") +
-          day(c.validTo),
+        text: t(
+          "يُعاد تشغيل خادم الويب ليطلب شهادة جديدة…",
+          "Restarting the web server for a new certificate…",
+        ),
       });
-      await load();
+      // The web server restarts after the answer: requests fail for a few seconds meanwhile.
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const now = await call("settings/site").catch(() => null);
+        const c = (now?.["certificate"] as Certificate | null) ?? null;
+        if (c && c.validFrom !== previous) {
+          setMessage({
+            ok: true,
+            text:
+              t("شهادة جديدة حتى ", "New certificate, valid until ") +
+              day(c.validTo),
+          });
+          await load();
+          return;
+        }
+      }
+      setMessage({
+        ok: false,
+        text: t(
+          "لم تصل الشهادة الجديدة بعد. أعد تحميل الصفحة بعد دقيقة.",
+          "The new certificate has not arrived yet. Reload the page in a minute.",
+        ),
+      });
     } catch (e) {
       setMessage({ ok: false, text: (e as Error).message });
     } finally {

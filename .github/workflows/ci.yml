@@ -1015,11 +1015,23 @@ jobs:
           before=$(https "$new" /api/selfhost/settings/site -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom')
           test -n "$before" && test "$before" != null
           sleep 2
+          # The answer comes before the restart (202); the panel then reads the site until the
+          # certificate changes.
           code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o renew.json -w '%{http_code}' -X POST \
             "https://$new:8443/api/selfhost/settings/site/renew" -H "authorization: Bearer $WT")
           cat renew.json; echo
-          test "$code" = 200 && jq -e '.certificate.validTo != null' renew.json
-          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          test "$code" = 202
+          jq -e --arg b "$before" '.renewing == true and .previous == $b' renew.json
+          after="$before"
+          for _ in $(seq 40); do
+            sleep 3
+            after=$(curl -s -k --resolve "$new:8443:127.0.0.1" "https://$new:8443/api/selfhost/settings/site" \
+              -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom // empty' 2>/dev/null || true)
+            [ -n "$after" ] && [ "$after" != "$before" ] && break
+          done
+          echo "certificate from $before to $after"
+          test -n "$after"
+          test "$after" != "$before"
           https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
@@ -2515,7 +2527,17 @@ jobs:
           before=$(https "$A2" /api/selfhost/settings/site -H "authorization: Bearer $T" | jq -r '.certificate.validFrom')
           sleep 2
           https "$A2" /api/selfhost/settings/site/renew -X POST -H "authorization: Bearer $T" | tee renew.json
-          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          jq -e '.renewing == true' renew.json
+          after="$before"
+          for _ in $(seq 40); do
+            sleep 3
+            after=$(https "$A2" /api/selfhost/settings/site -H "authorization: Bearer $T" 2>/dev/null \
+              | jq -r '.certificate.validFrom // empty' 2>/dev/null || true)
+            [ -n "$after" ] && [ "$after" != "$before" ] && break
+          done
+          echo "certificate from $before to $after"
+          test -n "$after"
+          test "$after" != "$before"
           test "$(docker inspect -f '{{.State.StartedAt}}' "$beta_caddy")" = "$started"
           https "$B" /about -o /dev/null
       - name: Stopping one site leaves the other up, also across a gateway restart
