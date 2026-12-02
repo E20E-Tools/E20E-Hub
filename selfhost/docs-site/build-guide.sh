@@ -14,6 +14,7 @@ cd "$(dirname "$0")/../.."
 files=(
   docs/en/README.md
   docs/en/platforms.md
+  docs/en/install.md
   docs/en/deploy-docker.md
   docs/en/deploy-kubernetes.md
   docs/en/deploy-kubernetes-local.md

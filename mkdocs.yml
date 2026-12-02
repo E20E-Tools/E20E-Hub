@@ -28,6 +28,7 @@ nav:
   - Home: index.md
   - Overview: en/README.md
   - Platforms: en/platforms.md
+  - One-command installer: en/install.md
   - Deploy:
       - Docker Compose: en/deploy-docker.md
       - Several sites on one server: en/multiple-sites.md
