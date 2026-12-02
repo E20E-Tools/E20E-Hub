@@ -121,3 +121,41 @@ alter table selfhost_ops.jobs drop constraint if exists jobs_kind_check;
 alter table selfhost_ops.jobs add constraint jobs_kind_check
   check (kind in ('backup', 'verify', 'restore', 'import', 'update'));
 revoke all on all tables in schema selfhost_ops from public, anon, authenticated, service_role;
+
+-- Admin audit log: granting or removing the admin role, whoever does it (first-run setup, SSO
+-- with an admin group, the command line, SQL). Written to the app's own public.admin_activity,
+-- so it shows on the admin console's Activity page. The actor is the signed-in user of the
+-- request when there is one, otherwise the system id. Never blocks the change itself.
+create or replace function selfhost.audit_user_roles() returns trigger
+language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  uid uuid;
+  claims jsonb;
+  who text;
+begin
+  begin
+    if tg_op = 'DELETE' then uid := old.user_id; else uid := new.user_id; end if;
+    claims := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+    select email into who from auth.users where id = uid;
+    insert into public.admin_activity (actor_id, actor_email, action, target)
+    values (
+      coalesce((claims ->> 'sub')::uuid, '00000000-0000-0000-0000-000000000000'),
+      coalesce(claims ->> 'email', ''),
+      case when tg_op = 'DELETE' then 'admin.removed' else 'admin.added' end,
+      left(coalesce(who, uid::text), 200)
+    );
+  exception when others then
+    null; -- the audit log must not block a role change
+  end;
+  return null;
+end
+$$;
+do $$
+begin
+  if to_regclass('public.user_roles') is not null and to_regclass('public.admin_activity') is not null then
+    drop trigger if exists selfhost_audit on public.user_roles;
+    create trigger selfhost_audit after insert or delete on public.user_roles
+      for each row execute function selfhost.audit_user_roles();
+  end if;
+end
+$$;

@@ -55,6 +55,17 @@ suite("self-host adapter (live database)", () => {
     await db().end({ timeout: 2 });
   });
 
+  it("records granting the admin role in the admin audit log", async () => {
+    const { db } = await import("../server/db");
+    const rows = await db().unsafe<{ actor_id: string }[]>(
+      "select actor_id from public.admin_activity where action = 'admin.added' and target = $1",
+      [email],
+    );
+    expect(rows).toHaveLength(1);
+    // Granted by the service role, not a signed-in user: the system actor.
+    expect(rows[0]!.actor_id).toBe("00000000-0000-0000-0000-000000000000");
+  });
+
   it("reads, filters, counts and orders like PostgREST", async () => {
     const id = `selfhost-test-${Date.now()}`;
     const ins = await admin

@@ -115,8 +115,8 @@ restore_check() { # restore_check NAME: why it cannot be restored here, or nothi
   fi
 }
 
-restore_backup() { # restore_backup NAME
-  name=$1
+restore_backup() { # restore_backup NAME [WHO]
+  name=$1 who=${2:-command line}
   dir="$BACKUPS/$name"
   if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
     echo "backup $name is encrypted: decrypt it first (docs/en/backup.md, backup-crypt.mjs decrypt-dir)"; return 1
@@ -126,6 +126,9 @@ restore_backup() { # restore_backup NAME
   # The admin panel's settings (address, mail, keys) stay as they are now: those in a backup
   # may be of another server, encrypted with another key.
   psql -qAt -c "copy (select key, value from selfhost.settings) to stdout" >/tmp/settings.keep 2>/dev/null || : >/tmp/settings.keep
+  # The admin audit log stays whole: the entries since the backup are put back after it.
+  psql -qAt -c "copy (select id, actor_id, actor_email, action, target, created_at from public.admin_activity) to stdout" \
+    >/tmp/activity.keep 2>/dev/null || : >/tmp/activity.keep
   # --clean replaces existing objects; roles and the Supabase-compatible schemas are
   # recreated by the migrate step, so run `migrate` first on a brand-new server.
   pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" "$dir/database.dump" 2>/tmp/restore.err || \
@@ -135,6 +138,18 @@ restore_backup() { # restore_backup NAME
       cat /tmp/settings.keep; printf '%s\n' '\.' 'commit;'; } | psql -q -v ON_ERROR_STOP=1 >/dev/null 2>&1 \
       || log "could not put back the admin panel's settings"
   fi
+  { echo "begin;"
+    if [ -s /tmp/activity.keep ]; then
+      echo "create temp table activity_keep (id uuid, actor_id uuid, actor_email text, action text, target text, created_at timestamptz) on commit drop;"
+      echo "copy activity_keep from stdin;"; cat /tmp/activity.keep; printf '%s\n' '\.'
+      echo "insert into public.admin_activity (id, actor_id, actor_email, action, target, created_at)"
+      echo "  select * from activity_keep on conflict (id) do nothing;"
+    fi
+    echo "insert into public.admin_activity (actor_id, actor_email, action, target)"
+    echo "  values ('00000000-0000-0000-0000-000000000000', left(:'who', 320), 'server.restore', left(:'name', 200));"
+    echo "commit;"
+  } | psql -q -v ON_ERROR_STOP=1 -v who="$who" -v name="$name" >/dev/null 2>&1 \
+    || log "could not write the restore to the admin audit log"
   # Every table of the backup must be there now.
   expected=$(dump_tables "$dir/database.dump")
   present=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA" {print $5 "." $6}' |
@@ -219,7 +234,8 @@ run_jobs() {
           maintenance off; finish_job "$id" failed "the backup before the restore failed: $(tail -c 200 /tmp/job.out)"; continue
         fi
         before=$(grep -o 'saved [^ ]*' /tmp/job.out | tail -n 1 | cut -d' ' -f2)
-        if restore_backup "$arg" >/tmp/job.out 2>&1; then
+        who=$(ops "select coalesce(requested_by, '') from selfhost_ops.jobs where id = :'id'::bigint" "$id")
+        if restore_backup "$arg" "$who" >/tmp/job.out 2>&1; then
           finish_job "$id" done "restored $arg (the data before it is in backup $before)"
         else
           finish_job "$id" failed "$(tail -c 300 /tmp/job.out) (the data before it is in backup $before)"
