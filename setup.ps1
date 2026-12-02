@@ -79,6 +79,9 @@ if (-not $Helm) {
   if ($LASTEXITCODE -ne 0) { Warn "Docker Compose v2 is required: update Docker Desktop."; exit 1 }
 }
 
+# deploy/install.ps1: no questions (EA_HUB_YES=1) and the address it was given (EA_HUB_ADDRESS).
+$newAddress = "$env:EA_HUB_ADDRESS" -replace '^https?://', '' -replace '/.*$', ''
+if ($env:EA_HUB_YES -eq '1') { $script:NonInteractive = $true }
 if ($Address) {
   # Change the address only: every other answer is kept from .env, nothing is asked.
   $Address = $Address -replace '^https?://', '' -replace '/.*$', ''
@@ -94,6 +97,7 @@ Say "Domain (hub.example.com), an IP address, or empty to try it on this compute
 $defHost = (Old 'APP_URL' 'http://localhost') -replace '^https?://', '' -replace ':\d+$', ''
 if ($defHost -eq 'localhost') { $defHost = '' }
 if ($Address) { $defHost = ($Address -replace ':\d+$', '') }
+elseif ($newAddress) { $defHost = ($newAddress -replace ':\d+$', '') }
 $hostName = (Ask "Address" $defHost) -replace '^https?://', '' -replace '/.*$', ''
 $httpPort = Old 'HTTP_PORT' '80'
 $httpsPort = Old 'HTTPS_PORT' '443'
