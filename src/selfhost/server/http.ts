@@ -23,6 +23,7 @@ import {
   requestJob,
 } from "./backup-jobs";
 import { capabilities } from "./platform";
+import { actorFrom, recordActivity } from "./audit";
 import {
   changeSite,
   renewCertificate,
@@ -215,6 +216,7 @@ async function contentTransfer(
     if (method !== "GET") return json({ message: "Method not allowed" }, 405);
     const host = new URL(selfhostConfig().appUrl || request.url).host;
     const file = await exportContent(host);
+    await recordActivity(actorFrom(claims), "server.content-export");
     const day = new Date().toISOString().slice(0, 10);
     return new Response(JSON.stringify(file), {
       headers: {
@@ -240,7 +242,9 @@ async function contentTransfer(
   }
   try {
     const sub = typeof claims["sub"] === "string" ? claims["sub"] : null;
-    return json({ imported: await importContent(pkg, sub) });
+    const imported = await importContent(pkg, sub);
+    await recordActivity(actorFrom(claims), "server.content-import");
+    return json({ imported });
   } catch (e) {
     const status = (e as { status?: number }).status;
     if (status === 400) return json({ message: (e as Error).message }, 400);
@@ -300,6 +304,13 @@ async function integrations(
   }
   try {
     const saved = await saveIntegrations(body.values);
+    // The key names only, never their values.
+    if (saved.length)
+      await recordActivity(
+        actorFrom(claims),
+        "server.mail-and-keys",
+        saved.join(", "),
+      );
     // A new destination: the backups count as not copied there yet.
     if (saved.some((k) => k.startsWith("OFFSITE_")))
       await syncOffsiteTarget().catch(() => {});
@@ -322,21 +333,27 @@ async function siteRoutes(
   method: string,
 ): Promise<Response> {
   const token = bearer(request);
-  if (!token || !(await adminClaims(token)))
-    return json({ message: "Admins only" }, 403);
+  const claims = token ? await adminClaims(token) : null;
+  if (!claims) return json({ message: "Admins only" }, 403);
   if (route === "settings/site" && method === "GET")
     return json(await siteInfo());
   if (method !== "POST") return json({ message: "Method not allowed" }, 405);
   if (crossSite(request))
     return json({ message: "Cross-site request refused" }, 403);
   try {
-    if (route === "settings/site/renew")
-      return json({ certificate: await renewCertificate() });
+    if (route === "settings/site/renew") {
+      const certificate = await renewCertificate();
+      await recordActivity(actorFrom(claims), "server.certificate-renew");
+      return json({ certificate });
+    }
     if (route === "settings/site") {
       const body = (await request.json().catch(() => ({}))) as {
         host?: unknown;
       };
-      return json(await changeSite(String(body.host ?? "")));
+      const host = String(body.host ?? "");
+      const changed = await changeSite(host);
+      await recordActivity(actorFrom(claims), "server.site-address", host);
+      return json(changed);
     }
   } catch (e) {
     if (e instanceof SiteError) return json({ message: e.message }, 400);
@@ -406,13 +423,18 @@ async function backupTasks(
         },
         403,
       );
-    return json({
-      job: await requestJob(
-        body.kind,
-        body.kind === "import" ? body.id : body.name,
-        who,
-      ),
-    });
+    const job = await requestJob(
+      body.kind,
+      body.kind === "import" ? body.id : body.name,
+      who,
+    );
+    // Asked for: the task runs on the server afterwards (a restore is recorded again when done).
+    await recordActivity(
+      actorFrom(claims),
+      `server.${String(body.kind)}-requested`,
+      typeof body.name === "string" ? body.name : "",
+    );
+    return json({ job });
   } catch (e) {
     if (e instanceof JobError) return json({ message: e.message }, 400);
     throw e;
@@ -487,22 +509,30 @@ export async function handleSelfhost(
     // Backups: an admin asks for a link (POST), the browser downloads it (GET, signed).
     if (route === "backups/link" && method === "POST") {
       const token = bearer(request);
-      if (!token || !(await adminClaims(token)))
-        return json({ message: "Admins only" }, 403);
+      const claims = token ? await adminClaims(token) : null;
+      if (!claims) return json({ message: "Admins only" }, 403);
       if (crossSite(request))
         return json({ message: "Cross-site request refused" }, 403);
       const body = (await request.json().catch(() => ({}))) as {
         name?: unknown;
         file?: unknown;
       };
-      const link = backupLink(String(body.name ?? ""), String(body.file ?? ""));
-      return link ? json({ url: link }) : json({ message: "Not found" }, 404);
+      const name = String(body.name ?? "");
+      const file = String(body.file ?? "");
+      const link = backupLink(name, file);
+      if (!link) return json({ message: "Not found" }, 404);
+      await recordActivity(
+        actorFrom(claims),
+        "server.backup-download",
+        `${name}/${file}`,
+      );
+      return json({ url: link });
     }
     // Copy backups off the server now instead of at the next hourly round.
     if (route === "backups/offsite" && method === "POST") {
       const token = bearer(request);
-      if (!token || !(await adminClaims(token)))
-        return json({ message: "Admins only" }, 403);
+      const claims = token ? await adminClaims(token) : null;
+      if (!claims) return json({ message: "Admins only" }, 403);
       if (crossSite(request))
         return json({ message: "Cross-site request refused" }, 403);
       if (!backupDir())
@@ -514,7 +544,9 @@ export async function handleSelfhost(
           409,
         );
       try {
-        return json(await runOffsite());
+        const result = await runOffsite();
+        await recordActivity(actorFrom(claims), "server.offsite-copy");
+        return json(result);
       } catch (e) {
         return json(
           { message: String((e as Error)?.message ?? e).slice(0, 300) },

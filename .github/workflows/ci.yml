@@ -344,10 +344,14 @@ jobs:
           NAME=$(docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20' | tail -1 | tr -d '\r')
           echo "restoring $NAME"
           psql "drop table public.ci_restore_marker;"
+          # An audit entry written after the backup: the restore must keep it.
+          psql "insert into public.admin_activity (actor_id, actor_email, action, target) values ('00000000-0000-0000-0000-000000000000', 'ci', 'ci.after-backup', 'drill');"
           docker compose exec -T backup rm /data/storage/ci-restore-marker.txt
           docker compose stop app cron
           docker compose exec -T backup sh /backup/backup.sh restore "$NAME"
           test "$(psql 'select v from public.ci_restore_marker')" = "before-backup"
+          test "$(psql "select count(*) from public.admin_activity where action = 'ci.after-backup'")" = 1
+          test "$(psql "select actor_email from public.admin_activity where action = 'server.restore' and target = '$NAME'")" = "command line"
           test "$(docker compose exec -T backup cat /data/storage/ci-restore-marker.txt | tr -d '\r')" = "restore-me"
           docker compose start app cron
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz && break; sleep 3; done
@@ -1499,6 +1503,10 @@ jobs:
           echo "$detail"; grep -q "restored $name" <<<"$detail"
           test "$saw" = 1 || echo "::warning::the maintenance page was not caught (the restore was quick)"
           test "$(psql -d eahub -c 'select display_title from public.site_settings')" = "$title"
+          # The admin audit log: the request and the finished restore, with the admin's e-mail.
+          psql -d eahub -c "select action || ' ' || actor_email || ' ' || target from public.admin_activity where action like 'server.restore%' order by created_at" | tee audit.txt
+          grep -q "^server.restore-requested .*@.* $name$" audit.txt
+          grep -q "^server.restore .*@.* $name$" audit.txt
           test "$(ls -1 backups | grep -cE '^20[0-9-]+_[0-9]{4}$')" -gt "$count_before"
           # The backup taken before the restore never replaces the one restored.
           test "$(sha256sum "backups/$name/database.dump" | cut -d' ' -f1)" = "$sum_before"
