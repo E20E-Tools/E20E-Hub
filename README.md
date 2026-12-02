@@ -39,6 +39,14 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/dep
 curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target gcp
 ```
 
+**Windows** (Docker Desktop, in PowerShell; it offers to install Docker Desktop when it is missing):
+
+```powershell
+irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1 | iex
+```
+
+With options such as `-Yes`, `-Address`, `-Uninstall` or `-Purge`, run it as `& ([scriptblock]::Create((irm …/deploy/install.ps1))) -Yes`.
+
 **Cloud:**
 - The installer never asks for your cloud keys. When you are not signed in, it starts the provider's own sign-in (`aws configure`, `az login`, `gcloud auth login`).
 - Before it creates anything, it lists the billable resources and asks.

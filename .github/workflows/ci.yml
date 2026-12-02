@@ -844,6 +844,26 @@ jobs:
           kubectl -n ea-hub get pods,events || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=80 || true
 
+  # deploy/install.ps1 (Windows, Docker Desktop) against a stand-in docker: install, the second
+  # run, -Uninstall and -Uninstall -Purge. The runner has no Linux containers.
+  installer-windows:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The scripts parse
+        shell: powershell
+        run: |
+          foreach ($f in 'deploy/install.ps1', 'setup.ps1', 'selfhost/ci/test-installer-windows.ps1') {
+            $e = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$e)
+            if ($e) { $e | ForEach-Object { Write-Host "$f : $($_.Message) (line $($_.Extent.StartLineNumber))" }; exit 1 }
+          }
+      - name: Install, again, remove, remove with the data
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File selfhost/ci/test-installer-windows.ps1
+
   # install.sh's cloud paths (AWS, Azure, Google Cloud) against stand-in CLIs that record their
   # arguments: create, then update with every secret kept. Nothing is created in any cloud.
   installer-cloud:
@@ -2562,7 +2582,7 @@ jobs:
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:
