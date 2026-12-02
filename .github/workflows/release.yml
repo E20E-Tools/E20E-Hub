@@ -17,7 +17,12 @@ permissions:
 
 jobs:
   release-pr:
-    if: startsWith(github.event.head_commit.message, 'Sync with upstream')
+    # A squash merge keeps the title ("Sync with upstream ..."); a merge commit, which the sync
+    # pull request uses, reads "Merge pull request #N from <owner>/upstream-sync".
+    if: >-
+      startsWith(github.event.head_commit.message, 'Sync with upstream') ||
+      (startsWith(github.event.head_commit.message, 'Merge pull request') &&
+       contains(github.event.head_commit.message, '/upstream-sync'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
