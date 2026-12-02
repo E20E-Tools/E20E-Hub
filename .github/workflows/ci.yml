@@ -1051,6 +1051,8 @@ jobs:
           grep -vE 'PASSWORD|KEY|SECRET|TOKEN' .env || true
           docker compose ps -a || true
           docker compose logs --tail=60 migrate app || true
+          docker compose logs --tail=80 caddy || true
+          docker compose exec -T caddy ls -la /control || true
 
   # Two more ways the docs install on Kubernetes, on one kind cluster:
   #  - the plain YAML file (Path B of docs/en/deploy-kubernetes.md), step by step;
