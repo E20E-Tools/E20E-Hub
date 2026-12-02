@@ -21,9 +21,15 @@ IMAGES=(
   "caddy:2-alpine"
   "rclone/rclone:1.76.0"
 )
+# A registry can drop a connection now and then (EOF): retry each pull a few times.
 for img in "${IMAGES[@]}"; do
   echo "[bundle] pulling $img ($ARCH)"
-  docker pull --platform "linux/$ARCH" "$img" >/dev/null
+  for try in 1 2 3 4; do
+    docker pull --platform "linux/$ARCH" "$img" >/dev/null && break
+    [ "$try" -lt 4 ] || { echo "[bundle] could not pull $img" >&2; exit 1; }
+    echo "[bundle] pull failed, retrying in $((try * 10))s"
+    sleep $((try * 10))
+  done
 done
 echo "[bundle] saving images"
 docker save --platform "linux/$ARCH" "${IMAGES[@]}" | gzip -1 > "$WORK/images/images.tar.gz"
