@@ -19,6 +19,8 @@
 #   --from F          install from a downloaded copy of this repository (a git clone or the
 #                     offline bundle) instead of downloading the release
 #   --set K=V         Helm: an extra chart value (repeatable), e.g. --set storage.size=20Gi
+#   --registry R      offline bundle on a cluster: the internal registry it pulls from
+#                     (the bundle's images are pushed there), e.g. registry.internal:5000/ea-hub
 #   --no-firewall     Docker: leave the server's firewall as it is
 #   --uninstall       remove EA-Hub; its data stays (database, uploads, backups), so installing
 #                     again picks it up. Cloud: what keeps costing money is removed.
@@ -45,6 +47,7 @@ VERSION=${EA_HUB_VERSION:-}
 DIR=${EA_HUB_DIR:-/opt/ea-hub}
 YES=${EA_HUB_YES:-0}
 FROM=${EA_HUB_FROM:-}
+REGISTRY=${EA_HUB_REGISTRY:-}
 CHECK=0
 NO_FIREWALL=0
 UNINSTALL=0
@@ -66,13 +69,14 @@ while [ $# -gt 0 ]; do
     --version) VERSION=${2:?--version needs a release such as 1.6.4}; shift ;;
     --dir) DIR=${2:?--dir needs a folder}; shift ;;
     --from) FROM=${2:?--from needs a folder}; shift ;;
+    --registry) REGISTRY=${2:?--registry needs a registry path}; shift ;;
     --set) EXTRA+=(--set "${2:?--set needs key=value}"); shift ;;
     --no-firewall) NO_FIREWALL=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --purge) PURGE=1 ;;
     --yes|-y) YES=1 ;;
     --check) CHECK=1 ;;
-    -h|--help) sed -n '2,30p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
     *) fail "Unknown option: $1 (see --help)" ;;
   esac
   shift
@@ -127,11 +131,22 @@ newest_release() { # the GitHub API, else the repository's tags (the API limits 
   fi
   printf '%s' "$v"
 }
+# Run from an unpacked offline bundle (./install.sh in it): install from that bundle.
+here=$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)
+if [ -z "$FROM" ] && [ -n "$here" ] && [ -f "$here/BUNDLE" ] && [ -f "$here/images/images.tar.gz" ]; then FROM=$here; fi
+BUNDLED=0
 if [ -n "$FROM" ]; then
   FROM=$(cd "$FROM" && pwd) || fail "--from: no such folder"
-  [ -f "$FROM/deploy/helm/ea-hub/Chart.yaml" ] || fail "--from $FROM is not a copy of EA-Hub self-host."
-  VERSION=$(sed -n 's/^version: *//p' "$FROM/deploy/helm/ea-hub/Chart.yaml")
-  info "EA-Hub $VERSION from $FROM"
+  if [ -f "$FROM/BUNDLE" ] && [ -f "$FROM/images/images.tar.gz" ]; then
+    # The offline bundle (selfhost/airgap): its images, chart and Compose files, no internet.
+    BUNDLED=1
+    VERSION=$(cut -d' ' -f1 "$FROM/BUNDLE")
+    info "EA-Hub $VERSION from the offline bundle $FROM"
+  else
+    [ -f "$FROM/deploy/helm/ea-hub/Chart.yaml" ] || fail "--from $FROM is not a copy of EA-Hub self-host."
+    VERSION=$(sed -n 's/^version: *//p' "$FROM/deploy/helm/ea-hub/Chart.yaml")
+    info "EA-Hub $VERSION from $FROM"
+  fi
 else
   if [ -z "$VERSION" ]; then
     VERSION=$(newest_release)
@@ -169,14 +184,50 @@ case "$TARGET" in
   6|gcp|google|cloudrun) TARGET=gcp ;;
   *) fail "Unknown target: $TARGET (docker, kubernetes, rancher, openshift, aws, azure or gcp)" ;;
 esac
+case "$TARGET" in aws|azure|gcp) [ "$BUNDLED" = 0 ] || fail "The offline bundle is for servers and clusters, not cloud services." ;; esac
+
+# ================================================================ offline bundle (Docker)
+# No internet: Docker must be there already (from your internal package mirror); the images come
+# from the bundle; the files are put in place without .env and the backups; then the bundle's
+# setup.sh (it uses the loaded image) starts EA-Hub.
+bundle_docker() {
+  have docker && docker compose version >/dev/null 2>&1 ||
+    fail "Docker with Compose v2 is needed and cannot be downloaded offline: install it from your internal package mirror, then run this again."
+  local current=""
+  [ -f "$DIR/.env" ] && current=$(sed -n "s#^EA_HUB_IMAGE='\{0,1\}ghcr.io/e20e-tools/ea-hub-selfhost:\([0-9.]*\)'\{0,1\}\$#\1#p" "$DIR/.env")
+  if [ -f "$DIR/.env" ]; then
+    bold "EA-Hub ${current:-?} is installed in $DIR: updating it from the bundle"
+    if [ "$current" = "$VERSION" ] && [ -n "$(cd "$DIR" && as_root docker compose ps -q 2>/dev/null)" ]; then
+      ok "Already on $VERSION: nothing to do."; return
+    fi
+    confirm "Update to $VERSION?" || fail "Stopped."
+    [ "$CHECK" = 1 ] && { info "would: load the images, take a backup, put the $VERSION files in $DIR, start it"; return; }
+    (cd "$DIR" && as_root docker compose exec -T backup sh /backup/backup.sh now) ||
+      { confirm "No backup could be taken. Update anyway?" || fail "Stopped."; }
+  else
+    bold "New installation on this server, from the offline bundle"
+    if [ -d "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then fail "$DIR exists and is not empty: choose another folder with --dir."; fi
+    [ "$CHECK" = 1 ] && { info "would: load the images, put the files in $DIR, run the setup and start it"; return; }
+  fi
+  info "Loading the images (a few minutes)"
+  (cd "$FROM" && as_root bash ./load.sh)
+  as_root mkdir -p "$DIR"
+  # The bundle's files over the installation's; .env (the secrets) and backups/ stay.
+  (cd "$FROM" && tar --exclude=./images --exclude=./.env --exclude=./backups -cf - .) | as_root tar -xf - -C "$DIR"
+  export EA_HUB_YES=$YES EA_HUB_ADDRESS=$ADDRESS
+  local tty_in=/dev/null
+  [ -n "$TTY" ] && tty_in=$TTY
+  (cd "$DIR" && as_root bash ./setup.sh <"$tty_in")
+}
 
 # ================================================================ Docker (own server)
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then "$@"
+  elif have sudo; then sudo -E "$@"
+  else fail "Run as root: curl … | sudo bash"; fi
+}
 docker_target() {
-  as_root() {
-    if [ "$(id -u)" -eq 0 ]; then "$@"
-    elif have sudo; then sudo -E "$@"
-    else fail "Run as root: curl … | sudo bash"; fi
-  }
+  if [ "$BUNDLED" = 1 ] && [ "$UNINSTALL" = 0 ]; then bundle_docker; return; fi
   if [ "$UNINSTALL" = 1 ]; then
     if [ ! -f "$DIR/.env" ] && ls "$DIR"/instances/*/.env >/dev/null 2>&1; then
       fail "Several sites run in $DIR: remove each with $DIR/selfhost/scripts/instances.sh remove <name>."
@@ -305,13 +356,15 @@ install_tool() { # install_tool kubectl|helm — into $TOOLS, checked against th
 kubernetes_target() {
   # The published chart of this release, or the chart of a local copy (--from).
   local CHART_REF
-  if [ -n "$FROM" ]; then CHART_REF=("$FROM/deploy/helm/ea-hub"); else CHART_REF=("$CHART" --version "$VERSION"); fi
+  if [ "$BUNDLED" = 1 ]; then CHART_REF=("$FROM/ea-hub-$VERSION.tgz")
+  elif [ -n "$FROM" ]; then CHART_REF=("$FROM/deploy/helm/ea-hub"); else CHART_REF=("$CHART" --version "$VERSION"); fi
   bold "1. Tools"
   case ":$PATH:" in *":$TOOLS:"*) ;; *) PATH="$TOOLS:$PATH" ;; esac
   local t
   for t in kubectl helm; do
     if have "$t"; then ok "$t found"
     elif [ "$CHECK" = 1 ]; then info "would install $t into $TOOLS"
+    elif [ "$BUNDLED" = 1 ]; then fail "$t is needed and cannot be downloaded offline: install it from your internal mirror."
     else install_tool "$t"; fi
   done
   if have helm && ! helm upgrade --help 2>/dev/null | grep -q -- --reset-then-reuse-values; then
@@ -328,6 +381,24 @@ kubernetes_target() {
   if [ "$TARGET" = openshift ] && [ "$openshift" = 0 ]; then fail "This cluster is not OpenShift (no Routes): use --target kubernetes."; fi
   if [ "$openshift" = 1 ] && [ "$TARGET" != openshift ]; then info "This is an OpenShift cluster: installing for OpenShift."; TARGET=openshift; fi
   if kubectl get namespace cattle-system >/dev/null 2>&1; then info "Rancher manages this cluster: the release shows in Rancher under Apps → Installed Apps."; fi
+
+  if [ "$BUNDLED" = 1 ] && [ "$UNINSTALL" = 0 ]; then
+    # Offline: the cluster pulls from your internal registry; the bundle's images go there first.
+    [ -n "$REGISTRY" ] || ask REGISTRY "Internal registry the cluster pulls from (e.g. registry.internal:5000/ea-hub)" ""
+    [ -n "$REGISTRY" ] || fail "An internal registry is needed offline: give it with --registry."
+    REGISTRY=${REGISTRY%/}
+    if [ "$CHECK" = 1 ]; then info "would push the bundle's images to $REGISTRY"
+    else
+      have docker || fail "Docker is needed to push the bundle's images to $REGISTRY."
+      info "Pushing the bundle's images to $REGISTRY (sign in first if it needs it: docker login …)"
+      (cd "$FROM" && bash ./load.sh "$REGISTRY")
+    fi
+    local pg=postgres:16-alpine rclone
+    [ "$TARGET" = openshift ] && pg=postgres:16
+    rclone=$(grep -m 1 '^rclone/rclone:' "$FROM/images/list.txt" | sed 's#^rclone/##')
+    EXTRA+=(--set "image.repository=$REGISTRY/ea-hub-selfhost" --set "image.tag=$VERSION"
+      --set "postgres.image=$REGISTRY/$pg" --set "backup.offsite.image=$REGISTRY/${rclone:-rclone:1.76.0}")
+  fi
 
   if [ -z "$NAMESPACE" ]; then ask NAMESPACE "Namespace" "ea-hub"; fi
   local full

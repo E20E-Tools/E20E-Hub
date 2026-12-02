@@ -16,6 +16,17 @@ sha256sum -c ea-hub-airgap-<version>-amd64.tar.gz.sha256
 tar xzf ea-hub-airgap-<version>-amd64.tar.gz && cd ea-hub-airgap-<version>-amd64
 ```
 
+## One command
+
+In the unpacked bundle, `install.sh` loads the images and installs EA-Hub from them, without the internet:
+
+```bash
+sudo ./install.sh                                   # a server: Docker must be installed already
+./install.sh --target kubernetes --registry registry.internal:5000/ea-hub   # a cluster
+```
+
+On a server it puts the files in `/opt/ea-hub` and starts the setup wizard. Run the same command from a newer bundle later, and it updates the installation: a backup is taken first, and the settings are kept. On a cluster it pushes the images to your registry and installs the bundle's chart with those images. `--yes --address hub.example.com` installs with no questions. The steps by hand are below.
+
 ## Docker Compose
 
 ```bash

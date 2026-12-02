@@ -1857,6 +1857,50 @@ jobs:
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           helm lint "ea-hub-${PREV}.tgz" --set appUrl=https://hub.example.com
 
+  # The bundle's own installer, offline: install from the bundle of the release before the
+  # newest one, then update from the newest bundle. The image registries are unreachable.
+  installer-offline:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: Two bundles (the two newest releases, amd64)
+        run: |
+          read -r NEW OLD <<<"$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -2 | sed 's/^v//' | tr '\n' ' ')"
+          echo "NEW=$NEW" >> "$GITHUB_ENV"; echo "OLD=$OLD" >> "$GITHUB_ENV"
+          bash selfhost/airgap/build-bundle.sh "$OLD" amd64 dist
+          bash selfhost/airgap/build-bundle.sh "$NEW" amd64 dist
+          cd dist && for v in "$OLD" "$NEW"; do tar xzf "ea-hub-airgap-$v-amd64.tar.gz"; done
+      - name: Offline install from the older bundle
+        run: |
+          docker image rm -f $(docker images -q) >/dev/null 2>&1 || true
+          # No registry from here on: every image must come from the bundle.
+          printf '0.0.0.0 %s\n' ghcr.io registry-1.docker.io index.docker.io auth.docker.io | sudo tee -a /etc/hosts
+          sudo dist/ea-hub-airgap-$OLD-amd64/install.sh --yes --address localhost | tee first.log
+          grep -q "from the offline bundle" first.log
+          for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost/healthz | grep '"ok":true'
+          sudo grep -q "ea-hub-selfhost:$OLD'" /opt/ea-hub/.env
+          sudo grep '^APP_ENCRYPTION_KEY=' /opt/ea-hub/.env > key.before
+      - name: Update from the newer bundle, then again (nothing to do)
+        run: |
+          sudo dist/ea-hub-airgap-$NEW-amd64/install.sh --yes | tee second.log
+          grep -q "updating it from the bundle" second.log
+          for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost/healthz | grep '"ok":true'
+          sudo grep -q "ea-hub-selfhost:$NEW'" /opt/ea-hub/.env
+          sudo grep '^APP_ENCRYPTION_KEY=' /opt/ea-hub/.env | diff - key.before
+          sudo sh -c 'ls -d /opt/ea-hub/backups/20*' | grep -q .   # the backup before the update
+          sudo dist/ea-hub-airgap-$NEW-amd64/install.sh --yes | grep -q "Already on $NEW"
+      - name: Logs on failure
+        if: failure()
+        working-directory: /opt/ea-hub
+        run: sudo docker compose logs --tail=80 || true
+
   # Security scan (OWASP ZAP baseline) and load test (k6) against the running compose stack.
   zap-and-load:
     needs: changes
@@ -2614,7 +2658,7 @@ jobs:
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     steps:
       - env:
