@@ -17,6 +17,10 @@
 	# restarts Caddy through it when an administrator asks for a new certificate.
 	admin unix//control/admin.sock|0666
 
+	# A restart (a new certificate, an update) waits at most 10 seconds for open connections:
+	# without a limit Caddy waits for the last one to close, and the site stays down meanwhile.
+	grace_period 10s
+
 	on_demand_tls {
 		ask http://app:3000/api/selfhost/tls/allowed
 	}
