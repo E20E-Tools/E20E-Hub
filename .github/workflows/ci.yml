@@ -1619,9 +1619,11 @@ jobs:
           fetch-depth: 0
       - name: Previous release
         id: prev
-        # The newest tag not on this commit: on a release commit its own tag is not published yet
-        # (publish.yml is still building it), so the previous one is what users upgrade from.
-        run: echo "version=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1 | sed 's/^v//')" >> "$GITHUB_OUTPUT"
+        # The newest published release not on this commit: what users upgrade from. A tag whose
+        # publish.yml has not finished yet is skipped (selfhost/ci/published-releases.sh).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "version=$(bash selfhost/ci/published-releases.sh)" >> "$GITHUB_OUTPUT"
       - name: Start the previous release
         run: |
           echo "upgrading from ${{ steps.prev.outputs.version }}"
@@ -1686,8 +1688,10 @@ jobs:
           fetch-depth: 0
       - name: Previous release, installed from a clone with the wizard
         id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          prev=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1)
+          prev=v$(bash selfhost/ci/published-releases.sh)
           echo "tag=$prev" >> "$GITHUB_OUTPUT"
           git config --global user.email ci@example.com; git config --global user.name ci
           git tag -a v99.0.0 -m ci HEAD
@@ -1798,8 +1802,10 @@ jobs:
           cluster_name: ea-hub
       - name: Install the previous release from the published chart
         id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          PREV=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1 | sed 's/^v//')
+          PREV=$(bash selfhost/ci/published-releases.sh)
           echo "version=$PREV" >> "$GITHUB_OUTPUT"
           # The classic repository is what Rancher and OpenShift use; the OCI copy must match it.
           helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
@@ -1853,8 +1859,10 @@ jobs:
           fetch-depth: 0
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Build the bundle (latest release, amd64)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          PREV=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -1 | sed 's/^v//')
+          PREV=$(bash selfhost/ci/published-releases.sh)
           echo "PREV=$PREV" >> "$GITHUB_ENV"
           bash selfhost/airgap/build-bundle.sh "$PREV" amd64 dist
           ls -lh dist
@@ -1885,8 +1893,10 @@ jobs:
           fetch-depth: 0
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Two bundles (the two newest releases, amd64)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          read -r NEW OLD <<<"$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | head -2 | sed 's/^v//' | tr '\n' ' ')"
+          read -r NEW OLD <<<"$(bash selfhost/ci/published-releases.sh 2 | tr '\n' ' ')"
           echo "NEW=$NEW" >> "$GITHUB_ENV"; echo "OLD=$OLD" >> "$GITHUB_ENV"
           bash selfhost/airgap/build-bundle.sh "$OLD" amd64 dist
           bash selfhost/airgap/build-bundle.sh "$NEW" amd64 dist
