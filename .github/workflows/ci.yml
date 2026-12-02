@@ -348,6 +348,9 @@ jobs:
           psql "insert into public.admin_activity (actor_id, actor_email, action, target) values ('00000000-0000-0000-0000-000000000000', 'ci', 'ci.after-backup', 'drill');"
           docker compose exec -T backup rm /data/storage/ci-restore-marker.txt
           docker compose stop app cron
+          # The app is down: Caddy shows the "being updated" page, not an empty 502.
+          test "$(curl -s -o /tmp/down.html -w '%{http_code}' http://localhost:8080/about)" = 503
+          grep -q "being updated" /tmp/down.html
           docker compose exec -T backup sh /backup/backup.sh restore "$NAME"
           test "$(psql 'select v from public.ci_restore_marker')" = "before-backup"
           test "$(psql "select count(*) from public.admin_activity where action = 'ci.after-backup'")" = 1
