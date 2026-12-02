@@ -97,6 +97,7 @@ jobs:
           S3_PREFIX: adapter
         run: |
           # "rclone serve s3" is a small S3-compatible server (SigV4 auth, path-style buckets).
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q rclone/rclone:1.76.0
           docker run -d --name s3test -p 9000:9000 rclone/rclone:1.76.0 \
             serve s3 /data --addr :9000 --auth-key ci-s3,ci-s3-password
           for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:9000/ && break; sleep 2; done
@@ -385,6 +386,7 @@ jobs:
       - name: Offsite copy of the backups (rclone → a test S3 server)
         run: |
           # A throwaway S3 server ("rclone serve s3") on the compose network, reachable as "s3test".
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q rclone/rclone:1.76.0
           docker run -d --name s3test --network ea-hub_default rclone/rclone:1.76.0 \
             serve s3 /data --addr :9000 --auth-key ci-s3,ci-s3-password
           sleep 5
@@ -489,6 +491,7 @@ jobs:
           sudo nohup tcpdump -i any -l -n -tttt udp port 53 or tcp port 53 > /tmp/dns.log 2>/tmp/tcpdump.err &
           sleep 2
           docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q quay.io/keycloak/keycloak:26.8.2
           docker run -d --name keycloak --network ea-hub_default --network-alias keycloak -p 8180:8180             -v "$PWD/selfhost/e2e/keycloak-realm.json:/opt/keycloak/data/import/ea-hub.json:ro"             quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm --http-port 8180             --hostname http://keycloak:8180
           echo "127.0.0.1 keycloak" | sudo tee -a /etc/hosts
           for i in $(seq 1 60); do
@@ -1239,6 +1242,7 @@ jobs:
           test "$(code "$U")" = 403
           # A test mail server on the app's network.
           net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q axllent/mailpit:v1.21.0
           docker run -d --name mailpit --network "$net" -p 8025:8025 axllent/mailpit:v1.21.0
           for _ in $(seq 1 30); do curl -fsS http://localhost:8025/api/v1/messages >/dev/null 2>&1 && break; sleep 1; done
           # Saved by the app's own database role (eahub_app), encrypted, in use right away.
@@ -1306,6 +1310,7 @@ jobs:
           test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select count(*) from pg_database where datname like 'eahub_restore_test_%'")" = 0
           # S3-compatible storage on the app's network (rclone serve s3), bucket "offsite".
           net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q rclone/rclone:1.76.0
           docker run -d --name s3 --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
             -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 /data'
           sleep 3
@@ -1640,7 +1645,7 @@ jobs:
             echo "CRON_SECRET=$(openssl rand -hex 24)"
             echo "EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:${{ steps.prev.outputs.version }}"
           } > .env
-          docker compose pull app
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker compose pull -q
           docker compose up -d
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
@@ -1711,6 +1716,7 @@ jobs:
             echo "WITH_LOCAL_MODEL=0"
             echo "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:${prev#v}'"
           } > .env
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker compose pull -q
           docker compose up -d
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
@@ -1968,6 +1974,7 @@ jobs:
                 receivers: [otlp]
                 exporters: [debug]
           EOF
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q otel/opentelemetry-collector:0.115.0
           docker run -d --name otel --network ea-hub_default -v /tmp/otel.yaml:/etc/otelcol/config.yaml:ro \
             otel/opentelemetry-collector:0.115.0
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
@@ -1983,10 +1990,12 @@ jobs:
         run: |
           mkdir -p zap && chmod 777 zap
           cp selfhost/security/zap-rules.tsv zap/
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q ghcr.io/zaproxy/zaproxy:stable
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:8080 -c zap-rules.tsv -r zap-report.html -J zap-report.json -I
       - name: Load test (k6, 25 virtual users)
         run: |
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q grafana/k6:latest
           docker run --rm -i --network host -e BASE_URL=http://localhost:8080 grafana/k6:latest run \
             --summary-export=/dev/stdout - < selfhost/loadtest/k6.js | tee k6.txt
           {
@@ -2399,6 +2408,7 @@ jobs:
         working-directory: /tmp/eahub
         run: |
           gw=$(docker inspect -f '{{(index .NetworkSettings.Networks "ea-hub-gateway_default").IPAddress}}' ea-hub-gateway-gateway-1)
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q curlimages/curl:8.11.1
           out=$(docker run --rm --network ea-hub-gateway_default curlimages/curl:8.11.1 sh -c \
             "hostname -i; curl -s -k -o /dev/null -w '%{http_code}' --resolve '$A:8443:$gw' -X POST 'https://$A:8443/setup' \
              -H 'origin: https://$A:8443' --data-urlencode code=AAAA-BBBB-CCCC-DDDD --data-urlencode email=x@example.com \
