@@ -657,6 +657,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#monitoring-prometheus-and-grafana" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring (Prometheus and Grafana)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#while-the-site-updates-or-restarts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While the site updates or restarts
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1315,6 +1337,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#monitoring-prometheus-and-grafana" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring (Prometheus and Grafana)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#while-the-site-updates-or-restarts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While the site updates or restarts
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1676,6 +1720,28 @@ docker<span class="w"> </span>compose<span class="w"> </span>restart<span class=
 - <strong>Export content</strong> downloads one file with the design, menu, texts, products, partner pages, testimonials and their images.
 - <strong>Import content</strong> on another installation writes it over the content with the same id and adds the rest; nothing is deleted.</p>
 <p>The file never contains accounts, messages, requests or keys (64 MB at most). Take a backup before importing.</p>
+<h3 id="monitoring-prometheus-and-grafana">Monitoring (Prometheus and Grafana)<a class="headerlink" href="#monitoring-prometheus-and-grafana" title="Permanent link">&para;</a></h3>
+<p>The app serves Prometheus metrics at <code>/metrics</code> once <code>METRICS_TOKEN</code> is set in <code>.env</code> (empty = off):</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/opt/ea-hub
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/^METRICS_TOKEN=/d'</span><span class="w"> </span>.env
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"METRICS_TOKEN=</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>.env
+docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>app
+</code></pre></div>
+<p>The metrics are: the app up, requests by method, uptime, memory, and whether the database answers and how fast. Scrape them from your Prometheus server with the token from <code>.env</code>. The <code>namespace</code> label is what the Grafana dashboard selects by (on Kubernetes it comes from the cluster):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">scrape_configs</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ea-hub</span>
+<span class="w">    </span><span class="nt">scheme</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https</span>
+<span class="w">    </span><span class="nt">metrics_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/metrics</span>
+<span class="w">    </span><span class="nt">authorization</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">credentials</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;METRICS_TOKEN</span><span class="nv"> </span><span class="s">from</span><span class="nv"> </span><span class="s">.env&gt;"</span>
+<span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ea-hub.example.com"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ea-hub</span>
+</code></pre></div>
+<p><strong>Grafana dashboard:</strong> in Grafana, <strong>Dashboards → New → Import</strong>, then upload <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/helm/ea-hub/files/grafana-dashboard.json">deploy/helm/ea-hub/files/grafana-dashboard.json</a> (the same dashboard the Helm chart installs) and pick your Prometheus data source. Choose <code>ea-hub</code> in its <strong>namespace</strong> list.</p>
+<h3 id="while-the-site-updates-or-restarts">While the site updates or restarts<a class="headerlink" href="#while-the-site-updates-or-restarts" title="Permanent link">&para;</a></h3>
+<p>During an update (<code>./update.sh</code> or <strong>Update now</strong> in the admin panel), a restore, or a restart, visitors see a short "being updated" page in English and Arabic instead of an error. The page reloads itself every 15 seconds and the site comes back on its own. During a restore from the admin panel, the app shows its own maintenance page.</p>
 <h2 id="8-troubleshooting">8. Troubleshooting<a class="headerlink" href="#8-troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
