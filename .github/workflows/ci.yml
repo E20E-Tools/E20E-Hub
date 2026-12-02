@@ -1645,7 +1645,7 @@ jobs:
             echo "CRON_SECRET=$(openssl rand -hex 24)"
             echo "EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:${{ steps.prev.outputs.version }}"
           } > .env
-          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker compose pull -q
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker compose pull -q --policy missing
           docker compose up -d
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
@@ -1716,7 +1716,7 @@ jobs:
             echo "WITH_LOCAL_MODEL=0"
             echo "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:${prev#v}'"
           } > .env
-          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker compose pull -q
+          bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker compose pull -q --policy missing
           docker compose up -d
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
