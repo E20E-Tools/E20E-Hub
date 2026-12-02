@@ -798,6 +798,24 @@ jobs:
           sudo bash deploy/install.sh --yes --target docker --check | tee second.log
           grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
           sudo sha256sum -c env.sum   # no secret or setting changed
+      - name: Remove (data kept), install again, remove with the data
+        run: |
+          key() { sudo grep '^APP_ENCRYPTION_KEY=' /opt/ea-hub/.env; }
+          before=$(key)
+          sudo bash deploy/install.sh --yes --target docker --uninstall | tee rm.log
+          test -z "$(sudo docker ps -q --filter label=com.docker.compose.project=ea-hub)"
+          sudo test -f /opt/ea-hub/.env
+          test -n "$(sudo docker volume ls -q --filter label=com.docker.compose.project=ea-hub)"
+          # Installing again uses the same secrets and data.
+          sudo bash deploy/install.sh --yes --target docker --from "$PWD" --no-firewall --address localhost >/dev/null
+          test "$(key)" = "$before"
+          for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost/healthz | grep '"ok":true'
+          # --purge: everything goes, the backups are copied out first.
+          sudo bash deploy/install.sh --yes --target docker --uninstall --purge | tee purge.log
+          sudo test ! -e /opt/ea-hub
+          test -z "$(sudo docker volume ls -q --filter label=com.docker.compose.project=ea-hub)"
+          sudo sh -c 'ls -d /opt/ea-hub-backups-*/20*' | grep -q .
       - name: Logs on failure
         if: failure()
         working-directory: /opt/ea-hub
@@ -838,6 +856,20 @@ jobs:
           grep -q "kubectl found" second.log
           grep -q "EA-Hub is installed (release ea-hub in ea-hub): updating it" second.log
           grep -q "Already on" second.log
+      - name: Remove (data kept), install again, remove with the data
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          key=$(kubectl -n ea-hub get secret ea-hub -o jsonpath='{.data.app-encryption-key}')
+          bash deploy/install.sh --yes --target kubernetes --namespace ea-hub --uninstall
+          ! helm status ea-hub -n ea-hub >/dev/null 2>&1 || exit 1
+          test "$(kubectl -n ea-hub get pvc -l app.kubernetes.io/instance=ea-hub -o name | wc -l)" -ge 2
+          # Installing again uses the kept key and volumes.
+          bash deploy/install.sh --yes --target kubernetes --namespace ea-hub --from "$PWD" --set "image.tag=$TAG" >/dev/null
+          test "$(kubectl -n ea-hub get secret ea-hub -o jsonpath='{.data.app-encryption-key}')" = "$key"
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=5m
+          # --purge: the release, its volumes and its secrets.
+          bash deploy/install.sh --yes --target kubernetes --namespace ea-hub --uninstall --purge
+          test -z "$(kubectl -n ea-hub get pvc,secret -l app.kubernetes.io/instance=ea-hub -o name)"
       - name: State on failure
         if: failure()
         run: |

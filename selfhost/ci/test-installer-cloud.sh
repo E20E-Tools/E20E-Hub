@@ -22,6 +22,11 @@ case "$*" in
   "sts get-caller-identity"*) echo '{"Account":"1"}' ;;
   "configure get region"*) echo eu-central-1 ;;
   "cloudformation describe-stacks"*StackStatus*) [ -f "$STUB/aws-stack" ] && echo CREATE_COMPLETE || exit 255 ;;
+  "cloudformation describe-stacks"*DatabaseDeletionProtection*) echo true ;;
+  "cloudformation describe-stack-resources"*Files*) echo fs-123 ;;
+  "cloudformation describe-stack-resources"*Database*) echo ea-hub-db ;;
+  "cloudformation delete-stack"*) rm -f "$STUB/aws-stack" ;;
+  "rds describe-db-snapshots"*) echo snap-1 ;;
   "cloudformation describe-stacks"*Url*) echo https://d1.cloudfront.net/admin ;;
   "cloudformation describe-stacks"*SetupCode*) echo "aws ecs execute-command …" ;;
   "cloudformation deploy"*) touch "$STUB/aws-stack" ;;
@@ -34,7 +39,10 @@ case "$*" in
   "account show"*) echo '{}' ;;
   "containerapp show"*) [ -f "$STUB/az-app" ] || exit 3 ;;
   "containerapp job list"*) printf 'eahub-newsletter\neahub-daily-cleanup\n' ;;
-  "group show"*) exit 3 ;;
+  "group show"*) [ -f "$STUB/az-group" ] || exit 3 ;;
+  "group create"*) touch "$STUB/az-group" ;;
+  "group delete"*) rm -f "$STUB/az-group" "$STUB/az-app" ;;
+  "containerapp delete"*) rm -f "$STUB/az-app" ;;
   "deployment group create"*) touch "$STUB/az-app" ;;
   "deployment group show"*) echo https://eahub.azurecontainerapps.io ;;
 esac
@@ -45,25 +53,32 @@ echo "gcloud $*" >>"$CALLS"
 case "$*" in
   "auth print-access-token"*|"auth application-default print-access-token"*) echo token ;;
   "config get-value project"*) echo my-project ;;
-  "run services describe"*) exit 1 ;;
+  "run services describe"*) [ -f "$STUB/gcp-app" ] || exit 1 ;;
+  "run services delete"*) rm -f "$STUB/gcp-app" ;;
+  "scheduler jobs list"*) printf 'ea-hub-newsletter\nea-hub-daily-cleanup\n' ;;
 esac
 EOF
 cat >"$t/bin/terraform" <<'EOF'
 #!/usr/bin/env bash
 echo "terraform $*" >>"$CALLS"
 case "$*" in
-  *" apply "*) dir=${1#-chdir=}; echo '{}' >"$dir/terraform.tfstate" ;;
+  *" apply "*) dir=${1#-chdir=}; echo '{}' >"$dir/terraform.tfstate"; touch "$STUB/gcp-app" ;;
+  *" destroy "*) dir=${1#-chdir=}; rm -f "$dir/terraform.tfstate" "$STUB/gcp-app" ;;
   *"output -raw url"*) echo https://ea-hub.run.app/admin ;;
 esac
 EOF
 chmod +x "$t/bin/"*
 
-run() { # run <target> [env…] — the installer with the stand-ins, no questions
+run() { # run <target> [VAR=value…] [-- installer options] — with the stand-ins, no questions
   local target=$1; shift
+  local vars=() opts=()
+  while [ $# -gt 0 ] && [ "$1" != -- ]; do vars+=("$1"); shift; done
+  [ "${1:-}" = -- ] && { shift; opts=("$@"); }
   env -i PATH="$t/bin:$sys" HOME="$t/home" CALLS="$log" STUB="$t/state" \
-    EA_HUB_STATE_DIR="$t/home/.ea-hub" EA_HUB_TOOLS_DIR="$t/bin" "$@" \
-    bash "$root/deploy/install.sh" --yes --target "$target" --from "$root" </dev/null
+    EA_HUB_STATE_DIR="$t/home/.ea-hub" EA_HUB_TOOLS_DIR="$t/bin" ${vars[@]+"${vars[@]}"} \
+    bash "$root/deploy/install.sh" --yes --target "$target" --from "$root" ${opts[@]+"${opts[@]}"} </dev/null
 }
+must() { "$@" >"$t/out" 2>&1 || { cat "$t/out"; echo "FAIL: $*"; exit 1; }; }
 check() { grep -q -- "$1" "$log" || { echo "FAIL: no call matching: $1"; echo "--- calls:"; cat "$log"; exit 1; }; }
 version=$(sed -n 's/^version: *//p' deploy/helm/ea-hub/Chart.yaml)
 image="ghcr.io/e20e-tools/ea-hub-selfhost:$version"
@@ -102,6 +117,36 @@ grep -q 'admin_email = "admin@example.com"' "$t/home/.ea-hub/gcp-my-project/terr
 run gcp >"$t/out" 2>&1 || { cat "$t/out"; exit 1; }
 grep -q "EA-Hub runs in my-project (europe-west1): updating it" "$t/out"
 check "apply -input=false -auto-approve -var project=my-project -var region=europe-west1 -var image_tag=$version"
+
+echo "== Remove: keep the data, then delete it too"
+: >"$log"; must run aws -- --uninstall
+check "deploy --stack-name ea-hub .*--parameter-overrides DatabaseDeletionProtection=false"
+check "cloudformation delete-stack --stack-name ea-hub"
+if grep -q "efs delete-file-system" "$log"; then echo "FAIL: EFS deleted without --purge"; exit 1; fi
+must run aws EA_HUB_ADMIN_EMAIL=admin@example.com
+: >"$log"; must run aws -- --uninstall --purge
+check "efs delete-file-system --file-system-id fs-123"
+check "rds delete-db-snapshot --db-snapshot-identifier snap-1"
+
+: >"$log"; must run azure -- --uninstall
+check "containerapp job delete -n eahub-newsletter -g ea-hub-rg"
+check "containerapp delete -n eahub -g ea-hub-rg"
+if grep -q "group delete" "$log"; then echo "FAIL: the resource group deleted without --purge"; exit 1; fi
+[ -f "$keep" ] || { echo "FAIL: the Azure secrets were removed with the app"; exit 1; }
+must run azure
+: >"$log"; must run azure -- --uninstall --purge
+check "group delete -n ea-hub-rg --yes"
+[ ! -f "$keep" ] || { echo "FAIL: the Azure secrets file stayed after --purge"; exit 1; }
+
+: >"$log"; must run gcp -- --uninstall
+check "scheduler jobs delete ea-hub-newsletter --location europe-west1"
+check "run services delete ea-hub --region europe-west1"
+if grep -q "destroy" "$log"; then echo "FAIL: terraform destroy without --purge"; exit 1; fi
+[ -f "$t/home/.ea-hub/gcp-my-project/terraform.tfstate" ] || { echo "FAIL: the Terraform state went"; exit 1; }
+: >"$log"; must run gcp -- --uninstall --purge
+check "sql instances patch ea-hub-sql --no-deletion-protection"
+check "terraform -chdir=.*gcp-my-project destroy -input=false -auto-approve"
+[ ! -d "$t/home/.ea-hub/gcp-my-project" ] || { echo "FAIL: the Terraform folder stayed after --purge"; exit 1; }
 
 echo "== Not signed in: stops with the provider's sign-in command"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$t/bin/aws"
