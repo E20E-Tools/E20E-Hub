@@ -37,6 +37,7 @@ cp -r deploy/compose "$WORK/deploy/"              # same paths as in the reposit
 cp -r selfhost/backup "$WORK/selfhost/"
 cp selfhost/scripts/pg-major-upgrade.sh selfhost/scripts/rotate-secrets.sh "$WORK/selfhost/scripts/"
 cp selfhost/airgap/load.sh selfhost/airgap/README.md "$WORK/"
+cp deploy/install.sh "$WORK/install.sh"   # sudo ./install.sh in the unpacked bundle
 sed -i "s#^EA_HUB_IMAGE=.*#EA_HUB_IMAGE=ghcr.io/e20e-tools/ea-hub-selfhost:${VERSION}#" "$WORK/.env.example"
 echo "$VERSION $ARCH $(date -u +%FT%TZ)" > "$WORK/BUNDLE"
 
