@@ -25,6 +25,34 @@ describe("admin dictionary", () => {
     );
   });
 
+  it("names the self-hosted server's actions in both languages", () => {
+    // Written by ea-hub-selfhost (audit.ts, the user_roles trigger, backup.sh).
+    const actions = [
+      "server.mail-and-keys",
+      "server.site-address",
+      "server.certificate-renew",
+      "server.backup-requested",
+      "server.verify-requested",
+      "server.restore-requested",
+      "server.import-requested",
+      "server.update-requested",
+      "server.restore",
+      "server.backup-download",
+      "server.offsite-copy",
+      "server.content-export",
+      "server.content-import",
+      "admin.added",
+      "admin.removed",
+    ];
+    for (const action of actions) {
+      const key = `act_${action.replace(/[.-]/g, "_")}`;
+      expect(adminDictionaries.ar, action).toHaveProperty(key);
+      expect(adminDictionaries.en, action).toHaveProperty(key);
+    }
+    expect(actionLabel("ar", "server.restore")).toBe("استعادة نسخة احتياطية");
+    expect(actionLabel("en", "admin.added")).toBe("Granted admin access");
+  });
+
   it("resolves every message key returned by admin server functions", () => {
     const files = [
       "admin.functions.ts",
