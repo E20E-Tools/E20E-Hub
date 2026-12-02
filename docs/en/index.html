@@ -1089,6 +1089,13 @@
 <p><strong>One-click cloud templates</strong> (Azure Bicep with a "Deploy to Azure" button, AWS CloudFormation, Google Cloud Terraform): <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/cloud/README.md">deploy/cloud</a>.</p>
 <p><strong>Several environments with GitOps</strong> (Argo CD, Rancher Fleet; staging and production values): <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/gitops/README.md">deploy/gitops</a>.</p>
 <p><strong>Server status:</strong> the admin console's <strong>Settings → Application health</strong> page shows the version, database, migrations, storage, e-mail, SSO, jobs, metrics and search status.</p>
+<p><strong>Admin audit log:</strong> the admin console's <strong>Security → Activity log</strong> tab lists who did what, and when, with search, filters and a CSV export. It includes the self-hosted server's own actions (search for <code>server.</code>):
+- mail and key changes (key names only, never their values);
+- site address and certificate changes;
+- backups, restore tests, restores, imports and updates asked for in the panel;
+- backup downloads, off-server copies, and content exports and imports;
+- granting or removing the admin role, by any route (<code>admin.added</code>, <code>admin.removed</code>).</p>
+<p>A restore keeps the log whole: the entries since the backup are put back, and the restore itself is added. Each server entry is also printed to the app's log as one JSON line (<code>{"audit": …}</code>), so a log collector can keep a copy outside the database.</p>
 <p><strong>No internet access?</strong> Every release includes offline bundles (<code>ea-hub-airgap-&lt;version&gt;-&lt;arch&gt;.tar.gz</code>) with all images, the chart and the Compose files: <a href="https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/selfhost/airgap/README.md">selfhost/airgap</a>.</p>
 <p><strong>Verify a release:</strong>
 - The image is signed with cosign.
