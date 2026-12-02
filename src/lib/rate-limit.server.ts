@@ -5,11 +5,38 @@ export type LimitRule = {
   subject: string;
 };
 
+let subjectKey: Promise<CryptoKey | null> | undefined;
+
+/** HMAC key for rate-limit subjects, derived from the server secret (null when none is set). */
+function rateLimitSubjectKey(): Promise<CryptoKey | null> {
+  subjectKey ??= (async () => {
+    try {
+      const { deriveSubkey } = await import("./server-keys.server");
+      return await crypto.subtle.importKey(
+        "raw",
+        await deriveSubkey("rate-limit-subject-v1"),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+    } catch {
+      return null;
+    }
+  })();
+  return subjectKey;
+}
+
+/**
+ * Stored form of a rate-limit subject (IP address, IP + e-mail, browser id). Keyed HMAC, so
+ * the IPv4 addresses kept for up to 7 days in rate_limit_events cannot be recovered by
+ * hashing every address; plain SHA-256 only where no server secret exists (local tests).
+ */
 export async function hashSubject(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value),
-  );
+  const data = new TextEncoder().encode(value);
+  const key = await rateLimitSubjectKey();
+  const digest = key
+    ? await crypto.subtle.sign("HMAC", key, data)
+    : await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");

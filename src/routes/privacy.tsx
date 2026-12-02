@@ -38,7 +38,7 @@ const sections: Record<"ar" | "en", Section[]> = {
         "عند إرسال طلب أو رسالة: الاسم والبريد الإلكتروني، واسم الجهة إن أضفته، ورقم الهاتف لطلبات الدعم الفني، ونص الطلب والصور التي ترفقها.",
         "عند محادثة Archy: نص المحادثة، لنتمكّن من الرد ومتابعة طلبك.",
         "عند الاشتراك في النشرة: بريدك الإلكتروني ولغتك، بعد تأكيدك الاشتراك من رسالة التأكيد.",
-        "عدّاد الزيارات يحسب كل متصفح مرة واحدة يوميًا بتوقيت الرياض، ولا يحفظ عنوان IP ولا هويتك.",
+        "عدّاد الزيارات يحسب كل متصفح مرة واحدة يوميًا بتوقيت الرياض بمعرّف عشوائي، ولا يحفظ عنوان IP. إذا سجّلت لدى Archy يُربط هذا المعرّف باسمك وبريدك لنتابع طلبك.",
       ],
     },
     {
@@ -62,6 +62,14 @@ const sections: Record<"ar" | "en", Section[]> = {
       ],
     },
     {
+      title: "مدة الاحتفاظ",
+      body: [
+        "نحذف محادثات Archy بعد 90 يومًا من آخر رسالة، واسمك وبريدك المسجّلين لدى Archy بعد 90 يومًا، وسجل الزيارات بعد 90 يومًا، وبيانات التشغيل التقنية بعد 30 يومًا (وهي المدد الافتراضية).",
+        "نحتفظ بالطلبات ورسائل التواصل ما دامت لازمة لمتابعتها، ويمكنك طلب حذفها في أي وقت.",
+        "لحماية الموقع من الإساءة نحفظ بصمة مشفّرة بمفتاح سري لعنوان IP، لا يمكن استرجاع العنوان منها، لمدة أقصاها 7 أيام.",
+      ],
+    },
+    {
       title: "مزودو الخدمة",
       body: [
         "نستضيف الموقع وقاعدة البيانات لدى مزودي خدمات سحابية، ونرسل نص محادثة Archy إلى مزود نموذج الذكاء الاصطناعي لتوليد الرد.",
@@ -81,7 +89,7 @@ const sections: Record<"ar" | "en", Section[]> = {
         "When you send a request or message: your name and email, your organisation if you add it, a phone number for technical support requests, and the text and images you attach.",
         "When you chat with Archy: the conversation text, so we can reply and follow up on your request.",
         "When you subscribe to the newsletter: your email and language, after you confirm from the confirmation email.",
-        "The visitor counter counts each browser once a day on Riyadh time and stores no IP address or identity.",
+        "The visitor counter counts each browser once a day on Riyadh time with a random id and stores no IP address. If you register with Archy, that id is linked to your name and email so we can follow up on your request.",
       ],
     },
     {
@@ -102,6 +110,14 @@ const sections: Record<"ar" | "en", Section[]> = {
       title: "Stored in your browser",
       body: [
         "Saved tools, comparisons, language, appearance and form drafts stay in your browser and never reach us. Clear the site's data in your browser to remove them.",
+      ],
+    },
+    {
+      title: "How long we keep it",
+      body: [
+        "Archy conversations are deleted 90 days after the last message, the name and email you registered with Archy after 90 days, visit records after 90 days and technical operation data after 30 days (default periods).",
+        "Requests and contact messages are kept as long as we need them to follow up; you can ask us to delete them at any time.",
+        "To protect the site from abuse we keep a keyed, one-way fingerprint of your IP address, from which the address cannot be recovered, for at most 7 days.",
       ],
     },
     {

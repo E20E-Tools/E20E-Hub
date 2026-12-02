@@ -73,13 +73,19 @@ function SiteTheme({ settings }: { settings: SiteSettings }) {
 
 function NotFoundComponent() {
   const { t } = useLanguage();
+  // The page heading and tab title name the problem; "404" is only the large visual cue.
+  useEffect(() => {
+    document.title = `${t("notFoundTitle")} — E20E Tools`;
+  }, [t]);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">
+        <p aria-hidden="true" className="text-7xl font-bold text-foreground">
+          404
+        </p>
+        <h1 className="mt-4 text-xl font-semibold text-foreground">
           {t("notFoundTitle")}
-        </h2>
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("notFoundBody")}
         </p>

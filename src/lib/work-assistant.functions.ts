@@ -18,8 +18,8 @@ export const saveWorkPolicy = createServerFn({ method: "POST" })
   });
 /**
  * Visitor completions spend the saved OpenAI key, so they need the same admission as Archy
- * chat: a same-site request, the assistant feature switched on, a signed guest pass, and a
- * site-wide daily budget (on top of the per-IP hourly quota in generateWork).
+ * chat: a same-site request, the assistant feature switched on, a signed guest pass, and
+ * quotas checked per IP, then per guest, then site-wide (all inside generateWork).
  */
 export const workCompletion = createServerFn({ method: "POST" })
   .inputValidator(visitorInputSchema)
@@ -39,21 +39,28 @@ export const workCompletion = createServerFn({ method: "POST" })
       ? await verifyAccessToken(await gateSecrets(), access)
       : null;
     if (!pass?.visitorId) throw Error("Registration required");
-    const { consumeLimits } = await import("./rate-limit.server");
-    const { WORK_AI_GLOBAL_BUCKET, WORK_AI_GLOBAL_DAY_LIMIT } =
-      await import("./ai-budget.shared");
-    if (
-      !(await consumeLimits([
-        {
-          bucket: WORK_AI_GLOBAL_BUCKET,
-          subject: "all",
-          limit: WORK_AI_GLOBAL_DAY_LIMIT,
-          windowSeconds: 86_400,
-        },
-      ]))
-    )
-      throw Error("Quota unavailable");
-    return (await import("./work-assistant.server")).generateWork(input);
+    const {
+      WORK_AI_GLOBAL_BUCKET,
+      WORK_AI_GLOBAL_DAY_LIMIT,
+      WORK_AI_VISITOR_DAY_LIMIT,
+    } = await import("./ai-budget.shared");
+    // Order matters: generateWork checks the per-IP quota first, then this visitor's daily
+    // quota, and only then spends the site-wide budget, so one visitor or one address can
+    // no longer use up the whole site's budget with requests its own quota would refuse.
+    return (await import("./work-assistant.server")).generateWork(input, [
+      {
+        bucket: "archy-work-ai:visitor-day",
+        subject: pass.visitorId,
+        limit: WORK_AI_VISITOR_DAY_LIMIT,
+        windowSeconds: 86_400,
+      },
+      {
+        bucket: WORK_AI_GLOBAL_BUCKET,
+        subject: "all",
+        limit: WORK_AI_GLOBAL_DAY_LIMIT,
+        windowSeconds: 86_400,
+      },
+    ]);
   });
 export const issueCompletion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
