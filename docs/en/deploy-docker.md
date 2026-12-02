@@ -229,6 +229,38 @@ docker compose restart app
 
 The file never contains accounts, messages, requests or keys (64 MB at most). Take a backup before importing.
 
+### Monitoring (Prometheus and Grafana)
+
+The app serves Prometheus metrics at `/metrics` once `METRICS_TOKEN` is set in `.env` (empty = off):
+
+```bash
+cd /opt/ea-hub
+sed -i '/^METRICS_TOKEN=/d' .env
+echo "METRICS_TOKEN=$(openssl rand -hex 32)" >> .env
+docker compose up -d app
+```
+
+The metrics are: the app up, requests by method, uptime, memory, and whether the database answers and how fast. Scrape them from your Prometheus server with the token from `.env`. The `namespace` label is what the Grafana dashboard selects by (on Kubernetes it comes from the cluster):
+
+```yaml
+scrape_configs:
+  - job_name: ea-hub
+    scheme: https
+    metrics_path: /metrics
+    authorization:
+      credentials: "<METRICS_TOKEN from .env>"
+    static_configs:
+      - targets: ["ea-hub.example.com"]
+        labels:
+          namespace: ea-hub
+```
+
+**Grafana dashboard:** in Grafana, **Dashboards → New → Import**, then upload [deploy/helm/ea-hub/files/grafana-dashboard.json](../../deploy/helm/ea-hub/files/grafana-dashboard.json) (the same dashboard the Helm chart installs) and pick your Prometheus data source. Choose `ea-hub` in its **namespace** list.
+
+### While the site updates or restarts
+
+During an update (`./update.sh` or **Update now** in the admin panel), a restore, or a restart, visitors see a short "being updated" page in English and Arabic instead of an error. The page reloads itself every 15 seconds and the site comes back on its own. During a restore from the admin panel, the app shows its own maintenance page.
+
 ## 8. Troubleshooting
 
 | Symptom | Fix |
