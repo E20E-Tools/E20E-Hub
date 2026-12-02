@@ -891,6 +891,11 @@ jobs:
             $e = $null
             $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$e)
             if ($e) { $e | ForEach-Object { Write-Host "$f : $($_.Message) (line $($_.Extent.StartLineNumber))" }; exit 1 }
+            # Windows PowerShell 5.1 reads a file without a byte order mark as ANSI, so any
+            # non-ASCII character there prints garbled: plain ASCII, or UTF-8 with the mark.
+            $b = [System.IO.File]::ReadAllBytes((Resolve-Path $f))
+            $bom = $b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF
+            if (-not $bom -and ($b | Where-Object { $_ -gt 127 } | Select-Object -First 1)) { Write-Host "$f : non-ASCII text without a UTF-8 byte order mark"; exit 1 }
           }
       - name: Install, again, remove, remove with the data
         shell: powershell

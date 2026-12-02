@@ -82,7 +82,7 @@ if (-not $Check) {
   docker info *> $null
   if ($LASTEXITCODE -ne 0) {
     $exe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
-    if (Test-Path $exe) { Say "Starting Docker Desktop…"; Start-Process $exe }
+    if (Test-Path $exe) { Say "Starting Docker Desktop..."; Start-Process $exe }
     for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 5; docker info *> $null; if ($LASTEXITCODE -eq 0) { break } }
     if ($LASTEXITCODE -ne 0) { Fail "Docker is not running: start Docker Desktop, then run this again." }
   }
