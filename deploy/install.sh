@@ -117,9 +117,15 @@ printf '\033[1mEA-Hub installer\033[0m\n'
 have curl || fail "curl is needed: install it (apt install curl, dnf install curl), then run this again."
 
 # ---------------------------------------------------------------- which release
-newest_release() {
-  curl -fsSL -m 20 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
-    sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n 1
+newest_release() { # the GitHub API, else the repository's tags (the API limits anonymous calls)
+  local v
+  v=$(curl -fsSL -m 20 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
+    sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n 1) || true
+  if [ -z "$v" ] && have git; then
+    v=$(git ls-remote --tags --refs "https://github.com/$REPO.git" 'v*' 2>/dev/null |
+      sed -n 's#.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$#\1#p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1) || true
+  fi
+  printf '%s' "$v"
 }
 if [ -n "$FROM" ]; then
   FROM=$(cd "$FROM" && pwd) || fail "--from: no such folder"
