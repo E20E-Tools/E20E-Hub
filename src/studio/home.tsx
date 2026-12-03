@@ -51,7 +51,6 @@ export function StudioHome() {
       });
     }
   }, [forced, navigate]);
-  const available = products.filter((product) => !product.comingSoon).length;
   const services = [
     ...(featureEnabled(s.featureFlags, "discover")
       ? [
@@ -87,16 +86,7 @@ export function StudioHome() {
   ];
   return (
     <main className="s-home home-page">
-      <section className="glass-overview" aria-labelledby="workspace-title">
-        <div className="glass-welcome">
-          <h1 id="workspace-title">{ar ? "مساحة عمل البنية المؤسسية" : "Enterprise architecture workspace"}</h1>
-          <a href="#catalog">{ar ? "تصفح الأدوات" : "Explore tools"} <ArrowUpRight size={17} aria-hidden="true" /></a>
-        </div>
-        <dl className="glass-metrics">
-          <div><dt>{ar ? "متاح الآن" : "Available now"}</dt><dd>{available.toLocaleString(language)}</dd></div>
-          <div><dt>{ar ? "قريبًا" : "Coming soon"}</dt><dd>{(products.length - available).toLocaleString(language)}</dd></div>
-        </dl>
-      </section>
+      <h1 className="sr-only">{s.displayTitle || "E20E Tools"}</h1>
       <BoardFrame settings={s} products={products} />
       <CatalogWorkbench products={products} />
       <section className="s-service-band">

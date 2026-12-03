@@ -1,5 +1,3 @@
-/* The default workspace uses translucent reading surfaces over original E20E studio art.
-   The two opt-in studio directions retain their own palettes. */
 :root:not([data-studio="signal"]):not([data-studio="journal"]) {
   --ea-paper: #ece6db; --ea-surface: #fffaf2; --ea-ink: #201f1c;
   --ea-muted: #58534a; --ea-accent: #51401b; --ea-line: #c8bfaf;
@@ -7,45 +5,28 @@
   --ea-panel-muted: #e3dfd4; --ea-panel-edge: #605b50;
   --ea-amber: #eabf43; --ea-rule: 22px; --ea-robot-finish: none;
 }
-.glass-overview {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: 1.25rem; width: min(1340px, calc(100% - 2 * var(--ea-gutter)));
-  margin-inline: auto; padding-block: clamp(24px, 3.5vw, 52px);
+
+/* The shared canvas spans the viewport. Individual reading columns retain their measure. */
+[data-surface] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+}
+:root:not([data-studio="signal"]):not([data-studio="journal"]) [data-surface] {
+  --glass-pane: linear-gradient(135deg, #fffdf8, #f8f2e6);
+  --glass-edge: 1px solid #ffffffc7;
+  --glass-shadow: inset 0 1px 0 #ffffffe6, 0 12px 34px -22px #3529107a;
+  --ea-accent: #52401c;
+  --ea-on-accent: #fff;
+  background: var(--ea-paper);
   color: var(--ea-ink);
 }
-.glass-welcome { flex: 1 1 28rem; }
-.glass-welcome h1 { font-size: clamp(1.9rem, 3.8vw, 3.7rem); line-height: 1.08; max-width: 20ch; margin: 0 0 16px; }
-.glass-welcome a, .glass-metrics > div {
-  display: inline-flex; align-items: center; gap: .7rem; border-radius: 999px;
-  color: var(--ea-ink); background: var(--ea-surface); padding: .6rem 1rem;
-}
-.glass-welcome a { color: var(--ea-on-panel); background: var(--ea-panel); font-weight: 650; }
-.glass-metrics { display: flex; align-items: stretch; gap: 10px; margin: 0; }
-.glass-metrics > div { flex-direction: column-reverse; align-items: start; justify-content: center; gap: 0; border-radius: 20px; min-width: 6.5rem; }
-.glass-metrics dt { font-size: .82rem; }
-.glass-metrics dd { font-size: 2.1rem; line-height: 1.1; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
-
 @scope (:root:not([data-studio="signal"]):not([data-studio="journal"])) {
-  body { background: #dfd5c5 url("/studio/daylight.webp") center / cover fixed; }
-  [data-surface="site"] {
-    --glass-pane: linear-gradient(135deg, #fffdf8ed, #f8f2e5d9);
-    --glass-edge: 1px solid #ffffffc7;
-    --glass-shadow: inset 0 1px 0 #ffffffe6, 0 12px 34px -22px #3529107a;
-    width: min(1520px, calc(100% - clamp(16px, 4vw, 72px)));
-    margin: clamp(8px, 2vw, 32px) auto;
-    background: linear-gradient(115deg, #fffcf4db, #eee4d4d9);
-    border: var(--glass-edge); border-radius: 30px;
-    box-shadow: 0 24px 80px #31291342;
-  }
   [data-surface="site"] .s-home { background: transparent; }
-  [data-surface="site"] .nx-head { background: #272622f5; border-radius: 29px 29px 0 0; }
+  [data-surface="site"] .nx-head { background: #272622f5; }
   [data-surface="site"] .nx-primary a { border-radius: 999px; }
   [data-surface="site"] .nx-primary a:is([aria-current], :hover, :focus-visible) { background: #fff9e8; color: #262521; }
   [data-surface="site"] .nx-head .nx-actions :is(.s-language,.s-menu,.site-search-trigger) { border-radius: 999px !important; }
-  [data-surface="site"] .nx-foot { background: #272622; border-radius: 0 0 29px 29px; }
-  [data-surface="site"] .glass-welcome a { background: #f8d353; color: #24221b; }
-  [data-surface="site"] .glass-metrics > div { background: #262521; color: #faf7ef; }
-  .glass-metrics dd { color: #f8d353; }
   [data-surface="site"] :is(.nx-product-card,.bx-panel,.s-service-grid > a,[data-slot="card"]) {
     border: var(--glass-edge); border-radius: 24px; background: var(--glass-pane);
     color: var(--ea-ink); box-shadow: var(--glass-shadow);
@@ -55,9 +36,9 @@
   [data-surface="site"] .nx-card-open { background: #272622; color: #fff9ec; }
   [data-surface="site"] .s-service-band { background: #e7ddca; color: #24221e; }
   [data-surface="site"] .s-service-grid :is(p,svg) { color: #5c5141; }
-  :root:root [data-surface="site"] .s-home > .nx-board {
-    width: calc(100% - 2 * var(--ea-gutter)); margin-inline: auto; padding: 0;
-    border-radius: 24px; overflow: clip; background: #f3ecde;
+  [data-surface="site"] .s-home > .nx-board {
+    width: 100%; margin-inline: auto; padding: 0;
+    border-radius: 0; overflow: clip; background: #f3ecde;
     outline: var(--glass-edge); box-shadow: var(--glass-shadow);
   }
   .nx-board .ld-digital-bg { background-color: #f5efde; }
@@ -65,42 +46,15 @@
   .nx-board .ld-module[data-robot] strong { color: #292720; }
   .nx-board .ld-module[data-robot] small { color: #554e40; }
   @supports (backdrop-filter: blur(14px)) {
-    [data-surface="site"] .glass-metrics { backdrop-filter: blur(16px); border-radius: 20px; }
     [data-surface="site"] .nx-mega { backdrop-filter: blur(20px); }
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .nx-product-card { transition: translate .24s ease, box-shadow .24s ease; }
     .nx-product-card:hover { translate: 0 -3px; box-shadow: 0 12px 32px #332a1726; }
   }
-  @media (max-width: 760px) {
-    body { background-attachment: scroll; }
-    [data-surface="site"] { width: 100%; margin: 0; border: 0; border-radius: 0; backdrop-filter: none; }
-    [data-surface="site"] :is(.nx-head,.nx-foot) { border-radius: 0; }
-    :root:root [data-surface="site"] .s-home > .nx-board { width: 100%; border-radius: 0; }
-  }
 }
-/* Keep the readable surfaces independent of the scene behind them. */
-:root:is([data-studio="atlas"], :not([data-studio])) [data-surface="site"] {
-  --ea-accent: #52401c;
-  --ea-on-accent: #fff;
-  --glass-scene: url("/studio/daylight.webp");
-}
-:root:is([data-studio="atlas"], :not([data-studio])) [data-surface="site"] {
-  & .glass-overview {
-    --scene-direction: 100deg;
-    position: relative;
-    isolation: isolate;
-    width: auto;
-    margin: clamp(12px, 2vw, 28px);
-    padding: clamp(18px, 3vw, 46px);
-    border: var(--glass-edge);
-    border-radius: 26px;
-    background: linear-gradient(var(--scene-direction), #fffaf1fd 8%, #fffaf1ed 32%, #fffaf130 67%, #faf2dc66), var(--glass-scene) center 41% / cover;
-    box-shadow: var(--glass-shadow);
-  }
-  &:dir(rtl) .glass-overview { --scene-direction: 260deg; }
-  & .glass-metrics { align-self: end; }
-  & .glass-metrics > div { background: #282622f5; padding: .8rem 1.15rem; }
+
+:root:not([data-studio="signal"]):not([data-studio="journal"]) [data-surface] {
   & .nx-head .nx-primary:not(:empty) {
     border-radius: 999px; background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff2a;
   }
@@ -114,11 +68,19 @@
   & .ea-workspace :is(input:not([type]),input[type="text"],input[type="email"],textarea,select) {
     background-color: #fffcf8; border-color: #807565; color: #262521;
   }
-  & :is(.nx-product-card,.bx-panel,.glass-welcome) :focus-visible { outline: 3px solid #796121; outline-offset: 3px; }
-  @media (max-width: 640px) {
-    & .glass-overview { gap: 14px; background-position: center, 58% 36%; }
-    & .glass-welcome { flex-basis: 100%; }
-    & .glass-welcome h1 { max-width: 14ch; }
-    & .glass-metrics > div { padding: .5rem .85rem; }
+  & :is(.nx-product-card,.bx-panel) :focus-visible { outline: 3px solid #796121; outline-offset: 3px; }
+
+  & .site-content { min-width: 0; background: var(--ea-paper); }
+  & .site-content > main:is(.library-page,.bx-page,.roadmap-page,.detail-page,.request-shell) {
+    width: 100%; max-width: none; margin-inline: 0;
+    padding-inline: clamp(16px, 3.5vw, 70px);
+    background: var(--ea-paper);
+  }
+  & :is(.about-card,.bx-tracking-card,.ea-auth-panel,.pt-card,[data-slot="card"]) {
+    background: var(--glass-pane); color: var(--ea-ink);
+    border: var(--glass-edge); border-radius: 20px; box-shadow: var(--glass-shadow);
+  }
+  & :is(.ea-workspace,.request-shell,.library-page,.bx-page) :is(textarea,select,input[type="email"],input[type="search"]) {
+    color: var(--ea-ink); background-color: var(--ea-surface); border-color: #807565;
   }
 }

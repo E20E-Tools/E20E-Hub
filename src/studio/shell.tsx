@@ -15,7 +15,6 @@ import { useLanguage } from "@/lib/language";
 import { SiteSearch } from "@/components/site-search";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { localizedSettings } from "@/lib/catalog";
-import { linkedFooterParts } from "@/lib/footer-links";
 import { placedNavigation, navigationLabel } from "@/lib/navigation.shared";
 import { isDisabledFeaturePath } from "@/lib/site-features";
 import { useFeature } from "@/lib/use-feature";
@@ -249,49 +248,5 @@ export function StudioHeader() {
         </nav>
       )}
     </header>
-  );
-}
-export function StudioFooter() {
-  const { data } = useSuspenseQuery(catalogQueryOptions);
-  const { language } = useLanguage();
-  const s = localizedSettings(data.settings, language);
-  const ar = language === "ar";
-  const links = [
-    { to: "/about", label: dictionaries[ar ? "ar" : "en"].shellAbout },
-    { to: "/contact", label: dictionaries[ar ? "ar" : "en"].shellContact },
-    { to: "/terms", label: dictionaries[ar ? "ar" : "en"].termsPageTitle },
-    {
-      to: "/privacy",
-      label: dictionaries[ar ? "ar" : "en"].privacyPrivacyPolicy,
-    },
-  ];
-  return (
-    <footer className="nx-foot">
-      <nav aria-label={dictionaries[ar ? "ar" : "en"].shellSiteLinks}>
-        <ul className="nx-foot-links">
-          {links.map((link) => (
-            <li key={link.to}>
-              <a href={link.to}>{link.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <p dir="auto">
-        {linkedFooterParts(s.footerText, s.footerLinks ?? []).map((part, i) =>
-          part.url ? (
-            <a
-              href={part.url}
-              key={i}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {part.text}
-            </a>
-          ) : (
-            part.text
-          ),
-        )}
-      </p>
-    </footer>
   );
 }

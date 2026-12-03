@@ -27,7 +27,7 @@ import {
   type Language,
 } from "@/lib/language";
 import { savedLanguage } from "@/lib/language-cookie.functions";
-import { StudioHeader, StudioFooter } from "@/studio/shell";
+import { StudioHeader } from "@/studio/shell";
 import studioCss from "@/studio/studio.css?url";
 import { VisitTracker } from "@/components/visit-tracker";
 import { ProductMotion } from "@/components/product-motion";
@@ -278,7 +278,6 @@ function RootComponent() {
           <div className="site-content flex flex-1 flex-col">
             <Outlet />
           </div>
-          {!onAdmin && <StudioFooter />}
         </div>
         <Toaster />
         <VisitTracker />
