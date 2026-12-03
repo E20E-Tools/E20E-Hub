@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "15765234072675321402"
+      "templateHash": "9953008622222763134"
     }
   },
   "parameters": {
@@ -26,7 +26,7 @@
     },
     "image": {
       "type": "string",
-      "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.10",
+      "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.11",
       "metadata": {
         "description": "Container image of EA-Hub."
       }
@@ -91,15 +91,23 @@
     "jobs": [
       {
         "name": "newsletter",
+        "run": "newsletter",
         "cron": "0 6 * * *"
       },
       {
         "name": "daily-cleanup",
+        "run": "daily-cleanup",
         "cron": "30 2 * * *"
       },
       {
         "name": "semantic-index",
+        "run": "semantic-index",
         "cron": "15 3 * * *"
+      },
+      {
+        "name": "arch-snapshot",
+        "run": "architecture-snapshot",
+        "cron": "0 3 1 * *"
       }
     ]
   },
@@ -410,7 +418,7 @@
               "command": [
                 "node",
                 "selfhost/scripts/run-job.mjs",
-                "[variables('jobs')[copyIndex()].name]"
+                "[variables('jobs')[copyIndex()].run]"
               ],
               "resources": {
                 "cpu": "[json('0.25')]",
