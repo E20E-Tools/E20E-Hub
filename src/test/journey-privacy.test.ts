@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const record = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
