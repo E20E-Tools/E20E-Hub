@@ -6,7 +6,17 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+  {
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      // Copied verbatim from E20E-Tools/ea-hub-selfhost (kept in its formatting for easy syncs).
+      "selfhost/scripts/**",
+      "src/selfhost/server/blobs.ts",
+      "src/selfhost/test/compile.test.ts",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
