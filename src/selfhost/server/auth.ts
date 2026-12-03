@@ -3,6 +3,7 @@ import { selfhostConfig } from "./config";
 import { asRole, db, SERVICE } from "./db";
 import {
   hashPassword,
+  needsRehash,
   randomToken,
   sha256,
   signJwt,
@@ -311,6 +312,12 @@ export async function signInWithPassword(
     "update auth.users set last_sign_in_at = now() where id = $1",
     [row.id],
   );
+  // Neon: a bcrypt hash copied from Supabase is replaced by scrypt once the password is known.
+  if (needsRehash(row.encrypted_password))
+    await db().unsafe(
+      "update auth.users set encrypted_password = $2, updated_at = now() where id = $1 and encrypted_password = $3",
+      [row.id, await hashPassword(String(password)), row.encrypted_password],
+    );
   row.last_sign_in_at = new Date();
   const session = await issueSession(row);
   return { session, user: session.user, error: null };

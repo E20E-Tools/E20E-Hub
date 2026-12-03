@@ -12,6 +12,8 @@ import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { selfhostConfig } from "./config";
 import { s3Delete, s3Get, s3Put, type S3Settings } from "./s3";
+// Neon: bytes in Postgres for hosts without a disk (Vercel), STORAGE_BACKEND=postgres.
+import { postgresStore } from "../neon/pg-blobs";
 
 /**
  * Where uploaded file bytes live. Metadata and access rules stay in storage.objects either way.
@@ -173,9 +175,12 @@ export function blobStore(): BlobStore {
     .toLowerCase();
   let inner: BlobStore;
   if (backend === "s3") inner = s3Store(s3SettingsFromEnv());
+  else if (backend === "postgres") inner = postgresStore;
   else if (backend === "filesystem" || backend === "") inner = filesystemStore;
   else
-    throw new Error(`Unknown STORAGE_BACKEND "${backend}" (filesystem or s3)`);
+    throw new Error(
+      `Unknown STORAGE_BACKEND "${backend}" (filesystem, s3 or postgres)`,
+    );
   store = withContentPackage(inner);
   return store;
 }

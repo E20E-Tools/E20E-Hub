@@ -76,11 +76,13 @@ jobs:
         # The newsletter delivery test (an ea-hub-v2 file) counted months in UTC, not Asia/Riyadh
         # as the code does, and failed on the last day of a month after 21:00 UTC. Fixed in
         # ea-hub-v2 (#13): left out only while the synced copy is still the old one.
+        # The Neon backend test (an ea-hub-v2 file) needs a database prepared by
+        # scripts/neon/setup.mjs (95-neon.sql), which self-host does not use: left out here.
         run: |
-          skip=()
+          skip=(--exclude '**/neon-adapter.integration.test.ts' --exclude '**/node_modules/**')
           if ! grep -q "now() at time zone 'Asia/Riyadh')-interval '1 month'" src/test/newsletter-delivery.test.ts; then
             echo "::notice::newsletter-delivery.test.ts is still the date-dependent version: left out until the upstream sync brings the fix"
-            skip=(--exclude src/test/newsletter-delivery.test.ts --exclude '**/node_modules/**')
+            skip+=(--exclude src/test/newsletter-delivery.test.ts)
           fi
           npx vitest run "${skip[@]}"
       - name: Uploads on S3 (test S3 server) — signer, blob store and the storage API
@@ -143,7 +145,8 @@ jobs:
       - name: Adapter integration tests as the owner
         env:
           SELFHOST_TEST_DATABASE_URL: postgres://cloudadmin:cloud-admin-password@localhost:5432/eahub_cloud
-        run: npx vitest run src/selfhost/test
+        # Not the Neon backend test: it needs a database prepared for Neon (see the tests above).
+        run: npx vitest run src/selfhost/test --exclude '**/neon-adapter.integration.test.ts' --exclude '**/node_modules/**'
 
   helm:
     needs: changes

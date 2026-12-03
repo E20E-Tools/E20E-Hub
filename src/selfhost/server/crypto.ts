@@ -39,11 +39,24 @@ export async function hashPassword(password: string): Promise<string> {
 
 const DUMMY = `scrypt$${N}$${R}$${P}$${Buffer.alloc(16).toString("base64")}$${Buffer.alloc(KEYLEN).toString("base64")}`;
 
+// Neon: accounts copied from Supabase (GoTrue) keep their bcrypt hash ($2a$/$2b$/$2y$) until
+// the next successful sign-in, which stores a scrypt hash instead (auth.ts).
+const BCRYPT = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
+
+/** True for a stored hash that should be replaced by the current scrypt format. */
+export function needsRehash(stored: string | null | undefined): boolean {
+  return Boolean(stored && BCRYPT.test(stored));
+}
+
 /** Constant work whether or not the user exists. */
 export async function verifyPassword(
   password: string,
   stored: string | null | undefined,
 ): Promise<boolean> {
+  if (stored && BCRYPT.test(stored)) {
+    const bcrypt = await import("bcryptjs");
+    return bcrypt.compare(password, stored);
+  }
   const parts = (stored || DUMMY).split("$");
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
   const [, n, r, p, salt, hash] = parts;
