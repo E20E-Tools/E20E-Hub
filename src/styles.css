@@ -4096,8 +4096,9 @@ button:focus-visible,
   font-weight: 600;
   color: var(--foreground);
 }
+.site-brand { column-gap: clamp(12px, 2vw, 24px); }
 .site-brand .brand-logo {
-  block-size: clamp(32px, 2.8vw, 42px);
+  block-size: clamp(40px, 4vw, 60px);
   max-inline-size: 180px;
   /* Starts from the header text colour, so it always contrasts with the header, and leans
      toward the brand colour. */
@@ -5648,4 +5649,25 @@ input[type="checkbox"] {
 .ld-hub-cta:focus-visible {
   outline: 2px solid var(--ea-light, oklch(80% 0.17 160));
   outline-offset: 2px;
+}
+
+/* Match the Technology Radar floating assistant at its two viewport sizes. */
+#assistant-launcher.archy-character {
+  --archy-launcher-size: 88px;
+  width: var(--archy-launcher-size);
+  height: var(--archy-launcher-size);
+  padding: 0;
+}
+@media (max-width: 639px) {
+  #assistant-launcher.archy-character { --archy-launcher-size: 60px; }
+}
+#assistant-launcher .archy-poster,
+#assistant-launcher .atlas-portrait {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: calc(var(--archy-launcher-size) * .88);
+  height: calc(var(--archy-launcher-size) * .88);
+  max-width: none;
+  object-fit: contain;
 }

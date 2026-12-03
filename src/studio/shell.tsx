@@ -3,7 +3,6 @@ import { useRouterState } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
-  Layers3,
   Menu,
   X,
   Palette,
@@ -27,7 +26,8 @@ import {
   type DirectionId,
 } from "./directions";
 import { dictionaries } from "@/lib/copy";
-import { BrandLogo } from "@/components/brand-logo";
+import { HeaderBrandLogo } from "@/components/brand-logo";
+import { useThemeArt } from "@/themes/use-theme-art";
 
 type NavLink = { to: string; label: string; cta?: boolean };
 function useNavigation() {
@@ -48,20 +48,16 @@ function useNavigation() {
 }
 function Brand() {
   const { s } = useNavigation();
+  const { customLogo } = useThemeArt();
   return (
     <a className="nx-brand" href="/" aria-label={s.displayTitle || "EA-Hub"}>
-      {s.logoUrl ? (
-        <BrandLogo
-          src={s.logoUrl}
-          className="nx-brand-mark"
-          width={138}
-          height={40}
-        />
-      ) : (
-        <span className="nx-brand-mark" data-icon="">
-          <Layers3 aria-hidden="true" />
-        </span>
-      )}
+      <HeaderBrandLogo
+        src={s.logoUrl}
+        storedPath={s.logoPath}
+        customLogo={customLogo}
+        className="nx-brand-mark"
+        onDark
+      />
       <span className="nx-brand-type">
         <b dir="auto">{s.displayTitle || "EA-Hub"}</b>
         {s.tagline && <small dir="auto">{s.tagline}</small>}

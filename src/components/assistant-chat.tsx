@@ -1,3 +1,4 @@
+import archyPortrait from "@/assets/archy.webp";
 import { archyPage, pagePrompts, type ArchyPage } from "@/lib/archy-page";
 import { ReplyRating } from "./reply-rating";
 import { trackProductEvent } from "@/lib/metrics-consent";
@@ -808,9 +809,7 @@ export function AssistantChat() {
           tabIndex={-1}
         >
           <header className="assistant-head">
-            <span className="assistant-avatar">
-              <Compass className="size-4" />
-            </span>
+            <img src={archyPortrait} alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
             <strong>{t("chatTitle")}</strong>
             <Button
               variant="ghost"
@@ -1199,6 +1198,9 @@ export function AssistantChat() {
                       key={index}
                       className={`assistant-msg ${message.role}${message.error ? " error" : ""}`}
                     >
+                      {message.role === "assistant" && (
+                        <img src={archyPortrait} alt="" width={24} height={24} className="size-6 object-contain" />
+                      )}
                       <div className="prose-sm">
                         <ReplyBody
                           message={message}

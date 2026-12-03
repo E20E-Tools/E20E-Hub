@@ -615,12 +615,12 @@ img[src*="archy-atlas"] {
   gap: clamp(14px, 2.7vw, 46px);
 }
 .nx-brand {
-  gap: 14px;
+  gap: 24px;
 }
 /* The logo sits directly on the header, tinted with the direction's light accent
    (see brand-logo.css); no card, border or shadow around it. */
 .nx-brand > .nx-brand-mark {
-  block-size: clamp(36px, 3vw, 46px);
+  block-size: clamp(48px, 4.3vw, 62px);
   max-inline-size: 190px;
 }
 /* `.nx-brand > span` lays the text out as a grid; the logo must size from its own height. */
@@ -630,7 +630,7 @@ img[src*="archy-atlas"] {
 .nx-brand > .nx-brand-mark[data-icon] {
   display: grid;
   place-items: center;
-  inline-size: clamp(36px, 3vw, 46px);
+  inline-size: clamp(48px, 4.3vw, 62px);
   color: var(--ea-light);
 }
 .nx-brand > .nx-brand-mark[data-icon] svg {
@@ -734,11 +734,11 @@ img[src*="archy-atlas"] {
     padding-inline: 12px;
   }
   .nx-brand {
-    gap: 7px;
+    gap: 12px;
   }
   .nx-brand > .nx-brand-mark {
-    block-size: 30px;
-    max-inline-size: 120px;
+    block-size: 40px;
+    max-inline-size: 135px;
   }
   .nx-brand-type b {
     font-size: 17px;

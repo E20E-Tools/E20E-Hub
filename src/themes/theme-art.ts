@@ -17,10 +17,12 @@ type ThemeArt = {
   products: Readonly<Record<string, string>>;
 };
 
+export const SEEDED_SITE_LOGO = "branding/07233eca-fed8-40d5-9c19-0fefad5fdf85.png";
+
 export const THEME_ART: Partial<Record<DesignThemeId, ThemeArt>> = {
   "transformation-board": {
     logo: {
-      source: "branding/07233eca-fed8-40d5-9c19-0fefad5fdf85.png",
+      source: SEEDED_SITE_LOGO,
       url: tbLogo.url,
     },
     products: {

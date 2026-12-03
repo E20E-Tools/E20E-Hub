@@ -1,3 +1,7 @@
+import { SEEDED_SITE_LOGO } from "@/themes/theme-art";
+import archyLight from "@/assets/brand/Archy.svg";
+import archyDark from "@/assets/brand/Archy-on-dark.svg";
+import archyIcon from "@/assets/brand/Archy-icon.svg";
 import { useEffect, useState, type CSSProperties } from "react";
 
 /** Same-origin and inline images can always be used as a CSS mask. */
@@ -56,5 +60,33 @@ export function BrandLogo({
     >
       <img src={src} alt="" width={width} height={height} decoding="async" />
     </span>
+  );
+}
+
+/** The supplied lockup retains its own colors; custom and per-design uploads keep their existing treatment. */
+export function HeaderBrandLogo({
+  src,
+  storedPath,
+  customLogo = "",
+  onDark = false,
+  className,
+}: {
+  src: string;
+  storedPath?: string;
+  customLogo?: string;
+  onDark?: boolean;
+  className?: string;
+}) {
+  const path = (storedPath || src).split(/[?#]/, 1)[0] ?? "";
+  const previousLogo = "branding/ffe71e30-df83-4376-ae4b-24aa38ecab5c.png";
+  const selectedPath = (customLogo || path).split(/[?#]/, 1)[0] ?? "";
+  if (!selectedPath.endsWith(previousLogo) && (customLogo || (src && path !== SEEDED_SITE_LOGO && !path.endsWith("/" + SEEDED_SITE_LOGO)))) {
+    return <BrandLogo src={customLogo || src} className={className || ""} width={138} height={40} />;
+  }
+  return (
+    <picture className={className ? `brand-logo ${className}` : "brand-logo"}>
+      <source media="(max-width: 399px)" srcSet={archyIcon} width={128} height={128} />
+      <img src={onDark ? archyDark : archyLight} alt="" width={339} height={128} />
+    </picture>
   );
 }
