@@ -638,6 +638,13 @@
       "when": 1795040901109,
       "tag": "0090_open_chat_unique_and_registration_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795040961109,
+      "tag": "0091_retention_tour_identity_and_receipts",
+      "breakpoints": true
     }
   ]
 }

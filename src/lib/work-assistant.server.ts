@@ -6,6 +6,7 @@ import {
   type Policy,
   type WorkInput,
 } from "./work-assistant";
+import type { LimitRule } from "./rate-limit.server";
 
 export async function readPolicy(): Promise<Policy> {
   const { data: row, error } = await supabaseAdmin
@@ -33,7 +34,11 @@ const instructions = {
   issue:
     "Write a short newsletter introduction and concise update bullets. Use only supplied updates. Preserve each source URL verbatim.",
 };
-export async function generateWork(input: WorkInput) {
+/**
+ * `budget` holds extra quotas checked after the per-IP one, in order (visitor daily quota,
+ * then the site-wide daily budget), so a request the per-IP quota refuses never spends them.
+ */
+export async function generateWork(input: WorkInput, budget: LimitRule[] = []) {
   const fields = permittedFields(input, await readPolicy());
   if (!Object.keys(fields).length) throw Error("Cloud processing disabled");
   const { getRequest } = await import("@tanstack/react-start/server");
@@ -46,6 +51,7 @@ export async function generateWork(input: WorkInput) {
         limit: 24,
         windowSeconds: 3600,
       },
+      ...budget,
     ]))
   )
     throw Error("Quota unavailable");

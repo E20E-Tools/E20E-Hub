@@ -1562,6 +1562,15 @@ img[src*="archy-atlas"] {
   border-inline-start: 0;
   padding-inline-start: 0;
 }
+/* The request and support headers are filled panels: keep their inner padding on the start
+   side too, or the title and step numbers touch the panel's edge. */
+:root:root
+  [data-surface="site"]
+  .site-content
+  > main:not(.s-home)
+  header.request-head:has(h1) {
+  padding-inline-start: clamp(16px, 3vw, 30px);
+}
 :root:root [data-surface="site"] .ea-workspace header.ea-journey-heading,
 :root:root [data-surface="site"] .ea-dossier .detail-hero,
 .s-enterprise .s-disciplines,

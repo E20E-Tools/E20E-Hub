@@ -100,7 +100,14 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   },
 }));
 vi.mock("@/lib/work-assistant.server", () => ({
-  generateWork: async () => {
+  generateWork: async (_input: unknown, budget: { bucket: string }[] = []) => {
+    // The real generateWork checks its per-IP quota before these: record the order.
+    state.buckets.push("archy-work-ai", ...budget.map((rule) => rule.bucket));
+    const limited = [
+      "archy-work-ai",
+      ...budget.map((rule) => rule.bucket),
+    ].find((bucket) => state.limited.has(bucket));
+    if (limited) throw Error("Quota unavailable");
     state.generated++;
     return { body: "draft", model: "gpt-test" };
   },
@@ -144,10 +151,14 @@ const work = (access = "valid-pass") =>
   });
 
 describe("visitor work completions", () => {
-  it("runs with a signed guest pass and spends the site-wide daily budget", async () => {
+  it("runs with a signed guest pass; per-IP and per-guest quotas come before the site budget", async () => {
     await expect(work()).resolves.toEqual({ body: "draft", model: "gpt-test" });
     expect(state.generated).toBe(1);
-    expect(state.buckets).toEqual([WORK_AI_GLOBAL_BUCKET]);
+    expect(state.buckets).toEqual([
+      "archy-work-ai",
+      "archy-work-ai:visitor-day",
+      WORK_AI_GLOBAL_BUCKET,
+    ]);
   });
 
   it.each([

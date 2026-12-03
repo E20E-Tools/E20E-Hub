@@ -138,7 +138,7 @@ const ar = {
     "هذه معادلة تعليمية بسيطة داخل الصفحة؛ لا تتصل بأداة خارجية ولا تحفظ سجلًا تجاريًا ولا تثبت ملاءمة الأداة.",
   bxTrackingTitle: "طلباتي ومحادثاتي",
   bxTrackingLead:
-    "الحالة وآخر تحديث والإجراء التالي والردود والإيصال في مكان واحد، من المخازن الحالية نفسها.",
+    "الحالة وآخر تحديث والإجراء التالي والردود والإيصال لكل طلباتك ومحادثاتك في مكان واحد.",
   bxTrackingNeedIdentity:
     "افتح أرشي وأكمل الاسم والبريد والسؤال الحسابي أولًا. لا يكفي كتابة البريد لعرض الطلبات.",
   bxTrackingOpenArchy: "تحقق عبر أرشي",
@@ -1472,7 +1472,7 @@ const en: Copy = {
     "This is a simple educational calculation in the page; it calls no external tool, saves no business record and proves no tool fit.",
   bxTrackingTitle: "My requests and chats",
   bxTrackingLead:
-    "Status, last update, next action, replies and receipt in one view, using the existing stores.",
+    "Status, last update, next action, replies and receipt for all your requests and chats in one place.",
   bxTrackingNeedIdentity:
     "Open Archy and complete name, email and arithmetic verification first. Typing an email never grants request access.",
   bxTrackingOpenArchy: "Verify with Archy",
