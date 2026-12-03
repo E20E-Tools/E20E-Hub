@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import { startTrial, allTrials, updateTrial } from "@/lib/team-trials";
 const id = crypto.randomUUID();

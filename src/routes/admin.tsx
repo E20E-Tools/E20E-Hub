@@ -60,6 +60,7 @@ export const Route = createFileRoute("/admin")({
     section?: string | undefined;
     tab?: string | undefined;
     focus?: string | undefined;
+    diagram?: string | undefined;
   } => ({
     section:
       typeof search["section"] === "string" ? search["section"] : undefined,
@@ -68,6 +69,12 @@ export const Route = createFileRoute("/admin")({
       typeof search["focus"] === "string" &&
       /^[a-z0-9-]{1,80}$/.test(search["focus"])
         ? search["focus"]
+        : undefined,
+    // Architecture tab: the diagram open in the viewer (settings-architecture.tsx).
+    diagram:
+      typeof search["diagram"] === "string" &&
+      /^[a-z]{1,20}$/.test(search["diagram"])
+        ? search["diagram"]
         : undefined,
   }),
   head: () => ({

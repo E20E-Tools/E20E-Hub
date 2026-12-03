@@ -95,9 +95,34 @@ const DIAGRAMS: Diagram[] = [
   },
 ];
 
-function DiagramCard({ diagram: d }: { diagram: Diagram }) {
+/** The diagram open in the viewer is kept in the address (?diagram=database), so a link
+ *  opens it directly. The router is not involved: only this tab reads the parameter. */
+function useOpenDiagram() {
+  const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("diagram");
+    if (id && DIAGRAMS.some((d) => d.id === id)) setOpenId(id);
+  }, []);
+  const change = (id: string | null) => {
+    setOpenId(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("diagram", id);
+    else url.searchParams.delete("diagram");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  return [openId, change] as const;
+}
+
+function DiagramCard({
+  diagram: d,
+  open,
+  setOpen,
+}: {
+  diagram: Diagram;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
   const { t } = useAdminCopy();
-  const [open, setOpen] = useState(false);
   const downloads = [
     { label: "SVG", href: d.src, file: d.file },
     ...(d.png ? [{ label: "PNG", href: d.png.src, file: d.png.file }] : []),
@@ -160,6 +185,7 @@ const newTab = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 export function ArchitectureOverview() {
   const { t, number } = useAdminCopy();
+  const [openDiagram, setOpenDiagram] = useOpenDiagram();
   return (
     <div className="arch">
       <section className="arch-card" aria-labelledby="arch-overview">
@@ -183,7 +209,12 @@ export function ArchitectureOverview() {
         </h2>
         <div className="arch-grid">
           {DIAGRAMS.map((d) => (
-            <DiagramCard key={d.id} diagram={d} />
+            <DiagramCard
+              key={d.id}
+              diagram={d}
+              open={openDiagram === d.id}
+              setOpen={(open) => setOpenDiagram(open ? d.id : null)}
+            />
           ))}
         </div>
       </section>
