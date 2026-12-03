@@ -105,7 +105,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      - id: kind
+        # A slow runner can time out while kind starts the cluster (etcd); try once more.
+        continue-on-error: true
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      - name: Delete the cluster that failed to start
+        if: steps.kind.outcome == 'failure'
+        run: kind delete cluster --name chart-testing || true
+      - if: steps.kind.outcome == 'failure'
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
       - name: helm install from the published repository
         env:
           TAG: ${{ needs.version.outputs.tag }}
