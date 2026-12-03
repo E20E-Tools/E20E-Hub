@@ -21,7 +21,11 @@ function derive(root: string, label: string): Buffer {
 }
 
 function rootSecret(): string {
-  const root = process.env["APP_ENCRYPTION_KEY"]?.trim();
+  // Neon: SELFHOST_ROOT_SECRET lets the hosted build keep the app's own APP_ENCRYPTION_KEY
+  // root untouched (see src/selfhost/neon/env.ts). Unset in the self-hosted fork.
+  const root = (
+    process.env["SELFHOST_ROOT_SECRET"] ?? process.env["APP_ENCRYPTION_KEY"]
+  )?.trim();
   if (!root || root.length < 32)
     throw new Error("APP_ENCRYPTION_KEY must be set (at least 32 characters)");
   return root;
@@ -58,7 +62,10 @@ export function selfhostConfig(): SelfhostConfig {
     ),
     jwtSecret: derive(root, "auth-jwt"),
     storageSigningKey: derive(root, "storage-url"),
-    serviceKey: deriveServiceKey(root),
+    // Neon: the existing SUPABASE_SERVICE_ROLE_KEY stays the service key there, because the
+    // app also uses it as its encryption root (src/lib/server-keys.server.ts).
+    serviceKey:
+      process.env["SELFHOST_SERVICE_KEY"]?.trim() || deriveServiceKey(root),
     accessTokenSeconds: 3600,
     refreshTokenDays: 30,
   };
