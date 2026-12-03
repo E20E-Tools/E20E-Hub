@@ -312,8 +312,12 @@ describe("Architecture & diagrams tab", () => {
         screen.getByAltText(adminDictionaries.en[key]),
       ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: /Open full size/ }),
+      screen.getAllByRole("button", { name: /^Open full size$/ }),
     ).toHaveLength(4);
+    // Each preview is itself a button that opens the in-app viewer.
+    expect(
+      screen.getByRole("button", { name: "Open full size: Database schema" }),
+    ).toBeInTheDocument();
     const graph = screen.getByRole("link", { name: /Open the code graph/ });
     expect(graph).toHaveAttribute("target", "_blank");
     expect(graph).toHaveAttribute("rel", "noopener noreferrer");
@@ -342,6 +346,61 @@ describe("Architecture & diagrams tab", () => {
       screen.getByRole("button", { name: "Rebuild code diagrams" }),
     ).toBeDisabled();
     expect(screen.getByText(/GITHUB_DIAGRAMS_TOKEN/)).toBeInTheDocument();
+  });
+
+  it("opens a diagram in the in-app viewer and closes it again", async () => {
+    api.status.mockResolvedValue({
+      snapshot,
+      currentDeploymentId: "dpl_1",
+      firstRun: false,
+      problem: null,
+      codeDiagrams: { configured: false, envVar: "GITHUB_DIAGRAMS_TOKEN" },
+    });
+    open();
+    const opener = screen.getByRole("button", {
+      name: "Open full size: Request flow",
+    });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog", { name: "Request flow" });
+    for (const name of ["Zoom in", "Zoom out", "Fit to screen", "Actual size"])
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: /Download SVG/ }).length,
+    ).toBeGreaterThan(0);
+    // No navigation away from the console: the viewer shows the diagram in place.
+    expect(dialog.querySelector("img")).toHaveAttribute(
+      "alt",
+      adminDictionaries.en.archFlowAlt,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    // Focus goes back to the control that opened the viewer.
+    expect(opener).toHaveFocus();
+  });
+
+  it("tells admins to allow GitHub Actions to open pull requests", async () => {
+    api.status.mockResolvedValue({
+      snapshot,
+      currentDeploymentId: "dpl_1",
+      firstRun: false,
+      problem: null,
+      codeDiagrams: { configured: false, envVar: "GITHUB_DIAGRAMS_TOKEN" },
+    });
+    open();
+    expect(
+      await screen.findByText("Note: a GitHub setting is required"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: /Open the repository's Actions settings/,
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/E20E-Tools/ea-hub-v2/settings/actions",
+    );
   });
 
   it("updates on demand and reports the rate limit", async () => {

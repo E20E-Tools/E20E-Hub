@@ -229,6 +229,16 @@ const ar = {
   archHotspotsAlt:
     "مخطط نقاط التعقيد: ثلاث عشرة دالة تعقيدها 25 فأكثر، أعلاها دالة الطلبات في requests.functions.ts بقيمة 45، ثم SpecLayout بقيمة 43، ثم RequestPage بقيمة 42.",
   archOpenFull: "فتح بالحجم الكامل",
+  archViewerZoomIn: "تكبير",
+  archViewerZoomOut: "تصغير",
+  archViewerFit: "ملاءمة الشاشة",
+  archViewerActual: "الحجم الفعلي",
+  archViewerClose: "إغلاق",
+  archViewerZoomLevel: "مستوى التكبير",
+  archViewerHint:
+    "اسحب أو استخدم عجلة الفأرة للتحريك، وCtrl مع العجلة أو + و− للتكبير، و0 للملاءمة، وEsc للإغلاق.",
+  archViewerCanvas: "لوحة المخطط: اسحب للتحريك واستخدم الأسهم للتنقل.",
+  archPreviewHint: "اضغط للعرض بالحجم الكامل",
   archDownload: "تنزيل",
   archNewTab: "(يفتح في تبويب جديد)",
   archCodeGraphTitle: "خريطة الكود التفاعلية",
@@ -313,6 +323,10 @@ const ar = {
   archRebuildHint:
     "يشغّل سير عمل GitHub Actions الذي يعيد توليد ملفات diagrams/ ويفتح طلب دمج للمراجعة عند وجود تغييرات.",
   archRebuild: "إعادة بناء مخططات الكود",
+  archGithubNoteTitle: "ملاحظة: إعداد مطلوب في GitHub",
+  archGithubNote:
+    "ليعمل التحديث الآلي لمخططات الكود بكفاءة، فعّل في إعدادات المستودع خيار «Allow GitHub Actions to create and approve pull requests» من Settings ← Actions ← General ← Workflow permissions. بدونه يفشل سير العمل عند فتح طلب الدمج بالتحديث.",
+  archGithubNoteLink: "فتح إعدادات Actions للمستودع",
   archRebuildStarted:
     "بدأ سير العمل على GitHub؛ سيظهر طلب دمج إن تغيّرت المخططات.",
   archRebuildMissing:
@@ -1702,6 +1716,16 @@ const en: Record<AdminCopyKey, string> = {
   archHotspotsAlt:
     "Complexity hotspots diagram: thirteen functions with complexity 25 or more, led by the requests function in requests.functions.ts at 45, then SpecLayout at 43 and RequestPage at 42.",
   archOpenFull: "Open full size",
+  archViewerZoomIn: "Zoom in",
+  archViewerZoomOut: "Zoom out",
+  archViewerFit: "Fit to screen",
+  archViewerActual: "Actual size",
+  archViewerClose: "Close",
+  archViewerZoomLevel: "Zoom level",
+  archViewerHint:
+    "Drag or use the mouse wheel to move, Ctrl + wheel or + and − to zoom, 0 to fit, Esc to close.",
+  archViewerCanvas: "Diagram canvas: drag to move, use the arrow keys to pan.",
+  archPreviewHint: "Click to view full size",
   archDownload: "Download",
   archNewTab: "(opens in a new tab)",
   archCodeGraphTitle: "Interactive code graph",
@@ -1787,6 +1811,10 @@ const en: Record<AdminCopyKey, string> = {
   archRebuildHint:
     "Starts the GitHub Actions workflow that regenerates the diagrams/ files and opens a pull request for review when anything changed.",
   archRebuild: "Rebuild code diagrams",
+  archGithubNoteTitle: "Note: a GitHub setting is required",
+  archGithubNote:
+    'For the automatic code-diagram updates to work, enable "Allow GitHub Actions to create and approve pull requests" in the repository under Settings → Actions → General → Workflow permissions. Without it the workflow fails when it opens the update pull request.',
+  archGithubNoteLink: "Open the repository's Actions settings",
   archRebuildStarted:
     "The workflow started on GitHub; a pull request appears if the diagrams changed.",
   archRebuildMissing:

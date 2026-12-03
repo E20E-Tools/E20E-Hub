@@ -10,6 +10,8 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Info,
+  Maximize2,
   Network,
   RefreshCw,
   Waypoints,
@@ -21,6 +23,7 @@ import flowPng from "../../../diagrams/request-flow.png?url";
 import databaseSvg from "../../../diagrams/database-schema.svg?url";
 import hotspotsSvg from "../../../diagrams/complexity-hotspots.svg?url";
 import { Button } from "@/components/ui/button";
+import { DiagramViewer } from "./diagram-viewer";
 import type { AdminCopyKey } from "@/lib/admin-copy";
 import {
   erDiagram,
@@ -36,7 +39,9 @@ import {
 import { QueryState, useAdminCopy } from "./ui";
 import "./settings-architecture.css";
 
-const REPO_DOCS = "https://github.com/E20E-Tools/ea-hub-v2/blob/main/diagrams";
+const REPO = "https://github.com/E20E-Tools/ea-hub-v2";
+const REPO_DOCS = `${REPO}/blob/main/diagrams`;
+const REPO_ACTIONS_SETTINGS = `${REPO}/settings/actions`;
 
 type Diagram = {
   id: string;
@@ -46,8 +51,9 @@ type Diagram = {
   src: string;
   file: string;
   png?: { src: string; file: string };
-  /** Much wider than tall: keep the natural size and scroll inside the card. */
-  wide?: boolean;
+  /** How the card preview frames the diagram: whole (default), or its top / start
+   *  edge when the diagram is far taller or wider than the card. */
+  preview?: "contain" | "top" | "start";
 };
 
 const DIAGRAMS: Diagram[] = [
@@ -76,6 +82,7 @@ const DIAGRAMS: Diagram[] = [
     alt: "archDbAlt",
     src: databaseSvg,
     file: "database-schema.svg",
+    preview: "top",
   },
   {
     id: "hotspots",
@@ -84,9 +91,62 @@ const DIAGRAMS: Diagram[] = [
     alt: "archHotspotsAlt",
     src: hotspotsSvg,
     file: "complexity-hotspots.svg",
-    wide: true,
+    preview: "start",
   },
 ];
+
+function DiagramCard({ diagram: d }: { diagram: Diagram }) {
+  const { t } = useAdminCopy();
+  const [open, setOpen] = useState(false);
+  const downloads = [
+    { label: "SVG", href: d.src, file: d.file },
+    ...(d.png ? [{ label: "PNG", href: d.png.src, file: d.png.file }] : []),
+  ];
+  return (
+    <figure
+      className="arch-card arch-diagram"
+      aria-labelledby={`arch-${d.id}-title`}
+    >
+      <h3 id={`arch-${d.id}-title`}>{t(d.title)}</h3>
+      <figcaption>{t(d.caption)}</figcaption>
+      <button
+        type="button"
+        className="arch-preview"
+        data-fit={d.preview ?? "contain"}
+        onClick={() => setOpen(true)}
+        aria-label={`${t("archOpenFull")}: ${t(d.title)}`}
+      >
+        <img src={d.src} alt={t(d.alt)} loading="lazy" draggable={false} />
+        <span className="arch-preview-hint" aria-hidden="true">
+          <Maximize2 className="size-4" />
+          {t("archPreviewHint")}
+        </span>
+      </button>
+      <div className="arch-actions">
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <Maximize2 className="size-4" aria-hidden="true" />
+          {t("archOpenFull")}
+        </Button>
+        {downloads.map((dl) => (
+          <Button key={dl.file} asChild variant="outline" size="sm">
+            <a href={dl.href} download={dl.file}>
+              <Download className="size-4" aria-hidden="true" />
+              {t("archDownload")} <bdi dir="ltr">{dl.label}</bdi>
+            </a>
+          </Button>
+        ))}
+      </div>
+      <DiagramViewer
+        open={open}
+        onOpenChange={setOpen}
+        title={t(d.title)}
+        caption={t(d.caption)}
+        source={{ kind: "image", src: d.src, alt: t(d.alt) }}
+        downloads={downloads}
+      />
+    </figure>
+  );
+}
 
 const SKILLS: { skill: string; output: AdminCopyKey }[] = [
   { skill: "diagrams:diagram", output: "archSkillDiagram" },
@@ -123,45 +183,7 @@ export function ArchitectureOverview() {
         </h2>
         <div className="arch-grid">
           {DIAGRAMS.map((d) => (
-            <figure
-              key={d.id}
-              className="arch-card arch-diagram"
-              aria-labelledby={`arch-${d.id}-title`}
-            >
-              <h3 id={`arch-${d.id}-title`}>{t(d.title)}</h3>
-              <figcaption>{t(d.caption)}</figcaption>
-              <div
-                className={d.wide ? "arch-frame arch-frame-wide" : "arch-frame"}
-                tabIndex={0}
-                role="group"
-                aria-label={t(d.title)}
-              >
-                <img src={d.src} alt={t(d.alt)} loading="lazy" />
-              </div>
-              <div className="arch-actions">
-                <Button asChild variant="outline" size="sm">
-                  <a href={d.src} {...newTab}>
-                    <ExternalLink className="size-4" aria-hidden="true" />
-                    {t("archOpenFull")}
-                    <span className="sr-only"> {t("archNewTab")}</span>
-                  </a>
-                </Button>
-                <Button asChild variant="outline" size="sm">
-                  <a href={d.src} download={d.file}>
-                    <Download className="size-4" aria-hidden="true" />
-                    {t("archDownload")} <bdi dir="ltr">SVG</bdi>
-                  </a>
-                </Button>
-                {d.png && (
-                  <Button asChild variant="outline" size="sm">
-                    <a href={d.png.src} download={d.png.file}>
-                      <Download className="size-4" aria-hidden="true" />
-                      {t("archDownload")} <bdi dir="ltr">PNG</bdi>
-                    </a>
-                  </Button>
-                )}
-              </div>
-            </figure>
+            <DiagramCard key={d.id} diagram={d} />
           ))}
         </div>
       </section>
@@ -363,6 +385,20 @@ export function LiveSnapshot() {
             <div className="arch-rebuild">
               <h3>{t("archRebuildTitle")}</h3>
               <p className="arch-muted">{t("archRebuildHint")}</p>
+              <aside className="arch-note" aria-labelledby="arch-github-note">
+                <Info className="size-5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p id="arch-github-note" className="arch-note-title">
+                    {t("archGithubNoteTitle")}
+                  </p>
+                  <p>{t("archGithubNote")}</p>
+                  <a href={REPO_ACTIONS_SETTINGS} {...newTab}>
+                    {t("archGithubNoteLink")}
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    <span className="sr-only"> {t("archNewTab")}</span>
+                  </a>
+                </div>
+              </aside>
               <Button
                 size="sm"
                 variant="outline"
@@ -506,7 +542,11 @@ function SnapshotView({
       </div>
 
       <h3>{t("archRelations")}</h3>
-      <MermaidDiagram code={erDiagram(data)} label={t("archRelationsAlt")} />
+      <MermaidDiagram
+        code={erDiagram(data)}
+        label={t("archRelationsAlt")}
+        title={t("archRelations")}
+      />
       <details className="arch-details">
         <summary>
           {t("archForeignKeys")} ({number(data.database.foreignKeys.length)})
@@ -592,7 +632,16 @@ function SnapshotView({
 }
 
 /** Renders Mermaid text in the browser; the library is fetched only when this runs. */
-function MermaidDiagram({ code, label }: { code: string; label: string }) {
+function MermaidDiagram({
+  code,
+  label,
+  title,
+}: {
+  code: string;
+  label: string;
+  title: string;
+}) {
+  const [open, setOpen] = useState(false);
   const { t } = useAdminCopy();
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const [state, setState] = useState<
@@ -628,14 +677,28 @@ function MermaidDiagram({ code, label }: { code: string; label: string }) {
   if (state.kind === "failed")
     return <p className="arch-muted">{t("archRelationsFailed")}</p>;
   return (
-    <div
-      className="arch-frame arch-mermaid"
-      tabIndex={0}
-      role="img"
-      aria-label={label}
-      // Mermaid output for identifiers checked against a strict pattern (erDiagram),
-      // rendered with securityLevel "strict" (DOMPurify-sanitised SVG).
-      dangerouslySetInnerHTML={{ __html: state.svg }}
-    />
+    <>
+      <div
+        className="arch-frame arch-mermaid"
+        tabIndex={0}
+        role="img"
+        aria-label={label}
+        // Mermaid output for identifiers checked against a strict pattern (erDiagram),
+        // rendered with securityLevel "strict" (DOMPurify-sanitised SVG).
+        dangerouslySetInnerHTML={{ __html: state.svg }}
+      />
+      <div className="arch-actions">
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+          <Maximize2 className="size-4" aria-hidden="true" />
+          {t("archOpenFull")}
+        </Button>
+      </div>
+      <DiagramViewer
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        source={{ kind: "svg", svg: state.svg, alt: label }}
+      />
+    </>
   );
 }
