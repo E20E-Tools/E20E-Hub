@@ -116,6 +116,12 @@ export const SETTINGS_SEARCH_ENTRIES: {
       "journey analytics funnel conversion visitor تحليل قياسات زائر رحلة",
   },
   {
+    tab: "architecture",
+    label: "tabArchitecture",
+    keywords:
+      "architecture diagrams database schema code graph neon معمارية مخططات قاعدة بيانات خريطة الكود",
+  },
+  {
     tab: "testimonials",
     label: "tabTestimonials",
     keywords: "testimonials reviews شهادات آراء",

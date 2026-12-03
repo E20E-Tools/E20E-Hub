@@ -564,6 +564,26 @@ Resources:
         Input: !Sub
           - '{"containerOverrides":[{"name":"ea-hub","command":["node","selfhost/scripts/run-job.mjs","semantic-index"],"environment":[{"name":"JOB_BASE_URL","value":"${Base}"},{"name":"MIGRATE_ON_START","value":"false"}]}]}'
           - Base: !If [OwnDomain, !Sub "https://${DomainName}", !Sub "https://${Distribution.DomainName}"]
+  ArchitectureSnapshotJob:
+    # Monthly snapshot for admin Settings → Architecture & diagrams.
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: cron(0 3 1 * ? *)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Cluster.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        EcsParameters:
+          TaskDefinitionArn: !Ref TaskDefinition
+          LaunchType: FARGATE
+          NetworkConfiguration:
+            AwsvpcConfiguration:
+              Subnets: !If [CreateVpc, [!Ref PrivateSubnetA, !Ref PrivateSubnetB], !Ref PrivateSubnets]
+              SecurityGroups: [!Ref AppSg]
+              AssignPublicIp: DISABLED
+        Input: !Sub
+          - '{"containerOverrides":[{"name":"ea-hub","command":["node","selfhost/scripts/run-job.mjs","architecture-snapshot"],"environment":[{"name":"JOB_BASE_URL","value":"${Base}"},{"name":"MIGRATE_ON_START","value":"false"}]}]}'
+          - Base: !If [OwnDomain, !Sub "https://${DomainName}", !Sub "https://${Distribution.DomainName}"]
 
 Outputs:
   Url:

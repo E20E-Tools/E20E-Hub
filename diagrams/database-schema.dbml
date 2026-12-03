@@ -1,0 +1,210 @@
+// EA-Hub database on Neon (ea-hub-neon, PG 18). Real foreign keys only (from pg_constraint).
+// Key columns shown; full column lists in diagrams/ARCHITECTURE.md.
+
+Project ea_hub {
+  database_type: 'PostgreSQL'
+}
+
+Table auth.users {
+  id uuid [pk]
+  email text
+  encrypted_password text
+  raw_user_meta_data jsonb
+}
+Table user_roles {
+  id uuid [pk]
+  user_id uuid
+  role text
+}
+Table storage.buckets {
+  id text [pk]
+  public bool
+}
+Table storage.objects {
+  id uuid [pk]
+  bucket_id text
+  name text
+  metadata jsonb
+}
+Table selfhost.object_bytes {
+  bucket_id text [pk]
+  name text [pk]
+  data bytea
+  content_type text
+}
+Table selfhost.realtime_changes {
+  id bigint [pk]
+  table_name text
+  op text
+  row_id text
+  changed_at timestamptz
+}
+
+Table products {
+  id text [pk]
+  name text
+  category text
+  coming_soon bool
+  version text
+}
+Table product_reviews {
+  product_id text [pk]
+  reviewed_on date
+}
+Table suggestion_requests {
+  id uuid [pk]
+  name text
+  email text
+  request_type text
+  status text
+  product_id text
+}
+Table request_identities {
+  request_id uuid [pk]
+  visitor_id text
+  account_id uuid
+}
+Table request_replies {
+  id uuid [pk]
+  request_id uuid
+  author_kind text
+  body text
+}
+Table archy_tour_visits {
+  id uuid [pk]
+  visitor_key text
+  support_request_id uuid
+}
+Table live_chats {
+  id uuid [pk]
+  visitor_id text
+  status text
+  language text
+}
+Table live_chat_messages {
+  id uuid [pk]
+  chat_id uuid
+  sender text
+  body text
+  prompt_id uuid
+}
+Table live_chat_ratings {
+  chat_id uuid [pk]
+  stars int
+}
+Table newsletter_members {
+  id uuid [pk]
+  email text
+  state text
+}
+Table newsletter_issues {
+  month text [pk]
+  body_ar text
+  body_en text
+}
+Table newsletter_deliveries {
+  month text [pk]
+  member_id uuid [pk]
+  sent_at timestamptz
+}
+Table newsletter_launch_alerts {
+  member_id uuid [pk]
+  product_id text [pk]
+}
+Table ea_trials.invitations {
+  owner_hash text [pk]
+  invite_hash text
+  tool text
+}
+Table ea_trials.responses {
+  invite_hash text [pk]
+  response_id text [pk]
+  outcome text
+}
+
+Table site_settings {
+  id int [pk]
+  display_title text
+  feature_flags jsonb
+  design_theme text
+}
+Table ai_assistant_settings {
+  id int [pk]
+  model text
+  chat_engine text
+  api_key text
+}
+Table semantic_documents {
+  id text [pk]
+  kind text
+  language text
+  embedding real_array
+}
+Table admin_activity {
+  id uuid [pk]
+  actor_email text
+  action text
+}
+Table rate_limit_events {
+  id bigint [pk]
+  bucket text
+  subject text
+}
+Table site_visits {
+  visitor_key text [pk]
+  day date [pk]
+}
+
+Ref: user_roles.user_id > auth.users.id
+Ref: storage.objects.bucket_id > storage.buckets.id
+Ref: product_reviews.product_id - products.id
+Ref: newsletter_launch_alerts.product_id > products.id
+Ref: newsletter_launch_alerts.member_id > newsletter_members.id
+Ref: newsletter_deliveries.member_id > newsletter_members.id
+Ref: newsletter_deliveries.month > newsletter_issues.month
+Ref: request_identities.request_id - suggestion_requests.id
+Ref: request_replies.request_id > suggestion_requests.id
+Ref: archy_tour_visits.support_request_id > suggestion_requests.id
+Ref: live_chat_messages.chat_id > live_chats.id
+Ref: live_chat_messages.prompt_id > live_chat_messages.id
+Ref: live_chat_ratings.chat_id - live_chats.id
+Ref: ea_trials.responses.invite_hash > ea_trials.invitations.invite_hash
+
+TableGroup identity_and_files {
+  auth.users
+  user_roles
+  storage.buckets
+  storage.objects
+  selfhost.object_bytes
+  selfhost.realtime_changes
+}
+TableGroup requests_and_chat {
+  suggestion_requests
+  request_identities
+  request_replies
+  archy_tour_visits
+  live_chats
+  live_chat_messages
+  live_chat_ratings
+}
+TableGroup catalog_and_newsletter {
+  products
+  product_reviews
+  newsletter_members
+  newsletter_issues
+  newsletter_deliveries
+  newsletter_launch_alerts
+}
+TableGroup settings_and_ops {
+  site_settings
+  ai_assistant_settings
+  semantic_documents
+  admin_activity
+  rate_limit_events
+  site_visits
+}
+TableGroup trials {
+  ea_trials.invitations
+  ea_trials.responses
+}
+

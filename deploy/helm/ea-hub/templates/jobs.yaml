@@ -43,7 +43,7 @@ spec:
             {{- include "ea-hub.containerSecurity" . | nindent 12 }}
 {{- end }}
 {{- if .Values.cron.enabled }}
-{{- range $job, $schedule := dict "newsletter" .Values.cron.schedules.newsletter "daily-cleanup" .Values.cron.schedules.dailyCleanup "semantic-index" .Values.cron.schedules.semanticIndex }}
+{{- range $job, $schedule := dict "newsletter" .Values.cron.schedules.newsletter "daily-cleanup" .Values.cron.schedules.dailyCleanup "semantic-index" .Values.cron.schedules.semanticIndex "architecture-snapshot" .Values.cron.schedules.architectureSnapshot }}
 ---
 apiVersion: batch/v1
 kind: CronJob

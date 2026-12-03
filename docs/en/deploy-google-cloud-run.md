@@ -141,7 +141,7 @@ Cloud Scheduler calls the app's job endpoints with the cron secret, just as Verc
 
 ```bash
 CRON=$(gcloud secrets versions access latest --secret=ea-hub-cron-secret)
-for JOB in "newsletter|0 6 * * *" "daily-cleanup|30 2 * * *" "semantic-index|15 3 * * *"; do
+for JOB in "newsletter|0 6 * * *" "daily-cleanup|30 2 * * *" "semantic-index|15 3 * * *" "architecture-snapshot|0 3 1 * *"; do
   NAME=${JOB%%|*}; SCHED=${JOB#*|}
   gcloud scheduler jobs create http ea-hub-$NAME --location=$REGION --schedule="$SCHED" --time-zone=Etc/UTC \
     --uri="$URL/api/public/jobs/$NAME" --http-method=GET \

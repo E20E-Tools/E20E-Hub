@@ -205,7 +205,7 @@ Watch the first start in **CloudWatch Logs → /ecs/ea-hub**:
 Create an IAM role `ea-hub-scheduler` that EventBridge Scheduler can assume (`scheduler.amazonaws.com`), with `ecs:RunTask` on the `ea-hub` task definition and `iam:PassRole` on `ecsTaskExecutionRole`. Then create one schedule per job:
 
 ```bash
-for JOB in "newsletter|cron(0 6 * * ? *)" "daily-cleanup|cron(30 2 * * ? *)" "semantic-index|cron(15 3 * * ? *)"; do
+for JOB in "newsletter|cron(0 6 * * ? *)" "daily-cleanup|cron(30 2 * * ? *)" "semantic-index|cron(15 3 * * ? *)" "architecture-snapshot|cron(0 3 1 * ? *)"; do
   NAME=${JOB%%|*}; EXPR=${JOB#*|}
   aws scheduler create-schedule --name ea-hub-$NAME --schedule-expression "$EXPR" \
     --flexible-time-window Mode=OFF \

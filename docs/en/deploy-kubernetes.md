@@ -34,7 +34,7 @@ This guide is for someone **new to EA-Hub** who wants to run it on their own Kub
 | **Secret `ea-hub`** | Passwords and keys. Helm generates them for you and keeps them on upgrades. |
 | **PVC `ea-hub-storage`** | Uploaded files (logos, product images, attachments). |
 | **PVC `ea-hub-backups`** | Daily backups. |
-| **CronJobs** | `newsletter` (06:00 UTC), `daily-cleanup` (02:30), `semantic-index` (03:15), `backup` (01:00). |
+| **CronJobs** | `newsletter` (06:00 UTC), `daily-cleanup` (02:30), `semantic-index` (03:15), `architecture-snapshot` (03:00 on the 1st of each month), `backup` (01:00). |
 
 EA-Hub needs **no external services** to run: no Supabase, no Vercel, no cloud database. Everything lives in your cluster.
 

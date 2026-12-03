@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   AudioLines,
@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   MessageSquareQuote,
   MonitorCog,
+  Network,
   Palette,
   PanelsTopLeft,
   Search,
@@ -54,7 +55,12 @@ import { SelfhostStatus } from "@/selfhost/ui/selfhost-status";
 import { GeneralSettings } from "./settings-general";
 import { NavigationSettings } from "./settings-navigation";
 import { TestimonialsSettings } from "./settings-testimonials";
-import { useAdminCopy } from "./ui";
+import { LoadingBlock, useAdminCopy } from "./ui";
+
+// Lazy: the diagram assets and the Mermaid renderer load only when this tab opens.
+const ArchitectureOverview = lazy(async () => ({
+  default: (await import("./settings-architecture")).ArchitectureOverview,
+}));
 import {
   CommandConsole,
   ControlCenter,
@@ -70,6 +76,7 @@ const DESCRIPTIONS: Partial<Record<AdminTab, AdminCopyKey>> = {
   history: "opsHistoryHint",
   retention: "opsRetentionHint",
   journey: "journeyMetricsHint",
+  architecture: "tabArchitectureDesc",
   appearance: "tabAppearanceDesc",
   customize: "tabCustomizeDesc",
   testimonials: "tabTestimonialsDesc",
@@ -104,6 +111,7 @@ const icons = {
   history: History,
   retention: Trash2,
   journey: ChartNoAxesCombined,
+  architecture: Network,
 };
 type WorkspaceTab = keyof typeof icons;
 
@@ -233,6 +241,11 @@ export function SettingsSection({
       {current === "history" ? <SettingsHistory /> : null}
       {current === "retention" ? <RetentionManagement /> : null}
       {current === "journey" ? <JourneyOverview /> : null}
+      {current === "architecture" ? (
+        <Suspense fallback={<LoadingBlock />}>
+          <ArchitectureOverview />
+        </Suspense>
+      ) : null}
     </div>
   );
   return (

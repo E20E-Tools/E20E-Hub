@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      architecture_snapshots: {
+        Row: {
+          created_at: string
+          data: Json
+          deployment_id: string
+          id: number
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          deployment_id: string
+          id?: never
+          source: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          deployment_id?: string
+          id?: never
+          source?: string
+        }
+        Relationships: []
+      }
       archy_work_policy: { Row:{id:boolean;policy:Json}; Insert:{id?:boolean;policy:Json}; Update:{id?:boolean;policy?:Json}; Relationships:[] }
       admin_activity: {
         Row: {
@@ -1090,6 +1114,7 @@ feedback_reason?: string | null
       archy_feedback_totals: { Row: {reply_source:string;reply_model:string|null;reply_language:string;positive:number;negative:number};Relationships:[] }
     }
     Functions: {
+      architecture_catalog: { Args: never; Returns: Json }
       cleanup_retention_batch: {
         Args: {
           _actor: string

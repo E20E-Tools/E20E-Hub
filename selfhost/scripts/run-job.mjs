@@ -1,11 +1,12 @@
 // Runs one scheduled job against the server in this container (Coolify Scheduled Tasks,
 // system cron, or any scheduler without Vercel Cron):
 //
-//   node selfhost/scripts/run-job.mjs newsletter | daily-cleanup | semantic-index
+//   node selfhost/scripts/run-job.mjs newsletter | daily-cleanup | semantic-index |
+//                                     architecture-snapshot
 //
 // CRON_SECRET is read from the environment and sent as `Authorization: Bearer …`, the same
 // header Vercel Cron sends, so it never appears on a command line or in task logs.
-const JOBS = new Set(["newsletter", "daily-cleanup", "semantic-index"]);
+const JOBS = new Set(["newsletter", "daily-cleanup", "semantic-index", "architecture-snapshot"]);
 const job = process.argv[2];
 if (!JOBS.has(job)) {
   console.error(`usage: node selfhost/scripts/run-job.mjs <${[...JOBS].join("|")}>`);

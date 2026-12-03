@@ -1,0 +1,27 @@
+@startuml
+skinparam defaultFontName "Segoe UI"
+skinparam shadowing false
+skinparam ArrowFontSize 11
+title EA-Hub — how one data request reaches Neon (adapter path)
+autonumber
+actor "Browser" as B
+participant "supabase-js adapter\n(src/selfhost/supabase-js)" as S
+participant "/api/selfhost/rest\n(src/selfhost/neon/http.ts)" as R
+participant "compile + execute\n(src/selfhost/server)" as C
+database "Neon Postgres\n(RLS)" as N
+
+B -> S: supabase.from("products").select(...).eq(...)
+S -> R: POST QuerySpec + Bearer JWT (anon or admin)
+R -> R: verify JWT, rate-limit, same-site check
+R -> C: QuerySpec + role + claims
+C -> C: check identifiers against catalog,\nbuild SQL with bound parameters
+C -> N: BEGIN; SET LOCAL ROLE anon|authenticated;\nset request.jwt.claims; SELECT ...; COMMIT
+N --> C: rows allowed by RLS policies
+C --> R: rows / count
+R --> S: JSON
+S --> B: { data, error } like Supabase
+note over B,N
+Realtime: triggers write selfhost.realtime_changes; the browser polls an SSE stream (2 s, 25 s windows)
+and every changed row is re-read under the subscriber's role, so RLS still decides what is seen.
+end note
+@enduml
