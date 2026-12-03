@@ -79,3 +79,46 @@
     :root:root [data-surface="site"] .s-home > .nx-board { width: 100%; border-radius: 0; }
   }
 }
+/* Keep the readable surfaces independent of the scene behind them. */
+:root:is([data-studio="atlas"], :not([data-studio])) [data-surface="site"] {
+  --ea-accent: #52401c;
+  --ea-on-accent: #fff;
+  --glass-scene: url("/studio/daylight.webp");
+}
+:root:is([data-studio="atlas"], :not([data-studio])) [data-surface="site"] {
+  & .glass-overview {
+    --scene-direction: 100deg;
+    position: relative;
+    isolation: isolate;
+    width: auto;
+    margin: clamp(12px, 2vw, 28px);
+    padding: clamp(18px, 3vw, 46px);
+    border: var(--glass-edge);
+    border-radius: 26px;
+    background: linear-gradient(var(--scene-direction), #fffaf1fd 8%, #fffaf1ed 32%, #fffaf130 67%, #faf2dc66), var(--glass-scene) center 41% / cover;
+    box-shadow: var(--glass-shadow);
+  }
+  &:dir(rtl) .glass-overview { --scene-direction: 260deg; }
+  & .glass-metrics { align-self: end; }
+  & .glass-metrics > div { background: #282622f5; padding: .8rem 1.15rem; }
+  & .nx-head .nx-primary:not(:empty) {
+    border-radius: 999px; background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff2a;
+  }
+  & .ea-workspace :is(.bx-panel,.bx-empty), & .ea-roadmap-list article,
+  & .ea-contact aside section, & .ea-terms article section,
+  & .ea-dossier .detail-hero, & .ea-about .about-hero,
+  & .ea-workspace .ea-journey-heading, & .ea-journey-intro {
+    background: var(--glass-pane); color: var(--ea-ink);
+    border: var(--glass-edge); border-radius: 22px; box-shadow: var(--glass-shadow);
+  }
+  & .ea-workspace :is(input:not([type]),input[type="text"],input[type="email"],textarea,select) {
+    background-color: #fffcf8; border-color: #807565; color: #262521;
+  }
+  & :is(.nx-product-card,.bx-panel,.glass-welcome) :focus-visible { outline: 3px solid #796121; outline-offset: 3px; }
+  @media (max-width: 640px) {
+    & .glass-overview { gap: 14px; background-position: center, 58% 36%; }
+    & .glass-welcome { flex-basis: 100%; }
+    & .glass-welcome h1 { max-width: 14ch; }
+    & .glass-metrics > div { padding: .5rem .85rem; }
+  }
+}
