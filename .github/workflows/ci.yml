@@ -930,7 +930,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The Caddyfile is valid
-        run: docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+        run: docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Build this commit's image
         run: docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
       - name: ./setup.sh (first run)
@@ -1015,11 +1015,23 @@ jobs:
           before=$(https "$new" /api/selfhost/settings/site -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom')
           test -n "$before" && test "$before" != null
           sleep 2
+          # The answer comes before the restart (202); the panel then reads the site until the
+          # certificate changes.
           code=$(curl -s -k --resolve "$new:8443:127.0.0.1" -o renew.json -w '%{http_code}' -X POST \
             "https://$new:8443/api/selfhost/settings/site/renew" -H "authorization: Bearer $WT")
           cat renew.json; echo
-          test "$code" = 200 && jq -e '.certificate.validTo != null' renew.json
-          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          test "$code" = 202
+          jq -e --arg b "$before" '.renewing == true and .previous == $b' renew.json
+          after="$before"
+          for _ in $(seq 40); do
+            sleep 3
+            after=$(curl -s -k --resolve "$new:8443:127.0.0.1" "https://$new:8443/api/selfhost/settings/site" \
+              -H "authorization: Bearer $WT" | jq -r '.certificate.validFrom // empty' 2>/dev/null || true)
+            [ -n "$after" ] && [ "$after" != "$before" ] && break
+          done
+          echo "certificate from $before to $after"
+          test -n "$after"
+          test "$after" != "$before"
           https "$new" /about -o /dev/null
       - name: ./setup.sh again keeps secrets and the admin account
         run: |
@@ -1051,6 +1063,8 @@ jobs:
           grep -vE 'PASSWORD|KEY|SECRET|TOKEN' .env || true
           docker compose ps -a || true
           docker compose logs --tail=60 migrate app || true
+          docker compose logs --tail=80 caddy || true
+          docker compose exec -T caddy ls -la /control || true
 
   # Two more ways the docs install on Kubernetes, on one kind cluster:
   #  - the plain YAML file (Path B of docs/en/deploy-kubernetes.md), step by step;
@@ -2362,7 +2376,7 @@ jobs:
           fetch-depth: 0
       - name: The site Caddyfile is valid and serves the same as the single-installation one
         run: |
-          docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile.instance:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker run --rm -e TLS_ISSUER=acme -v "$PWD/deploy/compose/Caddyfile.instance:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           diff <(sed -n '/^https:\/\//,$p' deploy/compose/Caddyfile) <(sed -n '/^https:\/\//,$p' deploy/compose/Caddyfile.instance)
           bash -n selfhost/scripts/instances.sh
       - name: This commit as release v99.0.0 (image local only), in a server folder
@@ -2513,7 +2527,17 @@ jobs:
           before=$(https "$A2" /api/selfhost/settings/site -H "authorization: Bearer $T" | jq -r '.certificate.validFrom')
           sleep 2
           https "$A2" /api/selfhost/settings/site/renew -X POST -H "authorization: Bearer $T" | tee renew.json
-          test "$(jq -r '.certificate.validFrom' renew.json)" != "$before"
+          jq -e '.renewing == true' renew.json
+          after="$before"
+          for _ in $(seq 40); do
+            sleep 3
+            after=$(https "$A2" /api/selfhost/settings/site -H "authorization: Bearer $T" 2>/dev/null \
+              | jq -r '.certificate.validFrom // empty' 2>/dev/null || true)
+            [ -n "$after" ] && [ "$after" != "$before" ] && break
+          done
+          echo "certificate from $before to $after"
+          test -n "$after"
+          test "$after" != "$before"
           test "$(docker inspect -f '{{.State.StartedAt}}' "$beta_caddy")" = "$started"
           https "$B" /about -o /dev/null
       - name: Stopping one site leaves the other up, also across a gateway restart

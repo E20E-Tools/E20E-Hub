@@ -26,7 +26,7 @@ import { capabilities } from "./platform";
 import { actorFrom, recordActivity } from "./audit";
 import {
   changeSite,
-  renewCertificate,
+  requestCertificateRenewal,
   SiteError,
   siteInfo,
   tlsNameAllowed,
@@ -325,7 +325,7 @@ async function integrations(
  * The site address and its certificate (site.ts), administrators only.
  *   GET  settings/site          address, temporary or not, certificate and its expiry
  *   POST settings/site          { host } moves the site to that domain (DNS check, certificate)
- *   POST settings/site/renew    a new certificate for the current address
+ *   POST settings/site/renew    a new certificate for the current address (202: Caddy restarts)
  */
 async function siteRoutes(
   request: Request,
@@ -342,9 +342,10 @@ async function siteRoutes(
     return json({ message: "Cross-site request refused" }, 403);
   try {
     if (route === "settings/site/renew") {
-      const certificate = await renewCertificate();
+      // 202: Caddy restarts after this answer; GET settings/site shows the new certificate.
+      const { previous } = await requestCertificateRenewal();
       await recordActivity(actorFrom(claims), "server.certificate-renew");
-      return json({ certificate });
+      return json({ renewing: true, previous }, 202);
     }
     if (route === "settings/site") {
       const body = (await request.json().catch(() => ({}))) as {

@@ -124,6 +124,26 @@ const banned = (row: UserRow) =>
   Boolean(row.banned_until && row.banned_until.getTime() > Date.now());
 
 // ---------- sessions ----------
+/**
+ * Ends the user's sessions (all of them, or all but `keepSessionId`): after a password change
+ * or reset, whoever held a stolen session must sign in again.
+ */
+async function revokeSessions(
+  userId: string,
+  keepSessionId?: string,
+): Promise<void> {
+  if (keepSessionId)
+    await db().unsafe(
+      "update auth.refresh_tokens set revoked_at = now() where user_id = $1 and session_id <> $2 and revoked_at is null",
+      [userId, keepSessionId],
+    );
+  else
+    await db().unsafe(
+      "update auth.refresh_tokens set revoked_at = now() where user_id = $1 and revoked_at is null",
+      [userId],
+    );
+}
+
 async function issueSession(
   row: UserRow,
   sessionId: string = randomUUID(),
@@ -220,10 +240,11 @@ export async function allowAttempt(
       );
       return (rows[0] as { ok: boolean } | undefined)?.ok;
     });
-    return ok !== false;
+    return ok === true;
   } catch {
-    // The limiter is a guard rail; scrypt already makes guessing slow.
-    return true;
+    // Fail closed: with the limiter store unavailable, password guesses would be unlimited.
+    console.error("[selfhost] rate limit store unavailable: attempt refused");
+    return false;
   }
 }
 
@@ -366,11 +387,24 @@ export async function refreshSession(
     [sha256(String(refreshToken ?? ""))],
   );
   const hit = rows[0];
-  if (!hit)
+  if (!hit) {
+    // A refresh token that was already used: someone else may hold the newer one, so the
+    // whole session is ended (both the thief's and the owner's copy must sign in again).
+    // Ten seconds of grace, as GoTrue: two tabs refreshing at the same moment are not theft.
+    await db().unsafe(
+      `update auth.refresh_tokens set revoked_at = now()
+       where revoked_at is null and session_id = (
+         select session_id from auth.refresh_tokens
+         where token_hash = $1 and expires_at > now()
+           and revoked_at < now() - interval '10 seconds'
+       )`,
+      [sha256(String(refreshToken ?? ""))],
+    );
     return {
       session: null,
       error: authError("Invalid Refresh Token", "refresh_token_not_found"),
     };
+  }
   const row = await userById(hit.user_id);
   if (!row || banned(row))
     return {
@@ -425,6 +459,13 @@ export async function updateOwnUser(
     await db().unsafe(
       "update auth.users set encrypted_password = $2, updated_at = now() where id = $1",
       [current.user.id, await hashPassword(String(attrs.password))],
+    );
+    // Other devices sign in again; this one keeps its session.
+    const claims = verifyJwt(token, selfhostConfig().jwtSecret);
+    const keep = claims?.["session_id"];
+    await revokeSessions(
+      current.user.id,
+      typeof keep === "string" ? keep : undefined,
     );
   }
   if (attrs.data && typeof attrs.data === "object")
@@ -507,6 +548,8 @@ export async function verifyRecovery(
     "update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1",
     [row.id],
   );
+  // A reset usually follows a lost or stolen password: every existing session ends.
+  await revokeSessions(row.id);
   const s = await issueSession(row);
   const hash = new URLSearchParams({
     access_token: s.access_token,
@@ -619,11 +662,16 @@ export async function adminUpdateUserById(id: string, attrs: AdminAttrs) {
     };
   const ban = banUntil(attrs.ban_duration);
   await db().begin(async (tx) => {
-    if (attrs.password !== undefined)
+    if (attrs.password !== undefined) {
       await tx.unsafe(
         "update auth.users set encrypted_password = $2 where id = $1",
         [id, await hashPassword(attrs.password)],
       );
+      await tx.unsafe(
+        "update auth.refresh_tokens set revoked_at = now() where user_id = $1 and revoked_at is null",
+        [id],
+      );
+    }
     if (attrs.email !== undefined)
       await tx.unsafe("update auth.users set email = $2 where id = $1", [
         id,

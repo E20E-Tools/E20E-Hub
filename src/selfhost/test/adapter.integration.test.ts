@@ -212,6 +212,48 @@ suite("self-host adapter (live database)", () => {
     expect(after.data.user).toBeNull();
   });
 
+  it("a password change ends the other sessions; a reused refresh token ends its session", async () => {
+    const auth = await import("../server/auth");
+    const { db } = await import("../server/db");
+    const extra = `sessions-${Date.now()}@example.com`;
+    const first = "first password 123";
+    const made = await admin.auth.admin.createUser({
+      email: extra,
+      password: first,
+      email_confirm: true,
+    });
+    expect(made.error).toBeNull();
+    const id = made.data.user!.id;
+    try {
+      const a = (await auth.signInWithPassword(extra, first)).session!;
+      const b = (await auth.signInWithPassword(extra, first)).session!;
+      // Changing the password on device A keeps A and signs B out.
+      const changed = await auth.updateOwnUser(a.access_token, {
+        password: "second password 456",
+      });
+      expect(changed.error).toBeNull();
+      expect((await auth.refreshSession(b.refresh_token)).session).toBeNull();
+      const a2 = (await auth.refreshSession(a.refresh_token)).session!;
+      expect(a2).not.toBeNull();
+      // Replaying A's first (rotated) refresh token after the grace period ends A's session.
+      await db().unsafe(
+        "update auth.refresh_tokens set revoked_at = now() - interval '1 minute' where user_id = $1 and revoked_at is not null",
+        [id],
+      );
+      expect((await auth.refreshSession(a.refresh_token)).session).toBeNull();
+      expect((await auth.refreshSession(a2.refresh_token)).session).toBeNull();
+      // An administrator setting a new password signs every session out.
+      const c = (await auth.signInWithPassword(extra, "second password 456"))
+        .session!;
+      await admin.auth.admin.updateUserById(id, {
+        password: "third password 789",
+      });
+      expect((await auth.refreshSession(c.refresh_token)).session).toBeNull();
+    } finally {
+      await admin.auth.admin.deleteUser(id);
+    }
+  });
+
   it("single sign-on links, creates and promotes accounts only as configured", async () => {
     const { ssoSignIn, userFromToken } = await import("../server/auth");
     const base = {

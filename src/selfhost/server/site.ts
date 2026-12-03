@@ -15,6 +15,7 @@
  */
 import { resolve4, resolve6 } from "node:dns/promises";
 import { writeFile } from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import tls from "node:tls";
 import { resetSelfhostConfig, selfhostConfig } from "./config";
@@ -303,10 +304,52 @@ export async function changeSite(
 }
 
 /**
- * A new certificate for the current address: the stored one is deleted and Caddy restarted
- * (its admin API, on the internal network only), so it requests a new one right away.
+ * Asks Caddy to stop through its admin API: `unix:/path` (the compose socket, reachable only by
+ * the app and Caddy) or an http:// address. The connection may close or answer oddly as Caddy
+ * stops, so errors are ignored: the certificate check afterwards is what counts.
  */
-export async function renewCertificate(): Promise<Certificate> {
+export function stopCaddy(admin: string): Promise<void> {
+  if (!admin.startsWith("unix:"))
+    return fetch(`${admin}/stop`, {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+    })
+      .then((r) => r.body?.cancel())
+      .catch(() => undefined);
+  return new Promise((resolve) => {
+    const req = http.request(
+      {
+        socketPath: admin.slice("unix:".length),
+        path: "/stop",
+        method: "POST",
+        headers: { host: "localhost" },
+        timeout: 10_000,
+      },
+      (res) => {
+        res.resume();
+        res.on("end", () => resolve());
+        res.on("error", () => resolve());
+      },
+    );
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => resolve());
+    req.end();
+  });
+}
+
+/**
+ * Asks for a new certificate for the current address: the stored one is deleted and Caddy
+ * restarted (its admin API, a unix socket only the app can reach), so it requests a new one
+ * on the next visit.
+ *
+ * The administrator's request itself passes through Caddy, and Caddy waits for open requests
+ * before it stops. So this returns at once, with the start date of the current certificate,
+ * and Caddy is stopped a second later, once the answer has left. The caller then reads
+ * `GET settings/site` until the certificate differs.
+ */
+export async function requestCertificateRenewal(): Promise<{
+  previous: string | null;
+}> {
   const host = currentHost();
   if (!host || !currentIsHttps())
     throw new SiteError("the site has no HTTPS address yet");
@@ -321,34 +364,11 @@ export async function renewCertificate(): Promise<Certificate> {
     },
   );
   const before = await certificateOf(host, 15_000).catch(() => null);
-  const admin = process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019";
-  // The connection may close or answer oddly as Caddy stops: the result below is what counts.
-  await fetch(`${admin}/stop`, {
-    method: "POST",
-    signal: AbortSignal.timeout(10_000),
-  })
-    .then((r) => r.body?.cancel())
-    .catch(() => undefined);
-  // Caddy comes back (restart: unless-stopped) and requests a new certificate on this visit.
-  let last: Error | undefined;
-  for (let i = 0; i < 30; i++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    try {
-      const now = await certificateOf(host, 60_000);
-      if (
-        !before ||
-        now.validFrom !== before.validFrom ||
-        now.validTo !== before.validTo
-      )
-        return now;
-      last = new Error("still the previous certificate");
-    } catch (e) {
-      last = e as Error;
-    }
-  }
-  throw new SiteError(
-    `no new certificate after restarting Caddy: ${last?.message ?? ""}`,
-  );
+  // Caddy comes back by itself (restart: unless-stopped).
+  setTimeout(() => {
+    void stopCaddy(process.env["CADDY_ADMIN"]?.trim() || "http://caddy:2019");
+  }, 1000);
+  return { previous: before?.validFrom ?? null };
 }
 
 export async function siteInfo(): Promise<Record<string, unknown>> {
