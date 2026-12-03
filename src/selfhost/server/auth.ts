@@ -339,7 +339,7 @@ export async function ssoSignIn(params: {
     if (!params.isAdmin && !params.autoCreate) return { error: "not_allowed" };
     const rows = await db().unsafe<UserRow[]>(
       `insert into auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data, raw_app_meta_data)
-       values ($1, null, now(), $2::jsonb, $3::jsonb)
+       values ($1, null, now(), $2::text::jsonb, $3::text::jsonb)
        on conflict do nothing
        returning ${USER_COLUMNS}`,
       [
@@ -470,7 +470,7 @@ export async function updateOwnUser(
   }
   if (attrs.data && typeof attrs.data === "object")
     await db().unsafe(
-      "update auth.users set raw_user_meta_data = raw_user_meta_data || $2::jsonb, updated_at = now() where id = $1",
+      "update auth.users set raw_user_meta_data = raw_user_meta_data || $2::text::jsonb, updated_at = now() where id = $1",
       [current.user.id, JSON.stringify(attrs.data)],
     );
   const row = await userById(current.user.id);
@@ -640,7 +640,7 @@ export async function adminCreateUser(attrs: AdminAttrs) {
   const hash = attrs.password ? await hashPassword(attrs.password) : null;
   const rows = await db().unsafe<UserRow[]>(
     `insert into auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data, raw_app_meta_data)
-     values ($1, $2, case when $3::boolean then now() end, $4::jsonb, $5::jsonb)
+     values ($1, $2, case when $3::boolean then now() end, $4::text::jsonb, $5::text::jsonb)
      returning ${USER_COLUMNS}`,
     [
       email,
@@ -684,12 +684,12 @@ export async function adminUpdateUserById(id: string, attrs: AdminAttrs) {
       );
     if (attrs.user_metadata)
       await tx.unsafe(
-        "update auth.users set raw_user_meta_data = $2::jsonb where id = $1",
+        "update auth.users set raw_user_meta_data = $2::text::jsonb where id = $1",
         [id, JSON.stringify(attrs.user_metadata)],
       );
     if (attrs.app_metadata)
       await tx.unsafe(
-        "update auth.users set raw_app_meta_data = $2::jsonb where id = $1",
+        "update auth.users set raw_app_meta_data = $2::text::jsonb where id = $1",
         [id, JSON.stringify(attrs.app_metadata)],
       );
     if (ban !== undefined) {

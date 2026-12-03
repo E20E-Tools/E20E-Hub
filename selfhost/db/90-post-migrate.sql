@@ -159,3 +159,30 @@ begin
   end if;
 end
 $$;
+
+-- Repair metadata stored as a JSON string instead of an object. Before 1.6.10 the server bound
+-- JSON.stringify(...) to $n::jsonb, which postgres.js encoded twice ("{\"a\":1}" instead of {"a":1}).
+-- Each such value is parsed once more; one that is not valid JSON inside is left as it is.
+do $$
+declare
+  r record;
+begin
+  for r in
+    select 'auth.users'::text as tbl, 'raw_user_meta_data'::text as col, id, raw_user_meta_data as v
+      from auth.users where jsonb_typeof(raw_user_meta_data) = 'string'
+    union all
+    select 'auth.users', 'raw_app_meta_data', id, raw_app_meta_data
+      from auth.users where jsonb_typeof(raw_app_meta_data) = 'string'
+    union all
+    select 'storage.objects', 'metadata', id, metadata
+      from storage.objects where jsonb_typeof(metadata) = 'string'
+  loop
+    begin
+      execute format('update %s set %I = $1 where id = $2', r.tbl, r.col)
+        using (r.v #>> '{}')::jsonb, r.id;
+    exception when others then
+      null; -- not JSON inside: keep the value
+    end;
+  end loop;
+end
+$$;
