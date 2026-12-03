@@ -53,6 +53,7 @@ describe("scheduled job routes", () => {
       crons: { path: string }[];
     };
     expect(vercel.crons.map((c) => c.path).sort()).toEqual([
+      "/api/public/jobs/architecture-snapshot",
       "/api/public/jobs/daily-cleanup",
       "/api/public/jobs/newsletter",
       "/api/public/jobs/semantic-index",

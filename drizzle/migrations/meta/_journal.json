@@ -645,6 +645,13 @@
       "when": 1795040961109,
       "tag": "0091_retention_tour_identity_and_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1795041021109,
+      "tag": "0092_architecture_snapshots",
+      "breakpoints": true
     }
   ]
 }

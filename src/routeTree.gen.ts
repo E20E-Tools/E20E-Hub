@@ -41,6 +41,7 @@ import { Route as EnterpriseServicesRequestRouteImport } from './routes/enterpri
 import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
 import { Route as ReleasesProductIdRouteImport } from './routes/releases_.$productId'
 import { Route as TryProductIdRouteImport } from './routes/try.$productId'
+import { Route as ApiPublicJobsArchitectureSnapshotRouteImport } from './routes/api/public/jobs/architecture-snapshot'
 import { Route as ApiPublicJobsDailyCleanupRouteImport } from './routes/api/public/jobs/daily-cleanup'
 import { Route as ApiPublicJobsNewsletterRouteImport } from './routes/api/public/jobs/newsletter'
 import { Route as ApiPublicJobsSemanticIndexRouteImport } from './routes/api/public/jobs/semantic-index'
@@ -206,6 +207,12 @@ const TryProductIdRoute = TryProductIdRouteImport.update({
   path: '/try/$productId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsArchitectureSnapshotRoute =
+  ApiPublicJobsArchitectureSnapshotRouteImport.update({
+    id: '/api/public/jobs/architecture-snapshot',
+    path: '/api/public/jobs/architecture-snapshot',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsDailyCleanupRoute =
   ApiPublicJobsDailyCleanupRouteImport.update({
     id: '/api/public/jobs/daily-cleanup',
@@ -257,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/product/$productId': typeof ProductProductIdRoute
   '/releases/$productId': typeof ReleasesProductIdRoute
   '/try/$productId': typeof TryProductIdRoute
+  '/api/public/jobs/architecture-snapshot': typeof ApiPublicJobsArchitectureSnapshotRoute
   '/api/public/jobs/daily-cleanup': typeof ApiPublicJobsDailyCleanupRoute
   '/api/public/jobs/newsletter': typeof ApiPublicJobsNewsletterRoute
   '/api/public/jobs/semantic-index': typeof ApiPublicJobsSemanticIndexRoute
@@ -294,6 +302,7 @@ export interface FileRoutesByTo {
   '/product/$productId': typeof ProductProductIdRoute
   '/releases/$productId': typeof ReleasesProductIdRoute
   '/try/$productId': typeof TryProductIdRoute
+  '/api/public/jobs/architecture-snapshot': typeof ApiPublicJobsArchitectureSnapshotRoute
   '/api/public/jobs/daily-cleanup': typeof ApiPublicJobsDailyCleanupRoute
   '/api/public/jobs/newsletter': typeof ApiPublicJobsNewsletterRoute
   '/api/public/jobs/semantic-index': typeof ApiPublicJobsSemanticIndexRoute
@@ -332,6 +341,7 @@ export interface FileRoutesById {
   '/product/$productId': typeof ProductProductIdRoute
   '/releases_/$productId': typeof ReleasesProductIdRoute
   '/try/$productId': typeof TryProductIdRoute
+  '/api/public/jobs/architecture-snapshot': typeof ApiPublicJobsArchitectureSnapshotRoute
   '/api/public/jobs/daily-cleanup': typeof ApiPublicJobsDailyCleanupRoute
   '/api/public/jobs/newsletter': typeof ApiPublicJobsNewsletterRoute
   '/api/public/jobs/semantic-index': typeof ApiPublicJobsSemanticIndexRoute
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/product/$productId'
     | '/releases/$productId'
     | '/try/$productId'
+    | '/api/public/jobs/architecture-snapshot'
     | '/api/public/jobs/daily-cleanup'
     | '/api/public/jobs/newsletter'
     | '/api/public/jobs/semantic-index'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/product/$productId'
     | '/releases/$productId'
     | '/try/$productId'
+    | '/api/public/jobs/architecture-snapshot'
     | '/api/public/jobs/daily-cleanup'
     | '/api/public/jobs/newsletter'
     | '/api/public/jobs/semantic-index'
@@ -445,6 +457,7 @@ export interface FileRouteTypes {
     | '/product/$productId'
     | '/releases_/$productId'
     | '/try/$productId'
+    | '/api/public/jobs/architecture-snapshot'
     | '/api/public/jobs/daily-cleanup'
     | '/api/public/jobs/newsletter'
     | '/api/public/jobs/semantic-index'
@@ -483,6 +496,7 @@ export interface RootRouteChildren {
   ProductProductIdRoute: typeof ProductProductIdRoute
   ReleasesProductIdRoute: typeof ReleasesProductIdRoute
   TryProductIdRoute: typeof TryProductIdRoute
+  ApiPublicJobsArchitectureSnapshotRoute: typeof ApiPublicJobsArchitectureSnapshotRoute
   ApiPublicJobsDailyCleanupRoute: typeof ApiPublicJobsDailyCleanupRoute
   ApiPublicJobsNewsletterRoute: typeof ApiPublicJobsNewsletterRoute
   ApiPublicJobsSemanticIndexRoute: typeof ApiPublicJobsSemanticIndexRoute
@@ -714,6 +728,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TryProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/architecture-snapshot': {
+      id: '/api/public/jobs/architecture-snapshot'
+      path: '/api/public/jobs/architecture-snapshot'
+      fullPath: '/api/public/jobs/architecture-snapshot'
+      preLoaderRoute: typeof ApiPublicJobsArchitectureSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/daily-cleanup': {
       id: '/api/public/jobs/daily-cleanup'
       path: '/api/public/jobs/daily-cleanup'
@@ -771,6 +792,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProductProductIdRoute: ProductProductIdRoute,
   ReleasesProductIdRoute: ReleasesProductIdRoute,
   TryProductIdRoute: TryProductIdRoute,
+  ApiPublicJobsArchitectureSnapshotRoute:
+    ApiPublicJobsArchitectureSnapshotRoute,
   ApiPublicJobsDailyCleanupRoute: ApiPublicJobsDailyCleanupRoute,
   ApiPublicJobsNewsletterRoute: ApiPublicJobsNewsletterRoute,
   ApiPublicJobsSemanticIndexRoute: ApiPublicJobsSemanticIndexRoute,
