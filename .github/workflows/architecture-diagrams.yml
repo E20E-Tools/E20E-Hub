@@ -19,6 +19,9 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # gh pr checks reads check runs and commit statuses (Vercel) before merging.
+  checks: read
+  statuses: read
 
 concurrency:
   group: architecture-diagrams

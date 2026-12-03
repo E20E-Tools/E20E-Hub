@@ -381,6 +381,57 @@ describe("Architecture & diagrams tab", () => {
     expect(opener).toHaveFocus();
   });
 
+  it("keeps the open diagram in the address so a link opens it", async () => {
+    api.status.mockResolvedValue({
+      snapshot,
+      currentDeploymentId: "dpl_1",
+      firstRun: false,
+      problem: null,
+      codeDiagrams: { configured: false, envVar: "GITHUB_DIAGRAMS_TOKEN" },
+    });
+    window.history.replaceState(
+      null,
+      "",
+      "/admin?section=settings&tab=architecture&diagram=database",
+    );
+    try {
+      open();
+      await screen.findByRole("dialog", { name: "Database schema" });
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(window.location.search).toBe("?section=settings&tab=architecture");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open full size: Request flow" }),
+      );
+      await screen.findByRole("dialog", { name: "Request flow" });
+      expect(new URLSearchParams(window.location.search).get("diagram")).toBe(
+        "flow",
+      );
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("ignores an unknown diagram in the address", async () => {
+    api.status.mockResolvedValue({
+      snapshot,
+      currentDeploymentId: "dpl_1",
+      firstRun: false,
+      problem: null,
+      codeDiagrams: { configured: false, envVar: "GITHUB_DIAGRAMS_TOKEN" },
+    });
+    window.history.replaceState(null, "", "/admin?diagram=nope");
+    try {
+      open();
+      await screen.findAllByRole("button", { name: /^Open full size$/ });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("tells admins to allow GitHub Actions to open pull requests", async () => {
     api.status.mockResolvedValue({
       snapshot,

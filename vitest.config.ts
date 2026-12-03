@@ -13,11 +13,30 @@ const nodeWebStorageOff = process.allowedNodeEnvironmentFlags.has(
 export default defineConfig({
   plugins: [react()],
   test: {
-    environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
     execArgv: nodeWebStorageOff,
+    // Starting jsdom costs a few seconds per file, far more than most tests take. Component
+    // tests (.tsx) get jsdom; logic tests (.ts) run in Node, and a .ts test that needs the
+    // DOM says so with a `// @vitest-environment jsdom` comment on its first line.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "dom",
+          environment: "jsdom",
+          include: ["src/**/*.{test,spec}.tsx"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["src/**/*.{test,spec}.ts"],
+        },
+      },
+    ],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
