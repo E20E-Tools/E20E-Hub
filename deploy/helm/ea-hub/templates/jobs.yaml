@@ -43,7 +43,8 @@ spec:
             {{- include "ea-hub.containerSecurity" . | nindent 12 }}
 {{- end }}
 {{- if .Values.cron.enabled }}
-{{- range $job, $schedule := dict "newsletter" .Values.cron.schedules.newsletter "daily-cleanup" .Values.cron.schedules.dailyCleanup "semantic-index" .Values.cron.schedules.semanticIndex "architecture-snapshot" .Values.cron.schedules.architectureSnapshot }}
+{{- /* A default for schedules added after 1.6.10: `helm upgrade --reuse-values` keeps the old values, which lack them. */}}
+{{- range $job, $schedule := dict "newsletter" .Values.cron.schedules.newsletter "daily-cleanup" .Values.cron.schedules.dailyCleanup "semantic-index" .Values.cron.schedules.semanticIndex "architecture-snapshot" (.Values.cron.schedules.architectureSnapshot | default "0 3 1 * *") }}
 ---
 apiVersion: batch/v1
 kind: CronJob
