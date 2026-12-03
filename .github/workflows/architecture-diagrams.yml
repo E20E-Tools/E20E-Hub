@@ -1,5 +1,6 @@
 # Regenerates the code diagrams in diagrams/ (admin Settings → Architecture & diagrams) and
-# proposes them in a pull request; it never pushes to main.
+# proposes them in a pull request, which it merges once its checks pass (only when the
+# pull request changes nothing outside diagrams/); it never pushes to main directly.
 #  - push to main: a new deploy. Pushes that only touch diagrams/ are ignored, so merging the
 #    diagrams pull request does not start it again.
 #  - monthly, and on demand (Actions tab or the "Rebuild code diagrams" button, which calls
@@ -32,7 +33,7 @@ jobs:
     # ea-hub-v2: a fork (ea-hub-selfhost) gets the diagrams with the upstream sync.
     if: github.repository == 'E20E-Tools/ea-hub-v2' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,5 +72,33 @@ jobs:
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             gh pr create --base main --head "$BRANCH" \
               --title "Update architecture diagrams" \
-              --body "Regenerated code graph, complexity hotspots and rendered diagram sources (scripts/diagrams/generate.sh). Trigger: ${{ github.event_name }}. Review the diff before merging; community names in the code graph are numbered because CI does not call an LLM."
+              --body "Regenerated code graph, complexity hotspots and rendered diagram sources (scripts/diagrams/generate.sh). Trigger: ${{ github.event_name }}. Merged automatically by the workflow once its checks pass, if it changes only diagrams/; community names in the code graph are numbered because CI does not call an LLM."
           fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        id: pr
+
+      # Merges the pull request once its checks (Vercel preview) pass. A pull request that
+      # touches anything outside diagrams/, or whose checks fail, stays open for review.
+      - name: Merge the pull request when its checks pass
+        if: steps.pr.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -z "$pr" ]; then echo "No open pull request."; exit 0; fi
+          outside="$(gh pr diff "$pr" --name-only | grep -v '^diagrams/' || true)"
+          if [ -n "$outside" ]; then
+            echo "::warning::Pull request #$pr changes files outside diagrams/; left open for review:"
+            echo "$outside"
+            exit 0
+          fi
+          # Checks register a few seconds after the push; wait up to 5 minutes for Vercel's.
+          for _ in $(seq 30); do
+            gh pr checks "$pr" --json name --jq '.[].name' 2>/dev/null | grep -qx Vercel && break
+            sleep 10
+          done
+          if ! timeout 20m gh pr checks "$pr" --watch --fail-fast --interval 30; then
+            echo "::warning::Checks of pull request #$pr failed or timed out; left open for review."
+            exit 0
+          fi
+          gh pr merge "$pr" --squash --match-head-commit "$(git rev-parse HEAD)"
