@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   test:
+    # Only in ea-hub-v2: the self-host fork (ea-hub-selfhost) has its own CI (ci.yml).
+    if: github.repository == 'E20E-Tools/ea-hub-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
