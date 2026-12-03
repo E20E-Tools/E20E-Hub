@@ -1,3 +1,4 @@
+import warmGlassCss from "@/studio/warm-glass.css?url";
 import workspaceCss from "@/studio/workspace.css?url";
 import { directionBootstrap } from "@/studio/directions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -172,6 +173,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
         { rel: "stylesheet", href: studioCss },
         { rel: "stylesheet", href: workspaceCss },
+        { rel: "stylesheet", href: warmGlassCss },
         { rel: "icon", type: "image/png", href: "/favicon.png" },
         { rel: "apple-touch-icon", type: "image/png", href: "/favicon.png" },
       ],
