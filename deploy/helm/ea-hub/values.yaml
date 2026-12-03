@@ -220,6 +220,8 @@ cron:
     newsletter: "0 6 * * *"
     dailyCleanup: "30 2 * * *"
     semanticIndex: "15 3 * * *"
+    # Monthly snapshot for admin Settings → Architecture & diagrams.
+    architectureSnapshot: "0 3 1 * *"
 
 # Daily database + uploads backup to its own volume (built-in PostgreSQL or external).
 backup:

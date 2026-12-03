@@ -4,13 +4,27 @@
  * scripts/neon/setup.mjs, through Neon's pooled endpoint (PgBouncer, transaction mode).
  * Adapted from the fork's adapter.integration.test.ts (the routes the Vercel build serves),
  * plus what is Neon-specific: bcrypt accounts copied from Supabase, file bytes in Postgres,
- * the polled realtime log. Runs when SELFHOST_TEST_DATABASE_URL is set; skipped otherwise.
- * Never point it at production: it creates and deletes rows.
+ * the polled realtime log. Runs only when NEON_TEST_DATABASE_URL is set; skipped otherwise.
+ * It has its own variable: SELFHOST_TEST_DATABASE_URL is the self-host suite's database,
+ * which has no Neon tables (selfhost.realtime_changes), and NEON_DATABASE_URL is the app's
+ * own (production) database. Never point it at production: it creates and deletes rows,
+ * so it is skipped when it names the same database as NEON_DATABASE_URL.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const url = process.env["SELFHOST_TEST_DATABASE_URL"];
-const suite = url ? describe : describe.skip;
+const url = process.env["NEON_TEST_DATABASE_URL"]?.trim() || undefined;
+const appUrl = process.env["NEON_DATABASE_URL"]?.trim();
+/** Host and database name only, so a pooled and a direct URL of one database match. */
+const target = (raw: string) => {
+  try {
+    const u = new URL(raw);
+    return `${u.hostname.replace("-pooler.", ".")}/${u.pathname}`;
+  } catch {
+    return raw;
+  }
+};
+const sameAsApp = !!url && !!appUrl && target(url) === target(appUrl);
+const suite = url && !sameAsApp ? describe : describe.skip;
 // Each request is a few round trips to the database; allow for a remote one.
 const SLOW = { timeout: 60_000 };
 const LEGACY_SERVICE_KEY = "legacy-supabase-service-role-key-for-tests";

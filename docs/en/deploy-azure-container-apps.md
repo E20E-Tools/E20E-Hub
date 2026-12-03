@@ -161,7 +161,7 @@ az containerapp logs show -g $RG -n $APP --follow
 ## 7. Scheduled jobs (replaces Vercel Cron)
 
 ```bash
-for JOB in "newsletter|0 6 * * *" "daily-cleanup|30 2 * * *" "semantic-index|15 3 * * *"; do
+for JOB in "newsletter|0 6 * * *" "daily-cleanup|30 2 * * *" "semantic-index|15 3 * * *" "architecture-snapshot|0 3 1 * *"; do
   NAME=${JOB%%|*}; CRON=${JOB#*|}
   az containerapp job create -g $RG -n ea-hub-$NAME --environment $ENV \
     --trigger-type Schedule --cron-expression "$CRON" --replica-timeout 900 --replica-retry-limit 1 \

@@ -196,6 +196,142 @@ const ar = {
     "لا أحداث مسجلة؛ العدادات صفر والمعدلات غير معروفة عند غياب المقام.",
   journeyReceiptRule:
     "لا يُحسب الطلب إلا بعد قراءة إيصاله من قاعدة البيانات؛ لا تُقاس المحاولات المرفوضة كنجاح.",
+  tabArchitecture: "المعمارية والمخططات",
+  tabArchitectureDesc:
+    "مخططات النظام وتدفق الطلبات وقاعدة البيانات وخريطة الكود، مع لقطة حية من النظام العامل.",
+  archOverviewTitle: "نظرة عامة",
+  archOverviewApp:
+    "يستخدم الزوار والمشرفون تطبيق TanStack Start على Vercel (الدوال في منطقة iad1).",
+  archOverviewData:
+    "تمر البيانات عبر محوّل supabase-js إلى ‎/api/selfhost/*‎ ثم إلى Neon Postgres 18 في us-east-1، ويُنفَّذ كل استعلام بدور المستدعي مع أمان مستوى الصفوف (RLS).",
+  archOverviewServices:
+    "الخدمات الخارجية: OpenAI، ثم Cloudflare Turnstile، ثم Resend (غير مهيأ بعد)، ثم Vercel Cron لأربع مهام؛ ويبقى Supabase احتياطيًا.",
+  archOverviewDb:
+    "قاعدة البيانات: 38 جدولًا في مخطط public و14 مفتاحًا أجنبيًا حقيقيًا.",
+  archStateDate: "الحالة في 2026-12-03",
+  archDiagramsTitle: "المخططات",
+  archSystemTitle: "معمارية النظام",
+  archSystemCaption:
+    "الحاويات والاتصالات (C4): التطبيق على Vercel وقاعدة Neon والخدمات الخارجية.",
+  archSystemAlt:
+    "مخطط حاويات C4: يستخدم الزوار والمشرفون تطبيق الويب على Vercel؛ تمر الدوال الخادمية ومحوّل supabase-js عبر ‎/api/selfhost‎ إلى Neon Postgres، مع خدمات خارجية هي: OpenAI، Turnstile، Resend، Vercel Cron.",
+  archFlowTitle: "تدفق الطلب",
+  archFlowCaption: "كيف يصل طلب بيانات واحد من المتصفح إلى Neon بدور المستدعي.",
+  archFlowAlt:
+    "مخطط تسلسلي: المتصفح يستدعي محوّل supabase-js الذي يرسل الاستعلام مع رمز JWT إلى ‎/api/selfhost/rest‎؛ يتحقق الخادم من الرمز ويبني SQL بمعاملات مربوطة وينفذه على Neon بدور anon أو authenticated، فتُعاد الصفوف التي تسمح بها سياسات RLS فقط.",
+  archDbTitle: "مخطط قاعدة البيانات",
+  archDbCaption: "الجداول التي تربطها مفاتيح أجنبية حقيقية في Neon.",
+  archDbAlt:
+    "مخطط قاعدة البيانات: جداول المستخدمين والأدوار والملفات والطلبات والمحادثات المباشرة والنشرة البريدية والتجارب، والمفاتيح الأجنبية الحقيقية التي تربطها.",
+  archHotspotsTitle: "نقاط التعقيد",
+  archHotspotsCaption:
+    "الدوال التي يبلغ تعقيدها الدوري 25 فأكثر؛ أعلاها 45 في requests.functions.ts.",
+  archHotspotsAlt:
+    "مخطط نقاط التعقيد: ثلاث عشرة دالة تعقيدها 25 فأكثر، أعلاها دالة الطلبات في requests.functions.ts بقيمة 45، ثم SpecLayout بقيمة 43، ثم RequestPage بقيمة 42.",
+  archOpenFull: "فتح بالحجم الكامل",
+  archViewerZoomIn: "تكبير",
+  archViewerZoomOut: "تصغير",
+  archViewerFit: "ملاءمة الشاشة",
+  archViewerActual: "الحجم الفعلي",
+  archViewerClose: "إغلاق",
+  archViewerZoomLevel: "مستوى التكبير",
+  archViewerHint:
+    "اسحب أو استخدم عجلة الفأرة للتحريك، وCtrl مع العجلة أو + و− للتكبير، و0 للملاءمة، وEsc للإغلاق.",
+  archViewerCanvas: "لوحة المخطط: اسحب للتحريك واستخدم الأسهم للتنقل.",
+  archPreviewHint: "اضغط للعرض بالحجم الكامل",
+  archDownload: "تنزيل",
+  archNewTab: "(يفتح في تبويب جديد)",
+  archCodeGraphTitle: "خريطة الكود التفاعلية",
+  archCodeGraphCaption:
+    "خريطة تفاعلية لملفات الكود ورموزه وعلاقاتها، مجمّعة في مجتمعات. ملف HTML كبير (نحو 3.5 ميغابايت) في المستودع الخاص على GitHub: نزّله وافتحه في المتصفح.",
+  archCodeGraphOpen: "فتح خريطة الكود على GitHub",
+  archStatFiles: "ملفًا (دون الاختبارات)",
+  archStatNodes: "عقدة",
+  archStatEdges: "علاقة",
+  archStatCommunities: "مجتمعًا",
+  archStatCycles: "لا حلقات استيراد",
+  archSkillsTitle: "مهارات المخططات وما أنتجته",
+  archSkillCol: "المهارة",
+  archOutputCol: "ما أنتجته",
+  archSkillDiagram:
+    "مخطط المكونات والاتصالات، وتدفق الطلب إلى Neon، ومخطط قاعدة البيانات.",
+  archSkillMermaid:
+    "الوثيقة ARCHITECTURE.md بثلاثة مخططات Mermaid (المكونات، وتدفق الطلب، وعلاقات الجداول) وجداول تربط كل جزء بالكود.",
+  archSkillGraphify:
+    "خريطة كود تفاعلية مع تقرير: 424 ملفًا، ولا حلقات استيراد.",
+  archSkillHotspots:
+    "نقاط التعقيد؛ أعلاها دالة الطلبات في requests.functions.ts بقيمة 45. تستخدم أداة trailmark.",
+  archSkillCodeGraph:
+    "قُرئت ولم تُكمل: تتطلب وصف كل عقدة يدويًا وتستهدف نظامًا فرعيًا واحدًا لا تطبيقًا كاملًا.",
+  archDocsTitle: "الوثائق على GitHub",
+  archDocsNote: "المستودع خاص: تفتح الروابط لمن لديه صلاحية على المستودع فقط.",
+  archDocArchitecture: "الوثيقة المعمارية",
+  archDocReport: "تقرير خريطة الكود",
+  archLiveTitle: "لقطة حية من النظام العامل",
+  archLiveHint:
+    "تُبنى تلقائيًا عند أول تشغيل لكل نشر جديد، وشهريًا، وعند الضغط على «تحديث الآن».",
+  archUpdateNow: "تحديث الآن",
+  archUpdating: "جارٍ التحديث…",
+  archUpdated: "تم تحديث اللقطة.",
+  archLastUpdate: "آخر تحديث",
+  archSourceFirstRun: "أول تشغيل لهذا النشر",
+  archSourceManual: "تحديث يدوي",
+  archSourceMonthly: "تحديث شهري",
+  archLimited: "بلغت حد التحديثات لهذه الساعة؛ حاول لاحقًا.",
+  archFailed: "تعذّر التحديث الآن؛ حاول لاحقًا.",
+  archNoSnapshot: "لا توجد لقطة بعد.",
+  archProblem:
+    "تعذّر بناء اللقطة الحية. قد يكون ترحيل قاعدة البيانات 0092_architecture_snapshots لم يُطبَّق بعد.",
+  archOlderDeployment: "هذه اللقطة من نشر سابق.",
+  archDeployment: "النشر",
+  archBackend: "قاعدة البيانات الخلفية",
+  archProvider: "الاستضافة",
+  archEnvironment: "البيئة",
+  archRegion: "المنطقة",
+  archCommit: "الإصدار (commit)",
+  archDeploymentId: "معرّف النشر",
+  archPostgres: "إصدار Postgres",
+  archUnknown: "غير معروف",
+  archServices: "الخدمات المهيأة",
+  archServicesNote: "نعم أو لا فقط؛ لا تُعرض قيم المفاتيح أبدًا.",
+  archConfigured: "مهيأة",
+  archNotConfigured: "غير مهيأة",
+  archServiceOpenai: "مفتاح OpenAI",
+  archServiceTurnstile: "Cloudflare Turnstile",
+  archServiceResend: "البريد عبر Resend",
+  archServiceCron: "سر المهام المجدولة (CRON_SECRET)",
+  archServiceDiagrams: "رمز إعادة بناء مخططات الكود",
+  archJobs: "المهام المجدولة",
+  archJobPath: "المسار",
+  archJobSchedule: "الجدول (UTC)",
+  archRelations: "علاقات الجداول (مفاتيح أجنبية حقيقية)",
+  archRelationsLoading: "جارٍ رسم المخطط…",
+  archRelationsFailed:
+    "تعذّر رسم المخطط؛ جدول المفاتيح أدناه يعرض العلاقات نفسها.",
+  archRelationsAlt: "مخطط علاقات الجداول من اللقطة الحية",
+  archForeignKeys: "المفاتيح الأجنبية",
+  archFkFrom: "من",
+  archFkTo: "إلى",
+  archTables: "الجداول وتقدير عدد الصفوف",
+  archSchema: "المخطط",
+  archTable: "الجدول",
+  archRows: "تقدير الصفوف",
+  archRowsNote:
+    "تقدير من إحصاءات Postgres (pg_class.reltuples) وليس عدًّا دقيقًا؛ 0 قد تعني أن الجدول لم يُحلَّل بعد.",
+  archSchemaSummary: "{schema}: {n} جدول",
+  archRebuildTitle: "إعادة بناء مخططات الكود",
+  archRebuildHint:
+    "يشغّل سير عمل GitHub Actions الذي يعيد توليد ملفات diagrams/ ويفتح طلب دمج للمراجعة عند وجود تغييرات.",
+  archRebuild: "إعادة بناء مخططات الكود",
+  archGithubNoteTitle: "ملاحظة: إعداد مطلوب في GitHub",
+  archGithubNote:
+    "ليعمل التحديث الآلي لمخططات الكود بكفاءة، فعّل في إعدادات المستودع خيار «Allow GitHub Actions to create and approve pull requests» من Settings ← Actions ← General ← Workflow permissions. بدونه يفشل سير العمل عند فتح طلب الدمج بالتحديث.",
+  archGithubNoteLink: "فتح إعدادات Actions للمستودع",
+  archRebuildStarted:
+    "بدأ سير العمل على GitHub؛ سيظهر طلب دمج إن تغيّرت المخططات.",
+  archRebuildMissing:
+    "الزر معطّل: أضف متغير البيئة {env} (رمز GitHub دقيق الصلاحيات، Actions: write على هذا المستودع) ثم أعد النشر.",
+  archRebuildFailed: "تعذّر تشغيل سير العمل على GitHub.",
   opsHealth: "صحة التطبيق",
   opsHealthHint:
     "حالة الإعدادات وقياسات آخر 24 ساعة؛ بحد أقصى 500 عينة، وليست عدد القبول أو تكلفة المزوّد.",
@@ -244,6 +380,8 @@ const ar = {
   act_ai_failure_alert: "تنبيه فشل الذكاء الاصطناعي",
   act_ai_registration_policy: "عدّل حد تسجيل زوار Archy",
   act_retention_daily_cleanup_failed: "تعذّر التنظيف اليومي للبيانات القديمة",
+  act_architecture_refresh: "تحديث لقطة المعمارية",
+  act_architecture_rebuild_diagrams: "طلب إعادة بناء مخططات الكود",
   actorSystem: "النظام",
   slLang: "ar",
   sl1: "تصميم صفحة الإعدادات",
@@ -1544,6 +1682,144 @@ const en: Record<AdminCopyKey, string> = {
     "No recorded events; counts are zero and rates are unknown without a denominator.",
   journeyReceiptRule:
     "A request counts only after its database receipt is read; rejected attempts never count as success.",
+  tabArchitecture: "Architecture & diagrams",
+  tabArchitectureDesc:
+    "System, request flow, database and code map diagrams, plus a live snapshot of the running system.",
+  archOverviewTitle: "Overview",
+  archOverviewApp:
+    "Visitors and admins use the TanStack Start app on Vercel (functions in iad1).",
+  archOverviewData:
+    "Data goes through the supabase-js adapter to /api/selfhost/* and then to Neon Postgres 18 in us-east-1; each query runs under the caller's role with row-level security (RLS).",
+  archOverviewServices:
+    "External services: OpenAI, Cloudflare Turnstile, Resend (not configured yet), Vercel Cron for 4 jobs; Supabase is kept as standby.",
+  archOverviewDb:
+    "Database: 38 tables in the public schema and 14 real foreign keys.",
+  archStateDate: "State on 2026-12-03",
+  archDiagramsTitle: "Diagrams",
+  archSystemTitle: "System architecture",
+  archSystemCaption:
+    "Containers and connections (C4): the app on Vercel, Neon and the external services.",
+  archSystemAlt:
+    "C4 container diagram: visitors and admins use the web app on Vercel; server functions and the supabase-js adapter go through /api/selfhost to Neon Postgres, with OpenAI, Turnstile, Resend and Vercel Cron as external services.",
+  archFlowTitle: "Request flow",
+  archFlowCaption:
+    "How one data request travels from the browser to Neon under the caller's role.",
+  archFlowAlt:
+    "Sequence diagram: the browser calls the supabase-js adapter, which sends the query with a JWT to /api/selfhost/rest; the server verifies the token, builds SQL with bound parameters and runs it on Neon as anon or authenticated, so only rows allowed by RLS policies come back.",
+  archDbTitle: "Database schema",
+  archDbCaption: "Tables linked by real foreign keys in Neon.",
+  archDbAlt:
+    "Database diagram: users and roles, files, requests, live chat, newsletter and trial tables, and the real foreign keys between them.",
+  archHotspotsTitle: "Complexity hotspots",
+  archHotspotsCaption:
+    "Functions with cyclomatic complexity of 25 or more; the highest is 45 in requests.functions.ts.",
+  archHotspotsAlt:
+    "Complexity hotspots diagram: thirteen functions with complexity 25 or more, led by the requests function in requests.functions.ts at 45, then SpecLayout at 43 and RequestPage at 42.",
+  archOpenFull: "Open full size",
+  archViewerZoomIn: "Zoom in",
+  archViewerZoomOut: "Zoom out",
+  archViewerFit: "Fit to screen",
+  archViewerActual: "Actual size",
+  archViewerClose: "Close",
+  archViewerZoomLevel: "Zoom level",
+  archViewerHint:
+    "Drag or use the mouse wheel to move, Ctrl + wheel or + and − to zoom, 0 to fit, Esc to close.",
+  archViewerCanvas: "Diagram canvas: drag to move, use the arrow keys to pan.",
+  archPreviewHint: "Click to view full size",
+  archDownload: "Download",
+  archNewTab: "(opens in a new tab)",
+  archCodeGraphTitle: "Interactive code graph",
+  archCodeGraphCaption:
+    "Interactive map of the code's files, symbols and their links, grouped into communities. A large HTML file (about 3.5 MB) in the private GitHub repository: download it and open it in your browser.",
+  archCodeGraphOpen: "Open the code graph on GitHub",
+  archStatFiles: "files (tests excluded)",
+  archStatNodes: "nodes",
+  archStatEdges: "edges",
+  archStatCommunities: "communities",
+  archStatCycles: "No import cycles",
+  archSkillsTitle: "Diagram skills and what each produced",
+  archSkillCol: "Skill",
+  archOutputCol: "What it produced",
+  archSkillDiagram:
+    "The components & connections diagram, the request flow to Neon, and the database schema.",
+  archSkillMermaid:
+    "ARCHITECTURE.md with three Mermaid diagrams (components, request flow, table relations) and tables mapping each part to the code.",
+  archSkillGraphify:
+    "Interactive code map plus report: 424 files, no import cycles.",
+  archSkillHotspots:
+    "Complexity hotspots; the highest is the requests function in requests.functions.ts at 45. Uses trailmark.",
+  archSkillCodeGraph:
+    "Read but not completed: it needs each node described by hand and targets one subsystem, not a whole app.",
+  archDocsTitle: "Documents on GitHub",
+  archDocsNote:
+    "Private repository: the links open only for people with access to the repository.",
+  archDocArchitecture: "Architecture document",
+  archDocReport: "Code graph report",
+  archLiveTitle: "Live snapshot of the running system",
+  archLiveHint:
+    'Built automatically on the first run of each new deployment, every month, and when you press "Update now".',
+  archUpdateNow: "Update now",
+  archUpdating: "Updating…",
+  archUpdated: "Snapshot updated.",
+  archLastUpdate: "Last update",
+  archSourceFirstRun: "First run of this deployment",
+  archSourceManual: "Manual update",
+  archSourceMonthly: "Monthly update",
+  archLimited: "You reached this hour's update limit; try again later.",
+  archFailed: "Couldn't update right now; try again later.",
+  archNoSnapshot: "No snapshot yet.",
+  archProblem:
+    "Couldn't build the live snapshot. The database migration 0092_architecture_snapshots may not be applied yet.",
+  archOlderDeployment: "This snapshot is from an earlier deployment.",
+  archDeployment: "Deployment",
+  archBackend: "Database backend",
+  archProvider: "Hosting",
+  archEnvironment: "Environment",
+  archRegion: "Region",
+  archCommit: "Commit",
+  archDeploymentId: "Deployment ID",
+  archPostgres: "Postgres version",
+  archUnknown: "Unknown",
+  archServices: "Configured services",
+  archServicesNote: "Yes or no only; key values are never shown.",
+  archConfigured: "Configured",
+  archNotConfigured: "Not configured",
+  archServiceOpenai: "OpenAI key",
+  archServiceTurnstile: "Cloudflare Turnstile",
+  archServiceResend: "Mail via Resend",
+  archServiceCron: "Scheduled jobs secret (CRON_SECRET)",
+  archServiceDiagrams: "Code diagrams rebuild token",
+  archJobs: "Scheduled jobs",
+  archJobPath: "Path",
+  archJobSchedule: "Schedule (UTC)",
+  archRelations: "Table relations (real foreign keys)",
+  archRelationsLoading: "Drawing the diagram…",
+  archRelationsFailed:
+    "Couldn't draw the diagram; the foreign key table below lists the same relations.",
+  archRelationsAlt: "Table relations diagram from the live snapshot",
+  archForeignKeys: "Foreign keys",
+  archFkFrom: "From",
+  archFkTo: "To",
+  archTables: "Tables and estimated rows",
+  archSchema: "Schema",
+  archTable: "Table",
+  archRows: "Estimated rows",
+  archRowsNote:
+    "Estimated from Postgres statistics (pg_class.reltuples), not an exact count; 0 can mean the table was not analysed yet.",
+  archSchemaSummary: "{schema}: {n} tables",
+  archRebuildTitle: "Rebuild code diagrams",
+  archRebuildHint:
+    "Starts the GitHub Actions workflow that regenerates the diagrams/ files and opens a pull request for review when anything changed.",
+  archRebuild: "Rebuild code diagrams",
+  archGithubNoteTitle: "Note: a GitHub setting is required",
+  archGithubNote:
+    'For the automatic code-diagram updates to work, enable "Allow GitHub Actions to create and approve pull requests" in the repository under Settings → Actions → General → Workflow permissions. Without it the workflow fails when it opens the update pull request.',
+  archGithubNoteLink: "Open the repository's Actions settings",
+  archRebuildStarted:
+    "The workflow started on GitHub; a pull request appears if the diagrams changed.",
+  archRebuildMissing:
+    "Disabled: add the environment variable {env} (a fine-grained GitHub token with Actions: write on this repository) and redeploy.",
+  archRebuildFailed: "Couldn't start the workflow on GitHub.",
   opsHealth: "Application health",
   opsHealthHint:
     "Configuration and measured outcomes over 24 hours, latest 500 samples; not admission counts or provider costs.",
@@ -1592,6 +1868,8 @@ const en: Record<AdminCopyKey, string> = {
   act_ai_failure_alert: "AI failure alert",
   act_ai_registration_policy: "Changed the Archy visitor registration limit",
   act_retention_daily_cleanup_failed: "Daily cleanup of old data failed",
+  act_architecture_refresh: "Refreshed the architecture snapshot",
+  act_architecture_rebuild_diagrams: "Requested a rebuild of the code diagrams",
   actorSystem: "System",
   slLang: "en",
   sl1: "Settings page layout",

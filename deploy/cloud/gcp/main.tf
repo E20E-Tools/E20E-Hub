@@ -60,9 +60,10 @@ locals {
   # Cloud Run's deterministic address: https://<service>-<project number>.<region>.run.app
   url = var.app_url != "" ? var.app_url : "https://${var.name}-${data.google_project.this.number}.${var.region}.run.app"
   jobs = {
-    newsletter       = "0 6 * * *"
-    "daily-cleanup"  = "30 2 * * *"
-    "semantic-index" = "15 3 * * *"
+    newsletter              = "0 6 * * *"
+    "daily-cleanup"         = "30 2 * * *"
+    "semantic-index"        = "15 3 * * *"
+    "architecture-snapshot" = "0 3 1 * *" # monthly
   }
 }
 

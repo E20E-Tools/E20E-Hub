@@ -35,6 +35,7 @@ export const ADMIN_SECTION_TABS = {
     "history",
     "retention",
     "journey",
+    "architecture",
   ],
   security: ["account", "admins", "activity"],
 } as const;
@@ -60,7 +61,10 @@ export const SETTINGS_GROUPS = [
     label: "settingsChannels",
     tabs: ["contact", "notifications", "archy", "ai"],
   },
-  { label: "settingsOps", tabs: ["health", "history", "retention", "journey"] },
+  {
+    label: "settingsOps",
+    tabs: ["health", "history", "retention", "journey", "architecture"],
+  },
 ] as const satisfies readonly {
   label: AdminCopyKey;
   tabs: readonly AdminTab[];
@@ -140,6 +144,7 @@ export const TAB_LABELS: Record<AdminTab, AdminCopyKey> = {
   history: "opsHistory",
   retention: "opsRetention",
   journey: "journeyMetrics",
+  architecture: "tabArchitecture",
   account: "tabAccount",
   admins: "tabAdmins",
   activity: "tabActivity",

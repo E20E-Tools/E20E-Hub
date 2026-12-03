@@ -193,10 +193,12 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
   dependsOn: [pgDb, pgAzure]
 }
 
+// name: the Container Apps job (at most 32 characters with the prefix); run: the app's job.
 var jobs = [
-  { name: 'newsletter', cron: '0 6 * * *' }
-  { name: 'daily-cleanup', cron: '30 2 * * *' }
-  { name: 'semantic-index', cron: '15 3 * * *' }
+  { name: 'newsletter', run: 'newsletter', cron: '0 6 * * *' }
+  { name: 'daily-cleanup', run: 'daily-cleanup', cron: '30 2 * * *' }
+  { name: 'semantic-index', run: 'semantic-index', cron: '15 3 * * *' }
+  { name: 'arch-snapshot', run: 'architecture-snapshot', cron: '0 3 1 * *' }
 ]
 
 resource scheduled 'Microsoft.App/jobs@2024-03-01' = [for job in jobs: {
@@ -216,7 +218,7 @@ resource scheduled 'Microsoft.App/jobs@2024-03-01' = [for job in jobs: {
         {
           name: 'job'
           image: image
-          command: ['node', 'selfhost/scripts/run-job.mjs', job.name]
+          command: ['node', 'selfhost/scripts/run-job.mjs', job.run]
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
           env: [
             { name: 'JOB_BASE_URL', value: url }

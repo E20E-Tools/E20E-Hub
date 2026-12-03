@@ -27,6 +27,17 @@ async function runDailyCleanup(request: Request): Promise<Response> {
     });
     return Response.json({ ok: false }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
+  // First run of a new deployment: store its architecture snapshot if no admin opened the
+  // Architecture tab yet. Never fails the cleanup.
+  try {
+    const { ensureDeploymentSnapshot } = await import("@/lib/architecture.server");
+    await ensureDeploymentSnapshot();
+  } catch (snapshotError) {
+    console.error(
+      "architecture first-run snapshot failed",
+      snapshotError instanceof Error ? snapshotError.message : "unknown",
+    );
+  }
   return Response.json({ ok: true, removed: data }, { headers: { "Cache-Control": "no-store" } });
 }
 
