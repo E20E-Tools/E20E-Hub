@@ -248,7 +248,14 @@ jobs:
       - name: Render raw Kubernetes manifests from the chart
         run: bash deploy/kubernetes/render.sh
       - name: Pull request with the regenerated manifests (main only)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        # Not on the upstream sync's merge commit: release.yml then opens the release pull request,
+        # which regenerates these files with the new version; a pull request from here would be
+        # out of date (and conflict) once that one is merged.
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          !startsWith(github.event.head_commit.message, 'Sync with upstream') &&
+          !(startsWith(github.event.head_commit.message, 'Merge pull request') &&
+            contains(github.event.head_commit.message, '/upstream-sync'))
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
           BOT_PR_AUTOMERGE: "1" # regenerated files: merged by themselves once CI passes
@@ -1657,7 +1664,14 @@ jobs:
           terraform init -backend=false -input=false
           terraform validate
       - name: Pull request with the regenerated ARM template (main only)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        # Not on the upstream sync's merge commit: release.yml then opens the release pull request,
+        # which regenerates these files with the new version; a pull request from here would be
+        # out of date (and conflict) once that one is merged.
+        if: >-
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          !startsWith(github.event.head_commit.message, 'Sync with upstream') &&
+          !(startsWith(github.event.head_commit.message, 'Merge pull request') &&
+            contains(github.event.head_commit.message, '/upstream-sync'))
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
           BOT_PR_AUTOMERGE: "1"
