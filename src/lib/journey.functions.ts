@@ -26,6 +26,14 @@ export const recordJourneyEvent = createServerFn({ method: "POST" })
         limit: 120,
         windowSeconds: 600,
       },
+      // A daily cap per address well below the site-wide one, so one address cannot use up
+      // the whole day's count for everyone (checked before the site-wide budget is spent).
+      {
+        bucket: "journey:ip-day",
+        subject: clientIp(request),
+        limit: 300,
+        windowSeconds: 86400,
+      },
       {
         bucket: "journey:global-day",
         subject: "all",

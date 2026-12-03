@@ -74,6 +74,12 @@ function SupportPage() {
   const [skills, setSkills] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The field the validation message is about: marked invalid, tied to the message, focused.
+  const [errorField, setErrorField] = useState("");
+  const invalid = (key: string) =>
+    errorField === key
+      ? { "aria-invalid": true, "aria-describedby": "support-error" }
+      : {};
   const [receipt, setReceipt] = useState<{
     id: string;
     createdAt: string;
@@ -131,11 +137,20 @@ function SupportPage() {
     const data = payload();
     const check = supportSchema.safeParse(data);
     if (!check.success) {
-      setError(tr(check.error.issues[0]?.message ?? "rqErrInvalid"));
+      const issue = check.error.issues[0];
+      const field = String(issue?.path[0] ?? "");
+      setError(tr(issue?.message ?? "rqErrInvalid"));
+      setErrorField(field);
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-support-field="${field}"]`)
+          ?.focus(),
+      );
       return;
     }
     setBusy(true);
     setError("");
+    setErrorField("");
     try {
       const result = await send({ data });
       if (result.ok) {
@@ -165,6 +180,8 @@ function SupportPage() {
         value={v(key)}
         onChange={set(key)}
         required={required}
+        data-support-field={key}
+        {...invalid(key)}
       >
         <option value="">{emptyLabel ?? t("spSelect")}</option>
         {options.filter(Boolean).map((option) => (
@@ -194,6 +211,8 @@ function SupportPage() {
         onChange={set(key)}
         required={props.required}
         maxLength={props.max ?? 150}
+        data-support-field={key}
+        {...invalid(key)}
       />
     </label>
   );
@@ -390,6 +409,8 @@ function SupportPage() {
                           dir="ltr"
                           value={v("links")}
                           onChange={set("links")}
+                          data-support-field="links"
+                          {...invalid("links")}
                           rows={2}
                           maxLength={950}
                           placeholder="https://github.com/…"
@@ -402,6 +423,8 @@ function SupportPage() {
                     <Textarea
                       value={v("message")}
                       onChange={set("message")}
+                      data-support-field="message"
+                      {...invalid("message")}
                       rows={4}
                       maxLength={2000}
                     />
@@ -410,7 +433,7 @@ function SupportPage() {
               </fieldset>
 
               {error && (
-                <p className="request-error" role="alert">
+                <p id="support-error" className="request-error" role="alert">
                   {error}
                 </p>
               )}

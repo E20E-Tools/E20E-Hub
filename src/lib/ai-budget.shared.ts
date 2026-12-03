@@ -23,4 +23,6 @@ export function ipEmailSubject(ip: string, email: string): string {
 
 /** Site-wide daily cap on visitor work-assistant completions (paid OpenAI calls). */
 export const WORK_AI_GLOBAL_DAY_LIMIT = 200;
+/** One guest pass may use at most this many work completions a day (well under the site budget). */
+export const WORK_AI_VISITOR_DAY_LIMIT = 30;
 export const WORK_AI_GLOBAL_BUCKET = "archy-work-ai:global-day";
