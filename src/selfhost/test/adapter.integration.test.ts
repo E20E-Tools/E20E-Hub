@@ -66,6 +66,51 @@ suite("self-host adapter (live database)", () => {
     expect(rows[0]!.actor_id).toBe("00000000-0000-0000-0000-000000000000");
   });
 
+  it("stores user and file metadata as JSON objects, and repairs old string values", async () => {
+    const { db } = await import("../server/db");
+    const sql = db();
+    const [user] = await sql.unsafe<{ t: string; a: string }[]>(
+      "select jsonb_typeof(raw_user_meta_data) as t, jsonb_typeof(raw_app_meta_data) as a from auth.users where id = $1",
+      [adminId],
+    );
+    expect(user).toEqual({ t: "object", a: "object" });
+    await admin.storage
+      .from("library-assets")
+      .upload("tests/meta.txt", new Blob(["m"], { type: "text/plain" }), {
+        upsert: true,
+      });
+    const [file] = await sql.unsafe<{ t: string }[]>(
+      "select jsonb_typeof(metadata) as t from storage.objects where bucket_id = 'library-assets' and name = 'tests/meta.txt'",
+    );
+    expect(file!.t).toBe("object");
+
+    // A row written before the fix: the metadata is a JSON string holding an object.
+    const { readFileSync } = await import("node:fs");
+    const postMigrate = readFileSync(
+      path.join(process.cwd(), "selfhost/db/90-post-migrate.sql"),
+      "utf8",
+    );
+    const repair = postMigrate.slice(
+      postMigrate.indexOf("-- Repair metadata stored as a JSON string"),
+    );
+    await sql.unsafe(
+      `update auth.users set raw_user_meta_data = to_jsonb('{"full_name":"Old"}'::text),
+         raw_app_meta_data = to_jsonb('not json'::text) where id = $1`,
+      [adminId],
+    );
+    await sql.unsafe(repair);
+    const [fixed] = await sql.unsafe<{ name: string; app: unknown }[]>(
+      "select raw_user_meta_data ->> 'full_name' as name, raw_app_meta_data as app from auth.users where id = $1",
+      [adminId],
+    );
+    expect(fixed!.name).toBe("Old");
+    expect(fixed!.app).toBe("not json"); // not JSON inside: left as it is
+    await sql.unsafe(
+      `update auth.users set raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb where id = $1`,
+      [adminId],
+    );
+  });
+
   it("reads, filters, counts and orders like PostgREST", async () => {
     const id = `selfhost-test-${Date.now()}`;
     const ins = await admin

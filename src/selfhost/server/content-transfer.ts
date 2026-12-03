@@ -292,7 +292,7 @@ export async function importContent(
       };
       await tx.unsafe(
         `insert into storage.objects (bucket_id, name, owner, owner_id, metadata)
-         values ($1, $2, $3::uuid, $3, $4::jsonb)
+         values ($1, $2, $3::uuid, $3, $4::text::jsonb)
          on conflict (bucket_id, name) do update set metadata = excluded.metadata, updated_at = now()`,
         [FILES_BUCKET, f.name, ownerId, JSON.stringify(metadata)],
       );

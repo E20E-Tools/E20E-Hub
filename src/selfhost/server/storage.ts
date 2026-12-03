@@ -110,7 +110,7 @@ export class StorageBucket {
       const id = await asRole(this.auth, async (tx) => {
         const rows = await tx.unsafe<{ id: string }[]>(
           `insert into storage.objects (bucket_id, name, owner, owner_id, metadata)
-           values ($1, $2, $3::uuid, $3, $4::jsonb)
+           values ($1, $2, $3::uuid, $3, $4::text::jsonb)
            on conflict (bucket_id, name) do ${options.upsert ? "update set metadata = excluded.metadata, owner = excluded.owner, updated_at = now()" : "nothing"}
            returning id`,
           [this.bucket, key, owner, JSON.stringify(metadata)],
