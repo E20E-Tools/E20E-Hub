@@ -471,6 +471,8 @@ spec:
       annotations:
         checksum/secret: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
     spec:
+      # The app never calls the Kubernetes API: no service account token in the pod.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -680,6 +682,7 @@ spec:
         app.kubernetes.io/instance: ea-hub
         app.kubernetes.io/component: database
     spec:
+      automountServiceAccountToken: false
       securityContext:
         # postgres:16-alpine's own user (uid/gid 70), from the start: started as root, the
         # image switches users with gosu, which hangs at full CPU on some K3s nodes (very high
@@ -861,6 +864,7 @@ spec:
             app.kubernetes.io/component: cron
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -918,6 +922,7 @@ spec:
             app.kubernetes.io/component: cron
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -975,6 +980,7 @@ spec:
             app.kubernetes.io/component: cron
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
