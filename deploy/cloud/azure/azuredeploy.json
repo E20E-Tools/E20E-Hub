@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "9953008622222763134"
+      "templateHash": "16967802789250941646"
     }
   },
   "parameters": {
@@ -26,7 +26,7 @@
     },
     "image": {
       "type": "string",
-      "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.11",
+      "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.12",
       "metadata": {
         "description": "Container image of EA-Hub."
       }
