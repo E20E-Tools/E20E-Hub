@@ -2208,7 +2208,12 @@ cat<span class="w"> </span><span class="s">&lt;&lt;'EOF' | kubectl apply -f -</s
 <span class="s">EOF</span>
 </code></pre></div></li>
 </ol>
-<p>No domain? Skip this step and use port-forwarding in Step 8.</p>
+<p>No domain? Skip this step and either use port-forwarding in Step 8, or get a <strong>public link without a domain</strong>: leave <code>appUrl</code> empty (or set <code>tunnel.enabled=true</code>). A Cloudflare quick tunnel then publishes the site at a random <code>https://&lt;words&gt;.trycloudflare.com</code> address, and the app takes it as its address. This needs no ingress, DNS or load balancer, only outbound internet from the cluster, so it also works on Rancher's own <code>local</code> cluster. It is meant for trials:
+- Anyone with the link can open the site.
+- The link changes whenever the tunnel pod restarts. The site follows by itself, and old links stop working.
+- Cloudflare gives no uptime guarantee.
+- It cannot be combined with an ingress, the OpenShift Route or single sign-on.</p>
+<p>The end of the install says where to read the link (the <code>&lt;release&gt;-tunnel</code> pod's log) and shows the setup code for the first admin.</p>
 <hr />
 <h2 id="path-a-install-with-helm-recommended">Path A — Install with Helm (recommended)<a class="headerlink" href="#path-a-install-with-helm-recommended" title="Permanent link">&para;</a></h2>
 <h3 id="5a-write-your-values-file">5A. Write your values file<a class="headerlink" href="#5a-write-your-values-file" title="Permanent link">&para;</a></h3>
