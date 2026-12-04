@@ -22,6 +22,9 @@
 #   --registry R      offline bundle on a cluster: the internal registry it pulls from
 #                     (the bundle's images are pushed there), e.g. registry.internal:5000/ea-hub
 #   --no-firewall     Docker: leave the server's firewall as it is
+#   --tunnel, --no-tunnel  Kubernetes/Rancher with no --address: publish the site at a random
+#                     public https://<words>.trycloudflare.com link (a Cloudflare quick tunnel,
+#                     for trials), or not (kubectl port-forward). Asked; --yes alone means no.
 #   --uninstall       remove EA-Hub; its data stays (database, uploads, backups), so installing
 #                     again picks it up. Cloud: what keeps costing money is removed.
 #   --purge           with --uninstall: delete the data too (Docker: the backups are copied out
@@ -31,7 +34,7 @@
 #   -h, --help        this help
 #
 # Every answer can also come from the environment: EA_HUB_TARGET, EA_HUB_ADDRESS,
-# EA_HUB_NAMESPACE, EA_HUB_RELEASE, EA_HUB_VERSION, EA_HUB_DIR, EA_HUB_YES=1.
+# EA_HUB_NAMESPACE, EA_HUB_RELEASE, EA_HUB_VERSION, EA_HUB_DIR, EA_HUB_TUNNEL=1|0, EA_HUB_YES=1.
 set -euo pipefail
 
 REPO=E20E-Tools/ea-hub-selfhost
@@ -47,6 +50,7 @@ RELEASE=${EA_HUB_RELEASE:-ea-hub}
 VERSION=${EA_HUB_VERSION:-}
 DIR=${EA_HUB_DIR:-/opt/ea-hub}
 YES=${EA_HUB_YES:-0}
+TUNNEL=${EA_HUB_TUNNEL:-}
 FROM=${EA_HUB_FROM:-}
 REGISTRY=${EA_HUB_REGISTRY:-}
 CHECK=0
@@ -73,6 +77,8 @@ while [ $# -gt 0 ]; do
     --registry) REGISTRY=${2:?--registry needs a registry path}; shift ;;
     --set) EXTRA+=(--set "${2:?--set needs key=value}"); shift ;;
     --no-firewall) NO_FIREWALL=1 ;;
+    --tunnel) TUNNEL=1 ;;
+    --no-tunnel) TUNNEL=0 ;;
     --uninstall) UNINSTALL=1 ;;
     --purge) PURGE=1 ;;
     --yes|-y) YES=1 ;;
@@ -514,7 +520,7 @@ $NAMESPACE picks them up"
     sets+=(--set openshift.enabled=true --set "openshift.route.host=$ADDRESS")
   else
     info "The domain name of the site (its DNS must point at your ingress controller)."
-    info "Empty: no ingress; open it with kubectl port-forward."
+    info "Empty: no domain; a public trycloudflare.com link or kubectl port-forward (asked next)."
     [ -n "$ADDRESS" ] || ask ADDRESS "Site address" ""
     ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
     if [ -n "$ADDRESS" ]; then
@@ -535,10 +541,23 @@ $NAMESPACE picks them up"
         url="https://$ADDRESS"
       else url="http://$ADDRESS"; fi
     else
-      url="http://localhost:8080"
+      if [ -z "$TUNNEL" ]; then
+        if [ "$BUNDLED" = 1 ] || [ "$YES" = 1 ]; then TUNNEL=0
+        else
+          info "No domain: EA-Hub can get a public link by itself, https://<words>.trycloudflare.com"
+          info "(a Cloudflare quick tunnel, for trials: anyone with the link can open the site, and the"
+          info "link changes when the tunnel pod restarts). No: open it on this computer with port-forward."
+          if confirm "Publish a public link?"; then TUNNEL=1; else TUNNEL=0; fi
+        fi
+      fi
+      if [ "$TUNNEL" = 1 ]; then
+        [ "$BUNDLED" = 1 ] && fail "The public link needs the internet (Cloudflare): give an --address on an offline install."
+        sets+=(--set tunnel.enabled=true)
+        url="(the public link)"
+      else url="http://localhost:8080"; fi
     fi
   fi
-  sets+=(--set "appUrl=$url")
+  [ "$TUNNEL" = 1 ] || sets+=(--set "appUrl=$url")
   storage_class
 
   bold "4. Install"
@@ -547,13 +566,24 @@ $NAMESPACE picks them up"
   run helm upgrade --install "$RELEASE" "${CHART_REF[@]}" -n "$NAMESPACE" --create-namespace \
     "${sets[@]}" ${EXTRA[@]+"${EXTRA[@]}"} --wait --timeout 20m
   [ "$CHECK" = 1 ] && return
+  if [ "$TUNNEL" = 1 ]; then
+    local link="" _try
+    for _try in $(seq 1 40); do
+      link=$(kubectl -n "$NAMESPACE" logs "deploy/$full-tunnel" 2>/dev/null |
+        grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -n 1 || true)
+      [ -n "$link" ] && break
+      sleep 3
+    done
+    url=${link:-"(not known yet: kubectl -n $NAMESPACE logs deploy/$full-tunnel | grep trycloudflare)"}
+    info "Public link (Cloudflare quick tunnel; it changes when the tunnel pod restarts):"
+  fi
   ok "EA-Hub is running: $url"
   local code
   code=$(kubectl -n "$NAMESPACE" exec "deploy/$full" -c app -- node selfhost/scripts/setup-code.mjs 2>/dev/null || true)
   echo
   printf '\033[1mCreate the admin account: open %s/setup\033[0m\n' "$url"
   info "Setup code: ${code:-kubectl -n $NAMESPACE exec deploy/$full -c app -- node selfhost/scripts/setup-code.mjs}"
-  [ -n "$ADDRESS" ] || info "Open it first with: kubectl -n $NAMESPACE port-forward svc/$full 8080:80"
+  [ -n "$ADDRESS" ] || [ "$TUNNEL" = 1 ] || info "Open it first with: kubectl -n $NAMESPACE port-forward svc/$full 8080:80"
   info "Run this installer again later to update EA-Hub."
 }
 

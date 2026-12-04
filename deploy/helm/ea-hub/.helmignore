@@ -1,4 +1,5 @@
 .DS_Store
 *.tmp
 *.bak
-tests/
+# helm-unittest suites (deploy/helm/ea-hub/tests), not templates/tests: the helm test pod ships.
+/tests/

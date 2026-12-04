@@ -6,8 +6,15 @@
   "properties": {
     "appUrl": {
       "type": "string",
-      "pattern": "^https?://[^/\\s]+(/[^\\s]*)?$",
-      "description": "Address people open in the browser, e.g. https://hub.example.com"
+      "pattern": "^(https?://[^/\\s]+(/[^\\s]*)?)?$",
+      "description": "Address people open in the browser, e.g. https://hub.example.com. Empty = a Cloudflare quick tunnel (tunnel.enabled)"
+    },
+    "tunnel": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "image": { "type": "string", "minLength": 1 }
+      }
     },
     "image": {
       "type": "object",

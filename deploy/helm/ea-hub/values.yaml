@@ -11,9 +11,19 @@
 # Or run ./setup.sh --helm, which asks questions and writes ea-hub-values.yaml.
 # Guide: docs/en/deploy-kubernetes.md
 
-# -- REQUIRED. The address people open in the browser (no trailing slash). Used in links,
-# e-mails and signed file URLs.
+# -- REQUIRED (unless tunnel.enabled). The address people open in the browser (no trailing
+# slash). Used in links, e-mails and signed file URLs. Empty = tunnel.enabled (below).
 appUrl: "http://ea-hub.local"
+
+# A public HTTPS link with no domain, ingress or load balancer (for trials): a Cloudflare quick
+# tunnel publishes the site at a random https://<words>.trycloudflare.com address, and the app
+# takes it as its address. Anyone with the link can open the site. The link changes whenever
+# the tunnel pod restarts (the app follows; old links stop working) and Cloudflare gives no
+# uptime guarantee: set appUrl and an ingress for real use. On when appUrl is empty.
+# Find the link: kubectl -n <namespace> logs deploy/<release>-tunnel | grep trycloudflare
+tunnel:
+  enabled: false
+  image: cloudflare/cloudflared:2026.12.0
 
 image:
   repository: ghcr.io/e20e-tools/ea-hub-selfhost

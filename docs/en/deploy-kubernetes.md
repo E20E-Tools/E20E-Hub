@@ -231,7 +231,13 @@ Then use `image.repository=ea-hub-selfhost`, `image.tag=local` and `image.pullPo
    EOF
    ```
 
-No domain? Skip this step and use port-forwarding in Step 8.
+No domain? Skip this step and either use port-forwarding in Step 8, or get a **public link without a domain**: leave `appUrl` empty (or set `tunnel.enabled=true`). A Cloudflare quick tunnel then publishes the site at a random `https://<words>.trycloudflare.com` address, and the app takes it as its address. This needs no ingress, DNS or load balancer, only outbound internet from the cluster, so it also works on Rancher's own `local` cluster. It is meant for trials:
+- Anyone with the link can open the site.
+- The link changes whenever the tunnel pod restarts. The site follows by itself, and old links stop working.
+- Cloudflare gives no uptime guarantee.
+- It cannot be combined with an ingress, the OpenShift Route or single sign-on.
+
+The end of the install says where to read the link (the `<release>-tunnel` pod's log) and shows the setup code for the first admin.
 
 ---
 
