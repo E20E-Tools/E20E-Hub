@@ -164,7 +164,7 @@ if ($installed) {
   Title "2. EA-Hub is installed in ${Dir}: updating it"
   if ($current -eq $Version) {
     # Same release: bring the running installation in line with it, and change only what differs.
-    #  - a newer image under the same tag (a security rebuild, postgres:16-alpine…) is downloaded;
+    #  - a newer image under the same tag (a security rebuild, postgres:16-alpine...) is downloaded;
     #  - docker compose recreates only the containers whose image or settings (.env) changed;
     #  - containers that were stopped or removed (Docker Desktop, -Uninstall keeps .env and the
     #    data) are started again with their data.
