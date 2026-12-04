@@ -19,17 +19,25 @@ function stylesheets(dir: string): string[] {
   });
 }
 
-it("keeps every stylesheet formatted with Prettier", async () => {
-  const files = stylesheets("src");
-  expect(files.length).toBeGreaterThan(20);
-  const unformatted: string[] = [];
-  for (const file of files) {
-    if (PENDING.has(file)) continue;
-    const source = readFileSync(join(file), "utf8");
-    // The same options the CLI uses: any Prettier config and .editorconfig.
-    const options = await resolveConfig(file, { editorconfig: true });
-    if ((await format(source, { ...options, filepath: file })) !== source)
-      unformatted.push(file);
-  }
-  expect(unformatted, "run: npx prettier --write <file>").toEqual([]);
-});
+// Formatting ~25k lines of CSS takes several seconds, past vitest's 5s default.
+it(
+  "keeps every stylesheet formatted with Prettier",
+  { timeout: 60_000 },
+  async () => {
+    const files = stylesheets("src").filter((file) => !PENDING.has(file));
+    expect(files.length).toBeGreaterThan(20);
+    const checked = await Promise.all(
+      files.map(async (file) => {
+        const source = readFileSync(join(file), "utf8");
+        // The same options the CLI uses: any Prettier config and .editorconfig.
+        const options = await resolveConfig(file, { editorconfig: true });
+        const formatted = await format(source, { ...options, filepath: file });
+        return formatted === source ? null : file;
+      }),
+    );
+    expect(
+      checked.filter((file) => file !== null),
+      "run: npx prettier --write <file>",
+    ).toEqual([]);
+  },
+);

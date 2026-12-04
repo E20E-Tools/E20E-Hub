@@ -87,6 +87,17 @@ export function ApplicationHealth() {
                 )}
               </p>
             ))}
+            {q.data.migrations?.pending.length ? (
+              <p
+                role="alert"
+                className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive"
+              >
+                {t("opsMigrationsPending", {
+                  count: q.data.migrations.pending.length,
+                  first: q.data.migrations.pending[0] ?? "",
+                })}
+              </p>
+            ) : null}
             {q.data.chatHealth ? (
               <section
                 className="mb-4 border-y border-border py-3"

@@ -182,6 +182,12 @@ suite("Neon backend (live database)", SLOW, () => {
     expect(rows.map((r) => r["relname"])).toEqual([]);
   });
 
+  it("finds no pending migration once setup has run", async () => {
+    const { readMigrationStatus } =
+      await import("@/lib/migration-status.server");
+    expect((await readMigrationStatus())?.pending).toEqual([]);
+  });
+
   it("limits how long a visitor's or member's statement may run", async () => {
     const { asRole, ANON } = await import("../server/db");
     const limit = (auth: typeof ANON) =>

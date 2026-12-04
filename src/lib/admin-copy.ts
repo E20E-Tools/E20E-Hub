@@ -355,6 +355,8 @@ const ar = {
     "تنبيه: فشلت آخر {streak} ردود للذكاء الاصطناعي على التوالي. راجع إعدادات المزوّد ومفتاحه.",
   opsAiAlertRate:
     "تنبيه: فشل {failures} من {samples} ردود للذكاء الاصطناعي خلال الساعة الأخيرة (أكثر من 30٪).",
+  opsMigrationsPending:
+    "تنبيه: قاعدة البيانات لم تطبّق {count} من تحديثات المخطط المرفقة بهذا الإصدار (أولها {first}). شغّل scripts/neon/setup.mjs على قاعدة الإنتاج.",
   opsBudgetAlertRequest:
     "تنبيه: وصل عدد الطلبات خلال آخر 24 ساعة إلى {used} من الحد العام {limit} (80٪ أو أكثر).",
   opsBudgetAlertChat:
@@ -1849,6 +1851,8 @@ const en: Record<AdminCopyKey, string> = {
     "Alert: the last {streak} AI answers failed in a row. Check the provider settings and key.",
   opsAiAlertRate:
     "Alert: {failures} of {samples} AI answers failed in the last hour (more than 30%).",
+  opsMigrationsPending:
+    "Alert: the database has not applied {count} schema migration(s) shipped with this release (first: {first}). Run scripts/neon/setup.mjs against production.",
   opsBudgetAlertRequest:
     "Alert: requests in the last 24 hours reached {used} of the site-wide limit of {limit} (80% or more).",
   opsBudgetAlertChat:
