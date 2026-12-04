@@ -148,18 +148,27 @@ it("keeps Archy static with reduced motion", async () => {
   expect(gesture()).toBe("Idle");
 });
 
-it("keeps Atlas visible in both display modes", async () => {
+it("keeps the same Archy portrait in both display modes", async () => {
   const view = mount();
   await act(async () => undefined);
-  expect(view.container.querySelector(".atlas-head")).toBeVisible();
+  const portrait = view.container.querySelector(".atlas-portrait");
+  expect(portrait).toBeVisible();
+  const source = portrait?.getAttribute("src");
+  expect(source).toContain("archy.webp");
   fireEvent.click(view.getByRole("button", { name: "Play with Archy" }));
   fireEvent.click(view.getByRole("button", { name: "Read a book" }));
   expect(gesture()).toBe("Read");
   fireEvent.click(view.getByRole("button", { name: "Archy lightweight mode" }));
   expect(gesture()).toBe("Idle");
-  expect(view.container.querySelector(".archy-poster")).toBeVisible();
+  expect(view.container.querySelector(".archy-poster")).toHaveAttribute(
+    "src",
+    source,
+  );
   fireEvent.click(view.getByRole("button", { name: "Animate Archy" }));
-  expect(view.container.querySelectorAll(".atlas-joint")).toHaveLength(4);
+  expect(view.container.querySelector(".atlas-portrait")).toHaveAttribute(
+    "src",
+    source,
+  );
 });
 
 it("still waves automatically but never speaks when the visitor saved mute", async () => {

@@ -3,7 +3,6 @@ import { useRouterState } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
-  Layers3,
   Menu,
   X,
   Palette,
@@ -16,7 +15,6 @@ import { useLanguage } from "@/lib/language";
 import { SiteSearch } from "@/components/site-search";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { localizedSettings } from "@/lib/catalog";
-import { linkedFooterParts } from "@/lib/footer-links";
 import { placedNavigation, navigationLabel } from "@/lib/navigation.shared";
 import { isDisabledFeaturePath } from "@/lib/site-features";
 import { useFeature } from "@/lib/use-feature";
@@ -27,7 +25,8 @@ import {
   type DirectionId,
 } from "./directions";
 import { dictionaries } from "@/lib/copy";
-import { BrandLogo } from "@/components/brand-logo";
+import { HeaderBrandLogo } from "@/components/brand-logo";
+import { useThemeArt } from "@/themes/use-theme-art";
 
 type NavLink = { to: string; label: string; cta?: boolean };
 function useNavigation() {
@@ -48,20 +47,16 @@ function useNavigation() {
 }
 function Brand() {
   const { s } = useNavigation();
+  const { customLogo } = useThemeArt();
   return (
     <a className="nx-brand" href="/" aria-label={s.displayTitle || "EA-Hub"}>
-      {s.logoUrl ? (
-        <BrandLogo
-          src={s.logoUrl}
-          className="nx-brand-mark"
-          width={138}
-          height={40}
-        />
-      ) : (
-        <span className="nx-brand-mark" data-icon="">
-          <Layers3 aria-hidden="true" />
-        </span>
-      )}
+      <HeaderBrandLogo
+        src={s.logoUrl}
+        storedPath={s.logoPath}
+        customLogo={customLogo}
+        className="nx-brand-mark"
+        onDark
+      />
       <span className="nx-brand-type">
         <b dir="auto">{s.displayTitle || "EA-Hub"}</b>
         {s.tagline && <small dir="auto">{s.tagline}</small>}
@@ -253,49 +248,5 @@ export function StudioHeader() {
         </nav>
       )}
     </header>
-  );
-}
-export function StudioFooter() {
-  const { data } = useSuspenseQuery(catalogQueryOptions);
-  const { language } = useLanguage();
-  const s = localizedSettings(data.settings, language);
-  const ar = language === "ar";
-  const links = [
-    { to: "/about", label: dictionaries[ar ? "ar" : "en"].shellAbout },
-    { to: "/contact", label: dictionaries[ar ? "ar" : "en"].shellContact },
-    { to: "/terms", label: dictionaries[ar ? "ar" : "en"].termsPageTitle },
-    {
-      to: "/privacy",
-      label: dictionaries[ar ? "ar" : "en"].privacyPrivacyPolicy,
-    },
-  ];
-  return (
-    <footer className="nx-foot">
-      <nav aria-label={dictionaries[ar ? "ar" : "en"].shellSiteLinks}>
-        <ul className="nx-foot-links">
-          {links.map((link) => (
-            <li key={link.to}>
-              <a href={link.to}>{link.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <p dir="auto">
-        {linkedFooterParts(s.footerText, s.footerLinks ?? []).map((part, i) =>
-          part.url ? (
-            <a
-              href={part.url}
-              key={i}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {part.text}
-            </a>
-          ) : (
-            part.text
-          ),
-        )}
-      </p>
-    </footer>
   );
 }

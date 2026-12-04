@@ -57,10 +57,18 @@ describe("design review fixes", () => {
           line.match(/font-size:\s*([\d.]+)px/) ??
           line.match(/font:\s*\d+\s+([\d.]+)px/);
         if (m && Number(m[1]) < 12) tiny.push(`${dir.name}:${i + 1}`);
+        const rem = line.match(/font-size:\s*([\d.]+)rem/);
+        if (rem && Number(rem[1]) < 0.75) tiny.push(`${dir.name}:${i + 1}`);
+        // The lower bound of a scaled size: max(10px, …) or clamp(0.7rem, …, …).
+        const floor = line.match(
+          /\bfont(?:-size)?:[^;]*?\b(?:max|clamp)\(\s*([\d.]+)(px|rem)/,
+        );
+        if (floor && Number(floor[1]) * (floor[2] === "rem" ? 16 : 1) < 12)
+          tiny.push(`${dir.name}:${i + 1}`);
       });
     }
-    // Two decorative glyph badges (a star and an OS badge icon) are exempt.
-    expect(tiny).toEqual(["digital-mashrabiya:182", "e20e-os:636"]);
+    // One decorative glyph (the OS badge icon) is exempt.
+    expect(tiny).toEqual(["e20e-os:614"]);
   });
 
   it("no longer ships an unreachable .dark palette", () => {

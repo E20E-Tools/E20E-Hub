@@ -169,7 +169,7 @@ export function l2dLayout(count: number, vertical: boolean): L2DItem[] {
     const top = Math.ceil(rows / 2);
     const bottom = rows - top;
     const hu = hubU(true);
-    const gap = 0.14;
+    const gap = rows <= 4 ? 0.21 : 0.14;
     const pitch = Math.min(
       0.15,
       (hu - gap - 0.08) / Math.max(top - 1, 1),

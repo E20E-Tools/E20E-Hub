@@ -1,3 +1,4 @@
+import archyPortrait from "@/assets/archy.webp";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -124,7 +125,10 @@ export function ArchyGuide({
       aria-label={t("archyGuideTitle")}
     >
       <div className="archy-guide-head">
-        <strong>{t("archyGuideTitle")}</strong>
+        <strong className="inline-flex items-center gap-2">
+          <img src={archyPortrait} alt="" width={24} height={24} className="size-6 object-contain" />
+          {t("archyGuideTitle")}
+        </strong>
         <button
           type="button"
           className="archy-dismiss"

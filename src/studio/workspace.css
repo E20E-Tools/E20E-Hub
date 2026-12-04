@@ -140,7 +140,6 @@
 }
 .nx-primary,
 .nx-actions,
-.nx-request,
 .nx-looks button {
   display: flex;
   align-items: center;
@@ -159,14 +158,6 @@
 }
 .nx-actions {
   margin-inline-start: auto;
-}
-.nx-request {
-  color: oklch(25.2% 0.031 160);
-  background: var(--ea-light);
-  padding: 8px 13px;
-  border-radius: var(--ea-rule);
-  font-weight: 700;
-  font-size: 13px;
 }
 .nx-mega {
   position: absolute;
@@ -200,8 +191,7 @@
   gap: 10px;
   font-size: 14px;
 }
-.nx-mega a:hover,
-.nx-foot a:hover {
+.nx-mega a:hover {
   text-decoration: underline;
 }
 .nx-looks button {
@@ -227,27 +217,6 @@
 }
 [data-swatch="journal"] {
   background: linear-gradient(45deg, #893d22 50%, #fbebce 50%);
-}
-.nx-foot {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  max-width: none;
-  margin: auto 0 0;
-  background: var(--ea-surface);
-  color: var(--ea-ink);
-  border-block-start: 1px solid var(--ea-line);
-  padding: 20px var(--ea-gutter);
-  text-align: center;
-}
-.nx-foot p {
-  color: var(--ea-muted);
-  margin: 0;
-  font-size: 13px;
-}
-.nx-foot p a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 :root:root .s-home > .nx-board {
   padding: 0 0 10px;
@@ -552,9 +521,6 @@
     width: 30px;
     height: 30px;
   }
-  .nx-request {
-    display: none;
-  }
   .nx-actions {
     gap: 5px;
   }
@@ -564,24 +530,12 @@
     padding: 16px;
   }
 }
-.nx-lab-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  color: var(--ea-panel-muted);
-}
 .nx-service-builder {
   margin-top: 18px;
 }
 .nx-service-builder .s-solid {
   background: var(--ea-panel);
   color: #fff;
-}
-@media (max-width: 880px) {
-  .nx-lab-link {
-    display: none;
-  }
 }
 
 .archy-character :is(canvas, .archy-poster),
@@ -615,12 +569,12 @@ img[src*="archy-atlas"] {
   gap: clamp(14px, 2.7vw, 46px);
 }
 .nx-brand {
-  gap: 14px;
+  gap: 24px;
 }
 /* The logo sits directly on the header, tinted with the direction's light accent
    (see brand-logo.css); no card, border or shadow around it. */
 .nx-brand > .nx-brand-mark {
-  block-size: clamp(36px, 3vw, 46px);
+  block-size: clamp(48px, 4.3vw, 62px);
   max-inline-size: 190px;
 }
 /* `.nx-brand > span` lays the text out as a grid; the logo must size from its own height. */
@@ -630,7 +584,7 @@ img[src*="archy-atlas"] {
 .nx-brand > .nx-brand-mark[data-icon] {
   display: grid;
   place-items: center;
-  inline-size: clamp(36px, 3vw, 46px);
+  inline-size: clamp(48px, 4.3vw, 62px);
   color: var(--ea-light);
 }
 .nx-brand > .nx-brand-mark[data-icon] svg {
@@ -734,11 +688,11 @@ img[src*="archy-atlas"] {
     padding-inline: 12px;
   }
   .nx-brand {
-    gap: 7px;
+    gap: 12px;
   }
   .nx-brand > .nx-brand-mark {
-    block-size: 30px;
-    max-inline-size: 120px;
+    block-size: 40px;
+    max-inline-size: 135px;
   }
   .nx-brand-type b {
     font-size: 17px;
@@ -1013,21 +967,6 @@ img[src*="archy-atlas"] {
 }
 .archy-character canvas {
   filter: none;
-}
-.archy-gesture-prop {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  inset-block-start: 28%;
-  inset-inline-end: 2%;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 12px;
-  background: var(--ea-panel);
-  color: var(--ea-light);
-  border: 1px solid var(--ea-panel-edge);
 }
 @media (prefers-reduced-motion: no-preference) {
   .archy-dock[data-gesture="Wave"] .archy-poster {

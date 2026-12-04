@@ -20,6 +20,9 @@ export const getApplicationHealth = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await admin(context);
+    const migrations = (
+      await import("./migration-status.server")
+    ).readMigrationStatus();
     const budget = await import("./ai-budget.shared");
     const { hashSubject } = await import("./rate-limit.server");
     const allSubject = await hashSubject("all");
@@ -165,6 +168,8 @@ export const getApplicationHealth = createServerFn({ method: "GET" })
               ],
               budget.budgetAlertThreshold,
             ),
+      // Migrations bundled with this build that the database has not run (null = unknown).
+      migrations: await migrations,
       sampleLimit: 500,
       sinceHours: 24,
     };

@@ -168,43 +168,10 @@
     background: #fff;
     border: 1px solid var(--lb-ink);
   }
-  & .product-art {
-    border-radius: 0;
-    position: relative;
-  }
-  & .product-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--lb-blue);
-    mix-blend-mode: color;
-    opacity: 0.85;
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-  }
-  & .product-card:is(:hover, :focus-within) .product-art::after {
-    opacity: 0;
-  }
-  & .product-info {
-    border-top: 1px solid var(--lb-ink);
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  & .product-category {
-    font-family: var(--lb-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-size: 0.75rem;
-  }
-  & .product-info h3 {
-    color: var(--lb-ink);
-  }
 
   /* Drafting buttons */
   &
     :is(
-      .product-launch,
-      .product-open,
       .detail-cta,
       .request-form button[type="submit"],
       .library-empty a,
@@ -220,7 +187,7 @@
     font-size: 0.78rem;
     box-shadow: 3px 3px 0 oklch(0.38 0.13 258 / 0.18);
   }
-  & :is(.product-launch, .detail-cta, .request-form button[type="submit"]) {
+  & :is(.detail-cta, .request-form button[type="submit"]) {
     background: var(--lb-ink) !important;
     color: #fff !important;
   }
@@ -230,14 +197,7 @@
   }
 
   /* Inner pages read as sheets with a title block. */
-  &
-    :is(
-      .home-action,
-      .detail-hero,
-      .detail-visual,
-      .request-form,
-      .request-success
-    ) {
+  & :is(.detail-hero, .detail-visual, .request-form, .request-success) {
     position: relative;
     border-radius: 0;
     border: 1px solid var(--lb-ink);
@@ -246,10 +206,10 @@
       inset 0 0 0 6px #fff,
       inset 0 0 0 7px oklch(0.38 0.13 258 / 0.35);
   }
-  & :is(.detail-hero, .request-form, .home-action) {
+  & :is(.detail-hero, .request-form) {
     padding-bottom: 40px;
   }
-  & :is(.detail-hero, .request-form, .home-action)::after {
+  & :is(.detail-hero, .request-form)::after {
     content: "E20E TOOLS  ·  SCALE 1:1  ·  SHEET 01";
     position: absolute;
     inset-block-end: 8px;

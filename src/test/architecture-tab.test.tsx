@@ -306,6 +306,7 @@ describe("Architecture & diagrams tab", () => {
       "archSystemAlt",
       "archFlowAlt",
       "archDbAlt",
+      "archSchemaAlt",
       "archHotspotsAlt",
     ] as const)
       expect(
@@ -313,10 +314,12 @@ describe("Architecture & diagrams tab", () => {
       ).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: /^Open full size$/ }),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     // Each preview is itself a button that opens the in-app viewer.
     expect(
-      screen.getByRole("button", { name: "Open full size: Database schema" }),
+      screen.getByRole("button", {
+        name: "Open full size: Full database schema",
+      }),
     ).toBeInTheDocument();
     const graph = screen.getByRole("link", { name: /Open the code graph/ });
     expect(graph).toHaveAttribute("target", "_blank");
@@ -396,7 +399,7 @@ describe("Architecture & diagrams tab", () => {
     );
     try {
       open();
-      await screen.findByRole("dialog", { name: "Database schema" });
+      await screen.findByRole("dialog", { name: "Database by area" });
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
       await waitFor(() =>
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

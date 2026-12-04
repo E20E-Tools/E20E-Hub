@@ -143,35 +143,13 @@
     pointer-events: none;
     z-index: 2;
   }
-  & .product-art {
-    background: oklch(0.24 0.04 245);
-    border-bottom-color: var(--os-edge);
-  }
-  & .product-soon .product-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: oklch(0.17 0.035 265 / 0.25);
-  }
 
   /* Glass pills and glass fields. */
-  &
-    :is(
-      .product-open,
-      .product-launch,
-      .detail-cta,
-      .library-empty a,
-      .library-empty button
-    ) {
+  & :is(.detail-cta, .library-empty a, .library-empty button) {
     border-radius: 999px !important;
     background: oklch(1 0 0 / 0.1);
     border: 1px solid var(--os-edge);
     backdrop-filter: blur(12px);
-  }
-  & .product-launch {
-    background: var(--os-gold);
-    color: oklch(0.18 0.03 265);
-    border-color: transparent;
   }
   & :is(input, textarea, select) {
     border-radius: 10px;
@@ -182,7 +160,7 @@
   & .detail-features {
     padding: 20px 22px;
   }
-  & :is(.home-action, .detail-hero, .detail-visual, .detail-features) {
+  & :is(.detail-hero, .detail-visual, .detail-features) {
     border-radius: 14px;
     background: var(--os-glass-strong);
     border: 1px solid var(--os-edge);

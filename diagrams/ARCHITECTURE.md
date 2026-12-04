@@ -6,6 +6,9 @@ State on 2026-12-03, after the move from Supabase to Neon. Sources: the code on 
 
 | File | What it is | Made with |
 | --- | --- | --- |
+| `editorial/system-architecture.html` / `.svg` / `.png` | Hand-drawn system architecture in the EA-Hub style (shown in the admin Architecture tab) | diagram-design skill |
+| `editorial/request-flow.html` / `.svg` / `.png` | Hand-drawn sequence of one data request | diagram-design skill |
+| `editorial/database-overview.html` / `.svg` / `.png` | Hand-drawn database overview: main tables in eight areas | diagram-design skill |
 | `system-architecture.png` / `.svg` / `.puml` | Containers and connections (C4) | diagrams skill, Kroki c4plantuml |
 | `request-flow.png` / `.svg` / `.puml` | How one data request reaches Neon | diagrams skill, Kroki plantuml |
 | `database-schema.svg` / `.dbml` | Database tables and real foreign keys | diagrams skill, Kroki dbml |
@@ -14,7 +17,9 @@ State on 2026-12-03, after the move from Supabase to Neon. Sources: the code on 
 | `complexity-hotspots.mmd` | Functions with cyclomatic complexity ≥ 25 | diagramming-code skill (trailmark 0.9.1) |
 | `ARCHITECTURE.md` | This document, with Mermaid versions | markdown-mermaid-writing skill |
 
-![System architecture](./system-architecture.png)
+![System architecture](./editorial/system-architecture.svg)
+
+The three `editorial/` diagrams are drawn by hand: the `.html` file is the source, and the `.svg` (with the Cairo font embedded) and `.png` are exported from it with the diagram-design skill. CI does not regenerate them, so redraw them when the architecture changes. The Kroki diagrams next to them are regenerated on every deploy.
 
 ## 🏗️ Components and connections
 
@@ -75,6 +80,8 @@ flowchart TB
 
 ## 🔁 How a data request works
 
+![How one data request reaches Neon](./editorial/request-flow.svg)
+
 ```mermaid
 sequenceDiagram
     accTitle: Data request path to Neon
@@ -99,6 +106,8 @@ Realtime (live chat) uses triggers that write `selfhost.realtime_changes`. The b
 ## 🗄️ Database
 
 Neon project `ea-hub-neon` (PostgreSQL 18, aws-us-east-1). Schemas: `public` (38 tables), `ea_trials` (2), `auth`, `storage`, `selfhost` (5). Only real foreign keys are drawn; most tables stand alone (settings, logs, counters).
+
+![EA-Hub database by area](./editorial/database-overview.svg)
 
 ```mermaid
 erDiagram

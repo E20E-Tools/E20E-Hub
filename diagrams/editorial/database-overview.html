@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EA-Hub database by area</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif; background: #f0f3ed; color: #1e3328;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: #54665b; margin-bottom: 0.5rem; }
+    h1 { font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 700; line-height: 1.2; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Database · EA-Hub</p>
+    <h1>EA-Hub database by area</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 536" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="database-overview-title database-overview-desc">
+        <title id="database-overview-title">EA-Hub database by area</title>
+        <desc id="database-overview-desc">The EA-Hub Postgres tables grouped into eight areas: newsletter, catalog, requests, live chat, settings and operations, analytics and trials, the Archy assistant, and accounts and files, with foreign keys to parent tables and the two links between areas.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#54665b"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#24714e"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#175d9b"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f0f3ed"/>
+        <path d="M 296,164 H 312 Q 320,164 320,156 V 124 Q 320,116 328,116 H 344" fill="none" stroke="#54665b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="888" y1="280" x2="888" y2="176" stroke="#54665b" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="306" y="158" fill="#5c6c63" font-size="8" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle">N</text>
+        <text x="334" y="110" fill="#5c6c63" font-size="8" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle">1</text>
+        <text x="898" y="272" fill="#5c6c63" font-size="8" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle">N</text>
+        <text x="898" y="192" fill="#5c6c63" font-size="8" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle">1</text>
+        <rect x="24" y="72" width="272" height="152" rx="6" fill="#f0f3ed"/>
+        <rect x="24" y="72" width="272" height="152" rx="6" fill="#ffffff" stroke="#1e3328" stroke-width="1"/>
+        <rect x="32" y="80" width="40" height="12" rx="2" fill="transparent" stroke="rgba(30,51,40,0.40)" stroke-width="0.8"/>
+        <text x="52" y="89" fill="#1e3328" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="160" y="110" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Newsletter</text>
+        <line x1="36" y1="118" x2="284" y2="118" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="36" y="132" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">newsletter_members</text>
+        <text x="36" y="148" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">newsletter_issues</text>
+        <text x="36" y="164" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">newsletter_deliveries</text>
+        <text x="284" y="164" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ members · issues</text>
+        <text x="36" y="180" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">newsletter_launch_alerts</text>
+        <text x="284" y="180" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ members · products</text>
+        <text x="36" y="196" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">newsletter_editorial</text>
+        <text x="36" y="212" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">newsletter_updates</text>
+        <rect x="344" y="72" width="272" height="152" rx="6" fill="#f0f3ed"/>
+        <rect x="344" y="72" width="272" height="152" rx="6" fill="rgba(36,113,78,0.08)" stroke="#24714e" stroke-width="1"/>
+        <rect x="352" y="80" width="40" height="12" rx="2" fill="transparent" stroke="rgba(36,113,78,0.50)" stroke-width="0.8"/>
+        <text x="372" y="89" fill="#24714e" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="480" y="110" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Catalog</text>
+        <line x1="356" y1="118" x2="604" y2="118" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="356" y="132" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">products</text>
+        <text x="356" y="148" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">product_reviews</text>
+        <text x="604" y="148" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ products</text>
+        <text x="356" y="164" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">testimonials</text>
+        <text x="356" y="180" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">faq_answers</text>
+        <text x="356" y="196" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">affiliates</text>
+        <text x="356" y="212" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">support_offers</text>
+        <rect x="664" y="72" width="272" height="104" rx="6" fill="#f0f3ed"/>
+        <rect x="664" y="72" width="272" height="104" rx="6" fill="#ffffff" stroke="#1e3328" stroke-width="1"/>
+        <rect x="672" y="80" width="40" height="12" rx="2" fill="transparent" stroke="rgba(30,51,40,0.40)" stroke-width="0.8"/>
+        <text x="692" y="89" fill="#1e3328" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="800" y="110" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Requests</text>
+        <line x1="676" y1="118" x2="924" y2="118" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="676" y="132" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">suggestion_requests</text>
+        <text x="676" y="148" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">request_identities</text>
+        <text x="924" y="148" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ request</text>
+        <text x="676" y="164" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">request_replies</text>
+        <text x="924" y="164" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ request</text>
+        <rect x="984" y="72" width="272" height="104" rx="6" fill="#f0f3ed"/>
+        <rect x="984" y="72" width="272" height="104" rx="6" fill="#ffffff" stroke="#1e3328" stroke-width="1"/>
+        <rect x="992" y="80" width="40" height="12" rx="2" fill="transparent" stroke="rgba(30,51,40,0.40)" stroke-width="0.8"/>
+        <text x="1012" y="89" fill="#1e3328" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="1120" y="110" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Live chat</text>
+        <line x1="996" y1="118" x2="1244" y2="118" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="996" y="132" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">live_chats</text>
+        <text x="996" y="148" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">live_chat_messages</text>
+        <text x="1244" y="148" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ chat</text>
+        <text x="996" y="164" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">live_chat_ratings</text>
+        <text x="1244" y="164" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ chat</text>
+        <rect x="24" y="280" width="272" height="184" rx="6" fill="#f0f3ed"/>
+        <rect x="24" y="280" width="272" height="184" rx="6" fill="#ffffff" stroke="#1e3328" stroke-width="1"/>
+        <rect x="32" y="288" width="40" height="12" rx="2" fill="transparent" stroke="rgba(30,51,40,0.40)" stroke-width="0.8"/>
+        <text x="52" y="297" fill="#1e3328" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="160" y="318" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Settings · operations</text>
+        <line x1="36" y1="326" x2="284" y2="326" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="36" y="340" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">site_settings</text>
+        <text x="36" y="356" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">settings_versions</text>
+        <text x="36" y="372" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">contact_settings</text>
+        <text x="36" y="388" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">retention_policies</text>
+        <text x="36" y="404" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">admin_activity</text>
+        <text x="36" y="420" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">rate_limit_events</text>
+        <text x="36" y="436" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">architecture_snapshots</text>
+        <text x="36" y="452" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">application_telemetry</text>
+        <rect x="344" y="280" width="272" height="136" rx="6" fill="#f0f3ed"/>
+        <rect x="344" y="280" width="272" height="136" rx="6" fill="#ffffff" stroke="#1e3328" stroke-width="1"/>
+        <rect x="352" y="288" width="92" height="12" rx="2" fill="transparent" stroke="rgba(30,51,40,0.40)" stroke-width="0.8"/>
+        <text x="398" y="297" fill="#1e3328" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC · EA_TRIALS</text>
+        <text x="480" y="318" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Analytics · trials</text>
+        <line x1="356" y1="326" x2="604" y2="326" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="356" y="340" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">site_visits</text>
+        <text x="356" y="356" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">journey_aggregates</text>
+        <text x="356" y="372" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">journey_event_receipts</text>
+        <text x="356" y="388" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">ea_trials.invitations</text>
+        <text x="356" y="404" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">ea_trials.responses</text>
+        <text x="604" y="404" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ invitations</text>
+        <rect x="664" y="280" width="272" height="200" rx="6" fill="#f0f3ed"/>
+        <rect x="664" y="280" width="272" height="200" rx="6" fill="#ffffff" stroke="#1e3328" stroke-width="1"/>
+        <rect x="672" y="288" width="40" height="12" rx="2" fill="transparent" stroke="rgba(30,51,40,0.40)" stroke-width="0.8"/>
+        <text x="692" y="297" fill="#1e3328" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+        <text x="800" y="318" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Archy assistant</text>
+        <line x1="676" y1="326" x2="924" y2="326" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="676" y="340" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">ai_assistant_settings</text>
+        <text x="676" y="356" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">assistant_registrations</text>
+        <text x="676" y="372" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">assistant_replies</text>
+        <text x="676" y="388" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">archy_cases</text>
+        <text x="676" y="404" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">archy_probe</text>
+        <text x="676" y="420" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">archy_setting_events</text>
+        <text x="676" y="436" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">archy_work_policy</text>
+        <text x="676" y="452" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">archy_tour_visits</text>
+        <text x="924" y="452" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ request</text>
+        <text x="676" y="468" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">semantic_documents</text>
+        <rect x="984" y="280" width="272" height="152" rx="6" fill="#f0f3ed"/>
+        <rect x="984" y="280" width="272" height="152" rx="6" fill="rgba(30,51,40,0.05)" stroke="#54665b" stroke-width="1"/>
+        <rect x="992" y="288" width="120" height="12" rx="2" fill="transparent" stroke="rgba(84,102,91,0.50)" stroke-width="0.8"/>
+        <text x="1052" y="297" fill="#54665b" font-size="7" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AUTH · STORAGE · SELFHOST</text>
+        <text x="1120" y="318" fill="#1e3328" font-size="12" font-weight="600" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif" text-anchor="middle">Accounts · files</text>
+        <line x1="996" y1="326" x2="1244" y2="326" stroke="rgba(30,51,40,0.12)" stroke-width="0.8"/>
+        <text x="996" y="340" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">auth.users</text>
+        <text x="996" y="356" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">user_roles</text>
+        <text x="1244" y="356" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ users</text>
+        <text x="996" y="372" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">storage.buckets</text>
+        <text x="996" y="388" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">storage.objects</text>
+        <text x="1244" y="388" fill="#5c6c63" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace" text-anchor="end">→ buckets</text>
+        <text x="996" y="404" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">selfhost.object_bytes</text>
+        <text x="996" y="420" fill="#1e3328" font-size="9" font-family="'Geist Mono', ui-monospace, Consolas, monospace">selfhost.realtime_changes</text>
+        <line x1="24" y1="500" x2="1256" y2="500" stroke="rgba(30,51,40,0.10)" stroke-width="0.8"/>
+        <text x="24" y="520" fill="#54665b" font-size="9" font-family="'Cairo Variable', 'Cairo', 'Segoe UI', Arial, sans-serif">→ parent table (foreign key). Lines join the only two foreign keys that cross groups. Every table has row-level security; tables without a schema prefix are in public.</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -48,6 +48,31 @@ import { BrandLogo } from "@/components/brand-logo";
 const DEMO_KEY = "e20e-l2d-demo";
 const REST = 0.4; // handle at 40% from the start = 60% digital
 
+const robots: Record<string, { name: string; en: string; ar: string }> = {
+  archone: { name: "Rasmi", en: "Architecture Diagrams", ar: "رسومات البنية" },
+  landscape: {
+    name: "Folvi",
+    en: "Application Portfolio",
+    ar: "محفظة التطبيقات",
+  },
+  radar: { name: "Tayfi", en: "Technology Radar", ar: "رادار التقنيات" },
+  platform: {
+    name: "Nouri",
+    en: "Enterprise Architecture",
+    ar: "البنية المؤسسية",
+  },
+  innovation: {
+    name: "Fikri",
+    en: "Innovation Management",
+    ar: "إدارة الابتكار",
+  },
+  itfm: {
+    name: "Wazni",
+    en: "IT Financial Management",
+    ar: "الإدارة المالية للتقنية",
+  },
+};
+
 const moduleIcons: Record<string, LucideIcon> = {
   archone: Boxes,
   landscape: Network,
@@ -829,6 +854,8 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
           const it = items[i];
           if (!it) return null;
           const m = morphAt(it.u, h);
+          const robot = robots[product.id];
+          const specialty = robot && (dir === "rtl" ? robot.ar : robot.en);
           const Icon = moduleIcons[product.id] ?? CircuitBoard;
           const status = t(
             product.comingSoon ? "comingSoonBadge" : "inspectorAvailable",
@@ -845,6 +872,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
               key={product.id}
               type="button"
               className="ld-item ld-module"
+              data-robot={robot?.name}
               data-soon={product.comingSoon ? "" : undefined}
               data-port={port}
               data-dense={list.length > 8 ? "" : undefined}
@@ -857,7 +885,12 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
                 } as CSSProperties
               }
               tabIndex={m > 0.5 ? 0 : -1}
-              aria-label={[product.name, product.label, status]
+              aria-label={[
+                robot?.name,
+                product.name,
+                specialty ?? product.label,
+                status,
+              ]
                 .filter(Boolean)
                 .join(" — ")}
               aria-haspopup="dialog"
@@ -865,16 +898,36 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => openFrom(product, e.currentTarget, false)}
             >
-              <span className="ld-module-head" aria-hidden="true">
-                <Icon
-                  className="ld-module-glyph"
-                  size={16}
-                  strokeWidth={1.65}
-                />
-                <span className="ld-module-status">{status}</span>
-              </span>
-              <strong dir="auto">{product.name}</strong>
-              {product.label && <small dir="auto">{product.label}</small>}
+              {robot ? (
+                <>
+                  <img
+                    className="ld-robot-art"
+                    src={`/robots/${robot.name.toLowerCase()}.webp`}
+                    alt=""
+                    width={246}
+                    height={268}
+                    draggable={false}
+                  />
+                  <span className="ld-robot-copy">
+                    <strong dir="ltr">{robot.name}</strong>
+                    <small>{specialty}</small>
+                    <span className="ld-module-status">{status}</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="ld-module-head" aria-hidden="true">
+                    <Icon
+                      className="ld-module-glyph"
+                      size={16}
+                      strokeWidth={1.65}
+                    />
+                    <span className="ld-module-status">{status}</span>
+                  </span>
+                  <strong dir="auto">{product.name}</strong>
+                  {product.label && <small dir="auto">{product.label}</small>}
+                </>
+              )}
             </button>
           );
         })}
