@@ -249,3 +249,48 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: EA_HUB_SELF_UPDATE, value: helm }
+
+  - it: the panel can change the database passwords (a narrow agent)
+    template: templates/db-password.yaml
+    asserts:
+      - hasDocuments: { count: 4 }
+      - isKind: { of: Role }
+        documentIndex: 1
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["secrets"]
+              resourceNames: ["ea-hub"]
+              verbs: ["get", "patch"]
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              resourceNames: ["ea-hub"]
+              verbs: ["patch"]
+        documentIndex: 1
+      - equal:
+          path: "spec.template.spec.containers[0].command"
+          value: ["node", "selfhost/scripts/db-password-agent.mjs"]
+        documentIndex: 3
+
+  - it: no password agent when a password is pinned in values (an upgrade would put it back)
+    template: templates/db-password.yaml
+    set:
+      secrets.appDbPassword: pinned-in-values
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: no password agent with an external database
+    template: templates/db-password.yaml
+    set:
+      postgres.enabled: false
+      externalDatabase.host: db.example.com
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: no password agent when turned off
+    template: templates/db-password.yaml
+    set:
+      dbPassword.panel: false
+    asserts:
+      - hasDocuments: { count: 0 }

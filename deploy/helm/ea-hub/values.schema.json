@@ -264,6 +264,12 @@
       "type": "object",
       "properties": { "enabled": { "type": "boolean" } }
     },
+    "dbPassword": {
+      "type": "object",
+      "properties": {
+        "panel": { "type": "boolean" }
+      }
+    },
     "selfUpdate": {
       "type": "object",
       "properties": {
