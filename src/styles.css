@@ -2679,7 +2679,9 @@ button:focus-visible,
   font-weight: 600;
   color: var(--foreground);
 }
-.site-brand { column-gap: clamp(12px, 2vw, 24px); }
+.site-brand {
+  column-gap: clamp(12px, 2vw, 24px);
+}
 .site-brand .brand-logo {
   block-size: clamp(40px, 4vw, 60px);
   max-inline-size: 180px;
@@ -3960,15 +3962,17 @@ input[type="checkbox"] {
   padding: 0;
 }
 @media (max-width: 639px) {
-  #assistant-launcher.archy-character { --archy-launcher-size: 60px; }
+  #assistant-launcher.archy-character {
+    --archy-launcher-size: 60px;
+  }
 }
 #assistant-launcher .archy-poster,
 #assistant-launcher .atlas-portrait {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: calc(var(--archy-launcher-size) * .88);
-  height: calc(var(--archy-launcher-size) * .88);
+  width: calc(var(--archy-launcher-size) * 0.88);
+  height: calc(var(--archy-launcher-size) * 0.88);
   max-width: none;
   object-fit: contain;
 }
