@@ -51,13 +51,13 @@
     border-color: var(--ea-accent);
   }
 
-  & :is(.product-launch, .detail-cta, .request-form button[type="submit"]) {
+  & :is(.detail-cta, .request-form button[type="submit"]) {
     background: var(--ea-accent) !important;
     color: var(--ea-on-accent) !important;
     border: 0 !important;
     border-radius: 8px !important;
   }
-  & :is(.product-open, .library-empty a, .library-empty button) {
+  & :is(.library-empty a, .library-empty button) {
     border-radius: 8px !important;
     border: 1px solid var(--ea-accent) !important;
     background: var(--ea-surface) !important;
@@ -65,14 +65,7 @@
   & :is(input, textarea, select) {
     border-radius: 8px;
   }
-  &
-    :is(
-      .home-action,
-      .detail-hero,
-      .detail-visual,
-      .request-form,
-      .request-success
-    ) {
+  & :is(.detail-hero, .detail-visual, .request-form, .request-success) {
     border-radius: 12px;
     border: 1px solid var(--ea-line);
     background: var(--ea-surface);

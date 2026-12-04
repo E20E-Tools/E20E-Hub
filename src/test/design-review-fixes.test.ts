@@ -68,7 +68,7 @@ describe("design review fixes", () => {
       });
     }
     // One decorative glyph (the OS badge icon) is exempt.
-    expect(tiny).toEqual(["e20e-os:621"]);
+    expect(tiny).toEqual(["e20e-os:614"]);
   });
 
   it("no longer ships an unreachable .dark palette", () => {

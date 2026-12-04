@@ -131,14 +131,14 @@
   }
 
   /* Buttons: gold fill or outlined with star end-caps. */
-  & :is(.product-launch, .detail-cta, .request-form button[type="submit"]) {
+  & :is(.detail-cta, .request-form button[type="submit"]) {
     background: var(--dm-gold-fill) !important;
     color: var(--dm-ink) !important;
     border: 0 !important;
     border-radius: 2px !important;
     font-weight: 700;
   }
-  & :is(.product-open, .library-empty a, .library-empty button) {
+  & :is(.library-empty a, .library-empty button) {
     position: relative;
     border-radius: 2px !important;
     border: 1px solid var(--dm-gold) !important;
@@ -153,14 +153,7 @@
   }
 
   /* Inner-page panels in sand with an ornate border. */
-  &
-    :is(
-      .home-action,
-      .detail-hero,
-      .detail-visual,
-      .request-form,
-      .request-success
-    ) {
+  & :is(.detail-hero, .detail-visual, .request-form, .request-success) {
     --request-surface: var(--dm-sand);
     border-radius: 2px;
     background: var(--dm-sand);
@@ -171,7 +164,7 @@
       inset 0 0 0 6px oklch(0.75 0.12 80 / 0.6);
   }
   &
-    :is(.home-action, .detail-hero, .request-form, .request-success)
+    :is(.detail-hero, .request-form, .request-success)
     :is(h1, h2, h3, p, li, span, label, small, strong) {
     color: oklch(0.28 0.04 172);
   }

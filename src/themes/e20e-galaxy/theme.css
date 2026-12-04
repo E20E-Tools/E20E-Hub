@@ -94,10 +94,6 @@
     font-family:
       "Cairo Variable", "Cairo", "IBM Plex Sans Arabic", Arial, sans-serif;
   }
-  & :is(.product-category, .home-section-title) {
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-  }
 
   /* Header = translucent HUD bar with corner brackets. */
   & .site-header {
@@ -195,8 +191,6 @@
   /* Angled-cut outlined buttons. */
   &
     :is(
-      .product-open,
-      .product-launch,
       .detail-cta,
       .library-empty a,
       .library-empty button,
@@ -224,7 +218,6 @@
   }
   &
     :is(
-      .home-action,
       .detail-hero,
       .detail-visual,
       .detail-features,

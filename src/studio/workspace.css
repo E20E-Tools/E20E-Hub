@@ -140,7 +140,6 @@
 }
 .nx-primary,
 .nx-actions,
-.nx-request,
 .nx-looks button {
   display: flex;
   align-items: center;
@@ -192,8 +191,7 @@
   gap: 10px;
   font-size: 14px;
 }
-.nx-mega a:hover,
-.nx-foot a:hover {
+.nx-mega a:hover {
   text-decoration: underline;
 }
 .nx-looks button {

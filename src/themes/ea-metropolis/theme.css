@@ -148,8 +148,6 @@
   /* Solid gold buttons with a 3D bottom edge. */
   &
     :is(
-      .product-launch,
-      .product-open,
       .detail-cta,
       .request-form button[type="submit"],
       .library-empty a,
@@ -168,13 +166,7 @@
       transform 0.12s,
       box-shadow 0.12s;
   }
-  &
-    :is(
-      .product-launch,
-      .product-open,
-      .detail-cta,
-      .request-form button[type="submit"]
-    ):active {
+  & :is(.detail-cta, .request-form button[type="submit"]):active {
     transform: translateY(3px);
     box-shadow: 0 1px 0 #a8722a !important;
   }
@@ -184,14 +176,7 @@
   }
 
   /* Inner pages: glass building façades. */
-  &
-    :is(
-      .home-action,
-      .detail-hero,
-      .detail-visual,
-      .request-form,
-      .request-success
-    ) {
+  & :is(.detail-hero, .detail-visual, .request-form, .request-success) {
     --request-surface: oklch(0.26 0.05 260 / 0.6);
     border-radius: 6px;
     border: 1px solid oklch(0.78 0.1 190 / 0.35);

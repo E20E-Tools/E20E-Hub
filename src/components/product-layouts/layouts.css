@@ -169,8 +169,7 @@
   gap: 10px;
   margin-top: 24px;
 }
-.plm-cta,
-.plm-ghost {
+.plm-cta {
   display: inline-flex;
   align-items: center;
   gap: 8px;

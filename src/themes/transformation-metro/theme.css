@@ -67,7 +67,7 @@
     font-weight: 700;
     letter-spacing: -0.01em;
   }
-  & :is(.product-category, .home-section-title, .site-nav-link) {
+  & :is(.site-nav-link) {
     letter-spacing: 0.06em;
   }
 
@@ -176,8 +176,6 @@
   /* Signage buttons: solid black with a white arrow. */
   &
     :is(
-      .product-open,
-      .product-launch,
       .detail-cta,
       .library-empty a,
       .library-empty button,
@@ -201,7 +199,6 @@
   }
   &
     :is(
-      .home-action,
       .detail-hero,
       .detail-visual,
       .detail-features,

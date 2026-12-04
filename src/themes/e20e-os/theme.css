@@ -145,14 +145,7 @@
   }
 
   /* Glass pills and glass fields. */
-  &
-    :is(
-      .product-open,
-      .product-launch,
-      .detail-cta,
-      .library-empty a,
-      .library-empty button
-    ) {
+  & :is(.detail-cta, .library-empty a, .library-empty button) {
     border-radius: 999px !important;
     background: oklch(1 0 0 / 0.1);
     border: 1px solid var(--os-edge);
@@ -167,7 +160,7 @@
   & .detail-features {
     padding: 20px 22px;
   }
-  & :is(.home-action, .detail-hero, .detail-visual, .detail-features) {
+  & :is(.detail-hero, .detail-visual, .detail-features) {
     border-radius: 14px;
     background: var(--os-glass-strong);
     border: 1px solid var(--os-edge);

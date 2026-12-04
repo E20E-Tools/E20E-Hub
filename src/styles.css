@@ -1127,7 +1127,6 @@ footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .product-thumbnail,
   .product-motion i {
     animation: none !important;
   }
@@ -1145,8 +1144,6 @@ footer {
   /* Desktop keeps all four labels on a single line each, so the buttons share one height. */
 }
 /* Between 1024 and 1279 the labels need two lines, so every button keeps the same two-line height. */
-@media (min-width: 1024px) and (max-width: 1279px) {
-}
 @media (max-width: 560px) {
   .library-page {
     padding-top: 12px;
@@ -1855,8 +1852,7 @@ html[data-design-theme="transformation-board"] .tb-readout {
 .archy-bubble,
 .archy-guide,
 .archy-character,
-.archy-toolbar,
-.archy-voice-status {
+.archy-toolbar {
   pointer-events: auto;
 }
 .assistant-chat[data-open="true"] .archy-dock {
@@ -2283,10 +2279,8 @@ body:has(
 }
 
 /* Names and versions are pinned left-to-right, so their alignment follows the page instead of their own base direction. */
-[dir="rtl"] .product-info h3,
 [dir="rtl"] .detail-hero-copy h1,
-[dir="rtl"] .roadmap-product strong,
-[dir="rtl"] .library-display {
+[dir="rtl"] .roadmap-product strong {
   text-align: right;
 }
 
@@ -2469,8 +2463,7 @@ body:has(
   font-size: 13px;
   color: var(--muted-foreground);
 }
-.about-purpose,
-.about-grid {
+.about-purpose {
   display: grid;
   gap: 18px;
 }
@@ -2552,10 +2545,7 @@ body:has(
   .about-stats dd {
     font-size: 28px;
   }
-  .about-purpose,
-  .about-grid,
-  .about-tools,
-  .about-steps {
+  .about-purpose {
     grid-template-columns: 1fr;
   }
   .about-card,
@@ -2567,33 +2557,23 @@ body:has(
 /* Contact page: the email and address read as primary details, not body copy. */
 
 /* Theme polish (phase 1): readable type floor, unified radii, calm card art, visible focus. */
-footer,
-.library-footer {
+footer {
   font-size: 12.5px;
 }
-.product-category,
-.product-number,
-.library-eyebrow,
-.collection-marker,
-.footer-collection,
 .assistant-head span {
   font-size: 12px;
   letter-spacing: 0.02em;
 }
 .assistant-pick p,
-.assistant-pick-link,
-.product-open,
 .request-upload-row > span {
   font-size: 12px;
 }
 .product-card,
 .detail-hero,
 .detail-release,
-.need-assistant,
 .detail-features li {
   border-radius: 8px;
 }
-.library-search,
 .assistant-pick {
   border-radius: 6px;
 }
@@ -2601,15 +2581,13 @@ footer,
   animation-play-state: running !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .product-card .product-thumbnail,
   .product-motion i {
     animation: none !important;
   }
 }
 a:focus-visible,
 button:focus-visible,
-[role="button"]:focus-visible,
-.product-art:focus-visible {
+[role="button"]:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
@@ -2896,9 +2874,7 @@ button:focus-visible,
 }
 @media print {
   .site-header,
-  .skip-link,
-  .library-footer,
-  .site-sheet {
+  .skip-link {
     display: none !important;
   }
 }
@@ -3503,15 +3479,12 @@ footer.site-footer {
     font-size: 13px;
   }
 }
-:root[data-product-motion="off"] .product-card .product-thumbnail,
 :root[data-product-motion="off"] .product-motion i {
   animation: none !important;
 }
-:root[data-product-motion="reverse"] .product-card .product-thumbnail,
 :root[data-product-motion="reverse"] .product-motion i {
   animation-direction: reverse !important;
 }
-:root[data-product-motion="alternate"] .product-card .product-thumbnail,
 :root[data-product-motion="alternate"] .product-motion i {
   animation-direction: alternate !important;
 }
@@ -3914,8 +3887,7 @@ footer.site-footer {
   body:has(.ea-discover[data-answer-selected])
     .archy-dock:not([data-archy-tour]) {
     .archy-bubble,
-    .archy-toolbar,
-    .archy-voice-status {
+    .archy-toolbar {
       display: none;
     }
     .archy-character {
