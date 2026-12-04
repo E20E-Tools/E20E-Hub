@@ -330,7 +330,7 @@ data:
         mkdir -p "$INCOMING" && chmod 1777 "$INCOMING" 2>/dev/null || true # the app writes uploads here
         # A task cut off by a restart: mark it failed and lift the maintenance page.
         ops "update selfhost_ops.jobs set status = 'failed', finished_at = now(),
-          detail = 'interrupted (the backup service restarted)' where status = 'running' and kind <> 'update'" >/dev/null 2>&1 || true
+          detail = 'interrupted (the backup service restarted)' where status = 'running' and kind not in ('update', 'db-password')" >/dev/null 2>&1 || true
         maintenance off
         last=""
         while true; do

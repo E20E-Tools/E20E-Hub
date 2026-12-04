@@ -495,6 +495,11 @@ Database changes are applied automatically by the init container before the new 
 
 ### Rotate secrets
 
+**Database passwords from the admin panel.** With the bundled PostgreSQL and the chart's generated secrets, open Settings → Application health → Database passwords → **Change the passwords**. A small Deployment, `<release>-db-password`, does the work. It is on by default and turned off with `dbPassword.panel=false`. Its ServiceAccount may read and change only the release Secret and restart only the web Deployment. When you click the button, the agent:
+1. Sets new random passwords for the PostgreSQL superuser and for `eahub_app` in the Secret, then in the database. If the database step fails, the Secret is put back.
+2. Restarts the app.
+
+The passwords are never shown or logged. The agent is not installed with an external database or CloudNativePG, or when `secrets.appDbPassword` or `secrets.postgresPassword` is set in values, because the next upgrade would put a pinned password back. By hand:
 The generated passwords live in the release Secret (`ea-hub`) and are kept on upgrades, so you rotate them by changing the Secret and restarting. Never rotate `app-encryption-key`: sessions, signed links and saved keys depend on it.
 
 ```bash

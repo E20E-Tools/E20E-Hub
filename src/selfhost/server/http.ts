@@ -23,6 +23,11 @@ import {
   requestJob,
 } from "./backup-jobs";
 import { capabilities } from "./platform";
+import {
+  DbPasswordError,
+  dbPasswordInfo,
+  requestDbPassword,
+} from "./db-password";
 import { actorFrom, recordActivity } from "./audit";
 import {
   changeSite,
@@ -364,6 +369,51 @@ async function siteRoutes(
 }
 
 /**
+ * New database passwords (db-password.ts), administrators only. Never returns a password.
+ *   GET  settings/db-password   whether the agent runs here, and the last change
+ *   POST settings/db-password   { password } asks the agent for new passwords
+ */
+async function dbPasswordRoutes(
+  request: Request,
+  method: string,
+): Promise<Response> {
+  const token = bearer(request);
+  const claims = token ? await adminClaims(token) : null;
+  if (!claims) return json({ message: "Admins only" }, 403);
+  if (method === "GET") return json(await dbPasswordInfo());
+  if (method !== "POST") return json({ message: "Method not allowed" }, 405);
+  if (crossSite(request))
+    return json({ message: "Cross-site request refused" }, 403);
+  const body = (await request.json().catch(() => ({}))) as {
+    password?: unknown;
+  };
+  // It restarts the site: the admin's password again, not only a session.
+  if (
+    !(await auth.confirmPassword(
+      String(claims["sub"]),
+      body.password,
+      clientIp(request),
+    ))
+  )
+    return json(
+      {
+        message:
+          "Type your password to confirm (accounts that sign in only with SSO: use the command line).",
+      },
+      403,
+    );
+  try {
+    const who = typeof claims["email"] === "string" ? claims["email"] : "admin";
+    const job = await requestDbPassword(who);
+    await recordActivity(actorFrom(claims), "server.db-password-requested");
+    return json({ job });
+  } catch (e) {
+    if (e instanceof DbPasswordError) return json({ message: e.message }, 409);
+    throw e;
+  }
+}
+
+/**
  * Backup tasks for administrators (backup-jobs.ts; Docker Compose only):
  *   GET  backups/jobs     recent tasks and whether a restore is running
  *   POST backups/jobs     { kind: backup | verify | restore | import | update, name?, id? }
@@ -507,6 +557,8 @@ export async function handleSelfhost(
         : new Response("not this site", { status: 403 });
     if (route.startsWith("settings/site"))
       return await siteRoutes(request, route, method);
+    if (route === "settings/db-password")
+      return await dbPasswordRoutes(request, method);
     // Backups: an admin asks for a link (POST), the browser downloads it (GET, signed).
     if (route === "backups/link" && method === "POST") {
       const token = bearer(request);

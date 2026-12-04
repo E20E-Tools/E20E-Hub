@@ -320,6 +320,14 @@ podDisruptionBudget:
 # `repository` (with the backup before it and the migrations, as an update by hand).
 # Off by default: its ServiceAccount may change everything in this namespace. Leave it off when
 # Argo CD, Flux or the operator manage the release (they would put the old version back).
+# "Change database passwords" in the admin panel: new random passwords for the PostgreSQL
+# superuser and the app's login, applied to the database and to the Secret, then the app
+# restarts with them; nobody sees them. A small Deployment (<release>-db-password) does it,
+# with a ServiceAccount that may read and change only this release's Secret and restart only
+# its web Deployment. Only with the bundled PostgreSQL and generated (not pinned) secrets.
+dbPassword:
+  panel: true
+
 selfUpdate:
   enabled: false
   # -- Helm repository the newer versions come from (a mirror for air-gapped clusters).

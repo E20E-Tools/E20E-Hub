@@ -292,6 +292,22 @@ spec:
           - patch
           - update
           - watch
+        # The chart's db-password agent (dbPassword.panel): its own ServiceAccount with a Role
+        # limited to the release Secret and the web Deployment, which this operator may already
+        # read and change.
+        - apiGroups:
+          - rbac.authorization.k8s.io
+          resources:
+          - roles
+          - rolebindings
+          verbs:
+          - create
+          - delete
+          - get
+          - list
+          - patch
+          - update
+          - watch
         - apiGroups:
           - postgresql.cnpg.io
           resources:
