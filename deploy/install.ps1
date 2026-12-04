@@ -162,7 +162,50 @@ if ($installed) {
   $line = Select-String -Path $envFile -Pattern "^EA_HUB_IMAGE='?ghcr\.io/e20e-tools/ea-hub-selfhost:([0-9.]+)'?$" | Select-Object -First 1
   if ($line) { $current = $line.Matches[0].Groups[1].Value }
   Title "2. EA-Hub is installed in ${Dir}: updating it"
-  if ($current -eq $Version) { Ok "Already on ${Version}: nothing to do."; exit 0 }
+  if ($current -eq $Version) {
+    # Same release: bring the running installation in line with it, and change only what differs.
+    #  - a newer image under the same tag (a security rebuild, postgres:16-alpine...) is downloaded;
+    #  - docker compose recreates only the containers whose image or settings (.env) changed;
+    #  - containers that were stopped or removed (Docker Desktop, -Uninstall keeps .env and the
+    #    data) are started again with their data.
+    if ($Check) { Say "would: download newer images of $Version if there are any, then start or recreate only the containers whose image or settings changed"; exit 0 }
+    Say "EA-Hub $Version is installed: looking for newer images and changed settings"
+    $state = { # service -> "id state" of every container of this installation
+      $m = @{}
+      docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>$null | ForEach-Object {
+        $p = "$_".Trim() -split '\s+'
+        if ($p.Count -ge 3) { $m[$p[0]] = "$($p[1]) $($p[2])" }
+      }
+      $m
+    }
+    $changes = @()
+    Push-Location $Dir
+    try {
+      $before = & $state
+      # A dropped download is tried again; offline (no registry), the images here are used.
+      $pulled = $false
+      for ($try = 1; $try -le 4; $try++) {
+        docker compose pull -q
+        if ($LASTEXITCODE -eq 0) { $pulled = $true; break }
+        if ($try -lt 4) { Say "The download failed; trying again in $($try * 10) s ($try/4)..."; Start-Sleep -Seconds ($try * 10) }
+      }
+      if (-not $pulled) { Warn "Could not look for newer images (offline?): the images on this computer are used." }
+      Compose up -d --remove-orphans
+      $after = & $state
+      foreach ($svc in ($after.Keys | Sort-Object)) {
+        $id, $st = $after[$svc] -split ' '
+        if ($st -ne 'running') { continue } # one-off steps (migrate, backup before migrate)
+        if (-not $before.ContainsKey($svc)) { $changes += "$svc (started)" }
+        elseif (($before[$svc] -split ' ')[0] -ne $id) { $changes += "$svc (updated)" }
+        elseif (($before[$svc] -split ' ')[1] -ne 'running') { $changes += "$svc (started)" }
+      }
+    } finally { Pop-Location }
+    $url = Select-String -Path $envFile -Pattern "^APP_URL='?([^']*)'?$" | Select-Object -First 1
+    $at = $(if ($url) { ': ' + $url.Matches[0].Groups[1].Value } else { '' })
+    if ($changes) { Ok "EA-Hub $Version is running$at"; Say "changed: $($changes -join ', ')" }
+    else { Ok "Already on ${Version} and nothing new: no container changed$at" }
+    exit 0
+  }
   Say "Installed: $(if ($current) { $current } else { 'unknown' }), new: $Version (your settings are kept; a backup is taken first)"
   if (-not (Confirm "Update to ${Version}?")) { Fail "Stopped." }
   if ($Check) { Say "would: take a backup, put the $Version files in $Dir (keeping .env and backups), start it"; exit 0 }
