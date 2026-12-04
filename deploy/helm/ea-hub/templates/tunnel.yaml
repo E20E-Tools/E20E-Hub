@@ -1,0 +1,91 @@
+{{- if include "ea-hub.tunnel" . }}
+{{- /*
+A public HTTPS link without a domain (tunnel.enabled, or no appUrl): a Cloudflare quick tunnel
+to the app's Service. Its own Deployment, so the link survives app restarts and upgrades and
+does not multiply with replicas. The app reads the random name from the tunnel's metrics
+endpoint (this Service, inside the cluster only) and takes it as its address.
+*/}}
+{{- $name := printf "%s-tunnel" (include "ea-hub.fullname" .) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tunnel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "ea-hub.selector" . | nindent 6 }}
+      app.kubernetes.io/component: tunnel
+  template:
+    metadata:
+      labels:
+        {{- include "ea-hub.selector" . | nindent 8 }}
+        app.kubernetes.io/component: tunnel
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        {{- if not .Values.openshift.enabled }}
+        runAsUser: 65532
+        runAsGroup: 65532
+        {{- end }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cloudflared
+          image: {{ dig "image" "cloudflare/cloudflared:2026.12.0" (.Values.tunnel | default dict) | quote }}
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --metrics
+            - 0.0.0.0:2000
+            - --url
+            - {{ printf "http://%s:%v" (include "ea-hub.fullname" .) .Values.service.port | quote }}
+          ports:
+            - name: metrics
+              containerPort: 2000
+          readinessProbe:
+            httpGet: { path: /ready, port: metrics }
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /ready, port: metrics }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          securityContext:
+            readOnlyRootFilesystem: true
+            {{- include "ea-hub.containerSecurity" . | nindent 12 }}
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+# The tunnel's metrics endpoint (/quicktunnel names the link), for the app only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tunnel
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "ea-hub.selector" . | nindent 4 }}
+    app.kubernetes.io/component: tunnel
+  ports:
+    - name: metrics
+      port: 2000
+      targetPort: metrics
+{{- end }}

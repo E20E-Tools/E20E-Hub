@@ -81,8 +81,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "APP_DB_PASSWORD" "key" "app-db-password") }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "APP_ENCRYPTION_KEY" "key" "app-encryption-key") }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "CRON_SECRET" "key" "cron-secret") }}
+{{- if include "ea-hub.tunnel" . }}
+# A placeholder until the quick tunnel names the public address (src/selfhost/server/site.ts).
 - name: APP_URL
-  value: {{ required "appUrl is required" .Values.appUrl | trimSuffix "/" | quote }}
+  value: {{ printf "http://%s:%v" (include "ea-hub.fullname" .) .Values.service.port | quote }}
+- name: SITE_TUNNEL_URL
+  value: {{ printf "http://%s-tunnel:2000/quicktunnel" (include "ea-hub.fullname" .) | quote }}
+{{- else }}
+- name: APP_URL
+  value: {{ required "appUrl is required (or tunnel.enabled=true)" .Values.appUrl | trimSuffix "/" | quote }}
+{{- end }}
+# The first admin's one-time setup code, shown at the end of the install (NOTES.txt).
+{{ include "ea-hub.secretEnv" (dict "root" . "name" "SETUP_CODE" "key" "setup-code" "optional" true) }}
 # What the admin panel manages itself here (address and TLS: the ingress or Route).
 - name: EA_HUB_PLATFORM
   value: {{ if .Values.openshift.enabled }}openshift{{ else }}kubernetes{{ end }}
@@ -183,6 +193,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: APP_DB_USER
   value: eahub_app
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "APP_DB_PASSWORD" "key" "app-db-password") }}
+{{- if not (include "ea-hub.tunnel" .) }}
+# Named in the log while there is no admin yet (the /setup link).
+- name: APP_URL
+  value: {{ .Values.appUrl | trimSuffix "/" | quote }}
+{{- end }}
 - name: ADMIN_EMAIL
   value: {{ .Values.admin.email | quote }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "ADMIN_PASSWORD" "key" "admin-password" "optional" true) }}
@@ -212,6 +227,25 @@ securityContext:
 {{/* Secret value: from values.yaml, else the one already in the cluster, else random.
 A random value is generated once per render and reused (cache = .Values.secrets), so the
 checksum/secret annotation, which renders secret.yaml again, sees the same values. */}}
+{{/*
+"true" when a Cloudflare quick tunnel publishes the site: tunnel.enabled, or no appUrl.
+dig: values saved by an older release (helm upgrade --reuse-values) lack tunnel.
+*/}}
+{{- define "ea-hub.tunnel" -}}
+{{- if or (dig "enabled" false (.Values.tunnel | default dict)) (not (trim (.Values.appUrl | default ""))) -}}
+{{- if .Values.ingress.enabled -}}{{- fail "tunnel: the site gets a random trycloudflare.com address, so it cannot be combined with ingress.enabled: set appUrl instead" -}}{{- end -}}
+{{- if and .Values.openshift.enabled .Values.openshift.route.enabled -}}{{- fail "tunnel: not with the OpenShift Route: set appUrl instead" -}}{{- end -}}
+{{- if and .Values.sso.oidc.issuer .Values.sso.oidc.clientId -}}{{- fail "tunnel: single sign-on needs a fixed address (the redirect URI): set appUrl instead" -}}{{- end -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{/* The first admin's setup code (generated once, kept on upgrade), as stored in the Secret. */}}
+{{- define "ea-hub.setupCodeB64" -}}
+{{- $existing := (lookup "v1" "Secret" .Release.Namespace (include "ea-hub.fullname" .)) | default dict -}}
+{{ include "ea-hub.keep" (dict "value" "" "old" ($existing.data | default dict) "key" "setup-code" "length" 16 "cache" .Values.secrets) }}
+{{- end -}}
+
 {{- define "ea-hub.keep" -}}
 {{- if .value -}}{{ .value | b64enc }}
 {{- else if hasKey .old .key -}}{{ index .old .key }}

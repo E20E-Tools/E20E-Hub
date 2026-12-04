@@ -18,10 +18,24 @@ import { db } from "./db";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base32: no I, L, O, U
 
-/** XXXX-XXXX-XXXX-XXXX (80 bits). Empty without APP_ENCRYPTION_KEY. */
-export function setupCode(
-  root = process.env["APP_ENCRYPTION_KEY"]?.trim() ?? "",
+/**
+ * A code chosen by the deployment (SETUP_CODE, at least 16 letters or digits; the Helm chart
+ * generates one so the end of the install can show it), grouped like the derived one.
+ */
+export function chosenSetupCode(
+  value = process.env["SETUP_CODE"] ?? "",
 ): string {
+  const code = value.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  return code.length >= 16 ? code.match(/.{1,4}/g)!.join("-") : "";
+}
+
+/** XXXX-XXXX-XXXX-XXXX (80 bits). Empty without APP_ENCRYPTION_KEY. SETUP_CODE wins. */
+export function setupCode(root?: string): string {
+  if (root === undefined) {
+    const chosen = chosenSetupCode();
+    if (chosen) return chosen;
+    root = process.env["APP_ENCRYPTION_KEY"]?.trim() ?? "";
+  }
   if (root.length < 32) return "";
   const bytes = Buffer.from(
     hkdfSync("sha256", root, "ea-hub-selfhost", "first-run-setup-code", 10),

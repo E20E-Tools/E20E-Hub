@@ -68,6 +68,20 @@ describe("the setup code", () => {
     );
     expect(normalizeCode("o1-il")).toBe("0111");
   });
+
+  it("is the deployment's own code when SETUP_CODE is set (Helm)", async () => {
+    const { setupCode, chosenSetupCode } = await import("../server/first-run");
+    process.env["SETUP_CODE"] = "abcd1234EFGH5678";
+    try {
+      expect(setupCode()).toBe("ABCD-1234-EFGH-5678");
+      expect(scriptCode()).toBe("ABCD-1234-EFGH-5678");
+      // An explicit key still derives its code.
+      expect(setupCode(KEY)).toBe(scriptCode(KEY));
+      expect(chosenSetupCode("short")).toBe("");
+    } finally {
+      delete process.env["SETUP_CODE"];
+    }
+  });
 });
 
 describe("the first visit", () => {
