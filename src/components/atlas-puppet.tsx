@@ -13,7 +13,12 @@ export function AtlasPuppet({ action }: { action: ArchyAnimation }) {
   const ObjectIcon = objects[action as keyof typeof objects];
   return (
     <span className="atlas-stage" aria-hidden="true">
-      <img src={archyPortrait} className="atlas-portrait" alt="" draggable={false} />
+      <img
+        src={archyPortrait}
+        className="atlas-portrait"
+        alt=""
+        draggable={false}
+      />
       {ObjectIcon && (
         <span className="atlas-object">
           <ObjectIcon />

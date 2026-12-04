@@ -809,7 +809,13 @@ export function AssistantChat() {
           tabIndex={-1}
         >
           <header className="assistant-head">
-            <img src={archyPortrait} alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
+            <img
+              src={archyPortrait}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 shrink-0 object-contain"
+            />
             <strong>{t("chatTitle")}</strong>
             <Button
               variant="ghost"
@@ -1199,7 +1205,13 @@ export function AssistantChat() {
                       className={`assistant-msg ${message.role}${message.error ? " error" : ""}`}
                     >
                       {message.role === "assistant" && (
-                        <img src={archyPortrait} alt="" width={24} height={24} className="size-6 object-contain" />
+                        <img
+                          src={archyPortrait}
+                          alt=""
+                          width={24}
+                          height={24}
+                          className="size-6 object-contain"
+                        />
                       )}
                       <div className="prose-sm">
                         <ReplyBody

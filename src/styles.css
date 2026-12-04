@@ -1536,6 +1536,10 @@ footer {
   font-size: 13px;
   font-weight: 600;
 }
+/* <small> hints would shrink to 10.4px inside the 13px field label. */
+.request-field small {
+  font-size: 12px;
+}
 .request-field-wide {
   grid-column: 1 / -1;
 }

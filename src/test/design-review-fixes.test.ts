@@ -57,6 +57,8 @@ describe("design review fixes", () => {
           line.match(/font-size:\s*([\d.]+)px/) ??
           line.match(/font:\s*\d+\s+([\d.]+)px/);
         if (m && Number(m[1]) < 12) tiny.push(`${dir.name}:${i + 1}`);
+        const rem = line.match(/font-size:\s*([\d.]+)rem/);
+        if (rem && Number(rem[1]) < 0.75) tiny.push(`${dir.name}:${i + 1}`);
       });
     }
     // Two decorative glyph badges (a star and an OS badge icon) are exempt.

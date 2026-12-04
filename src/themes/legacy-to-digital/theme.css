@@ -1293,7 +1293,7 @@
 }
 .ld-module[data-robot] strong { color: #103b30; font-size: clamp(17px, 1.65cqw, 24px); }
 .ld-module[data-robot] small { color: #365749; font-size: clamp(11px, 1cqw, 14px); }
-.ld-module[data-robot] .ld-module-status { font-size: 11px; margin-block-start: 3px; }
+.ld-module[data-robot] .ld-module-status { font-size: 12px; margin-block-start: 3px; }
 .ld-stage[data-vertical] .ld-module[data-robot] {
   inline-size: min(180px, calc(48cqw - 8px)); min-block-size: 76px; padding: 0;
   border-radius: 11px; grid-template-columns: 30% minmax(0,1fr);
@@ -1303,5 +1303,5 @@
 }
 .ld-stage[data-vertical] .ld-robot-copy { padding: 5px 6px; gap: 1px; }
 .ld-stage[data-vertical] .ld-module[data-robot] strong { font-size: 16px; }
-.ld-stage[data-vertical] .ld-module[data-robot] small { font-size: 10.5px; }
-.ld-stage[data-vertical] .ld-module[data-robot] .ld-module-status { font-size: 10px; }
+.ld-stage[data-vertical] .ld-module[data-robot] small { font-size: 12px; }
+.ld-stage[data-vertical] .ld-module[data-robot] .ld-module-status { font-size: 12px; }

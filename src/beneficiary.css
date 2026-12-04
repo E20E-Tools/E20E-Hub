@@ -527,6 +527,10 @@
   color: var(--foreground);
   cursor: pointer;
 }
+/* <small> would shrink to 11.5px here; 12px is the floor for helper text. */
+.bx-metrics-preference small {
+  font-size: 0.75rem;
+}
 .bx-metrics-preference input {
   margin-top: 3px;
   accent-color: var(--primary);

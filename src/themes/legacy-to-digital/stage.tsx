@@ -50,11 +50,27 @@ const REST = 0.4; // handle at 40% from the start = 60% digital
 
 const robots: Record<string, { name: string; en: string; ar: string }> = {
   archone: { name: "Rasmi", en: "Architecture Diagrams", ar: "رسومات البنية" },
-  landscape: { name: "Folvi", en: "Application Portfolio", ar: "محفظة التطبيقات" },
+  landscape: {
+    name: "Folvi",
+    en: "Application Portfolio",
+    ar: "محفظة التطبيقات",
+  },
   radar: { name: "Tayfi", en: "Technology Radar", ar: "رادار التقنيات" },
-  platform: { name: "Nouri", en: "Enterprise Architecture", ar: "البنية المؤسسية" },
-  innovation: { name: "Fikri", en: "Innovation Management", ar: "إدارة الابتكار" },
-  itfm: { name: "Wazni", en: "IT Financial Management", ar: "الإدارة المالية للتقنية" },
+  platform: {
+    name: "Nouri",
+    en: "Enterprise Architecture",
+    ar: "البنية المؤسسية",
+  },
+  innovation: {
+    name: "Fikri",
+    en: "Innovation Management",
+    ar: "إدارة الابتكار",
+  },
+  itfm: {
+    name: "Wazni",
+    en: "IT Financial Management",
+    ar: "الإدارة المالية للتقنية",
+  },
 };
 
 const moduleIcons: Record<string, LucideIcon> = {
@@ -869,7 +885,12 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
                 } as CSSProperties
               }
               tabIndex={m > 0.5 ? 0 : -1}
-              aria-label={[robot?.name, product.name, specialty ?? product.label, status]
+              aria-label={[
+                robot?.name,
+                product.name,
+                specialty ?? product.label,
+                status,
+              ]
                 .filter(Boolean)
                 .join(" — ")}
               aria-haspopup="dialog"
@@ -879,25 +900,34 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
             >
               {robot ? (
                 <>
-                  <img className="ld-robot-art" src={`/robots/${robot.name.toLowerCase()}.webp`} alt="" width={246} height={268} draggable={false} />
+                  <img
+                    className="ld-robot-art"
+                    src={`/robots/${robot.name.toLowerCase()}.webp`}
+                    alt=""
+                    width={246}
+                    height={268}
+                    draggable={false}
+                  />
                   <span className="ld-robot-copy">
                     <strong dir="ltr">{robot.name}</strong>
                     <small>{specialty}</small>
                     <span className="ld-module-status">{status}</span>
                   </span>
                 </>
-              ) : (<>
-              <span className="ld-module-head" aria-hidden="true">
-                <Icon
-                  className="ld-module-glyph"
-                  size={16}
-                  strokeWidth={1.65}
-                />
-                <span className="ld-module-status">{status}</span>
-              </span>
-              <strong dir="auto">{product.name}</strong>
-              {product.label && <small dir="auto">{product.label}</small>}
-              </>)}
+              ) : (
+                <>
+                  <span className="ld-module-head" aria-hidden="true">
+                    <Icon
+                      className="ld-module-glyph"
+                      size={16}
+                      strokeWidth={1.65}
+                    />
+                    <span className="ld-module-status">{status}</span>
+                  </span>
+                  <strong dir="auto">{product.name}</strong>
+                  {product.label && <small dir="auto">{product.label}</small>}
+                </>
+              )}
             </button>
           );
         })}

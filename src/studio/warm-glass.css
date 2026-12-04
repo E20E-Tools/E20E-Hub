@@ -69,6 +69,8 @@
     background-color: #fffcf8; border-color: #807565; color: #262521;
   }
   & :is(.nx-product-card,.bx-panel) :focus-visible { outline: 3px solid #796121; outline-offset: 3px; }
+  /* The accent ring is dark brown: 1.5:1 on the dark panels, so focus was invisible there. */
+  & :is(.s-enter-hero,.s-enter-tail) :focus-visible { outline-color: var(--ea-light); }
 
   & .site-content { min-width: 0; background: var(--ea-paper); }
   & .site-content > main:is(.library-page,.bx-page,.roadmap-page,.detail-page,.request-shell) {

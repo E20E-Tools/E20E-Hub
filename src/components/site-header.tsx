@@ -128,10 +128,17 @@ export function SiteHeader() {
             <HeaderBrandLogo
               src={settings.logoUrl}
               storedPath={settings.logoPath}
-              customLogo={art.customLogo || (headerLogo !== settings.logoUrl ? headerLogo : "")}
+              customLogo={
+                art.customLogo ||
+                (headerLogo !== settings.logoUrl ? headerLogo : "")
+              }
               onDark={[
-                "circuit-core", "e20e-os", "e20e-galaxy",
-                "digital-mashrabiya", "ea-metropolis", "particle-forge",
+                "circuit-core",
+                "e20e-os",
+                "e20e-galaxy",
+                "digital-mashrabiya",
+                "ea-metropolis",
+                "particle-forge",
               ].includes(art.theme)}
             />
             <span className="site-brand-text">

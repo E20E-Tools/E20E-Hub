@@ -80,13 +80,36 @@ export function HeaderBrandLogo({
   const path = (storedPath || src).split(/[?#]/, 1)[0] ?? "";
   const previousLogo = "branding/ffe71e30-df83-4376-ae4b-24aa38ecab5c.png";
   const selectedPath = (customLogo || path).split(/[?#]/, 1)[0] ?? "";
-  if (!selectedPath.endsWith(previousLogo) && (customLogo || (src && path !== SEEDED_SITE_LOGO && !path.endsWith("/" + SEEDED_SITE_LOGO)))) {
-    return <BrandLogo src={customLogo || src} className={className || ""} width={138} height={40} />;
+  if (
+    !selectedPath.endsWith(previousLogo) &&
+    (customLogo ||
+      (src &&
+        path !== SEEDED_SITE_LOGO &&
+        !path.endsWith("/" + SEEDED_SITE_LOGO)))
+  ) {
+    return (
+      <BrandLogo
+        src={customLogo || src}
+        className={className || ""}
+        width={138}
+        height={40}
+      />
+    );
   }
   return (
     <picture className={className ? `brand-logo ${className}` : "brand-logo"}>
-      <source media="(max-width: 399px)" srcSet={archyIcon} width={128} height={128} />
-      <img src={onDark ? archyDark : archyLight} alt="" width={339} height={128} />
+      <source
+        media="(max-width: 399px)"
+        srcSet={archyIcon}
+        width={128}
+        height={128}
+      />
+      <img
+        src={onDark ? archyDark : archyLight}
+        alt=""
+        width={339}
+        height={128}
+      />
     </picture>
   );
 }

@@ -160,9 +160,15 @@ it("keeps the same Archy portrait in both display modes", async () => {
   expect(gesture()).toBe("Read");
   fireEvent.click(view.getByRole("button", { name: "Archy lightweight mode" }));
   expect(gesture()).toBe("Idle");
-  expect(view.container.querySelector(".archy-poster")).toHaveAttribute("src", source);
+  expect(view.container.querySelector(".archy-poster")).toHaveAttribute(
+    "src",
+    source,
+  );
   fireEvent.click(view.getByRole("button", { name: "Animate Archy" }));
-  expect(view.container.querySelector(".atlas-portrait")).toHaveAttribute("src", source);
+  expect(view.container.querySelector(".atlas-portrait")).toHaveAttribute(
+    "src",
+    source,
+  );
 });
 
 it("still waves automatically but never speaks when the visitor saved mute", async () => {
