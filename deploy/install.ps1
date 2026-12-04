@@ -162,7 +162,28 @@ if ($installed) {
   $line = Select-String -Path $envFile -Pattern "^EA_HUB_IMAGE='?ghcr\.io/e20e-tools/ea-hub-selfhost:([0-9.]+)'?$" | Select-Object -First 1
   if ($line) { $current = $line.Matches[0].Groups[1].Value }
   Title "2. EA-Hub is installed in ${Dir}: updating it"
-  if ($current -eq $Version) { Ok "Already on ${Version}: nothing to do."; exit 0 }
+  if ($current -eq $Version) {
+    # Running again after the containers were removed (-Uninstall keeps .env and the data, as
+    # does deleting them in Docker Desktop): start it again with its data, as install.sh does.
+    Push-Location $Dir
+    try { $running = (docker compose ps -q 2>$null | Out-String).Trim() } finally { Pop-Location }
+    if ($running) { Ok "Already on ${Version}: nothing to do."; exit 0 }
+    if ($Check) { Say "would: start EA-Hub $Version again with its data"; exit 0 }
+    Say "EA-Hub $Version is installed but not running: starting it again with its data"
+    Push-Location $Dir
+    try {
+      # Only the images not here yet; a dropped download is tried again.
+      for ($try = 1; $try -le 4; $try++) {
+        docker compose pull -q --policy missing
+        if ($LASTEXITCODE -eq 0) { break }
+        if ($try -lt 4) { Say "The download failed; trying again in $($try * 10) s ($try/4)..."; Start-Sleep -Seconds ($try * 10) }
+      }
+      Compose up -d --remove-orphans
+    } finally { Pop-Location }
+    $url = Select-String -Path $envFile -Pattern "^APP_URL='?([^']*)'?$" | Select-Object -First 1
+    Ok "EA-Hub is running again$(if ($url) { ': ' + $url.Matches[0].Groups[1].Value })."
+    exit 0
+  }
   Say "Installed: $(if ($current) { $current } else { 'unknown' }), new: $Version (your settings are kept; a backup is taken first)"
   if (-not (Confirm "Update to ${Version}?")) { Fail "Stopped." }
   if ($Check) { Say "would: take a backup, put the $Version files in $Dir (keeping .env and backups), start it"; exit 0 }
