@@ -294,6 +294,7 @@ tests:
       dbPassword.panel: false
     asserts:
       - hasDocuments: { count: 0 }
+
   - it: no tunnel by default (an appUrl is set)
     template: templates/tunnel.yaml
     asserts:
