@@ -171,6 +171,21 @@ suite("Neon backend (live database)", SLOW, () => {
     ).toBe(true);
   });
 
+  it("limits how long a visitor's or member's statement may run", async () => {
+    const { asRole, ANON } = await import("../server/db");
+    const limit = (auth: typeof ANON) =>
+      asRole(auth, async (tx) => {
+        const rows = await tx.unsafe(
+          "select current_setting('statement_timeout') as t",
+        );
+        return (rows[0] as unknown as { t: string }).t;
+      });
+    expect(await limit(ANON)).toBe("8s");
+    expect(
+      await limit({ role: "authenticated", claims: { role: "authenticated" } }),
+    ).toBe("8s");
+  });
+
   it("runs rpc with the caller's role (the DB-backed rate limiter)", async () => {
     const limited = await admin.rpc("consume_rate_limit", {
       _bucket: "neon-test",

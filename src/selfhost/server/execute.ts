@@ -31,8 +31,22 @@ export async function executeSpec(
   auth: RequestAuth,
   lookup: CatalogLookup = liveCatalog,
 ): Promise<QueryResult> {
+  let compiling = true;
+  let catalogFailed = false;
+  // A catalog lookup reads the database; its failures are never the caller's mistake.
+  const viaDb = <T>(read: Promise<T>): Promise<T> =>
+    read.catch((error: unknown) => {
+      catalogFailed = true;
+      throw error;
+    });
+  const catalog: CatalogLookup = {
+    table: (...args) => viaDb(lookup.table(...args)),
+    relations: (...args) => viaDb(lookup.relations(...args)),
+    functions: (...args) => viaDb(lookup.functions(...args)),
+  };
   try {
-    const compiled = await new Compiler(lookup).compile(spec);
+    const compiled = await new Compiler(catalog).compile(spec);
+    compiling = false;
     const outcome = await asRole(auth, async (tx) => {
       let count: number | null = null;
       if (compiled.countText) {
@@ -86,6 +100,11 @@ export async function executeSpec(
   } catch (error) {
     if (error instanceof CompileError)
       return failure(apiError(error.message, error.code), error.status);
+    // The spec comes from the request body and is never trusted. One with the wrong shape
+    // fails inside the compiler, before any SQL exists: the caller's mistake, not the
+    // database's, so it is neither logged nor reported as an outage.
+    if (compiling && !catalogFailed && error instanceof TypeError)
+      return failure(apiError("Malformed query", "PGRST100"), 400);
     const e = error as PgError;
     if (e?.code && /^[0-9A-Z]{5}$/.test(e.code)) {
       return failure(
