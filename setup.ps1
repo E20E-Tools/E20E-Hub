@@ -258,13 +258,26 @@ if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only wr
   Say "Getting the images (the first time takes a few minutes)…"
   docker image inspect $image *> $null
   $haveLocal = ($LASTEXITCODE -eq 0)
-  docker pull $image
+  # A registry or a home connection can drop a download now and then: try a few times before
+  # building from source (an offline install with the image already loaded tries once).
+  $tries = $(if ($haveLocal) { 1 } else { 4 })
+  for ($try = 1; $try -le $tries; $try++) {
+    docker pull $image
+    if ($LASTEXITCODE -eq 0) { break }
+    if ($try -lt $tries) { Say "The download failed; trying again in $($try * 10) s ($try/$tries)…"; Start-Sleep -Seconds ($try * 10) }
+  }
   if ($LASTEXITCODE -ne 0 -and $haveLocal) {
     Say "Using the local image (offline install)."
   } elseif ($LASTEXITCODE -ne 0) {
     Say "The app image cannot be downloaded: building it locally…"
     docker compose build
     if ($LASTEXITCODE -ne 0) { Warn "The build failed."; exit 1 }
+  }
+  # The other images (database, web server…): only those not here yet, with the same retries.
+  for ($try = 1; $try -le 4; $try++) {
+    docker compose pull -q --policy missing
+    if ($LASTEXITCODE -eq 0) { break }
+    if ($try -lt 4) { Say "The download failed; trying again in $($try * 10) s ($try/4)…"; Start-Sleep -Seconds ($try * 10) }
   }
   docker compose up -d
   if ($LASTEXITCODE -ne 0) { Warn "Could not start. See: docker compose logs"; exit 1 }
