@@ -17,6 +17,10 @@ function Say([string]$t) { Write-Host "  $t" }
 function Title([string]$t) { Write-Host ""; Write-Host $t -ForegroundColor Cyan }
 function Warn([string]$t) { Write-Host "! $t" -ForegroundColor Yellow }
 function Fail([string]$t) { Write-Host "x $t" -ForegroundColor Red; exit 1 }
+# Windows PowerShell 5.1 turns what a program writes to stderr, once redirected, into errors that
+# 'Stop' makes fatal (docker image inspect of an image not here yet, docker info while Docker
+# starts): such calls run through Native, which only lets the exit code speak.
+function Native([scriptblock]$b) { $ErrorActionPreference = 'Continue'; & $b }
 
 function New-Secret([int]$bytes = 32) {
   $b = New-Object byte[] $bytes
@@ -75,7 +79,7 @@ if (-not $Helm) {
     Warn "Docker is not installed. Install Docker Desktop first: https://docs.docker.com/desktop/setup/install/windows-install/"
     exit 1
   }
-  docker compose version *> $null
+  Native { docker compose version *> $null }
   if ($LASTEXITCODE -ne 0) { Warn "Docker Compose v2 is required: update Docker Desktop."; exit 1 }
 }
 
@@ -256,7 +260,7 @@ Write-Host "✓ wrote .env" -ForegroundColor Green
 
 if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only writes .env)
   Say "Getting the images (the first time takes a few minutes)…"
-  docker image inspect $image *> $null
+  Native { docker image inspect $image *> $null }
   $haveLocal = ($LASTEXITCODE -eq 0)
   # A registry or a home connection can drop a download now and then: try a few times before
   # building from source (an offline install with the image already loaded tries once).
@@ -283,18 +287,18 @@ if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only wr
   if ($LASTEXITCODE -ne 0) { Warn "Could not start. See: docker compose logs"; exit 1 }
   Say "Waiting for the site…"
   for ($i = 0; $i -lt 90; $i++) {
-    $h = docker compose ps app --format '{{.Health}}' 2>$null
+    $h = Native { docker compose ps app --format '{{.Health}}' 2>$null }
     if ($h -match 'healthy') { break }
     Start-Sleep -Seconds 4
   }
   Write-Host ""
   Write-Host "✓ EA-Hub is running: $appUrl" -ForegroundColor Green
   $db = Old 'POSTGRES_DB' 'eahub'
-  $hasAdmin = (docker compose exec -T db psql -U postgres -d $db -tAc "select exists (select 1 from public.user_roles where role = 'admin')" 2>$null | Out-String).Trim()
+  $hasAdmin = (Native { docker compose exec -T db psql -U postgres -d $db -tAc "select exists (select 1 from public.user_roles where role = 'admin')" 2>$null } | Out-String).Trim()
   if ($adminEmail -or $hasAdmin -eq 't') {
     Say "Admin panel: $appUrl/admin$(if ($adminEmail) { "  ($adminEmail)" })"
   } else {
-    $code = (docker compose exec -T app node selfhost/scripts/setup-code.mjs 2>$null | Out-String).Trim()
+    $code = (Native { docker compose exec -T app node selfhost/scripts/setup-code.mjs 2>$null } | Out-String).Trim()
     if (-not $code) { $code = 'docker compose exec app node selfhost/scripts/setup-code.mjs' }
     Write-Host ""
     Write-Host "Create the admin account: open $appUrl/setup" -ForegroundColor Green

@@ -10,19 +10,21 @@ New-Item -ItemType Directory -Force $bin | Out-Null
 $log = Join-Path $t 'calls.log'
 $env:CALLS = $log
 
-# The stand-in: answers what install.ps1 and setup.ps1 ask docker.
+# The stand-in: answers what install.ps1 and setup.ps1 ask docker. A real program (docker.cmd),
+# as docker.exe is: Windows PowerShell 5.1 treats a program's stderr apart from a script's.
 @'
 $a = $args -join ' '
 Add-Content -Path $env:CALLS -Value "docker $a"
 switch -Wildcard ($a) {
-  'image inspect*' { exit 1 }
+  'image inspect*' { [Console]::Error.WriteLine('Error response from daemon: No such image'); exit 1 }
   'compose ps app*' { 'healthy'; exit 0 }
   '*psql*' { 'f'; exit 0 }
   '*setup-code.mjs*' { 'ABCD-EFGH-JKLM-NPQR'; exit 0 }
   '*backup.sh now*' { New-Item -ItemType Directory -Force (Join-Path (Get-Location) 'backups/2026-01-01_0100') | Out-Null; exit 0 }
 }
 exit 0
-'@ | Set-Content -Path (Join-Path $bin 'docker.ps1') -Encoding UTF8
+'@ | Set-Content -Path (Join-Path $bin 'stand-in.ps1') -Encoding UTF8
+'@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stand-in.ps1" %*' | Set-Content -Path (Join-Path $bin 'docker.cmd') -Encoding ASCII
 $env:PATH = "$bin;$env:PATH"
 
 function Run-Installer([string[]]$more) {

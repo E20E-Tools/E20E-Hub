@@ -37,6 +37,10 @@ function Say([string]$t) { Write-Host "  $t" }
 function Ok([string]$t) { Write-Host "  + $t" -ForegroundColor Green }
 function Warn([string]$t) { Write-Host "  ! $t" -ForegroundColor Yellow }
 function Fail([string]$t) { Write-Host ""; Write-Host "x $t" -ForegroundColor Red; exit 1 }
+# Windows PowerShell 5.1 turns what a program writes to stderr, once redirected, into errors that
+# 'Stop' makes fatal (docker image inspect of an image not here yet, docker info while Docker
+# starts): such calls run through Native, which only lets the exit code speak.
+function Native([scriptblock]$b) { $ErrorActionPreference = 'Continue'; & $b }
 function Confirm([string]$q) {
   if ($Yes) { return $true }
   $a = Read-Host "  $q [Y/n]"
@@ -79,15 +83,15 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   }
 } else { Ok "docker found" }
 if (-not $Check) {
-  docker info *> $null
+  Native { docker info *> $null }
   if ($LASTEXITCODE -ne 0) {
     $exe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
     if (Test-Path $exe) { Say "Starting Docker Desktop..."; Start-Process $exe }
-    for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 5; docker info *> $null; if ($LASTEXITCODE -eq 0) { break } }
+    for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 5; Native { docker info *> $null }; if ($LASTEXITCODE -eq 0) { break } }
     if ($LASTEXITCODE -ne 0) { Fail "Docker is not running: start Docker Desktop, then run this again." }
   }
   Ok "Docker is running"
-  docker compose version *> $null
+  Native { docker compose version *> $null }
   if ($LASTEXITCODE -ne 0) { Fail "Docker Compose v2 is required: update Docker Desktop." }
 }
 
@@ -172,7 +176,7 @@ if ($installed) {
     Say "EA-Hub $Version is installed: looking for newer images and changed settings"
     $state = { # service -> "id state" of every container of this installation
       $m = @{}
-      docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>$null | ForEach-Object {
+      Native { docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>$null } | ForEach-Object {
         $p = "$_".Trim() -split '\s+'
         if ($p.Count -ge 3) { $m[$p[0]] = "$($p[1]) $($p[2])" }
       }
@@ -211,8 +215,8 @@ if ($installed) {
   if ($Check) { Say "would: take a backup, put the $Version files in $Dir (keeping .env and backups), start it"; exit 0 }
   Push-Location $Dir
   try {
-    docker compose exec -T backup sh /backup/backup.sh now
-    if ($LASTEXITCODE -ne 0) { if (-not (Confirm "No backup could be taken. Update anyway?")) { Fail "Stopped." } }
+    Native { docker compose exec -T backup sh /backup/backup.sh now }
+    if ($LASTEXITCODE -ne 0) { if (-not (Confirm "No backup could be taken (is EA-Hub stopped? its data stays in the Docker volumes). Update anyway?")) { Fail "Stopped." } }
   } finally { Pop-Location }
   # The new files over the old ones; .env (the secrets) and backups\ stay as they are.
   Get-Release $Dir
