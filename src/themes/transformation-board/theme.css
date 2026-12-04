@@ -131,12 +131,6 @@
   --product-gold: #2f6bff;
   --product-green: #00b8e6;
   --product-clay: #8b5cf6;
-  & .product-innovation {
-    --product-gold: #00c2ee;
-  }
-  & .product-category {
-    color: color-mix(in oklab, var(--product-color) 55%, #141a33) !important;
-  }
 
   /* Brand block at 65% of the shared header size; the wide circuit logo sits a little lower so it keeps the same weight. */
   & .site-brand {
@@ -213,20 +207,9 @@
       0 0 0 3px oklch(0.7 0.17 160 / 0.22),
       0 0 8px #10b981;
   }
-  & .product-soon::before {
-    background: #f59e0b;
-    box-shadow:
-      0 0 0 3px oklch(0.8 0.15 75 / 0.25),
-      0 0 8px #f59e0b;
-    animation: tb-blink 1.4s steps(2, jump-none) infinite;
-  }
   & .product-card:is(:hover, :focus-within) {
     transform: translateY(-3px);
     box-shadow: 0 18px 40px -18px oklch(0.55 0.22 265 / 0.45);
-  }
-  & .product-art {
-    border-radius: 14px;
-    margin: 6px 6px 0;
   }
   & :is(.product-number, .product-category) {
     font-family: var(--tb-mono);
@@ -249,9 +232,6 @@
     background:
       linear-gradient(#fff, #fff) padding-box,
       var(--tb-grad) border-box !important;
-  }
-  & .product-open {
-    padding-inline: 14px !important;
   }
   & :is(input, textarea, select) {
     border-radius: 14px;
@@ -288,24 +268,8 @@
       linear-gradient(var(--card), var(--card)) padding-box,
       var(--tb-grad) border-box;
   }
-  & .about-led {
-    background: #10b981;
-    box-shadow:
-      0 0 0 3px oklch(0.7 0.17 160 / 0.22),
-      0 0 8px #10b981;
-  }
-  & .about-led[data-status="soon"] {
-    background: #f59e0b;
-    box-shadow:
-      0 0 0 3px oklch(0.8 0.15 75 / 0.25),
-      0 0 8px #f59e0b;
-    animation: tb-blink 1.4s steps(2, jump-none) infinite;
-  }
   & :is(.about-step-number, .about-film-length) {
     font-family: var(--tb-mono);
-  }
-  & .about-steps li {
-    border-image: var(--tb-grad) 1;
   }
   & .about-film-play {
     background: linear-gradient(110deg, #2456e0, #0b7cab 50%, #6d3fd8);
@@ -1341,66 +1305,6 @@
 }
 
 /* ---------- Deck under the board: real counts + command search ---------- */
-.tb-deck {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  inline-size: min(640px, 100%);
-  margin: 10px auto 0;
-}
-.tb-stats {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.tb-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #fff;
-  color: #47527a;
-  box-shadow: 0 0 0 1px oklch(0.9 0.015 255);
-  font: 0.72rem var(--tb-mono);
-  letter-spacing: 0.02em;
-}
-.tb-stat b {
-  color: #141a33;
-  font-size: 0.9rem;
-}
-.tb-stat em {
-  font-style: normal;
-  color: #6b7391;
-}
-.tb-stat[data-soon] b {
-  color: #b45309;
-}
-.tb-search-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    var(--tb-grad) border-box;
-  color: #1f2a55;
-  font: 600 0.78rem var(--tb-sans);
-  cursor: pointer;
-}
-.tb-search-btn kbd {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: oklch(0.96 0.01 255);
-  border: 1px solid oklch(0.9 0.015 255);
-  color: #47527a;
-  font: 0.66rem var(--tb-mono);
-}
 
 /* Live percentage beside the grip while the visitor drags. */
 .tb-drag-pct {
@@ -1457,83 +1361,6 @@
 }
 
 /* ---------- Journey rail: four stops on the handle's rail ---------- */
-.tb-rail {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: var(--tb-bottom);
-  z-index: 5;
-  pointer-events: none;
-}
-.tb-rail-line {
-  position: absolute;
-  inset-inline: 14px;
-  inset-block-end: 61px;
-  block-size: 0;
-  border-top: 2px dashed oklch(0.45 0.04 260 / 0.55);
-}
-.tb-stop {
-  position: absolute;
-  inset-block-end: 40px;
-  inline-size: 44px;
-  block-size: 44px;
-  margin-inline-start: -22px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.tb-stop i {
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2.5px solid #141414;
-  box-shadow: 0 2px 6px -2px oklch(0 0 0 / 0.45);
-  transition:
-    background-color 0.2s,
-    transform 0.2s;
-}
-.tb-stop[data-passed] i {
-  background: var(--tb-blue);
-  border-color: #fff;
-}
-.tb-stop:hover i {
-  transform: scale(1.2);
-}
-.tb-stop:focus-visible {
-  outline: 3px solid var(--tb-blue);
-  outline-offset: 4px;
-}
-.tb-stop-label {
-  position: absolute;
-  inset-block-end: 6px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff;
-  color: #47527a;
-  box-shadow: 0 0 0 1px oklch(0.88 0.02 255);
-  font: 500 0.66rem/1.5 var(--tb-mono);
-  letter-spacing: 0.02em;
-  pointer-events: none;
-}
-.tb-stop-label:not([data-ready]) {
-  visibility: hidden;
-}
-.tb-stop-label b {
-  font-weight: 700;
-}
-.tb-stop-label[data-active] {
-  background: #141414;
-  color: #fff;
-  box-shadow: none;
-}
 
 /* Status line: the active stage in the top band, between the world labels. */
 .tb-bootline.tb-status {
@@ -1551,80 +1378,8 @@
 }
 
 /* Phones: the stops sit under the board as a row of pills. */
-.tb-stops-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 12px auto 0;
-}
-.tb-stop-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 0;
-  background: #fff;
-  color: #47527a;
-  box-shadow: 0 0 0 1px oklch(0.88 0.02 255);
-  font: 500 0.72rem var(--tb-mono);
-  cursor: pointer;
-}
-.tb-stop-pill i {
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid #141414;
-}
-.tb-stop-pill[data-passed] i {
-  background: var(--tb-blue);
-  border-color: var(--tb-blue);
-}
-.tb-stop-pill[aria-current] {
-  background: #141414;
-  color: #fff;
-  box-shadow: none;
-}
-.tb-stop-pill[aria-current] i {
-  border-color: #fff;
-}
-.tb-stop-pill:focus-visible {
-  outline: 3px solid var(--tb-blue);
-  outline-offset: 3px;
-}
 
 /* Deck: live online counter + play the journey */
-.tb-stat-led {
-  inline-size: 7px;
-  block-size: 7px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
-}
-.tb-play-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(110deg, #2456e0, #0b7cab 50%, #6d3fd8);
-  color: #fff;
-  font: 600 0.84rem var(--tb-sans);
-  cursor: pointer;
-}
-.tb-play-btn svg {
-  inline-size: 14px;
-  block-size: 14px;
-}
-.tb-play-btn:focus-visible {
-  outline: 3px solid var(--tb-blue);
-  outline-offset: 3px;
-}
 
 /* Chips powering on when a stop or Play turns them digital. */
 .tb-chip[data-power] {

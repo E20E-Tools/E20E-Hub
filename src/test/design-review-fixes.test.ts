@@ -61,8 +61,8 @@ describe("design review fixes", () => {
         if (rem && Number(rem[1]) < 0.75) tiny.push(`${dir.name}:${i + 1}`);
       });
     }
-    // Two decorative glyph badges (a star and an OS badge icon) are exempt.
-    expect(tiny).toEqual(["digital-mashrabiya:182", "e20e-os:636"]);
+    // One decorative glyph (the OS badge icon) is exempt.
+    expect(tiny).toEqual(["e20e-os:621"]);
   });
 
   it("no longer ships an unreachable .dark palette", () => {

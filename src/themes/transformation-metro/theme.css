@@ -70,11 +70,6 @@
   & :is(.product-category, .home-section-title, .site-nav-link) {
     letter-spacing: 0.06em;
   }
-  & .product-category {
-    text-transform: uppercase;
-    font-weight: 600;
-    font-size: 12px;
-  }
 
   /* Header = black wayfinding bar with line roundels by each item. */
   & .site-header {
@@ -177,14 +172,6 @@
     font-weight: 700;
     font-size: 1.35rem;
   }
-  & .product-art {
-    background: oklch(0.95 0.006 106);
-    border-radius: 0;
-  }
-  & .product-number {
-    font-family: var(--tm-font);
-    font-weight: 700;
-  }
 
   /* Signage buttons: solid black with a white arrow. */
   &
@@ -228,22 +215,6 @@
   }
 
   /* Section dividers = thin line segments. */
-  & .home-section-title {
-    text-transform: uppercase;
-    font-size: 0.95rem;
-    padding-bottom: 10px;
-    position: relative;
-  }
-  & .home-section-title::after {
-    content: "";
-    position: absolute;
-    inset-inline-start: 0;
-    bottom: 0;
-    inline-size: 160px;
-    block-size: 5px;
-    border-radius: 3px;
-    background: var(--tm-stripe);
-  }
 
   /* Footer = network map strip. */
   & .site-footer {

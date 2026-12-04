@@ -188,9 +188,6 @@
   background: var(--pl-warn-bg);
   color: var(--pl-warn-ink) !important;
 }
-.plm-ghost {
-  border: 1px solid color-mix(in srgb, var(--pl-glow) 45%, transparent);
-}
 .plm-actions .bx-product-tools button {
   background: transparent;
   color: var(--pl-text);

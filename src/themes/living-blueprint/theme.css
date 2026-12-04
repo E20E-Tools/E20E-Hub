@@ -168,37 +168,6 @@
     background: #fff;
     border: 1px solid var(--lb-ink);
   }
-  & .product-art {
-    border-radius: 0;
-    position: relative;
-  }
-  & .product-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--lb-blue);
-    mix-blend-mode: color;
-    opacity: 0.85;
-    transition: opacity 0.4s ease;
-    pointer-events: none;
-  }
-  & .product-card:is(:hover, :focus-within) .product-art::after {
-    opacity: 0;
-  }
-  & .product-info {
-    border-top: 1px solid var(--lb-ink);
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  & .product-category {
-    font-family: var(--lb-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-size: 0.75rem;
-  }
-  & .product-info h3 {
-    color: var(--lb-ink);
-  }
 
   /* Drafting buttons */
   &

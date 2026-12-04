@@ -191,29 +191,6 @@
     box-shadow: 0 0 10px oklch(0.82 0.18 150);
     animation: gx-beacon 2.4s ease-in-out infinite;
   }
-  & .product-soon::after {
-    background: var(--gx-gold);
-    box-shadow: 0 0 10px var(--gx-gold);
-  }
-  & .product-art {
-    position: relative;
-    background: oklch(0.14 0.04 270);
-    border-radius: 0;
-  }
-  & .product-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      oklch(0 0 0 / 0.18) 0 1px,
-      transparent 1px 3px
-    );
-    pointer-events: none;
-  }
-  & .product-number {
-    inset-inline-start: 32px;
-  }
 
   /* Angled-cut outlined buttons. */
   &
@@ -233,10 +210,6 @@
     letter-spacing: 0.1em;
     padding-inline: 14px !important;
     box-shadow: inset -8px 8px 0 -7px var(--gx-cyan);
-  }
-  & .product-launch {
-    background: var(--gx-cyan) !important;
-    color: oklch(0.17 0.05 270) !important;
   }
   & :is(input, textarea, select) {
     border-radius: 0;

@@ -125,18 +125,9 @@
     background: var(--cc-green);
     box-shadow: 0 0 8px var(--cc-green);
   }
-  & .product-soon::before {
-    background: var(--cc-amber);
-    box-shadow: 0 0 8px var(--cc-amber);
-    animation: cc-blink 1.4s steps(2, jump-none) infinite;
-  }
   & .product-card:hover,
   & .product-card:focus-within {
     border-color: var(--cc-lime);
-  }
-  & .product-art {
-    background: var(--cc-raised);
-    border-bottom-color: oklch(0.844 0.159 114.1 / 0.25);
   }
   & :is(.product-number, .product-category) {
     font-family: var(--cc-mono);
@@ -700,11 +691,6 @@
 }
 .cc-stage[data-motion="off"] .cc-probe path {
   stroke-dashoffset: 0;
-}
-:root[data-design-theme="circuit-core"][data-motion="off"]
-  [data-surface="site"]
-  .product-soon::before {
-  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-design-theme="circuit-core"]

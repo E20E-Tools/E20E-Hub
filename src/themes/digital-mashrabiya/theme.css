@@ -129,32 +129,6 @@
       linear-gradient(45deg, transparent 42%, var(--c) 42% 58%, transparent 58%)
         calc(100% - 5px) calc(100% - 5px) / 9px 9px no-repeat;
   }
-  & .product-art {
-    background: var(--dm-sand);
-    border-radius: 0;
-    margin: 14px 14px 0;
-    clip-path: polygon(
-      0% 100%,
-      0% 42%,
-      6.7% 30.9%,
-      14.9% 20.6%,
-      24.6% 11.7%,
-      35.6% 4.9%,
-      50% 0%,
-      64.4% 4.9%,
-      75.4% 11.7%,
-      85.1% 20.6%,
-      93.3% 30.9%,
-      100% 42%,
-      100% 100%
-    );
-  }
-  & .product-badge {
-    top: 46%;
-  }
-  & .product-info h3 {
-    color: var(--dm-gold-2);
-  }
 
   /* Buttons: gold fill or outlined with star end-caps. */
   & :is(.product-launch, .detail-cta, .request-form button[type="submit"]) {
@@ -171,21 +145,6 @@
     color: var(--dm-gold-2) !important;
     background: transparent !important;
     padding-inline: 22px !important;
-  }
-  & .product-open::before,
-  & .product-open::after {
-    content: "✦";
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--dm-gold);
-    font-size: 10px;
-  }
-  & .product-open::before {
-    inset-inline-start: 6px;
-  }
-  & .product-open::after {
-    inset-inline-end: 6px;
   }
   & :is(input, textarea, select) {
     border-radius: 2px;
@@ -219,19 +178,6 @@
   & :is(.request-form, .request-success) :is(input, textarea, select) {
     background: oklch(0.98 0.015 88);
     color: oklch(0.22 0.03 175);
-  }
-
-  & .home-section-title {
-    position: relative;
-    padding-bottom: 18px;
-  }
-  & .home-section-title::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    block-size: 14px;
-    background: var(--dm-strip) left / 28px 14px repeat-x;
-    opacity: 0.8;
   }
 
   & .site-footer {

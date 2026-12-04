@@ -50,9 +50,6 @@
   & .product-card:is(:hover, :focus-within) {
     border-color: var(--ea-accent);
   }
-  & .product-art {
-    border-radius: 8px;
-  }
 
   & :is(.product-launch, .detail-cta, .request-form button[type="submit"]) {
     background: var(--ea-accent) !important;
