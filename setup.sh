@@ -299,12 +299,25 @@ echo
 
 if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 only writes .env)
   info "Getting the images (the first time takes a few minutes)…"
+  # A registry or a home connection can drop a download now and then: try a few times before
+  # building from source (an offline install with the image already loaded tries once).
+  pull_retry() { # pull_retry <tries> <command…>
+    local tries=$1 try; shift
+    for try in $(seq 1 "$tries"); do
+      "$@" && return 0
+      [ "$try" -lt "$tries" ] || return 1
+      info "The download failed; trying again in $((try * 10)) s ($try/$tries)…"
+      sleep $((try * 10))
+    done
+  }
   if docker image inspect "$IMAGE" >/dev/null 2>&1 && ! docker pull "$IMAGE" >/dev/null 2>&1; then
     info "Using the local image (offline install)."
-  elif ! docker pull "$IMAGE"; then
+  elif ! pull_retry 4 docker pull "$IMAGE"; then
     info "The app image cannot be downloaded: building it locally…"
     docker compose build
   fi
+  # The other images (database, web server…): only those not here yet, with the same retries.
+  pull_retry 4 docker compose pull -q --policy missing || true
   docker compose up -d
   info "Waiting for the site…"
   for _ in $(seq 1 90); do
