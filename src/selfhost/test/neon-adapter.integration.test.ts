@@ -171,6 +171,17 @@ suite("Neon backend (live database)", SLOW, () => {
     ).toBe(true);
   });
 
+  it("leaves no public view readable past RLS (every view has security_invoker)", async () => {
+    const { db } = await import("../server/db");
+    const rows = await db()`
+      select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'v'
+        and not coalesce('security_invoker=true' = any(c.reloptions), false)
+        and (has_table_privilege('anon', c.oid, 'SELECT')
+          or has_table_privilege('authenticated', c.oid, 'SELECT'))`;
+    expect(rows.map((r) => r["relname"])).toEqual([]);
+  });
+
   it("limits how long a visitor's or member's statement may run", async () => {
     const { asRole, ANON } = await import("../server/db");
     const limit = (auth: typeof ANON) =>
