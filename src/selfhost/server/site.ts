@@ -102,8 +102,46 @@ async function readSaved(): Promise<Saved> {
   }
 }
 
+/**
+ * A Kubernetes install with no address of its own (Helm tunnel.enabled, or an empty appUrl):
+ * a cloudflared quick tunnel publishes the site at a random https://<words>.trycloudflare.com
+ * name, which changes whenever the tunnel pod restarts. The tunnel's metrics endpoint
+ * (SITE_TUNNEL_URL, .../quicktunnel) names it; the app applies it to APP_URL.
+ */
+const tunnelUrl = () => (process.env["SITE_TUNNEL_URL"] ?? "").trim();
+const QUICK_TUNNEL = /\.trycloudflare\.com$/;
+
+/** The quick tunnel's current name, or null while it has none (starting, restarting). */
+export async function tunnelHost(): Promise<string | null> {
+  const url = tunnelUrl();
+  if (!url) return null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return null;
+    const body = (await r.json()) as { hostname?: unknown };
+    const host =
+      typeof body.hostname === "string"
+        ? body.hostname.trim().toLowerCase()
+        : "";
+    return HOSTNAME.test(host) && QUICK_TUNNEL.test(host) ? host : null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadTunnel(): Promise<void> {
+  const host = await tunnelHost();
+  loaded = true;
+  if (!host || currentHost() === host) return;
+  applyHost(host);
+  console.log(
+    `[selfhost] site address: ${urlFor(host)} (Cloudflare quick tunnel)`,
+  );
+}
+
 /** Loads the saved address (at startup, then every minute). */
 export async function loadSite(): Promise<void> {
+  if (tunnelUrl()) return loadTunnel();
   try {
     const saved = await readSaved();
     if (saved.base === deploymentUrl) {
@@ -125,7 +163,8 @@ let timer: ReturnType<typeof setInterval> | undefined;
 export function startSite(): void {
   void loadSite();
   if (timer) return;
-  timer = setInterval(() => void loadSite(), 60_000);
+  // A tunnel's name changes when its pod restarts: checked more often (an in-cluster call).
+  timer = setInterval(() => void loadSite(), tunnelUrl() ? 10_000 : 60_000);
   timer.unref?.();
 }
 
@@ -381,6 +420,8 @@ export async function siteInfo(): Promise<Record<string, unknown>> {
     host,
     https,
     temporary: Boolean(ipOfTemporaryName(host)),
+    /** A Cloudflare quick tunnel (Helm tunnel.enabled): a random name that can change. */
+    tunnel: Boolean(tunnelUrl()),
     serverIp: await serverIp(),
     certificate,
     // Without the bundled Caddy (Kubernetes ingress, own proxy) the panel cannot manage it.

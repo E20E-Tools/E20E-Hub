@@ -249,3 +249,105 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: EA_HUB_SELF_UPDATE, value: helm }
+
+  - it: the panel can change the database passwords (a narrow agent)
+    template: templates/db-password.yaml
+    asserts:
+      - hasDocuments: { count: 4 }
+      - isKind: { of: Role }
+        documentIndex: 1
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["secrets"]
+              resourceNames: ["ea-hub"]
+              verbs: ["get", "patch"]
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              resourceNames: ["ea-hub"]
+              verbs: ["patch"]
+        documentIndex: 1
+      - equal:
+          path: "spec.template.spec.containers[0].command"
+          value: ["node", "selfhost/scripts/db-password-agent.mjs"]
+        documentIndex: 3
+
+  - it: no password agent when a password is pinned in values (an upgrade would put it back)
+    template: templates/db-password.yaml
+    set:
+      secrets.appDbPassword: pinned-in-values
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: no password agent with an external database
+    template: templates/db-password.yaml
+    set:
+      postgres.enabled: false
+      externalDatabase.host: db.example.com
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: no password agent when turned off
+    template: templates/db-password.yaml
+    set:
+      dbPassword.panel: false
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: no tunnel by default (an appUrl is set)
+    template: templates/tunnel.yaml
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: an empty appUrl publishes the site through a Cloudflare quick tunnel
+    template: templates/tunnel.yaml
+    set:
+      appUrl: ""
+    asserts:
+      - hasDocuments: { count: 2 }
+      - isKind: { of: Deployment }
+        documentIndex: 0
+      - contains:
+          path: "spec.template.spec.containers[0].args"
+          content: "http://ea-hub:80"
+        documentIndex: 0
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+        documentIndex: 0
+      - isKind: { of: Service }
+        documentIndex: 1
+
+  - it: the app learns the tunnel's address from its metrics endpoint
+    template: templates/deployment.yaml
+    set:
+      tunnel.enabled: true
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: SITE_TUNNEL_URL, value: "http://ea-hub-tunnel:2000/quicktunnel" }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: APP_URL, value: "http://ea-hub:80" }
+
+  - it: a tunnel cannot be combined with an ingress
+    template: templates/tunnel.yaml
+    set:
+      appUrl: ""
+      ingress.enabled: true
+      ingress.host: hub.example.com
+    asserts:
+      - failedTemplate: {}
+
+  - it: the app gets the generated setup code
+    template: templates/deployment.yaml
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content:
+            name: SETUP_CODE
+            valueFrom: { secretKeyRef: { name: ea-hub, key: setup-code, optional: true } }
+
+  - it: the Secret holds a setup code
+    template: templates/secret.yaml
+    asserts:
+      - exists: { path: data.setup-code }

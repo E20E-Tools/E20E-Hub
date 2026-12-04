@@ -2215,6 +2215,55 @@ jobs:
           helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub --reset-then-reuse-values --timeout 10m
           kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
           test "$(get app-db-password)" = "$db"; test "$(get postgres-password)" = "$pg"
+      - name: Change database passwords from the admin panel (dbPassword.panel)
+        run: |
+          get() { kubectl -n ea-hub get secret ea-hub -o jsonpath="{.data.$1}"; }
+          psql() { kubectl -n ea-hub exec ea-hub-postgres-0 -- psql -U postgres -d eahub -qtAc "$1"; }
+          kubectl -n ea-hub rollout status deploy/ea-hub-db-password --timeout=5m
+          # The agent records that it is alive (every 15 seconds).
+          for i in $(seq 1 24); do
+            [ -n "$(psql "select 1 from selfhost_ops.state where key = 'db_password_agent' and value = 'kubernetes'")" ] && break; sleep 5
+          done
+          old_db=$(get app-db-password); old_pg=$(get postgres-password)
+          kubectl -n ea-hub port-forward svc/ea-hub 8084:80 >/dev/null 2>&1 &
+          pf=$!
+          sleep 5
+          A=http://localhost:8084/api/selfhost
+          token=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"kind-admin@example.com","password":"kind-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          curl -fsS -H "authorization: Bearer $token" "$A/settings/db-password" | jq -e '.available == true and .agent == "kubernetes"'
+          # Not without the admin's password.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "authorization: Bearer $token" \
+            -H 'content-type: application/json' -d '{}' "$A/settings/db-password")" = 403
+          id=$(curl -fsS -X POST -H "authorization: Bearer $token" -H 'content-type: application/json' \
+            -d '{"password":"kind-admin-password"}' "$A/settings/db-password" | jq -r .job.id)
+          echo "task $id"
+          for i in $(seq 1 36); do
+            s=$(psql "select status from selfhost_ops.jobs where id = $id")
+            case "$s" in done|failed) break ;; esac; sleep 5
+          done
+          psql "select status, detail from selfhost_ops.jobs where id = $id"
+          test "$(psql "select status from selfhost_ops.jobs where id = $id")" = done
+          test "$(get app-db-password)" != "$old_db"; test "$(get postgres-password)" != "$old_pg"
+          kill "$pf" 2>/dev/null || true
+          # The site restarted with the new passwords.
+          kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
+          kubectl -n ea-hub port-forward svc/ea-hub 8085:80 >/dev/null 2>&1 &
+          sleep 5
+          curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"kind-admin@example.com","password":"kind-admin-password"}' \
+            "http://localhost:8085/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'
+          curl -fsS -H "authorization: Bearer $(get metrics-token | base64 -d)" http://localhost:8085/metrics | grep '^eahub_database_up 1'
+          # The superuser's new password works for the backup CronJob.
+          kubectl -n ea-hub create job --from=cronjob/ea-hub-backup backup-panel-password
+          kubectl -n ea-hub wait --for=condition=complete job/backup-panel-password --timeout=5m
+          # Never in a log.
+          for key in app-db-password postgres-password; do
+            v=$(get "$key" | base64 -d); test -n "$v"
+            if kubectl -n ea-hub logs deploy/ea-hub-db-password | grep -qF "$v"; then echo "$key in the agent's log"; exit 1; fi
+            if kubectl -n ea-hub logs deploy/ea-hub --all-containers | grep -qF "$v"; then echo "$key in the app's log"; exit 1; fi
+          done
       - name: Update now from the admin panel (selfUpdate.enabled)
         run: |
           # A chart repository with a newer version of this chart (99.0.0), served in the cluster.
@@ -2289,6 +2338,7 @@ jobs:
         run: |
           kubectl -n ea-hub get all
           for j in $(kubectl -n ea-hub get jobs -l app.kubernetes.io/component=updater -o name); do kubectl -n ea-hub logs "$j" -c updater --tail=60 || true; done
+          kubectl -n ea-hub logs deploy/ea-hub-db-password --tail=60 || true
           helm history ea-hub -n ea-hub || true
           kubectl -n ea-hub describe pods | tail -100
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true

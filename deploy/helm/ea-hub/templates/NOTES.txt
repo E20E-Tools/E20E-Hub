@@ -5,7 +5,15 @@ EA-Hub is being installed in namespace "{{ .Release.Namespace }}". Next steps:
    kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "ea-hub.fullname" . }} --timeout=10m
 
 2) Open the site:
-{{- if and .Values.openshift.enabled .Values.openshift.route.enabled }}
+{{- if include "ea-hub.tunnel" . }}
+
+   Public link (Cloudflare quick tunnel): a random https://<words>.trycloudflare.com address,
+   ready about a minute after the pods start. It is not known yet as this is printed. Read it:
+     Rancher: Workloads > Deployments > {{ include "ea-hub.fullname" . }}-tunnel > View Logs (the line with trycloudflare.com)
+     kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "ea-hub.fullname" . }}-tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
+   Anyone with the link can open the site. It changes when the tunnel pod restarts (the site
+   follows by itself): for a fixed address set appUrl and an ingress.
+{{- else if and .Values.openshift.enabled .Values.openshift.route.enabled }}
 
    oc -n {{ .Release.Namespace }} get route {{ include "ea-hub.fullname" . }} -o jsonpath='{.spec.host}'
    appUrl must be https://<that host>; if it differs from "{{ .Values.appUrl }}", run helm upgrade with --set appUrl=…
@@ -20,7 +28,8 @@ EA-Hub is being installed in namespace "{{ .Release.Namespace }}". Next steps:
    then open http://localhost:8080   (set appUrl=http://localhost:8080 for correct links)
 {{- end }}
 
-3) Sign in:  {{ .Values.appUrl }}/admin
+{{ $site := ternary "<the link>" .Values.appUrl (eq (include "ea-hub.tunnel" .) "true") -}}
+3) Sign in:  {{ $site }}/admin
 {{- if .Values.admin.email }}
    e-mail: {{ .Values.admin.email }}
 {{- if .Values.admin.password }}
@@ -30,9 +39,15 @@ EA-Hub is being installed in namespace "{{ .Release.Namespace }}". Next steps:
    kubectl -n {{ .Release.Namespace }} get secret {{ include "ea-hub.secretName" . }} -o jsonpath='{.data.admin-password}' | base64 -d; echo
 {{- end }}
 {{- else }}
-   No admin account yet: create it in the browser at {{ .Values.appUrl }}/setup
-   with this one-time setup code:
+   No admin account yet: create it in the browser at {{ $site }}/setup
+{{- if .Values.secrets.create }}
+   with this one-time setup code (it works only until the first admin exists):
+
+       {{ regexReplaceAll "(.{4})" (include "ea-hub.setupCodeB64" . | b64dec | upper) "${1}-" | trimSuffix "-" }}
+{{- else }}
+   with the one-time setup code from:
    kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "ea-hub.fullname" . }} -c app -- node selfhost/scripts/setup-code.mjs
+{{- end }}
 {{- end }}
 
 Useful commands:

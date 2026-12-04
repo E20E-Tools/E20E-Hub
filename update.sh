@@ -106,7 +106,7 @@ panel_schedule() {
   case "$1" in
     off)
       if [ -f "$PANEL_CRON" ]; then rm -f "$PANEL_CRON" || die "run it with sudo"; fi
-      ops_sql "delete from selfhost_ops.state where key = 'update_agent'" >/dev/null 2>&1 || true
+      ops_sql "delete from selfhost_ops.state where key in ('update_agent', 'db_password_agent')" >/dev/null 2>&1 || true
       bold "\"Update now\" in the admin panel is off"; return ;;
     on) ;;
     *) die "--panel takes on or off" ;;
@@ -132,12 +132,46 @@ ops_sql() { # ops_sql "SQL with :'id' :'v1' :'v2'" [id] [v1] [v2]   (values as p
     -v id="${2:-}" -v v1="${3:-}" -v v2="${4:-}" 2>/dev/null
 }
 
+# "Change database passwords" in the admin panel (kind 'db-password'): new random passwords for
+# the PostgreSQL superuser and the app's login, in the database and in .env, then the app
+# restarts with them (selfhost/scripts/rotate-secrets.sh). They are never printed.
+panel_db_password() {
+  local id out status detail _try
+  ops_sql "update selfhost_ops.jobs set status = 'failed', finished_at = now(), detail = case
+      when status = 'running' then 'interrupted (the server or the agent stopped)'
+      else 'not started within 15 minutes (the agent was off)' end
+    where kind = 'db-password' and (status = 'running'
+      or (status = 'pending' and created_at < now() - interval '15 minutes'))" >/dev/null || true
+  id=$(ops_sql "update selfhost_ops.jobs set status = 'running', started_at = now()
+    where id = (select id from selfhost_ops.jobs where kind = 'db-password' and status = 'pending'
+      order by id limit 1 for update skip locked)
+    returning id") || return 0
+  [ -n "$id" ] || return 0
+  echo "$(date -u '+%F %T') new database passwords requested in the admin panel (task $id)"
+  out=$(mktemp)
+  if bash selfhost/scripts/rotate-secrets.sh postgres >"$out" 2>&1 &&
+    bash selfhost/scripts/rotate-secrets.sh app-db >>"$out" 2>&1; then
+    status="done"; detail="new database passwords are set; the site restarted with them"
+  else
+    status=failed
+    detail=$(sed 's/\x1b\[[0-9;]*m//g; /^[[:space:]]*$/d' "$out" | tail -n 2 | tr '\n' ' ' | cut -c1-300)
+  fi
+  cat "$out"; rm -f "$out"
+  for _try in $(seq 1 30); do
+    ops_sql "update selfhost_ops.jobs set status = :'v1', finished_at = now(), detail = :'v2'
+      where id = :'id'::bigint" "$id" "$status" "$detail" >/dev/null && return 0
+    sleep 10
+  done
+  warn "could not record the result of task $id: $status"
+}
+
 panel_run() {
   [ -f .env ] && [ -d .git ] || exit 0
   # Alive: the panel shows the button while this is recent. The database may be restarting.
-  ops_sql "insert into selfhost_ops.state (key, value) values ('update_agent', 'cron')
+  ops_sql "insert into selfhost_ops.state (key, value) values ('update_agent', 'cron'), ('db_password_agent', 'cron')
     on conflict (key) do update set value = excluded.value, updated_at = now()" >/dev/null || exit 0
   take_lock || exit 0 # an update runs already
+  panel_db_password
   # Holding the lock, no update runs: a request marked running was cut off (a restart). One
   # left waiting longer than 15 minutes (the agent was off) is not started any more.
   ops_sql "update selfhost_ops.jobs set status = 'failed', finished_at = now(), detail = case

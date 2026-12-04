@@ -231,7 +231,13 @@ Then use `image.repository=ea-hub-selfhost`, `image.tag=local` and `image.pullPo
    EOF
    ```
 
-No domain? Skip this step and use port-forwarding in Step 8.
+No domain? Skip this step and either use port-forwarding in Step 8, or get a **public link without a domain**: leave `appUrl` empty (or set `tunnel.enabled=true`). A Cloudflare quick tunnel then publishes the site at a random `https://<words>.trycloudflare.com` address, and the app takes it as its address. This needs no ingress, DNS or load balancer, only outbound internet from the cluster, so it also works on Rancher's own `local` cluster. It is meant for trials:
+- Anyone with the link can open the site.
+- The link changes whenever the tunnel pod restarts. The site follows by itself, and old links stop working.
+- Cloudflare gives no uptime guarantee.
+- It cannot be combined with an ingress, the OpenShift Route or single sign-on.
+
+The end of the install says where to read the link (the `<release>-tunnel` pod's log) and shows the setup code for the first admin.
 
 ---
 
@@ -489,6 +495,11 @@ Database changes are applied automatically by the init container before the new 
 
 ### Rotate secrets
 
+**Database passwords from the admin panel.** With the bundled PostgreSQL and the chart's generated secrets, open Settings → Application health → Database passwords → **Change the passwords**. A small Deployment, `<release>-db-password`, does the work. It is on by default and turned off with `dbPassword.panel=false`. Its ServiceAccount may read and change only the release Secret and restart only the web Deployment. When you click the button, the agent:
+1. Sets new random passwords for the PostgreSQL superuser and for `eahub_app` in the Secret, then in the database. If the database step fails, the Secret is put back.
+2. Restarts the app.
+
+The passwords are never shown or logged. The agent is not installed with an external database or CloudNativePG, or when `secrets.appDbPassword` or `secrets.postgresPassword` is set in values, because the next upgrade would put a pinned password back. By hand:
 The generated passwords live in the release Secret (`ea-hub`) and are kept on upgrades, so you rotate them by changing the Secret and restarting. Never rotate `app-encryption-key`: sessions, signed links and saved keys depend on it.
 
 ```bash

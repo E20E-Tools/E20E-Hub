@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CircleCheck, CircleMinus, CircleX, Server } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
+import { DbPassword } from "./db-password";
 import { Integrations } from "./integrations";
 import { SiteAddress } from "./site-address";
 import {
@@ -142,6 +143,7 @@ export function SelfhostStatus() {
       />
       <Integrations ar={ar} backupsHere={report.backupsHere ?? true} />
       <ContentTransfer ar={ar} />
+      <DbPassword ar={ar} />
     </section>
   );
 }

@@ -330,7 +330,7 @@ data:
         mkdir -p "$INCOMING" && chmod 1777 "$INCOMING" 2>/dev/null || true # the app writes uploads here
         # A task cut off by a restart: mark it failed and lift the maintenance page.
         ops "update selfhost_ops.jobs set status = 'failed', finished_at = now(),
-          detail = 'interrupted (the backup service restarted)' where status = 'running' and kind <> 'update'" >/dev/null 2>&1 || true
+          detail = 'interrupted (the backup service restarted)' where status = 'running' and kind not in ('update', 'db-password')" >/dev/null 2>&1 || true
         maintenance off
         last=""
         while true; do
@@ -506,6 +506,9 @@ spec:
                 secretKeyRef:
                   name: ea-hub
                   key: app-db-password
+            # Named in the log while there is no admin yet (the /setup link).
+            - name: APP_URL
+              value: "http://ea-hub.local"
             - name: ADMIN_EMAIL
               value: "admin@example.com"
             - name: ADMIN_PASSWORD
@@ -560,6 +563,13 @@ spec:
                   key: cron-secret
             - name: APP_URL
               value: "http://ea-hub.local"
+            # The first admin's one-time setup code, shown at the end of the install (NOTES.txt).
+            - name: SETUP_CODE
+              valueFrom:
+                secretKeyRef:
+                  name: ea-hub
+                  key: setup-code
+                  optional: true
             # What the admin panel manages itself here (address and TLS: the ingress or Route).
             - name: EA_HUB_PLATFORM
               value: kubernetes

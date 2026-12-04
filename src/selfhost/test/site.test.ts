@@ -173,4 +173,38 @@ describe("site address", () => {
     await expect(site.changeSite("5.222.5.198")).rejects.toThrow(/domain/);
     await expect(site.changeSite("bad name")).rejects.toThrow(/domain/);
   });
+
+  it("takes the address of a Cloudflare quick tunnel (Kubernetes without a domain)", async () => {
+    vi.stubEnv("CADDY_HOST", "");
+    vi.stubEnv("SITE_TUNNEL_URL", "http://ea-hub-tunnel:2000/quicktunnel");
+    let answer: unknown = { hostname: "" };
+    const fetchMock = vi.fn(async () => Response.json(answer));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      // Not ready yet: the deployment's placeholder stays.
+      const site = await load("http://ea-hub:80");
+      const { selfhostConfig } = await import("../server/config");
+      expect(selfhostConfig().appUrl).toBe("http://ea-hub:80");
+      answer = { hostname: "Velvet-Paid-Words.trycloudflare.com" };
+      await site.loadSite();
+      expect(selfhostConfig().appUrl).toBe(
+        "https://velvet-paid-words.trycloudflare.com",
+      );
+      expect(process.env["SUPABASE_URL"]).toBe(
+        "https://velvet-paid-words.trycloudflare.com",
+      );
+      // Only a quick-tunnel name is taken.
+      answer = { hostname: "evil.example.com" };
+      await site.loadSite();
+      expect(selfhostConfig().appUrl).toBe(
+        "https://velvet-paid-words.trycloudflare.com",
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        "http://ea-hub-tunnel:2000/quicktunnel",
+        expect.anything(),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
