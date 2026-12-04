@@ -511,7 +511,7 @@
   color: #fff;
   border: calc(3 * var(--u)) solid #8e897d;
   border-bottom: 0;
-  font: max(10px, calc(13 * var(--u)))/1.25 var(--tb-vt);
+  font: max(12px, calc(13 * var(--u)))/1.25 var(--tb-vt);
   white-space: nowrap;
 }
 .tb-crt-bar b {
@@ -545,7 +545,7 @@
   margin: 0;
   padding: calc(6 * var(--u)) calc(9 * var(--u));
   color: var(--tb-phosphor);
-  font: max(10px, calc(15 * var(--u)))/1.05 var(--tb-vt);
+  font: max(12px, calc(15 * var(--u)))/1.05 var(--tb-vt);
   text-shadow: 0 0 6px var(--tb-phosphor);
   white-space: pre-wrap;
   text-align: start;
@@ -578,7 +578,7 @@
   background: none;
   color: #1d1b16;
   cursor: pointer;
-  font: max(10px, calc(14.5 * var(--u)))/1.05 var(--tb-vt);
+  font: max(12px, calc(14.5 * var(--u)))/1.05 var(--tb-vt);
   /* Glitch-dissolve as the handle passes. */
   filter: blur(calc(var(--m) * 3px));
   opacity: calc(1 - var(--m));
@@ -661,7 +661,7 @@
   color: transparent;
 }
 .tb-core small {
-  font-size: max(8px, calc(10 * var(--u)));
+  font-size: max(12px, calc(10 * var(--u)));
   line-height: 1.2;
   color: #3a4466;
 }
@@ -820,7 +820,7 @@
   animation: tb-blink 1.2s steps(2, jump-none) infinite;
 }
 .tb-code {
-  font: 600 max(10px, calc(16 * var(--u)))/1.1 var(--tb-mono);
+  font: 600 max(12px, calc(16 * var(--u)))/1.1 var(--tb-mono);
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
@@ -829,7 +829,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: max(9px, calc(10.5 * var(--u)));
+  font-size: max(12px, calc(10.5 * var(--u)));
   line-height: 1.2;
   color: #47527a;
 }
@@ -843,8 +843,9 @@
   background: #fff8e6;
   color: #7a4f00;
   border: 1px solid #e0a43a;
-  font: 600 max(7px, calc(7.5 * var(--u)))/1.5 var(--tb-mono);
-  letter-spacing: 0.08em;
+  font: 600 max(12px, calc(7.5 * var(--u)))/1.5 var(--tb-mono);
+  /* Tighter than the 0.08em it had at 7.5px, so the 12px floor still fits a 375px screen. */
+  letter-spacing: 0.04em;
   white-space: nowrap;
   transform: translateY(-62%) rotate(-3deg);
 }

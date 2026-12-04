@@ -494,7 +494,7 @@
   overflow-wrap: anywhere;
 }
 .dm-tile-text small {
-  font-size: clamp(11px, 7.6cqi, 12px);
+  font-size: 12px;
   line-height: 1.2;
   color: oklch(0.85 0.04 88);
 }

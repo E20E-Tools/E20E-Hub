@@ -78,7 +78,14 @@
   }
   & :is(.nx-product-card,.bx-panel) :focus-visible { outline: 3px solid var(--ea-focus); outline-offset: 3px; }
   /* The accent ring is dark brown: 1.5:1 on the dark panels, so focus was invisible there. */
+  /* Form fields had only a 1px ring, and the consent checkboxes the browser's thin default. */
+  & :is(input:not([type="checkbox"],[type="radio"]),textarea,select):focus-visible,
+  & input:is([type="checkbox"],[type="radio"]):focus-visible {
+    outline: 2px solid var(--ea-accent); outline-offset: 2px;
+  }
   & :is(.s-enter-hero,.s-enter-tail) :focus-visible { outline-color: var(--ea-light); }
+  /* A focused header link got the same cream chip as the current page; the ring tells them apart. */
+  & .nx-head .nx-primary a:focus-visible { outline: 2px solid var(--ea-light); outline-offset: 2px; }
 
   & .site-content { min-width: 0; background: var(--ea-paper); }
   & .site-content > main:is(.library-page,.bx-page,.roadmap-page,.detail-page,.request-shell) {

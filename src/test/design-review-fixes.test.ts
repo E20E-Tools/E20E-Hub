@@ -59,6 +59,12 @@ describe("design review fixes", () => {
         if (m && Number(m[1]) < 12) tiny.push(`${dir.name}:${i + 1}`);
         const rem = line.match(/font-size:\s*([\d.]+)rem/);
         if (rem && Number(rem[1]) < 0.75) tiny.push(`${dir.name}:${i + 1}`);
+        // The lower bound of a scaled size: max(10px, …) or clamp(0.7rem, …, …).
+        const floor = line.match(
+          /\bfont(?:-size)?:[^;]*?\b(?:max|clamp)\(\s*([\d.]+)(px|rem)/,
+        );
+        if (floor && Number(floor[1]) * (floor[2] === "rem" ? 16 : 1) < 12)
+          tiny.push(`${dir.name}:${i + 1}`);
       });
     }
     // One decorative glyph (the OS badge icon) is exempt.

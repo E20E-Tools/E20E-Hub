@@ -2064,6 +2064,35 @@ html[data-design-theme="transformation-board"] .tb-readout {
     font-size: 12px;
   }
 }
+/* Arabic lines start on the right, where the launcher covered labels and card text while
+   scrolling. In RTL Archy waits on the left, where lines end. */
+[dir="rtl"] .assistant-chat {
+  right: auto;
+  left: max(1rem, env(safe-area-inset-left));
+  align-items: flex-start;
+}
+[dir="rtl"] .archy-dock {
+  --archy-side: left;
+  align-items: flex-start;
+}
+[dir="rtl"] .archy-character {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir="rtl"] .archy-bubble {
+  right: auto;
+  left: 0;
+}
+[dir="rtl"] .archy-toolbar {
+  margin-right: auto;
+  margin-left: 3px;
+}
+@media (max-width: 600px) {
+  [dir="rtl"] .assistant-chat {
+    right: auto;
+    left: max(0.65rem, env(safe-area-inset-left));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .archy-character,
   .archy-poster {
@@ -2100,7 +2129,7 @@ body:has(
   .assistant-chat:not([data-open="true"])
   .archy-dock {
   scale: 0.6;
-  transform-origin: bottom right;
+  transform-origin: bottom var(--archy-side, right);
 }
 @media (prefers-reduced-motion: no-preference) {
   .archy-dock {

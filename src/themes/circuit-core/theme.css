@@ -502,7 +502,7 @@
   line-height: 1.35;
   background: var(--cc-board);
   font-family: var(--cc-mono);
-  font-size: clamp(11px, 0.95cqw, 12px);
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--cc-amber);
   border: 1px solid oklch(0.806 0.147 79 / 0.7);
@@ -522,7 +522,7 @@
   font-size: max(12px, 2.8cqw);
 }
 .cc-stage[data-mobile] .cc-stamp {
-  font-size: max(11px, 2.3cqw);
+  font-size: max(12px, 2.3cqw);
 }
 
 .cc-console {

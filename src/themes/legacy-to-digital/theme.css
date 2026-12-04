@@ -1289,7 +1289,7 @@
   align-items: flex-start; padding: 9px clamp(8px, 1cqw, 15px); gap: 3px; min-width: 0;
 }
 .ld-module[data-robot] strong { color: #103b30; font-size: clamp(17px, 1.65cqw, 24px); }
-.ld-module[data-robot] small { color: #365749; font-size: clamp(11px, 1cqw, 14px); }
+.ld-module[data-robot] small { color: #365749; font-size: clamp(12px, 1cqw, 14px); }
 .ld-module[data-robot] .ld-module-status { font-size: 12px; margin-block-start: 3px; }
 .ld-stage[data-vertical] .ld-module[data-robot] {
   inline-size: min(180px, calc(48cqw - 8px)); min-block-size: 76px; padding: 0;
