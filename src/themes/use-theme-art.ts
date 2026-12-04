@@ -33,5 +33,5 @@ export function useThemeArt() {
   );
   const aboutPath = custom?.aboutImage;
   const about = (aboutPath ? urls[aboutPath] : "") || ABOUT_IMAGE_URL;
-  return { theme, logo, image, about };
+  return { theme, logo, image, about, customLogo };
 }

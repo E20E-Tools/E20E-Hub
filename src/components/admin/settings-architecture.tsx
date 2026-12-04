@@ -16,11 +16,13 @@ import {
   RefreshCw,
   Waypoints,
 } from "lucide-react";
-import systemSvg from "../../../diagrams/system-architecture.svg?url";
-import systemPng from "../../../diagrams/system-architecture.png?url";
-import flowSvg from "../../../diagrams/request-flow.svg?url";
-import flowPng from "../../../diagrams/request-flow.png?url";
-import databaseSvg from "../../../diagrams/database-schema.svg?url";
+import systemSvg from "../../../diagrams/editorial/system-architecture.svg?url";
+import systemPng from "../../../diagrams/editorial/system-architecture.png?url";
+import flowSvg from "../../../diagrams/editorial/request-flow.svg?url";
+import flowPng from "../../../diagrams/editorial/request-flow.png?url";
+import databaseSvg from "../../../diagrams/editorial/database-overview.svg?url";
+import databasePng from "../../../diagrams/editorial/database-overview.png?url";
+import schemaSvg from "../../../diagrams/database-schema.svg?url";
 import hotspotsSvg from "../../../diagrams/complexity-hotspots.svg?url";
 import { Button } from "@/components/ui/button";
 import { DiagramViewer } from "./diagram-viewer";
@@ -81,6 +83,15 @@ const DIAGRAMS: Diagram[] = [
     caption: "archDbCaption",
     alt: "archDbAlt",
     src: databaseSvg,
+    file: "database-overview.svg",
+    png: { src: databasePng, file: "database-overview.png" },
+  },
+  {
+    id: "schema",
+    title: "archSchemaTitle",
+    caption: "archSchemaCaption",
+    alt: "archSchemaAlt",
+    src: schemaSvg,
     file: "database-schema.svg",
     preview: "top",
   },

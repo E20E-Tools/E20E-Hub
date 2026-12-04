@@ -169,8 +169,7 @@
   gap: 10px;
   margin-top: 24px;
 }
-.plm-cta,
-.plm-ghost {
+.plm-cta {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -187,9 +186,6 @@
 .plm-cta[data-disabled] {
   background: var(--pl-warn-bg);
   color: var(--pl-warn-ink) !important;
-}
-.plm-ghost {
-  border: 1px solid color-mix(in srgb, var(--pl-glow) 45%, transparent);
 }
 .plm-actions .bx-product-tools button {
   background: transparent;

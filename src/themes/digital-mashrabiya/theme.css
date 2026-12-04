@@ -129,63 +129,22 @@
       linear-gradient(45deg, transparent 42%, var(--c) 42% 58%, transparent 58%)
         calc(100% - 5px) calc(100% - 5px) / 9px 9px no-repeat;
   }
-  & .product-art {
-    background: var(--dm-sand);
-    border-radius: 0;
-    margin: 14px 14px 0;
-    clip-path: polygon(
-      0% 100%,
-      0% 42%,
-      6.7% 30.9%,
-      14.9% 20.6%,
-      24.6% 11.7%,
-      35.6% 4.9%,
-      50% 0%,
-      64.4% 4.9%,
-      75.4% 11.7%,
-      85.1% 20.6%,
-      93.3% 30.9%,
-      100% 42%,
-      100% 100%
-    );
-  }
-  & .product-badge {
-    top: 46%;
-  }
-  & .product-info h3 {
-    color: var(--dm-gold-2);
-  }
 
   /* Buttons: gold fill or outlined with star end-caps. */
-  & :is(.product-launch, .detail-cta, .request-form button[type="submit"]) {
+  & :is(.detail-cta, .request-form button[type="submit"]) {
     background: var(--dm-gold-fill) !important;
     color: var(--dm-ink) !important;
     border: 0 !important;
     border-radius: 2px !important;
     font-weight: 700;
   }
-  & :is(.product-open, .library-empty a, .library-empty button) {
+  & :is(.library-empty a, .library-empty button) {
     position: relative;
     border-radius: 2px !important;
     border: 1px solid var(--dm-gold) !important;
     color: var(--dm-gold-2) !important;
     background: transparent !important;
     padding-inline: 22px !important;
-  }
-  & .product-open::before,
-  & .product-open::after {
-    content: "✦";
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--dm-gold);
-    font-size: 10px;
-  }
-  & .product-open::before {
-    inset-inline-start: 6px;
-  }
-  & .product-open::after {
-    inset-inline-end: 6px;
   }
   & :is(input, textarea, select) {
     border-radius: 2px;
@@ -194,14 +153,7 @@
   }
 
   /* Inner-page panels in sand with an ornate border. */
-  &
-    :is(
-      .home-action,
-      .detail-hero,
-      .detail-visual,
-      .request-form,
-      .request-success
-    ) {
+  & :is(.detail-hero, .detail-visual, .request-form, .request-success) {
     --request-surface: var(--dm-sand);
     border-radius: 2px;
     background: var(--dm-sand);
@@ -212,26 +164,13 @@
       inset 0 0 0 6px oklch(0.75 0.12 80 / 0.6);
   }
   &
-    :is(.home-action, .detail-hero, .request-form, .request-success)
+    :is(.detail-hero, .request-form, .request-success)
     :is(h1, h2, h3, p, li, span, label, small, strong) {
     color: oklch(0.28 0.04 172);
   }
   & :is(.request-form, .request-success) :is(input, textarea, select) {
     background: oklch(0.98 0.015 88);
     color: oklch(0.22 0.03 175);
-  }
-
-  & .home-section-title {
-    position: relative;
-    padding-bottom: 18px;
-  }
-  & .home-section-title::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    block-size: 14px;
-    background: var(--dm-strip) left / 28px 14px repeat-x;
-    opacity: 0.8;
   }
 
   & .site-footer {
@@ -548,7 +487,7 @@
   overflow-wrap: anywhere;
 }
 .dm-tile-text small {
-  font-size: clamp(11px, 7.6cqi, 12px);
+  font-size: 12px;
   line-height: 1.2;
   color: oklch(0.85 0.04 88);
 }

@@ -65,15 +65,24 @@ export async function asRole<T>(
 ): Promise<T> {
   const keepLoginRole =
     auth.role === "service_role" && (await serviceRunsAsOwner());
+  const claims = JSON.stringify(auth.claims);
   return (await db().begin(async (tx) => {
     if (keepLoginRole)
       await tx.unsafe("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify(auth.claims),
+        claims,
       ]);
-    else
+    else if (auth.role === "service_role")
       await tx.unsafe(
         "select set_config('role', $1, true), set_config('request.jwt.claims', $2, true)",
-        [auth.role, JSON.stringify(auth.claims)],
+        [auth.role, claims],
+      );
+    else
+      // `set role` does not apply the role's own settings (ALTER ROLE … SET statement_timeout
+      // only takes effect at login), so a visitor's or member's statement would run with no
+      // time limit. The limit is set for this transaction, which also works through PgBouncer.
+      await tx.unsafe(
+        "select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('statement_timeout', $3, true)",
+        [auth.role, claims, `${selfhostConfig().statementTimeoutMs}ms`],
       );
     return work(tx as unknown as Tx);
   })) as T;

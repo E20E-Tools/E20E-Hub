@@ -86,6 +86,7 @@ export function StudioHome() {
   ];
   return (
     <main className="s-home home-page">
+      <h1 className="sr-only">{s.displayTitle || "E20E Tools"}</h1>
       <BoardFrame settings={s} products={products} />
       <CatalogWorkbench products={products} />
       <section className="s-service-band">

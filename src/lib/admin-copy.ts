@@ -212,17 +212,23 @@ const ar = {
   archDiagramsTitle: "المخططات",
   archSystemTitle: "معمارية النظام",
   archSystemCaption:
-    "الحاويات والاتصالات (C4): التطبيق على Vercel وقاعدة Neon والخدمات الخارجية.",
+    "التطبيق على Vercel بأجزائه الثلاثة، وقاعدة Neon، والخدمات الخارجية التي يتصل بها.",
   archSystemAlt:
-    "مخطط حاويات C4: يستخدم الزوار والمشرفون تطبيق الويب على Vercel؛ تمر الدوال الخادمية ومحوّل supabase-js عبر ‎/api/selfhost‎ إلى Neon Postgres، مع خدمات خارجية هي: OpenAI، Turnstile، Resend، Vercel Cron.",
+    "مخطط المعمارية: يستخدم الزوار والمشرفون تطبيق الويب على Vercel عبر HTTPS؛ يرسل التطبيق الاستعلامات مع رمز JWT إلى واجهة المحوّل ‎/api/selfhost/*‎ التي تنفذ SQL على Neon Postgres بدور المستدعي، وتنظف المهام المجدولة البيانات القديمة؛ ويتصل التطبيق بالخدمات الخارجية OpenAI وTurnstile وResend.",
   archFlowTitle: "تدفق الطلب",
   archFlowCaption: "كيف يصل طلب بيانات واحد من المتصفح إلى Neon بدور المستدعي.",
   archFlowAlt:
     "مخطط تسلسلي: المتصفح يستدعي محوّل supabase-js الذي يرسل الاستعلام مع رمز JWT إلى ‎/api/selfhost/rest‎؛ يتحقق الخادم من الرمز ويبني SQL بمعاملات مربوطة وينفذه على Neon بدور anon أو authenticated، فتُعاد الصفوف التي تسمح بها سياسات RLS فقط.",
-  archDbTitle: "مخطط قاعدة البيانات",
-  archDbCaption: "الجداول التي تربطها مفاتيح أجنبية حقيقية في Neon.",
+  archDbTitle: "قاعدة البيانات حسب المجال",
+  archDbCaption:
+    "الجداول الرئيسية مجمعة في ثمانية مجالات، مع الجدول الأب لكل مفتاح أجنبي.",
   archDbAlt:
-    "مخطط قاعدة البيانات: جداول المستخدمين والأدوار والملفات والطلبات والمحادثات المباشرة والنشرة البريدية والتجارب، والمفاتيح الأجنبية الحقيقية التي تربطها.",
+    "قاعدة البيانات في ثمانية مجالات: النشرة البريدية، والكتالوج، والطلبات، والمحادثة المباشرة، والإعدادات والتشغيل، والتحليلات والتجارب، ومساعد Archy، والحسابات والملفات؛ يظهر بجانب كل جدول ابن الجدول الأب، ويربط خطان المفتاحين الأجنبيين الوحيدين بين المجالات.",
+  archSchemaTitle: "مخطط قاعدة البيانات الكامل",
+  archSchemaCaption:
+    "يُولَّد تلقائيًا من ملف DBML: كل عمود وكل مفتاح أجنبي حقيقي.",
+  archSchemaAlt:
+    "مخطط قاعدة البيانات الكامل: جداول المستخدمين والأدوار والملفات والطلبات والمحادثات المباشرة والنشرة البريدية والتجارب بأعمدتها، والمفاتيح الأجنبية الحقيقية التي تربطها.",
   archHotspotsTitle: "نقاط التعقيد",
   archHotspotsCaption:
     "الدوال التي يبلغ تعقيدها الدوري 25 فأكثر؛ أعلاها 45 في requests.functions.ts.",
@@ -349,6 +355,8 @@ const ar = {
     "تنبيه: فشلت آخر {streak} ردود للذكاء الاصطناعي على التوالي. راجع إعدادات المزوّد ومفتاحه.",
   opsAiAlertRate:
     "تنبيه: فشل {failures} من {samples} ردود للذكاء الاصطناعي خلال الساعة الأخيرة (أكثر من 30٪).",
+  opsMigrationsPending:
+    "تنبيه: قاعدة البيانات لم تطبّق {count} من تحديثات المخطط المرفقة بهذا الإصدار (أولها {first}). شغّل scripts/neon/setup.mjs على قاعدة الإنتاج.",
   opsBudgetAlertRequest:
     "تنبيه: وصل عدد الطلبات خلال آخر 24 ساعة إلى {used} من الحد العام {limit} (80٪ أو أكثر).",
   opsBudgetAlertChat:
@@ -1698,18 +1706,24 @@ const en: Record<AdminCopyKey, string> = {
   archDiagramsTitle: "Diagrams",
   archSystemTitle: "System architecture",
   archSystemCaption:
-    "Containers and connections (C4): the app on Vercel, Neon and the external services.",
+    "The app's three parts on Vercel, the Neon database and the external services it calls.",
   archSystemAlt:
-    "C4 container diagram: visitors and admins use the web app on Vercel; server functions and the supabase-js adapter go through /api/selfhost to Neon Postgres, with OpenAI, Turnstile, Resend and Vercel Cron as external services.",
+    "Architecture diagram: visitors and admins use the web app on Vercel over HTTPS; the app sends queries with a JWT to the adapter API at /api/selfhost/*, which runs SQL in Neon Postgres as the caller's role, and scheduled jobs clean up old data; the app also calls the external services OpenAI, Turnstile and Resend.",
   archFlowTitle: "Request flow",
   archFlowCaption:
     "How one data request travels from the browser to Neon under the caller's role.",
   archFlowAlt:
     "Sequence diagram: the browser calls the supabase-js adapter, which sends the query with a JWT to /api/selfhost/rest; the server verifies the token, builds SQL with bound parameters and runs it on Neon as anon or authenticated, so only rows allowed by RLS policies come back.",
-  archDbTitle: "Database schema",
-  archDbCaption: "Tables linked by real foreign keys in Neon.",
+  archDbTitle: "Database by area",
+  archDbCaption:
+    "The main tables in eight areas, with the parent table of each foreign key.",
   archDbAlt:
-    "Database diagram: users and roles, files, requests, live chat, newsletter and trial tables, and the real foreign keys between them.",
+    "Database in eight areas: newsletter, catalog, requests, live chat, settings and operations, analytics and trials, the Archy assistant, and accounts and files; each child table shows its parent table, and two lines join the only foreign keys that cross areas.",
+  archSchemaTitle: "Full database schema",
+  archSchemaCaption:
+    "Generated from the DBML file: every column and every real foreign key.",
+  archSchemaAlt:
+    "Full database schema: users and roles, files, requests, live chat, newsletter and trial tables with their columns, and the real foreign keys between them.",
   archHotspotsTitle: "Complexity hotspots",
   archHotspotsCaption:
     "Functions with cyclomatic complexity of 25 or more; the highest is 45 in requests.functions.ts.",
@@ -1837,6 +1851,8 @@ const en: Record<AdminCopyKey, string> = {
     "Alert: the last {streak} AI answers failed in a row. Check the provider settings and key.",
   opsAiAlertRate:
     "Alert: {failures} of {samples} AI answers failed in the last hour (more than 30%).",
+  opsMigrationsPending:
+    "Alert: the database has not applied {count} schema migration(s) shipped with this release (first: {first}). Run scripts/neon/setup.mjs against production.",
   opsBudgetAlertRequest:
     "Alert: requests in the last 24 hours reached {used} of the site-wide limit of {limit} (80% or more).",
   opsBudgetAlertChat:

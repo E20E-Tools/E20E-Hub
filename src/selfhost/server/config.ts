@@ -12,6 +12,7 @@ export type SelfhostConfig = {
   serviceKey: string;
   accessTokenSeconds: number;
   refreshTokenDays: number;
+  statementTimeoutMs: number;
 };
 
 let cached: SelfhostConfig | undefined;
@@ -68,6 +69,11 @@ export function selfhostConfig(): SelfhostConfig {
       process.env["SELFHOST_SERVICE_KEY"]?.trim() || deriveServiceKey(root),
     accessTokenSeconds: 3600,
     refreshTokenDays: 30,
+    // Time limit for one visitor or member statement (see asRole in db.ts).
+    statementTimeoutMs: Math.max(
+      1000,
+      Number(process.env["SELFHOST_STATEMENT_TIMEOUT_MS"] ?? 8000) || 8000,
+    ),
   };
   return cached;
 }

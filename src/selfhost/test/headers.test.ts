@@ -21,8 +21,10 @@ describe("selfhostResponse (Neon / self-host builds)", () => {
     expect(out).not.toMatch(/supabase\.(co|in)/);
     // Everything else is untouched.
     expect(out).toContain(
-      "connect-src 'self' https://api.groq.com https://challenges.cloudflare.com data: blob:;",
+      "connect-src 'self' https://challenges.cloudflare.com data: blob:;",
     );
+    // Only the server calls the AI provider; the browser needs no allowance for it.
+    expect(out).not.toContain("groq");
     expect(out).toContain("img-src 'self' https: data: blob:;");
     expect(out).toContain("'nonce-L7Z8AljcmLz6i1zuXkCYVA=='");
     expect(out).toContain("frame-ancestors 'none'");

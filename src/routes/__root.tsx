@@ -1,3 +1,4 @@
+import warmGlassCss from "@/studio/warm-glass.css?url";
 import workspaceCss from "@/studio/workspace.css?url";
 import { directionBootstrap } from "@/studio/directions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ import {
   type Language,
 } from "@/lib/language";
 import { savedLanguage } from "@/lib/language-cookie.functions";
-import { StudioHeader, StudioFooter } from "@/studio/shell";
+import { StudioHeader } from "@/studio/shell";
 import studioCss from "@/studio/studio.css?url";
 import { VisitTracker } from "@/components/visit-tracker";
 import { ProductMotion } from "@/components/product-motion";
@@ -172,6 +173,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
         { rel: "stylesheet", href: studioCss },
         { rel: "stylesheet", href: workspaceCss },
+        { rel: "stylesheet", href: warmGlassCss },
         { rel: "icon", type: "image/png", href: "/favicon.png" },
         { rel: "apple-touch-icon", type: "image/png", href: "/favicon.png" },
       ],
@@ -276,7 +278,6 @@ function RootComponent() {
           <div className="site-content flex flex-1 flex-col">
             <Outlet />
           </div>
-          {!onAdmin && <StudioFooter />}
         </div>
         <Toaster />
         <VisitTracker />

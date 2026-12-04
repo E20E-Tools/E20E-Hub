@@ -1,0 +1,240 @@
+:root:not([data-studio="signal"]):not([data-studio="journal"]) {
+  --ea-paper: #ece6db;
+  --ea-surface: #fffaf2;
+  --ea-ink: #201f1c;
+  --ea-muted: #58534a;
+  --ea-accent: #52401c;
+  --ea-line: #c8bfaf;
+  --ea-wash: #f0e9da;
+  --ea-panel: #262521;
+  --ea-light: #f8d353;
+  --ea-panel-muted: #e3dfd4;
+  --ea-panel-edge: #605b50;
+  --ea-amber: #eabf43;
+  --ea-rule: 22px;
+  --ea-robot-finish: none;
+  /* Warm glass roles: the site header, its current-link chip, the dark card pill, the service
+     band, the stage board, form fields and the focus ring on cards. */
+  --ea-head: #272622f5;
+  --ea-chip: #fff9e8;
+  --ea-pill: #272622;
+  --ea-on-pill: #fff9ec;
+  --ea-card-visual: #ece4d6;
+  --ea-band: #e7ddca;
+  --ea-band-ink: #24221e;
+  --ea-band-muted: #5c5141;
+  --ea-board: #f3ecde;
+  --ea-field: #fffcf8;
+  --ea-field-edge: #807565;
+  --ea-focus: #796121;
+}
+
+/* The shared canvas spans the viewport. Individual reading columns retain their measure. */
+[data-surface] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+}
+:root:not([data-studio="signal"]):not([data-studio="journal"]) [data-surface] {
+  --glass-pane: linear-gradient(135deg, #fffdf8, #f8f2e6);
+  --wg-border: 1px solid #ffffffc7;
+  /* Restated here to beat workspace.css's brand accent on [data-surface="site"]. */
+  --ea-accent: #52401c;
+  /* Light mode keeps shadow alpha under 0.08: the 1px edge separates, the shadow only lifts. */
+  --glass-shadow:
+    inset 0 1px 0 #ffffffe6, 0 1px 3px rgb(53 41 16 / 0.06),
+    0 10px 28px -14px rgb(53 41 16 / 0.07);
+  --ea-on-accent: #fff;
+  background: var(--ea-paper);
+  color: var(--ea-ink);
+}
+@scope (:root:not([data-studio="signal"]):not([data-studio="journal"])) {
+  [data-surface="site"] .s-home {
+    background: transparent;
+  }
+  [data-surface="site"] .nx-head {
+    background: var(--ea-head);
+  }
+  [data-surface="site"] .nx-primary a {
+    border-radius: 999px;
+  }
+  [data-surface="site"]
+    .nx-primary
+    a:is([aria-current], :hover, :focus-visible) {
+    background: var(--ea-chip);
+    color: var(--ea-panel);
+  }
+  [data-surface="site"]
+    .nx-head
+    .nx-actions
+    :is(.s-language, .s-menu, .site-search-trigger) {
+    border-radius: 999px !important;
+  }
+  [data-surface="site"]
+    :is(.nx-product-card, .bx-panel, .s-service-grid > a, [data-slot="card"]) {
+    border: var(--wg-border);
+    border-radius: 24px;
+    background: var(--glass-pane);
+    color: var(--ea-ink);
+    box-shadow: var(--glass-shadow);
+  }
+  [data-surface="site"] .nx-card-visual {
+    background: var(--ea-card-visual);
+  }
+  [data-surface="site"] .nx-card-state,
+  [data-surface="site"] .nx-card-open {
+    border-radius: 999px;
+  }
+  [data-surface="site"] .nx-card-open {
+    background: var(--ea-pill);
+    color: var(--ea-on-pill);
+  }
+  [data-surface="site"] .s-service-band {
+    background: var(--ea-band);
+    color: var(--ea-band-ink);
+  }
+  [data-surface="site"] .s-service-grid :is(p, svg) {
+    color: var(--ea-band-muted);
+  }
+  [data-surface="site"] .s-home > .nx-board {
+    width: 100%;
+    margin-inline: auto;
+    padding: 0;
+    border-radius: 0;
+    overflow: clip;
+    background: var(--ea-board);
+    outline: var(--wg-border);
+    box-shadow: var(--glass-shadow);
+  }
+  .nx-board .ld-digital-bg {
+    background-color: #f5efde;
+  }
+  .nx-board .ld-module[data-robot] {
+    background: #fffcf2;
+    border-color: #b1a48e;
+  }
+  .nx-board .ld-module[data-robot] strong {
+    color: #292720;
+  }
+  .nx-board .ld-module[data-robot] small {
+    color: #554e40;
+  }
+  @supports (backdrop-filter: blur(14px)) {
+    [data-surface="site"] .nx-mega {
+      backdrop-filter: blur(20px);
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .nx-product-card {
+      transition:
+        translate 0.24s ease,
+        box-shadow 0.24s ease;
+    }
+    .nx-product-card:hover {
+      translate: 0 -3px;
+      box-shadow:
+        0 1px 3px rgb(51 42 23 / 0.07),
+        0 14px 32px -10px rgb(51 42 23 / 0.07);
+    }
+  }
+}
+
+:root:not([data-studio="signal"]):not([data-studio="journal"]) [data-surface] {
+  & .nx-head .nx-primary:not(:empty) {
+    border-radius: 999px;
+    background: #ffffff10;
+    box-shadow: inset 0 0 0 1px #ffffff2a;
+  }
+  & .ea-workspace :is(.bx-panel, .bx-empty),
+  & .ea-roadmap-list article,
+  & .ea-contact aside section,
+  & .ea-terms article section,
+  & .ea-dossier .detail-hero,
+  & .ea-about .about-hero,
+  & .ea-workspace .ea-journey-heading,
+  & .ea-journey-intro {
+    background: var(--glass-pane);
+    color: var(--ea-ink);
+    border: var(--wg-border);
+    border-radius: 22px;
+    box-shadow: var(--glass-shadow);
+  }
+  &
+    .ea-workspace
+    :is(
+      input:not([type]),
+      input[type="text"],
+      input[type="email"],
+      textarea,
+      select
+    ) {
+    background-color: var(--ea-field);
+    border-color: var(--ea-field-edge);
+    color: var(--ea-panel);
+  }
+  & :is(.nx-product-card, .bx-panel) :focus-visible {
+    outline: 3px solid var(--ea-focus);
+    outline-offset: 3px;
+  }
+  /* The accent ring is dark brown: 1.5:1 on the dark panels, so focus was invisible there. */
+  /* Form fields had only a 1px ring, and the consent checkboxes the browser's thin default. */
+  &
+    :is(
+      input:not([type="checkbox"], [type="radio"]),
+      textarea,
+      select
+    ):focus-visible,
+  & input:is([type="checkbox"], [type="radio"]):focus-visible {
+    outline: 2px solid var(--ea-accent);
+    outline-offset: 2px;
+  }
+  & :is(.s-enter-hero, .s-enter-tail) :focus-visible {
+    outline-color: var(--ea-light);
+  }
+  /* A focused header link got the same cream chip as the current page; the ring tells them apart. */
+  & .nx-head .nx-primary a:focus-visible {
+    outline: 2px solid var(--ea-light);
+    outline-offset: 2px;
+  }
+
+  & .site-content {
+    min-width: 0;
+    background: var(--ea-paper);
+  }
+  &
+    .site-content
+    > main:is(
+      .library-page,
+      .bx-page,
+      .roadmap-page,
+      .detail-page,
+      .request-shell
+    ) {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: clamp(16px, 3.5vw, 70px);
+    background: var(--ea-paper);
+  }
+  &
+    :is(
+      .about-card,
+      .bx-tracking-card,
+      .ea-auth-panel,
+      .pt-card,
+      [data-slot="card"]
+    ) {
+    background: var(--glass-pane);
+    color: var(--ea-ink);
+    border: var(--wg-border);
+    border-radius: 20px;
+    box-shadow: var(--glass-shadow);
+  }
+  &
+    :is(.ea-workspace, .request-shell, .library-page, .bx-page)
+    :is(textarea, select, input[type="email"], input[type="search"]) {
+    color: var(--ea-ink);
+    background-color: var(--ea-surface);
+    border-color: var(--ea-field-edge);
+  }
+}

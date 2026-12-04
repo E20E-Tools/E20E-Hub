@@ -15,7 +15,7 @@ import {
 import { useLanguage } from "@/lib/language";
 import type { Copy } from "@/lib/copy";
 import { useThemeArt } from "@/themes/use-theme-art";
-import { BrandLogo } from "@/components/brand-logo";
+import { HeaderBrandLogo } from "@/components/brand-logo";
 import {
   readNavigation,
   navigationLabel,
@@ -65,6 +65,7 @@ export function SiteHeader() {
   const art = useThemeArt();
   if (pathname.startsWith("/admin")) return null;
   const settings = localizedSettings(catalog.settings, language);
+  const headerLogo = art.logo(settings.logoUrl);
   const navigation = readNavigation(settings.navigationItems);
   // Hidden menu items and links into switched-off features stay saved but invisible.
   const visibleNavigation = navigation.filter(
@@ -124,13 +125,22 @@ export function SiteHeader() {
             className="site-brand"
             aria-label={settings.displayTitle}
           >
-            {art.logo(settings.logoUrl) ? (
-              <BrandLogo
-                src={art.logo(settings.logoUrl)}
-                width={138}
-                height={40}
-              />
-            ) : null}
+            <HeaderBrandLogo
+              src={settings.logoUrl}
+              storedPath={settings.logoPath}
+              customLogo={
+                art.customLogo ||
+                (headerLogo !== settings.logoUrl ? headerLogo : "")
+              }
+              onDark={[
+                "circuit-core",
+                "e20e-os",
+                "e20e-galaxy",
+                "digital-mashrabiya",
+                "ea-metropolis",
+                "particle-forge",
+              ].includes(art.theme)}
+            />
             <span className="site-brand-text">
               <bdi dir="ltr">{settings.displayTitle}</bdi>
               {settings.tagline ? (

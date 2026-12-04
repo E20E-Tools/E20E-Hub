@@ -171,6 +171,77 @@ suite("Neon backend (live database)", SLOW, () => {
     ).toBe(true);
   });
 
+  it("leaves no public view readable past RLS (every view has security_invoker)", async () => {
+    const { db } = await import("../server/db");
+    const rows = await db()`
+      select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'v'
+        and not coalesce('security_invoker=true' = any(c.reloptions), false)
+        and (has_table_privilege('anon', c.oid, 'SELECT')
+          or has_table_privilege('authenticated', c.oid, 'SELECT'))`;
+    expect(rows.map((r) => r["relname"])).toEqual([]);
+  });
+
+  it("finds no pending migration once setup has run", async () => {
+    const { readMigrationStatus } =
+      await import("@/lib/migration-status.server");
+    expect((await readMigrationStatus())?.pending).toEqual([]);
+  });
+
+  it("limits how long a visitor's or member's statement may run", async () => {
+    const { asRole, ANON } = await import("../server/db");
+    const limit = (auth: typeof ANON) =>
+      asRole(auth, async (tx) => {
+        const rows = await tx.unsafe(
+          "select current_setting('statement_timeout') as t",
+        );
+        return (rows[0] as unknown as { t: string }).t;
+      });
+    expect(await limit(ANON)).toBe("8s");
+    expect(
+      await limit({ role: "authenticated", claims: { role: "authenticated" } }),
+    ).toBe("8s");
+  });
+
+  it("keeps the Archy feedback totals view behind RLS for visitors", async () => {
+    const chat = await admin
+      .from("live_chats")
+      .insert({
+        visitor_id: crypto.randomUUID(),
+        visitor_email: `neon-feedback-${Date.now()}@example.com`,
+      })
+      .select("id")
+      .single();
+    expect(chat.error).toBeNull();
+    const chatId = (chat.data as { id: string }).id;
+    try {
+      const rated = await admin.from("live_chat_messages").insert({
+        chat_id: chatId,
+        sender: "ai",
+        body: "neon feedback test",
+        reply_source: "neon-test",
+        reply_language: "en",
+        helpful: true,
+      });
+      expect(rated.error).toBeNull();
+      const all = await admin
+        .from("archy_feedback_totals")
+        .select("*")
+        .eq("reply_source", "neon-test");
+      expect(all.data).toHaveLength(1);
+      const visitor = await anon
+        .from("archy_feedback_totals")
+        .select("*")
+        .eq("reply_source", "neon-test");
+      expect(
+        visitor.error?.code === "42501" ||
+          (Array.isArray(visitor.data) && visitor.data.length === 0),
+      ).toBe(true);
+    } finally {
+      await admin.from("live_chats").delete().eq("id", chatId);
+    }
+  });
+
   it("runs rpc with the caller's role (the DB-backed rate limiter)", async () => {
     const limited = await admin.rpc("consume_rate_limit", {
       _bucket: "neon-test",
