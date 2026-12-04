@@ -186,6 +186,45 @@ suite("Neon backend (live database)", SLOW, () => {
     ).toBe("8s");
   });
 
+  it("keeps the Archy feedback totals view behind RLS for visitors", async () => {
+    const chat = await admin
+      .from("live_chats")
+      .insert({
+        visitor_id: crypto.randomUUID(),
+        visitor_email: `neon-feedback-${Date.now()}@example.com`,
+      })
+      .select("id")
+      .single();
+    expect(chat.error).toBeNull();
+    const chatId = (chat.data as { id: string }).id;
+    try {
+      const rated = await admin.from("live_chat_messages").insert({
+        chat_id: chatId,
+        sender: "ai",
+        body: "neon feedback test",
+        reply_source: "neon-test",
+        reply_language: "en",
+        helpful: true,
+      });
+      expect(rated.error).toBeNull();
+      const all = await admin
+        .from("archy_feedback_totals")
+        .select("*")
+        .eq("reply_source", "neon-test");
+      expect(all.data).toHaveLength(1);
+      const visitor = await anon
+        .from("archy_feedback_totals")
+        .select("*")
+        .eq("reply_source", "neon-test");
+      expect(
+        visitor.error?.code === "42501" ||
+          (Array.isArray(visitor.data) && visitor.data.length === 0),
+      ).toBe(true);
+    } finally {
+      await admin.from("live_chats").delete().eq("id", chatId);
+    }
+  });
+
   it("runs rpc with the caller's role (the DB-backed rate limiter)", async () => {
     const limited = await admin.rpc("consume_rate_limit", {
       _bucket: "neon-test",
