@@ -38,6 +38,7 @@ REPO=E20E-Tools/ea-hub-selfhost
 CHART=oci://ghcr.io/e20e-tools/charts/ea-hub
 HELM_VERSION=v3.22.1    # installed into ~/.local/bin when helm is missing
 KUBECTL_VERSION=v1.37.3 # same for kubectl
+LOCAL_PATH_VERSION=v0.0.38 # rancher/local-path-provisioner, offered to a cluster without storage
 
 TARGET=${EA_HUB_TARGET:-}
 ADDRESS=${EA_HUB_ADDRESS:-}
@@ -371,6 +372,37 @@ install_tool() { # install_tool kubectl|helm — into $TOOLS, checked against th
   ok "$name installed ($TOOLS/$name)"
 }
 
+storage_class() { # EA-Hub's volumes (database, files, backups) need a StorageClass to be created
+  local defaults all
+  defaults=$(kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}{"\n"}{end}' 2>/dev/null || true)
+  printf '%s\n' "$defaults" | grep -q true && return 0
+  all=$(kubectl get storageclass -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ' || true)
+  if [ -n "$all" ]; then
+    warn "No default StorageClass (there are: $all): the volumes stay Pending. Make one the default, or add --set storage.storageClass=<one of them>."
+    return 0
+  fi
+  # A cluster with no storage at all, such as the "local" cluster inside Rancher's own container.
+  warn "This cluster has no StorageClass: EA-Hub's volumes (database, files, backups) would stay Pending and nothing would start."
+  if [ "$BUNDLED" = 1 ]; then
+    warn "Offline: install a storage provisioner from your internal mirror (for example rancher/local-path-provisioner), then run this again."
+    return 0
+  fi
+  info "local-path-provisioner $LOCAL_PATH_VERSION (Rancher) keeps the volumes on the node's disk, in /opt/local-path-provisioner;"
+  info "it becomes the default StorageClass, and a released volume keeps its data (Retain). One node only: for several nodes use your cloud's or Longhorn."
+  if ! confirm "Install local-path-provisioner as the default StorageClass?"; then
+    warn "Not installed: the volumes stay Pending until the cluster has a default StorageClass."
+    return 0
+  fi
+  if [ "$CHECK" = 1 ]; then info "would: install local-path-provisioner $LOCAL_PATH_VERSION as the default StorageClass"; return 0; fi
+  curl -fsSL "https://raw.githubusercontent.com/rancher/local-path-provisioner/$LOCAL_PATH_VERSION/deploy/local-path-storage.yaml" |
+    sed 's/^reclaimPolicy: Delete$/reclaimPolicy: Retain/' | kubectl apply -f - >/dev/null ||
+    fail "Could not install local-path-provisioner: install a StorageClass, then run this again."
+  kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=true --overwrite >/dev/null
+  kubectl -n local-path-storage rollout status deploy/local-path-provisioner --timeout=180s >/dev/null ||
+    warn "local-path-provisioner is not ready yet: kubectl -n local-path-storage get pods"
+  ok "local-path is the default StorageClass"
+}
+
 kubernetes_target() {
   # The published chart of this release, or the chart of a local copy (--from).
   local CHART_REF
@@ -507,9 +539,7 @@ $NAMESPACE picks them up"
     fi
   fi
   sets+=(--set "appUrl=$url")
-  if ! kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}{"\n"}{end}' 2>/dev/null | grep -q true; then
-    warn "No default StorageClass: the volumes may stay Pending. Set one, or add --set storage.storageClass=… with helm later."
-  fi
+  storage_class
 
   bold "4. Install"
   info "Release $RELEASE, namespace $NAMESPACE, chart $VERSION, address $url"
