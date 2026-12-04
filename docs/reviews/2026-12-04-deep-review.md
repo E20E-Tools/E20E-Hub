@@ -12,7 +12,6 @@ Base: origin/main 978f949. Severity: H high, M medium, L low. V = verified, U = 
 - S4 [L][V] CSP `connect-src` lists `https://api.groq.com`, but only the server calls Groq (ai-settings.functions.ts, recommend.server.ts); the browser never does (src/lib/security-headers.ts:16). Unneeded allowance.
 - OK: all ~80 admin server functions call `requireAdmin` on the server (script scan of 111 createServerFn; the two auth-only ones are `getAdminAccess` and `getMyArchySummary`). Cron routes use a constant-time bearer check (live: 401 without it). Live headers: CSP with per-response nonce, HSTS, X-Frame-Options DENY, nosniff. Storage: path sanitised, HMAC-signed URLs, `nosniff` + sandbox CSP, SVG forced to download. AI base URL is an exact host allow-list with redirects refused. `bun audit`: no vulnerabilities in 757 packages. Raw HTML sinks: only Mermaid SVG in the admin tab and three static bootstrap scripts.
 
-
 ## Code quality
 
 Baseline on origin/main 978f949 (before any change of this review): `tsc` passes; `eslint .` reports 32 errors + 48 warnings; vitest 1 failed, 1092 passed, 11 skipped (136 files).
@@ -26,6 +25,7 @@ Baseline on origin/main 978f949 (before any change of this review): `tsc` passes
 ## Design, colour and consistency
 
 Static:
+
 - D1 [M][V] 362 distinct raw hex colours (812 uses) in 31 CSS files / 24,884 lines. Stage themes owning a palette is expected, but the two newest core layers hard-code one-off values instead of tokens: src/studio/warm-glass.css has 42 hex values in 86 lines (`#272622f5`, `#fff9e8`, `#e7ddca`, `#5c5141`, `#807565`, `#796121`…), src/studio/workspace.css 59 (51 distinct). Proposal: name them as `--ea-*` tokens.
 - D2 [L][V] `--glass-edge` and `--glass-shadow` have two incompatible meanings: a colour and an inset shadow in src/styles.css:176-178, a full `1px solid …` border shorthand and a two-part shadow in src/studio/warm-glass.css:17-18. Latent today (`.product-card { border: 1px solid var(--glass-edge) }` at styles.css:774 is not rendered by any component), but any rule that uses the token as a colour inside `[data-surface]` loses its border.
 - D3 [L][V] `--ea-accent` is set twice in warm-glass.css with two near-identical values (`#51401b` line 3, `#52401c` line 19).
@@ -33,6 +33,7 @@ Static:
 - D5 [L][V] Two accent systems on one screen: the active stage theme (transformation-board) paints primary buttons and heading underlines with a blue → cyan → violet gradient (`#2456e0, #0b7fb0, #6d3fd8`), while the warm glass layer uses a brown accent (`--ea-accent #52401c`) for selected cards, checks and focus rings, and dark pills (`#272622`) for card actions. The admin console keeps a third hue (green 160). Taste-level: proposal only.
 
 Measured in the browser (local dev server from this worktree, active theme transformation-board, light mode; Arabic RTL and English LTR; widths 375 and ~540px; 27 public routes; script walks every visible text node and composes the real background):
+
 - No horizontal overflow on any route at 375px. One `h1` per page, no skipped heading levels, no unnamed buttons or links, no unlabeled inputs (the `website` field is a correctly hidden honeypot), no image without `alt`. Skip link present and first in tab order.
 - Text contrast passes WCAG AA everywhere except A1. Disabled buttons at 50% opacity (3.06:1) are exempt as inactive controls.
 - A1 [M][V] Primary gradient button: white text on the middle stop `#0b7fb0` is 4.49:1 (needs 4.5). Seen on /support, /enterprise-services/request, /product/* ("Open the tool"), AR and EN. Source: src/themes/transformation-board/theme.css (4 places). `#0b7cab` gives 4.68:1 with no visible change.
@@ -51,13 +52,28 @@ Measured in the browser (local dev server from this worktree, active theme trans
 - Only the active stage theme (transformation-board) was seen in the browser. The other 16 themes were checked statically only; the legacy-to-digital size change (Q2) was not seen rendered.
 - The admin console was reviewed in code and tests only. Its sign-in page was measured; the inside was not opened in the browser.
 - Dark mode does not exist (the site is light-only by design, guarded by a test).
-- The statement-timeout fix (S1) is covered by a unit test of the SQL that `asRole` sends. The integration assertion added for it needs a real PostgreSQL and has not run: Docker is not running on this machine and GitHub Actions is stopped.
+- GitHub Actions is stopped (billing), so the `test` check on these pull requests fails in seconds without running. Every suite was run locally instead, the integration tests against a throwaway PostgreSQL 16 prepared by `scripts/neon/setup.mjs`.
 
-## Fixed in this review
+## Outcome (all merged, live on www.e20e.tools)
 
-- Security branch `review/security-hardening`: S1, S3, S4, each with a test.
-- Quality branch `review/deep-audit`: Q1 (7 of 8 files; `src/components/archy-guide.tsx` is left alone because the main checkout has uncommitted edits to it, so one lint error remains), Q2, A1, A2, A3 (the fixed `rem` labels only; the `max(Npx, …)` floors of the scaled board are a proposal), A5. The 12px guard test now also reads `rem` sizes.
+| Finding                                     | Pull request | Notes                                                                                                                                                                         |
+| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1, Q2, A1, A2, A3 (fixed `rem` labels), A5 | #38          | Q1 in 7 of 8 files; see "Still open".                                                                                                                                         |
+| S1, S3, S4                                  | #39          | S1's integration assertion ran on a real PostgreSQL before merging.                                                                                                           |
+| Q3 (part)                                   | #40          | Removed CSS rules that can never match.                                                                                                                                       |
+| S2                                          | #41          | Migration 0093, applied to production Neon and verified: a visitor gets 403 on the view.                                                                                      |
+| D1, D2, D3                                  | #42          | Warm glass colours named as `--ea-*` tokens; the border token renamed `--wg-border`; one `--ea-accent`.                                                                       |
+| A3 remainder, A4, A6, A7                    | #43          | Sub-12px floors raised to 12px (one decorative glyph exempt); the 12px guard reads `max()`/`clamp()` floors. Archy docks on the left in Arabic. Header and field focus rings. |
+| D4                                          | #44          | Light-mode shadow alpha under 0.08.                                                                                                                                           |
+| S2 guard                                    | #45          | Tests fail if any public view is left without `security_invoker`, in the migrations or in the live catalog.                                                                   |
+| Migration drift                             | #46          | The admin health panel warns when the database is behind the migrations shipped with the release.                                                                             |
+| CSS formatting                              | #47          | Three stylesheets formatted (built CSS byte-identical); a test keeps every stylesheet formatted.                                                                              |
 
-## Proposals (need a decision, not done)
+D5 (two accent systems) was reviewed and kept by decision: no change.
 
-S2 (database change), Q3 (dead CSS), D1–D5 (tokens, shadows, one accent), A3 remainder (25 sub-12px floors in scaled stage art), A4 (launcher position in Arabic), A6, A7.
+## Still open
+
+- `src/components/archy-guide.tsx`: one `prettier/prettier` lint error, and `src/components/atlas-puppet.css` is skipped by the stylesheet formatting test. Both wait for the uncommitted launcher work in the main checkout. Once it lands, run `eslint --fix` and `prettier --write` on them and remove atlas-puppet.css from `PENDING` in `src/test/css-format.test.ts`.
+- Q3 remainder: the heuristic scan still finds about 40% of the class names in `src/styles.css` with no visible use. It needs its own pull request with visual checks.
+- GitHub Actions stays stopped until billing is restored, so CI does not run.
+- MFA for admin accounts: postponed.
