@@ -506,6 +506,9 @@ spec:
                 secretKeyRef:
                   name: ea-hub
                   key: app-db-password
+            # Named in the log while there is no admin yet (the /setup link).
+            - name: APP_URL
+              value: "http://ea-hub.local"
             - name: ADMIN_EMAIL
               value: "admin@example.com"
             - name: ADMIN_PASSWORD

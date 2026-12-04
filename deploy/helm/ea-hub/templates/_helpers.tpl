@@ -193,6 +193,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: APP_DB_USER
   value: eahub_app
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "APP_DB_PASSWORD" "key" "app-db-password") }}
+{{- if not (include "ea-hub.tunnel" .) }}
+# Named in the log while there is no admin yet (the /setup link).
+- name: APP_URL
+  value: {{ .Values.appUrl | trimSuffix "/" | quote }}
+{{- end }}
 - name: ADMIN_EMAIL
   value: {{ .Values.admin.email | quote }}
 {{ include "ea-hub.secretEnv" (dict "root" . "name" "ADMIN_PASSWORD" "key" "admin-password" "optional" true) }}
