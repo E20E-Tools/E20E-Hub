@@ -56,24 +56,24 @@ Measured in the browser (local dev server from this worktree, active theme trans
 
 ## Outcome (all merged, live on www.e20e.tools)
 
-| Finding                                     | Pull request | Notes                                                                                                                                                                         |
-| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1, Q2, A1, A2, A3 (fixed `rem` labels), A5 | #38          | Q1 in 7 of 8 files; see "Still open".                                                                                                                                         |
-| S1, S3, S4                                  | #39          | S1's integration assertion ran on a real PostgreSQL before merging.                                                                                                           |
-| Q3 (part)                                   | #40          | Removed CSS rules that can never match.                                                                                                                                       |
-| S2                                          | #41          | Migration 0093, applied to production Neon and verified: a visitor gets 403 on the view.                                                                                      |
-| D1, D2, D3                                  | #42          | Warm glass colours named as `--ea-*` tokens; the border token renamed `--wg-border`; one `--ea-accent`.                                                                       |
-| A3 remainder, A4, A6, A7                    | #43          | Sub-12px floors raised to 12px (one decorative glyph exempt); the 12px guard reads `max()`/`clamp()` floors. Archy docks on the left in Arabic. Header and field focus rings. |
-| D4                                          | #44          | Light-mode shadow alpha under 0.08.                                                                                                                                           |
-| S2 guard                                    | #45          | Tests fail if any public view is left without `security_invoker`, in the migrations or in the live catalog.                                                                   |
-| Migration drift                             | #46          | The admin health panel warns when the database is behind the migrations shipped with the release.                                                                             |
-| CSS formatting                              | #47          | Three stylesheets formatted (built CSS byte-identical); a test keeps every stylesheet formatted.                                                                              |
+| Finding                                     | Pull request | Notes                                                                                                                                                                               |
+| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1, Q2, A1, A2, A3 (fixed `rem` labels), A5 | #38          | Q1 in 7 of 8 files; see "Still open".                                                                                                                                               |
+| S1, S3, S4                                  | #39          | S1's integration assertion ran on a real PostgreSQL before merging.                                                                                                                 |
+| Q3 (part)                                   | #40          | Removed CSS rules that can never match.                                                                                                                                             |
+| S2                                          | #41          | Migration 0093, applied to production Neon and verified: a visitor gets 403 on the view.                                                                                            |
+| D1, D2, D3                                  | #42          | Warm glass colours named as `--ea-*` tokens; the border token renamed `--wg-border`; one `--ea-accent`.                                                                             |
+| A3 remainder, A4, A6, A7                    | #43          | Sub-12px floors raised to 12px (one decorative glyph exempt); the 12px guard reads `max()`/`clamp()` floors. Archy docks on the left in Arabic. Header and field focus rings.       |
+| D4                                          | #44          | Light-mode shadow alpha under 0.08.                                                                                                                                                 |
+| S2 guard                                    | #45          | Tests fail if any public view is left without `security_invoker`, in the migrations or in the live catalog.                                                                         |
+| Migration drift                             | #46          | The admin health panel warns when the database is behind the migrations shipped with the release.                                                                                   |
+| CSS formatting                              | #47          | Three stylesheets formatted (built CSS byte-identical); a test keeps every stylesheet formatted.                                                                                    |
+| Q3 (rest)                                   | #49          | Removed the dead selectors left inside live rules (kept when inside `:not()` or when removing would lower an `:is()` group's specificity); no computed-style change in the browser. |
 
 D5 (two accent systems) was reviewed and kept by decision: no change.
 
 ## Still open
 
 - `src/components/archy-guide.tsx`: one `prettier/prettier` lint error, and `src/components/atlas-puppet.css` is skipped by the stylesheet formatting test. Both wait for the uncommitted launcher work in the main checkout. Once it lands, run `eslint --fix` and `prettier --write` on them and remove atlas-puppet.css from `PENDING` in `src/test/css-format.test.ts`.
-- Q3 remainder: the heuristic scan still finds about 40% of the class names in `src/styles.css` with no visible use. It needs its own pull request with visual checks.
 - GitHub Actions stays stopped until billing is restored, so CI does not run.
 - MFA for admin accounts: postponed.
