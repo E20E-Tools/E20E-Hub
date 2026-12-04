@@ -21,6 +21,19 @@ FROM oven/bun:${BUN_VERSION} AS bun
 # the same rclone as the compose "offsite" service and the Helm chart's backup.offsite.
 FROM rclone/rclone:1.76.0 AS rclone
 
+# Debian's latest OpenSSL security update. The distroless base is rebuilt on Google's schedule,
+# so a fixed libssl3t64 can sit in trixie-security for days before it reaches the base (the
+# release scan then fails on it). This takes the current package from trixie-security and lays
+# it over the runtime, with its dpkg record so scanners read the real version. When the base
+# already has the newest build, it replaces the files with the same ones.
+FROM node:${NODE_VERSION}-trixie-slim AS openssl
+RUN set -eu; apt-get update; cd /tmp; apt-get download libssl3t64; \
+    deb=$(ls libssl3t64_*.deb); dpkg-deb -x "$deb" /out; \
+    mkdir -p /out/var/lib/dpkg/status.d; \
+    dpkg-deb -f "$deb" > /out/var/lib/dpkg/status.d/libssl3t64; \
+    (cd /out && find usr -type f -exec md5sum {} +) > /out/var/lib/dpkg/status.d/libssl3t64.md5sums; \
+    rm -rf /var/lib/apt/lists/*
+
 # ---------- build ----------
 FROM node:${NODE_VERSION}-trixie-slim AS build
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
@@ -78,6 +91,7 @@ COPY --from=build --chown=1000:0 /app/local-backend/semantic.mjs ./local-backend
 COPY --from=build --chown=1000:0 /app/local-backend/node_modules ./local-backend/node_modules
 COPY --from=build --chown=1000:0 /app/.local/models ./.local/models
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+COPY --from=openssl /out/ /
 
 # Group 0 + group-writable: also runs under OpenShift's random user IDs (always in group 0).
 COPY --from=build --chown=1000:0 /out/data /data
