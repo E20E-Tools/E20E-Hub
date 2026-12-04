@@ -163,25 +163,47 @@ if ($installed) {
   if ($line) { $current = $line.Matches[0].Groups[1].Value }
   Title "2. EA-Hub is installed in ${Dir}: updating it"
   if ($current -eq $Version) {
-    # Running again after the containers were removed (-Uninstall keeps .env and the data, as
-    # does deleting them in Docker Desktop): start it again with its data, as install.sh does.
-    Push-Location $Dir
-    try { $running = (docker compose ps -q 2>$null | Out-String).Trim() } finally { Pop-Location }
-    if ($running) { Ok "Already on ${Version}: nothing to do."; exit 0 }
-    if ($Check) { Say "would: start EA-Hub $Version again with its data"; exit 0 }
-    Say "EA-Hub $Version is installed but not running: starting it again with its data"
+    # Same release: bring the running installation in line with it, and change only what differs.
+    #  - a newer image under the same tag (a security rebuild, postgres:16-alpine…) is downloaded;
+    #  - docker compose recreates only the containers whose image or settings (.env) changed;
+    #  - containers that were stopped or removed (Docker Desktop, -Uninstall keeps .env and the
+    #    data) are started again with their data.
+    if ($Check) { Say "would: download newer images of $Version if there are any, then start or recreate only the containers whose image or settings changed"; exit 0 }
+    Say "EA-Hub $Version is installed: looking for newer images and changed settings"
+    $state = { # service -> "id state" of every container of this installation
+      $m = @{}
+      docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>$null | ForEach-Object {
+        $p = "$_".Trim() -split '\s+'
+        if ($p.Count -ge 3) { $m[$p[0]] = "$($p[1]) $($p[2])" }
+      }
+      $m
+    }
+    $changes = @()
     Push-Location $Dir
     try {
-      # Only the images not here yet; a dropped download is tried again.
+      $before = & $state
+      # A dropped download is tried again; offline (no registry), the images here are used.
+      $pulled = $false
       for ($try = 1; $try -le 4; $try++) {
-        docker compose pull -q --policy missing
-        if ($LASTEXITCODE -eq 0) { break }
+        docker compose pull -q
+        if ($LASTEXITCODE -eq 0) { $pulled = $true; break }
         if ($try -lt 4) { Say "The download failed; trying again in $($try * 10) s ($try/4)..."; Start-Sleep -Seconds ($try * 10) }
       }
+      if (-not $pulled) { Warn "Could not look for newer images (offline?): the images on this computer are used." }
       Compose up -d --remove-orphans
+      $after = & $state
+      foreach ($svc in ($after.Keys | Sort-Object)) {
+        $id, $st = $after[$svc] -split ' '
+        if ($st -ne 'running') { continue } # one-off steps (migrate, backup before migrate)
+        if (-not $before.ContainsKey($svc)) { $changes += "$svc (started)" }
+        elseif (($before[$svc] -split ' ')[0] -ne $id) { $changes += "$svc (updated)" }
+        elseif (($before[$svc] -split ' ')[1] -ne 'running') { $changes += "$svc (started)" }
+      }
     } finally { Pop-Location }
     $url = Select-String -Path $envFile -Pattern "^APP_URL='?([^']*)'?$" | Select-Object -First 1
-    Ok "EA-Hub is running again$(if ($url) { ': ' + $url.Matches[0].Groups[1].Value })."
+    $at = $(if ($url) { ': ' + $url.Matches[0].Groups[1].Value } else { '' })
+    if ($changes) { Ok "EA-Hub $Version is running$at"; Say "changed: $($changes -join ', ')" }
+    else { Ok "Already on ${Version} and nothing new: no container changed$at" }
     exit 0
   }
   Say "Installed: $(if ($current) { $current } else { 'unknown' }), new: $Version (your settings are kept; a backup is taken first)"

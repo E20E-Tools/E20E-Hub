@@ -270,12 +270,30 @@ Kept: the data (Docker volumes) and $DIR with its backups; installing again pick
     else
       as_root bash "$DIR/update.sh" --yes --version "$TAG"
     fi
-    # Running again after --uninstall (which keeps everything but the containers): start it.
-    if [ -z "$(cd "$DIR" && as_root docker compose ps -q 2>/dev/null)" ]; then
-      info "Starting EA-Hub again with its data"
-      (cd "$DIR" && as_root docker compose up -d --remove-orphans)
-      ok "EA-Hub is running again."
-    fi
+    # The installation in line with its release, changing only what differs: a newer image under
+    # the same tag is downloaded, docker compose recreates only the containers whose image or
+    # settings (.env) changed, and containers stopped or removed (--uninstall keeps everything
+    # but the containers) start again with their data.
+    local before after changes="" svc id st b try
+    before=$(cd "$DIR" && as_root docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>/dev/null || true)
+    for try in 1 2 3 4; do
+      (cd "$DIR" && as_root docker compose pull -q) && break
+      if [ "$try" -lt 4 ]; then info "The download failed; trying again in $((try * 10)) s ($try/4)…"; sleep $((try * 10))
+      else warn "Could not look for newer images (offline?): the images on this server are used."; fi
+    done
+    (cd "$DIR" && as_root docker compose up -d --remove-orphans) || fail "docker compose up failed: see docker compose logs in $DIR"
+    after=$(cd "$DIR" && as_root docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>/dev/null || true)
+    while read -r svc id st; do
+      [ -n "$svc" ] && [ "$st" = running ] || continue # one-off steps (migrate, backup before migrate)
+      b=$(printf '%s\n' "$before" | awk -v s="$svc" '$1 == s { print $2, $3 }')
+      if [ -z "$b" ]; then changes="$changes $svc(started)"
+      elif [ "${b%% *}" != "$id" ]; then changes="$changes $svc(updated)"
+      elif [ "${b#* }" != running ]; then changes="$changes $svc(started)"; fi
+    done <<EOF
+$after
+EOF
+    if [ -n "$changes" ]; then ok "EA-Hub is running; changed:$changes"
+    else ok "Nothing new: no container changed."; fi
     return
   fi
   if ls "$DIR"/instances/*/.env >/dev/null 2>&1; then
