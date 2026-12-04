@@ -216,6 +216,10 @@ services:
     restart: unless-stopped
     init: true
     command: ["node", "selfhost/scripts/cron.mjs"]
+    # The image's health check asks the web server, which this container does not run: without
+    # this it shows as "unhealthy" in Docker Desktop. A stopped scheduler restarts (above).
+    healthcheck:
+      disable: true
     environment:
       CRON_SECRET: ${CRON_SECRET}
       JOB_BASE_URL: http://app:3000
