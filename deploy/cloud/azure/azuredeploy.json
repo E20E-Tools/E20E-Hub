@@ -26,7 +26,7 @@
     },
     "image": {
       "type": "string",
-      "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.14",
+      "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.15",
       "metadata": {
         "description": "Container image of EA-Hub."
       }
