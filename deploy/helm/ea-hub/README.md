@@ -46,7 +46,8 @@ helm install ea-hub ea-hub/ea-hub -n ea-hub --create-namespace --set appUrl=… 
 
 | Value | Default | Meaning |
 |---|---|---|
-| `appUrl` | `http://ea-hub.local` | Public address, with no trailing slash. **Set this.** |
+| `appUrl` | `http://ea-hub.local` | Public address, with no trailing slash. **Set this.** Empty = `tunnel.enabled`. |
+| `tunnel.enabled` | `false` | A public link with no domain (for trials): a Cloudflare quick tunnel gives the site a random `https://<words>.trycloudflare.com` address, which changes when the tunnel pod restarts. The install notes show where to find it. |
 | `admin.email` / `admin.password` | empty | First admin. The password is generated if empty. |
 | `ingress.enabled`, `ingress.host`, `ingress.tls`, `ingress.className` | off | Ingress |
 | `openshift.enabled` | `false` | OpenShift mode: Route, no fixed UIDs, and the Debian postgres image |

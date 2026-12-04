@@ -5,7 +5,13 @@ import { hkdfSync, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node
  * The one-time code that creates the first admin in the browser (/setup), derived from
  * APP_ENCRYPTION_KEY. Same as setupCode() in src/selfhost/server/first-run.ts (a test checks).
  */
-export function setupCode(root = process.env.APP_ENCRYPTION_KEY?.trim() ?? "") {
+export function setupCode(root) {
+  if (root === undefined) {
+    // A code chosen by the deployment (SETUP_CODE; the Helm chart generates one) wins.
+    const chosen = (process.env.SETUP_CODE ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+    if (chosen.length >= 16) return chosen.match(/.{1,4}/g).join("-");
+    root = process.env.APP_ENCRYPTION_KEY?.trim() ?? "";
+  }
   if (root.length < 32) return "";
   const bytes = Buffer.from(hkdfSync("sha256", root, "ea-hub-selfhost", "first-run-setup-code", 10));
   const bits = [...bytes].map((b) => b.toString(2).padStart(8, "0")).join("");

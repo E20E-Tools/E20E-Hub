@@ -1,11 +1,11 @@
 # Rancher Apps & Marketplace install form.
 questions:
   - variable: appUrl
-    label: Site address
-    description: "Address people open in the browser, e.g. https://hub.example.com (no trailing slash)"
+    label: Site address (optional)
+    description: "Address people open in the browser, e.g. https://hub.example.com (no trailing slash). Leave empty for an automatic public link: a Cloudflare quick tunnel gives the site a random https://<words>.trycloudflare.com address (for trials; it changes when the tunnel pod restarts). The end of the install shows where to find it and the setup code for the first admin."
     type: string
-    required: true
-    default: "https://hub.example.com"
+    required: false
+    default: ""
     group: General
 
   - variable: ingress.enabled
