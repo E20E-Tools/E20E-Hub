@@ -11,7 +11,7 @@
 //     the Secret is put back), then restarts the web Deployment so the app signs in with them;
 //   - records the result. The passwords are never logged, shown or stored anywhere else.
 // Environment: DB_HOST, DB_PORT, DB_NAME, DB_SSLMODE, POSTGRES_USER, APP_DB_USER, NAMESPACE,
-// SECRET_NAME, WEB_DEPLOYMENT; NODE_EXTRA_CA_CERTS = the ServiceAccount's ca.crt.
+// RELEASE_OBJECT (the name of the release Secret), WEB_DEPLOYMENT; NODE_EXTRA_CA_CERTS = the ServiceAccount's ca.crt.
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
@@ -19,7 +19,7 @@ import postgres from "postgres";
 const SA = "/var/run/secrets/kubernetes.io/serviceaccount";
 const API = `https://${process.env.KUBERNETES_SERVICE_HOST || "kubernetes.default.svc"}:${process.env.KUBERNETES_SERVICE_PORT || "443"}`;
 const NAMESPACE = process.env.NAMESPACE;
-const SECRET = process.env.SECRET_NAME;
+const OBJECT = process.env.RELEASE_OBJECT;
 const WEB = process.env.WEB_DEPLOYMENT;
 const ADMIN = process.env.POSTGRES_USER || "postgres";
 const APP = process.env.APP_DB_USER || "eahub_app";
@@ -46,7 +46,7 @@ async function kube(method, path, body) {
   if (!r.ok) throw new Error(`Kubernetes ${method} ${path}: ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.json();
 }
-const secretPath = () => `/api/v1/namespaces/${NAMESPACE}/secrets/${SECRET}`;
+const secretPath = () => `/api/v1/namespaces/${NAMESPACE}/secrets/${OBJECT}`;
 const readSecret = async () => (await kube("GET", secretPath())).data ?? {};
 const patchSecret = (data) => kube("PATCH", secretPath(), { data });
 
@@ -104,7 +104,7 @@ async function finish(sql, id, status, detail) {
 
 async function change(sql, id) {
   const before = await readSecret();
-  if (!before[KEYS.admin] || !before[KEYS.app]) throw new Error(`Secret ${SECRET} lacks ${KEYS.admin} or ${KEYS.app}`);
+  if (!before[KEYS.admin] || !before[KEYS.app]) throw new Error(`the release Secret lacks ${KEYS.admin} or ${KEYS.app}`);
   const next = {
     [KEYS.admin]: b64(newPassword()),
     [KEYS.app]: b64(newPassword()),
@@ -164,13 +164,13 @@ async function round() {
   }
 }
 
-for (const name of ["NAMESPACE", "SECRET_NAME", "WEB_DEPLOYMENT", "DB_HOST"]) {
+for (const name of ["NAMESPACE", "RELEASE_OBJECT", "WEB_DEPLOYMENT", "DB_HOST"]) {
   if (!process.env[name]) {
     console.error(`[db-password] ${name} is not set`);
     process.exit(1);
   }
 }
-log(`watching for requests (Secret ${SECRET}, Deployment ${WEB})`);
+log("watching for requests from the admin panel");
 for (;;) {
   await round().catch((e) => log(`round failed: ${e.message}`));
   await new Promise((r) => setTimeout(r, 15_000));

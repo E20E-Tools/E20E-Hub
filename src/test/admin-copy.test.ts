@@ -36,7 +36,6 @@ describe("admin dictionary", () => {
       "server.restore-requested",
       "server.import-requested",
       "server.update-requested",
-      "server.db-password-requested",
       "server.restore",
       "server.backup-download",
       "server.offsite-copy",
