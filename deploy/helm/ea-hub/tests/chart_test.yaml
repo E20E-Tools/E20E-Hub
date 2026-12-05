@@ -338,6 +338,32 @@ tests:
     asserts:
       - failedTemplate: {}
 
+  - it: the database container meets Pod Security "restricted" off OpenShift
+    template: templates/postgres.yaml
+    documentIndex: 1
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation", value: false }
+      - equal: { path: "spec.template.spec.containers[0].securityContext.capabilities.drop", value: [ALL] }
+      - equal: { path: spec.template.spec.securityContext.runAsUser, value: 70 }
+
+  - it: the backup runs as the web app's user, not root
+    template: templates/backup.yaml
+    documentIndex: 2
+    asserts:
+      - isKind: { of: CronJob }
+      - equal: { path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser, value: 1000 }
+      - equal: { path: spec.jobTemplate.spec.template.spec.securityContext.runAsNonRoot, value: true }
+      - equal: { path: "spec.jobTemplate.spec.template.spec.containers[0].securityContext.capabilities.drop", value: [ALL] }
+
+  - it: backup.runAsRoot keeps the old root backup
+    template: templates/backup.yaml
+    documentIndex: 2
+    set:
+      backup.runAsRoot: true
+    asserts:
+      - notExists: { path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser }
+      - notExists: { path: "spec.jobTemplate.spec.template.spec.containers[0].securityContext" }
+
   - it: a named Cloudflare Tunnel (tunnel.token) runs cloudflared with the token from the Secret
     template: templates/tunnel.yaml
     set:

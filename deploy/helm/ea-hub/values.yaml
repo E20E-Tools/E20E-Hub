@@ -254,6 +254,10 @@ cron:
 # Daily database + uploads backup to its own volume (built-in PostgreSQL or external).
 backup:
   enabled: true
+  # -- The backup runs as the web app's user (1000), as Pod Security "restricted" requires.
+  # true = as root, as before 1.6.17: only for a backups volume that user cannot write to (a
+  # volume type that ignores fsGroup, such as some NFS shares, with folders made by root).
+  runAsRoot: false
   # Encrypt every backup (database dump and files) with a public key before it is stored or
   # copied offsite. Create the key pair with:
   #   docker run --rm ghcr.io/e20e-tools/ea-hub-selfhost node selfhost/scripts/backup-crypt.mjs keygen

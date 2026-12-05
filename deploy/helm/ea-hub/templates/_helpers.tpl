@@ -215,10 +215,10 @@ capabilities:
   drop: ["ALL"]
 {{- end -}}
 
-{{/* OpenShift (restricted-v2 SCC / Pod Security "restricted"): images that run under the
-random UID it assigns get the full restricted container settings. Off OpenShift the postgres
-images start as root to switch to their own user, so they keep their defaults there. */}}
-{{- define "ea-hub.openshiftContainerSecurity" -}}
+{{/* Pod Security "restricted" (and OpenShift's restricted-v2 SCC) for the postgres-image
+containers (database, backup): they run as a non-root user from the start, so they need no
+privilege and no capability. */}}
+{{- define "ea-hub.restrictedContainerSecurity" -}}
 securityContext:
   runAsNonRoot: true
   {{- include "ea-hub.containerSecurity" . | nindent 2 }}
@@ -315,6 +315,14 @@ template:
   spec:
     restartPolicy: Never
     securityContext:
+      {{- if and (not .Values.openshift.enabled) (not (dig "runAsRoot" false .Values.backup)) }}
+      # The web app's user: it shares the uploads and backups volumes, and no step needs root
+      # (Pod Security "restricted"). On OpenShift the SCC assigns the user.
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+      fsGroup: 1000
+      {{- end }}
       seccompProfile:
         type: RuntimeDefault
     {{- if or (and (include "ea-hub.fileStorage" .) (eq .Values.storage.accessMode "ReadWriteOnce")) (include "ea-hub.backupsInWeb" .) }}
@@ -340,7 +348,7 @@ template:
         # hook runs before Helm updates the script's ConfigMap, so it uses "now", which every
         # earlier backup.sh knows, and never waits on a restore test.
         command: ["/bin/sh", "/backup/backup.sh", {{ if .hookRun }}"now"{{ else }}"scheduled"{{ end }}]
-        {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 8 }}{{- end }}
+        {{- if not (dig "runAsRoot" false .Values.backup) }}{{- include "ea-hub.restrictedContainerSecurity" . | nindent 8 }}{{- end }}
         env:
           - name: PGHOST
             value: {{ include "ea-hub.dbHost" . | quote }}
@@ -384,12 +392,12 @@ template:
           - name: backups
             mountPath: /backups
         securityContext:
-          {{- if not .Values.openshift.enabled }}
-          # Same user as the backup step (the postgres image runs as root), so it can replace
-          # the plain files. On OpenShift every container of the pod gets the same random UID.
+          {{- if and (not .Values.openshift.enabled) (dig "runAsRoot" false .Values.backup) }}
+          # Same user as the backup step (root, backup.runAsRoot), so it can replace the plain files.
           runAsUser: 0
           runAsNonRoot: false
           {{- else }}
+          # The pod's user, as the backup step: it replaces the plain files that step wrote.
           runAsNonRoot: true
           {{- end }}
           {{- include "ea-hub.containerSecurity" . | nindent 10 }}
@@ -402,7 +410,7 @@ template:
       - name: offsite
         image: {{ $offsite.image }}
         command: ["rclone"]
-        {{- if .Values.openshift.enabled }}{{- include "ea-hub.openshiftContainerSecurity" . | nindent 8 }}{{- end }}
+        {{- if not (dig "runAsRoot" false .Values.backup) }}{{- include "ea-hub.restrictedContainerSecurity" . | nindent 8 }}{{- end }}
         args:
           - copy
           - /backups

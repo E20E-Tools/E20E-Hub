@@ -28,8 +28,13 @@ for doc in yaml.safe_load_all(open(sys.argv[1], encoding="utf-8")):
             errors.append(f"{where}: allowPrivilegeEscalation must be false")
         if "ALL" not in ((sc.get("capabilities") or {}).get("drop") or []):
             errors.append(f"{where}: capabilities.drop must include ALL")
-        if not (sc.get("runAsNonRoot") or psc.get("runAsNonRoot")):
+        # The container's own value wins over the pod's (false there undoes the pod's true).
+        nonroot = sc["runAsNonRoot"] if "runAsNonRoot" in sc else psc.get("runAsNonRoot")
+        if nonroot is not True:
             errors.append(f"{where}: runAsNonRoot must be true")
+        user = sc["runAsUser"] if "runAsUser" in sc else psc.get("runAsUser")
+        if user == 0:
+            errors.append(f"{where}: runAsUser must not be 0")
         seccomp = (sc.get("seccompProfile") or psc.get("seccompProfile") or {}).get("type")
         if seccomp not in ("RuntimeDefault", "Localhost"):
             errors.append(f"{where}: seccompProfile must be RuntimeDefault")
