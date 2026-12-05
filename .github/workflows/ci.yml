@@ -883,7 +883,7 @@ jobs:
           secret=$(sudo sed -n "s/^CRON_SECRET='\{0,1\}\([^']*\)'\{0,1\}$/\1/p" .env)
           test ${#secret} -ge 6
           echo "planted $secret" | sudo tee -a /var/log/ea-hub-update.log >/dev/null
-          sudo ./selfhost/scripts/diagnostics.sh | tee diag.log
+          sudo ./selfhost/scripts/diagnostics.sh
           f=$(sudo sh -c 'ls ea-hub-diagnostics-*.txt' | head -1)
           sudo grep -q 'planted \[CRON_SECRET removed\]' "$f"
           sudo grep -q '===== containers =====' "$f"
@@ -891,7 +891,8 @@ jobs:
           # No value of .env (6+ characters, except the plain settings) anywhere in it.
           sudo awk -F= '/^[A-Z_]+=/ { v = substr($0, index($0, "=") + 1); gsub(/^'\''|'\''$/, "", v); if (length(v) >= 6 && $1 !~ /^(EA_HUB_IMAGE|APP_URL|CADDY_HOST|POSTGRES_DB|COMPOSE_PROFILES|TLS_ISSUER|EA_HUB_PLATFORM|EA_HUB_INSTANCE|STORAGE_BACKEND)$/) print v }' .env > /tmp/vals
           while IFS= read -r v; do if sudo grep -qF -- "$v" "$f"; then echo "a value of .env is in the file"; exit 1; fi; done < /tmp/vals
-          sudo rm -f "$f" /tmp/vals      - name: Second run updates instead
+          sudo rm -f "$f" /tmp/vals
+      - name: Second run updates instead
         run: |
           sudo bash deploy/install.sh --yes --target docker --check | tee second.log
           grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
