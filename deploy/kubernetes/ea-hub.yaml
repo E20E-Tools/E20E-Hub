@@ -99,7 +99,18 @@ data:
     ' ' '))"
         return 0
       fi
-      pg_restore --no-owner --no-privileges --dbname="$tmp" "$dir/database.dump" 2>/tmp/verify.err || true
+      if imported "$name"; then
+        # Uploaded: this site's own tables (from the live database), then the backup's rows only.
+        pg_dump --schema-only --no-owner --no-privileges --exclude-schema=selfhost_ops "$PGDATABASE" 2>/tmp/verify.err |
+          psql -q -d "$tmp" >/dev/null 2>>/tmp/verify.err || true
+        if ! load_rows "$dir/database.dump" "$tmp" >/tmp/verify.err 2>&1; then
+          dropdb --if-exists "$tmp" >/dev/null 2>&1 || log "could not drop $tmp"
+          verify_result "$name" false "uploaded backup: $(head -c 200 /tmp/verify.err | tr '\n' ' ')"
+          return 0
+        fi
+      else
+        pg_restore --no-owner --no-privileges --dbname="$tmp" "$dir/database.dump" 2>/tmp/verify.err || true
+      fi
       # Compared with the dump's own table list, so an older backup (another schema) tests fine.
       # "<id>; <oid> <oid> TABLE <schema> <name> …" (not "TABLE DATA", the rows of each table).
       expected=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA"' | wc -l | tr -d ' ')
@@ -124,6 +135,56 @@ data:
         awk '/^COPY /{on=1; next} /^\\\.$/{on=0} on' | wc -l | tr -d ' '
     }
     live_migrations() { psql -qAt -c "select count(*) from drizzle.__drizzle_migrations" 2>/dev/null || echo 0; }
+    
+    # ---------- backups uploaded in the admin panel: their rows only ----------
+    # A backup made on this server is restored with pg_restore. One uploaded in the admin panel
+    # (marked by a .imported file) may have been made by anyone: pg_restore would run what it holds (table
+    # definitions, functions, constraints) as the database superuser. Its rows go into this site's
+    # own tables instead: nothing of the file runs as SQL. Its tables must be this site's tables,
+    # and anything else in it (large objects, INSERT statements) refuses the whole restore.
+    imported() { [ -f "$BACKUPS/$1/.imported" ]; }
+    
+    load_rows() { # load_rows FILE DATABASE: the backup's rows replace those of the same tables
+      file=$1 into=$2
+      pg_restore --data-only -f /tmp/rows.sql "$file" 2>/tmp/rows.err || { echo "the backup's rows cannot be read"; return 1; }
+      # The tables of this site, named as pg_dump names them (quote_ident follows the same rules).
+      psql -d "$into" -qAt -c "select quote_ident(n.nspname) || '.' || quote_ident(c.relname)
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('r', 'p') and n.nspname not in ('information_schema', 'selfhost_ops')
+          and n.nspname !~ '^pg_'" >/tmp/rows.tables || { echo "could not read this site's tables"; return 1; }
+      : >/tmp/rows.list
+      awk -v tables=/tmp/rows.tables -v list=/tmp/rows.list '
+        function no(why) { print "refused: " why > "/dev/stderr"; bad = 1; exit 1 }
+        function ident(s) { return s ~ /^[a-z_][a-z0-9_$]*$/ || s ~ /^"[A-Za-z0-9_ $-]+"$/ }
+        BEGIN { while ((getline t < tables) > 0) site[t] = 1 }
+        rows { print; if ($0 == "\\.") rows = 0; next }
+        /^$/ || /^--/ { next }
+        /^\\(un)?restrict [A-Za-z0-9]+$/ { next }
+        /^SET client_encoding = / { if ($0 != "SET client_encoding = '\''UTF8'\'';") no("not UTF-8"); next }
+        /^SET [a-z_]+ = [^;]*;$/ && $2 != "role" && $2 != "session_authorization" { next }
+        $0 == "SELECT pg_catalog.set_config('\''search_path'\'', '\'''\'', false);" { next }
+        /^SELECT pg_catalog\.setval\('\''[A-Za-z0-9_."$]+'\'', [0-9]+, (true|false)\);$/ { print; next }
+        /^COPY [^ ]+ \(.*\) FROM stdin;$/ {
+          table = $2; cols = $0; sub(/^COPY [^ ]+ \(/, "", cols); sub(/\) FROM stdin;$/, "", cols)
+          if (!(table in site)) no("rows for " table ", which is not a table of this site")
+          n = split(cols, c, /, /)
+          for (i = 1; i <= n; i++) if (!ident(c[i])) no("a column name of " table)
+          print "COPY " table " (" cols ") FROM stdin;"; print table > list; rows = 1; next
+        }
+        { no("an unexpected line: " substr($0, 1, 80)) }
+        END { if (!bad && rows) no("rows without their end") }
+      ' /tmp/rows.sql >/tmp/rows.load 2>/tmp/rows.err || { cat /tmp/rows.err; return 1; }
+      [ -s /tmp/rows.list ] || { echo "the backup holds no rows of this site's tables"; return 1; }
+      # One transaction: all rows or none. Triggers and foreign keys wait (as pg_restore
+      # --disable-triggers); the tables in the backup are emptied first.
+      { echo "begin;"
+        echo "set session_replication_role = replica;"
+        echo "truncate $(paste -sd, /tmp/rows.list) cascade;"
+        cat /tmp/rows.load
+        echo "commit;"
+      } | psql -d "$into" -q -v ON_ERROR_STOP=1 >/dev/null 2>/tmp/rows.err ||
+        { echo "the rows could not be loaded: $(head -c 300 /tmp/rows.err)"; return 1; }
+    }
     
     restore_check() { # restore_check NAME: why it cannot be restored here, or nothing
       dir="$BACKUPS/$1"
@@ -162,8 +223,17 @@ data:
         >/tmp/activity.keep 2>/dev/null || : >/tmp/activity.keep
       # --clean replaces existing objects; roles and the Supabase-compatible schemas are
       # recreated by the migrate step, so run `migrate` first on a brand-new server.
-      pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" "$dir/database.dump" 2>/tmp/restore.err || \
-        log "pg_restore reported warnings (usually harmless 'does not exist' notices)"
+      if imported "$name"; then
+        # Uploaded: its rows into this site's tables, all or none (see load_rows).
+        if ! load_rows "$dir/database.dump" "$PGDATABASE" >/tmp/restore.err 2>&1; then
+          audit_restore "$who" "$name (failed: $(head -c 150 /tmp/restore.err))"
+          echo "the uploaded backup was not restored, nothing changed: $(head -c 300 /tmp/restore.err)"
+          return 1
+        fi
+      else
+        pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" "$dir/database.dump" 2>/tmp/restore.err || \
+          log "pg_restore reported warnings (usually harmless 'does not exist' notices)"
+      fi
       if [ -s /tmp/settings.keep ]; then
         { echo "begin; delete from selfhost.settings;"; echo "copy selfhost.settings (key, value) from stdin;"
           cat /tmp/settings.keep; printf '%s\n' '\.' 'commit;'; } | psql -q -v ON_ERROR_STOP=1 >/dev/null 2>&1 \
@@ -239,6 +309,7 @@ data:
       while [ -e "$BACKUPS/$name" ]; do sleep 60; name=$(date -u +%Y-%m-%d_%H%M); done
       mkdir -p "$BACKUPS/$name"
       for f in database.dump storage.tar.gz; do [ -f "$up/$f" ] && mv "$up/$f" "$BACKUPS/$name/$f"; done
+      : >"$BACKUPS/$name/.imported" # restored as rows only (load_rows)
       rm -rf "$up"
       record_backup "$name"
       echo "$name"

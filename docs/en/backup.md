@@ -26,6 +26,9 @@ The backups are also listed in the admin panel (**Settings → Application healt
 - **Back up now** and **Test restoring the newest backup**.
 - **Restore a backup:** choose it, type its name and your password to confirm. A backup of the current data is taken first (so you can go back), and the site shows a maintenance page for a few minutes, then comes back by itself.
 - **Upload a backup from another server:** a `database.dump` file (and optionally `storage.tar.gz`). The files are checked, then listed as a new backup.
+  - An uploaded backup is restored as **rows only**, into this site's own tables. Nothing else in the file runs: no table definitions, functions or constraints, which pg_restore would run with full database rights. All rows come back, or none (the restore stops and nothing changes).
+  - So it must come from the **same EA-Hub version** as this server, and hold only this site's tables.
+  - To restore one from another version, use the command line on the server (see below). First delete the file `.imported` in its folder, and only if you trust where the file comes from: the command line then restores it in full.
 - **Download** any file, and see the **recent tasks** with their status.
 
 The backup service runs these tasks within seconds (the app never gets access to Docker). On Kubernetes, OpenShift and the cloud services, backups are handled with the platform's own tools: see [Platforms](platforms.md).
