@@ -167,8 +167,11 @@ Images are published for each release tag, e.g. `ghcr.io/e20e-tools/ea-hub-selfh
 > **Quickest install, no clone at all.** The chart is published as well, so this one command installs everything:
 >
 > ```bash
-> helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace >   --set appUrl=https://hub.example.com --set ingress.enabled=true --set ingress.host=hub.example.com >   --set admin.email=you@example.com
+> helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
+>   --set appUrl=https://hub.example.com --set ingress.enabled=true --set ingress.host=hub.example.com
 > ```
+>
+> The end of the install shows a one-time **setup code**: open `https://hub.example.com/setup` and enter it with your e-mail and a password to create the first admin. With no domain, leave out the three `--set` options to get an automatic `trycloudflare.com` link (Step 4).
 >
 > The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost`. The chart is also listed on [Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=ea-hub).
 
@@ -239,6 +242,19 @@ No domain? Skip this step and either use port-forwarding in Step 8, or get a **p
 
 The end of the install says where to read the link (the `<release>-tunnel` pod's log) and shows the setup code for the first admin.
 
+**A fixed address on your own domain, with no ingress and no open port: a named Cloudflare Tunnel.** Your domain must use Cloudflare's DNS. The cluster only connects out, so this works behind a firewall or NAT too.
+1. In Cloudflare, open **Zero Trust > Networks > Tunnels > Create a tunnel**, choose **Cloudflared**, and name it.
+2. Copy the token shown in the install command (the long value after `--token`). You do not need to run that command.
+3. Under **Public Hostname**, add `hub.example.com` with the service **HTTP** `ea-hub.ea-hub:80`, which is `<release>.<namespace>:80`. Cloudflare creates the DNS record by itself.
+4. Install with that address and the token:
+   ```bash
+   helm upgrade --install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
+     --set appUrl=https://hub.example.com --set tunnel.token='<the token>'
+   ```
+   In Rancher: **Site address** and **Cloudflare Tunnel token** in the install form.
+
+The token is kept in the release Secret (`tunnel-token`) and is never printed. Cloudflare provides HTTPS, so you need no cert-manager. For two connectors that keep the site up while one restarts, set `--set tunnel.replicas=2`. If you manage the Secret yourself (`secrets.create=false`), put the token under the key `tunnel-token` and set `tunnel.named=true` instead of `tunnel.token`.
+
 ---
 
 ## Path A — Install with Helm (recommended)
@@ -251,9 +267,12 @@ Create `my-values.yaml` **outside the repository** (it holds secrets). Replace t
 # my-values.yaml
 appUrl: https://hub.example.com          # exactly what people type in the browser
 
-admin:
-  email: <admin@yourcompany.com>
-  password: <a-long-password-10+-chars>  # used once to create the first admin
+# The first admin: leave this out (recommended). The install then shows a one-time setup code and
+# you create the account at /setup, so no password is ever written in a file. Or create it
+# during the install instead:
+# admin:
+#   email: <admin@yourcompany.com>
+#   password: <a-long-password-10+-chars>  # empty = generated, read from the Secret
 
 image:
   repository: ghcr.io/e20e-tools/ea-hub-selfhost   # or your registry (Step 3)
@@ -320,7 +339,10 @@ EA-Hub is being installed in namespace "ea-hub".
    (DNS for hub.example.com must point to your ingress controller.)
 
 3) Sign in / …:  https://hub.example.com/admin
-   e-mail: admin@yourcompany.com  (password: the one you set in admin.password)
+   No admin account yet: create it in the browser at https://hub.example.com/setup
+   with this one-time setup code (it works only until the first admin exists):
+
+       XXXX-XXXX-XXXX-XXXX
 …
 ```
 
@@ -468,7 +490,7 @@ After signing in you land on the dashboard:
 
 **First things to do:**
 
-1. **My account → change password.** Then remove `admin.password` from `my-values.yaml` (Path A) or `admin-password` from your Secret file. The account already exists, so the old value is no longer needed.
+1. **If you set `admin.password`** (Path A) or `admin-password` (Path B): **My account → change password**, then remove the old value from `my-values.yaml` or your Secret file. The account already exists, so it is no longer needed. With the setup code there is nothing to remove.
 2. **Settings → General:** site name, logo and contact details.
 3. **Settings → Notifications** (needs SMTP) and **Settings → AI assistant** if you use them.
 4. Back up the Secret. Without `app-encryption-key`, saved keys and sessions cannot be read after a restore:
@@ -492,6 +514,10 @@ helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub -f my-values.yaml --set image.t
 **Path B:** take the new `deploy/kubernetes/ea-hub.yaml`, repeat 6B, then `kubectl apply -n ea-hub -f ~/ea-hub.yaml`.
 
 Database changes are applied automatically by the init container before the new version starts. Your data and files are kept.
+
+**Pod Security "restricted".** Since 1.6.17 every EA-Hub pod meets the Kubernetes Pod Security level `restricted`, so EA-Hub also runs in namespaces or clusters that enforce it, such as Rancher's hardened profiles. The backup now runs as the web app's user (1000) instead of root. Two effects after an upgrade:
+- Backups taken before the upgrade may belong to root on volumes that ignore `fsGroup`, such as local-path or k3s. They stay readable and restorable, but the daily clean-up cannot delete them after `backup.keepDays`. Delete them once by hand when you no longer need them.
+- If a backup fails with "Permission denied" on the backups volume (a volume type that ignores `fsGroup`, such as some NFS shares), set `--set backup.runAsRoot=true` to run it as root as before. That pod then does not meet `restricted`.
 
 ### Rotate secrets
 
@@ -682,7 +708,9 @@ Every setting is documented with comments in [`deploy/helm/ea-hub/values.yaml`](
 
 | Value | Default | Meaning |
 |---|---|---|
-| `appUrl` | `http://ea-hub.local` | **Required.** Public address of the site |
+| `appUrl` | `http://ea-hub.local` | **Required.** Public address of the site. Empty = a Cloudflare quick tunnel (random `trycloudflare.com` link) |
+| `storageCheck` | false (on in Rancher's form) | Before installing, stop with a clear message if a volume would have no StorageClass (no default in the cluster). Needs read access to StorageClasses |
+| `tunnel.token` / `tunnel.named` / `tunnel.replicas` | empty / false / 1 | A named Cloudflare Tunnel: a fixed address on your domain, with no ingress (Step 4) |
 | `admin.email` / `admin.password` | empty | First admin account, created during the install. Empty: created in the browser at `/setup` with the setup code |
 | `image.repository` / `image.tag` | `ghcr.io/e20e-tools/ea-hub-selfhost` / `latest` (the chart's appVersion) | App image — pin a release tag in production |
 | `imagePullSecrets` | `[]` | e.g. `[{name: ghcr-pull}]` |

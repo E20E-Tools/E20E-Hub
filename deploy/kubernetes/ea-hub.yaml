@@ -711,6 +711,11 @@ spec:
       containers:
         - name: postgres
           image: postgres:16-alpine
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - name: postgres
               containerPort: 5432
@@ -792,6 +797,12 @@ spec:
         spec:
           restartPolicy: Never
           securityContext:
+            # The web app's user: it shares the uploads and backups volumes, and no step needs root
+            # (Pod Security "restricted"). On OpenShift the SCC assigns the user.
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
           # The uploads volume is ReadWriteOnce, or the web pod holds the backups volume: run next to it.
@@ -811,6 +822,11 @@ spec:
               # hook runs before Helm updates the script's ConfigMap, so it uses "now", which every
               # earlier backup.sh knows, and never waits on a restore test.
               command: ["/bin/sh", "/backup/backup.sh", "scheduled"]
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
               env:
                 - name: PGHOST
                   value: "ea-hub-postgres"

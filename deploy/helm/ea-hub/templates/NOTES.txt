@@ -9,7 +9,13 @@ EA-Hub is being installed in namespace "{{ .Release.Namespace }}". Next steps:
    storage.storageClass, postgres.storage.storageClass and backup.storage.storageClass, then upgrade.
 
 2) Open the site:
-{{- if include "ea-hub.tunnel" . }}
+{{- if include "ea-hub.namedTunnel" . }}
+
+   {{ .Values.appUrl }}   (named Cloudflare Tunnel)
+   In Cloudflare, the tunnel's public hostname must point to the service:
+     http://{{ include "ea-hub.fullname" . }}.{{ .Release.Namespace }}:{{ .Values.service.port }}
+   Connected when: kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "ea-hub.fullname" . }}-tunnel | grep -i "registered tunnel connection"
+{{- else if include "ea-hub.tunnel" . }}
 
    Public link (Cloudflare quick tunnel): a random https://<words>.trycloudflare.com address,
    ready about a minute after the pods start. It is not known yet as this is printed. Read it:
