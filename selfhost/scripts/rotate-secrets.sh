@@ -10,6 +10,8 @@
 # APP_ENCRYPTION_KEY is never rotated: sessions, signed links and saved keys depend on it.
 # New values are written to .env (a copy of the old file is kept as .env.bak-<time>).
 set -euo pipefail
+# Every file this writes (.env, its copies) is for root only: .env holds every secret.
+umask 077
 cd "$(dirname "$0")/../.."
 [ -f .env ] || { echo ".env not found: run this from the EA-Hub folder"; exit 1; }
 WHAT=${1:?usage: rotate-secrets.sh app-db|postgres|cron|metrics|all}
@@ -21,12 +23,14 @@ random() {
 }
 set_env() { # key value: replace or append, without printing the value
   if grep -qE "^$1=" .env; then
-    awk -v k="$1" -v v="$2" 'BEGIN{FS=OFS="="} $1==k {print k "=" v; next} {print}' .env > .env.tmp && mv .env.tmp .env
+    awk -v k="$1" -v v="$2" 'BEGIN{FS=OFS="="} $1==k {print k "=" v; next} {print}' .env > .env.tmp && chmod 600 .env.tmp && mv .env.tmp .env
   else
     echo "$1=$2" >> .env
   fi
 }
-psql_admin() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d "${POSTGRES_DB:-eahub}" -qtAc "$1"; }
+# The SQL goes in on stdin (printf is a shell builtin): a new password never shows in the
+# process list (ps), as it would in psql -c arguments.
+psql_admin() { printf '%s\n' "$1" | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d "${POSTGRES_DB:-eahub}" -qtA; }
 
 cp .env ".env.bak-$(date -u +%Y%m%d%H%M%S)"
 chmod 600 .env .env.bak-* 2>/dev/null || true
