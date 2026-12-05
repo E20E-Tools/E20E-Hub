@@ -8,6 +8,14 @@ questions:
     default: ""
     group: General
 
+  - variable: tunnel.token
+    label: Cloudflare Tunnel token (optional)
+    description: "A fixed address on your own domain with no Ingress and no open port. In Cloudflare (Zero Trust > Networks > Tunnels), create a tunnel, copy its token here, and give it a public hostname pointing to http://<release name>.<namespace>:80. Set Site address to https://<that hostname>. Empty = no named tunnel."
+    type: password
+    required: false
+    default: ""
+    group: General
+
   - variable: ingress.enabled
     label: Expose with an Ingress
     type: boolean
@@ -49,6 +57,12 @@ questions:
     label: Backups volume size
     type: string
     default: 20Gi
+    group: Storage
+  - variable: storageCheck
+    label: Check storage before installing
+    description: "Stops the install at once, with a clear message, when the cluster has no default StorageClass and none is chosen below (otherwise the volumes stay Pending and the install fails after a long wait). Turn it off if the install says it is forbidden to list storageclasses (an account limited to one project)."
+    type: boolean
+    default: true
     group: Storage
   - variable: storage.storageClass
     label: Storage class (uploads)

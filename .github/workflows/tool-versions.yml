@@ -26,4 +26,4 @@ jobs:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
           BOT_PR_BODY: "Newer releases of the tools CI downloads by a fixed version (selfhost/ci/bump-tools.sh). Merge it once its checks pass."
         run: |
-          bash selfhost/ci/bot-pr.sh bot/tool-versions "ci: newer versions of the tools CI and the installer download" .github/workflows/ci.yml deploy/install.sh
+          bash selfhost/ci/bot-pr.sh bot/tool-versions "ci: newer versions of the tools CI and the installer download" .github/workflows/ci.yml deploy/install.sh deploy/helm/ea-hub/app-readme.md
