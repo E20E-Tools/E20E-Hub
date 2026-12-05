@@ -636,6 +636,17 @@ The data volumes (`ea-hub-storage`, `ea-hub-backups`, `data-ea-hub-postgres-0`) 
 kubectl delete namespace ea-hub
 ```
 
+**On a cloud, disks are billed until you delete them.** With a managed cluster (DigitalOcean, AKS, EKS, GKE…), every volume is a cloud disk. Deleting the cluster does not always delete those disks: on DigitalOcean they stay as Volumes and are still charged. After you delete the cluster, check your cloud's list of disks and delete the ones you no longer need. The data is gone once you do:
+
+| Cloud        | Where the disks are                                 |
+| ------------ | --------------------------------------------------- |
+| DigitalOcean | Control panel > Volumes (`doctl compute volume list`) |
+| AWS          | EC2 > Volumes, state "available"                     |
+| Azure        | Disks, "Disk state: Unattached"                      |
+| Google Cloud | Compute Engine > Disks, "In use by" empty            |
+
+To delete the disks with the cluster, delete the namespace first (`kubectl delete namespace ea-hub`, as above), then the cluster: the cluster's storage driver then deletes the volumes it made, if their StorageClass has `reclaimPolicy: Delete`.
+
 ---
 
 ## Troubleshooting
