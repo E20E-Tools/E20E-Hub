@@ -113,6 +113,8 @@ Nothing is merged automatically. Review the pull request, wait for CI (tests, Co
 2. When you merge it (squash), a **Release vX.Y.Z** pull request opens by itself: the next patch version set in every file that names it, with the Azure template rebuilt.
 3. When you merge that one, its commit is tagged `vX.Y.Z`, which publishes the images, the chart and the release files. Servers then update with `./update.sh`.
 
+**A release of your own changes, any time:** in GitHub, open **Actions > Release > Run workflow** (or run `gh workflow run release.yml`, adding `-f version=1.7.0` for a version other than the next patch). The same **Release vX.Y.Z** pull request opens, holding everything merged into `main` since the last release. Merge it once CI passes, and it is tagged and published as in step 3. The workflow refuses a version that is not newer than the current one, or that is released already.
+
 A release by hand still works: set the version with `selfhost/scripts/set-version.sh X.Y.Z`, merge, then tag the merge commit (`git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' <commit> && git push origin vX.Y.Z`). Images, the chart and the release files are published only for tags.
 
 ### One-time setup: read access to the original repository

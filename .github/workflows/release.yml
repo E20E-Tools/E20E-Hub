@@ -5,12 +5,21 @@
 # 2. When that release pull request ("Release vX.Y.Z") is merged, its merge commit is tagged
 #    vX.Y.Z, which starts the publish workflow (images, chart, release files).
 # Pushes and the pull request use UPSTREAM_TOKEN, so CI and the publish workflow run on them.
+# 3. Any time, by hand: Actions > Release > Run workflow (or gh workflow run release.yml
+#    -f version=1.7.0) opens the same release pull request for what main has now; the version is
+#    the next patch unless one is given. Merging it publishes, as in 2.
 # A release by hand still works as before (set-version.sh, merge, tag).
 name: Release
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 1.7.0 (empty: the next patch version)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -20,6 +29,7 @@ jobs:
     # A squash merge keeps the title ("Sync with upstream ..."); a merge commit, which the sync
     # pull request uses, reads "Merge pull request #N from <owner>/upstream-sync".
     if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       startsWith(github.event.head_commit.message, 'Sync with upstream') ||
       (startsWith(github.event.head_commit.message, 'Merge pull request') &&
        contains(github.event.head_commit.message, '/upstream-sync'))
@@ -31,9 +41,20 @@ jobs:
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Next patch version, Azure template rebuilt
         id: version
+        env:
+          WANTED: ${{ github.event.inputs.version }}
         run: |
           current=$(awk '/^version:/{print $2}' deploy/helm/ea-hub/Chart.yaml)
           next=$(echo "$current" | awk -F. '{print $1"."$2"."$3+1}')
+          if [ -n "$WANTED" ]; then
+            next=${WANTED#v}
+            echo "$next" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::'$WANTED' is not a version such as 1.7.0"; exit 1; }
+            # Never back, never the same: a version is released once.
+            if [ "$next" = "$current" ] || [ "$(printf '%s\n%s\n' "$current" "$next" | sort -V | tail -n1)" != "$next" ]; then
+              echo "::error::$next is not newer than $current"; exit 1
+            fi
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$next" >/dev/null; then echo "::error::v$next is released already"; exit 1; fi
           echo "next=$next" >> "$GITHUB_OUTPUT"
           bash selfhost/scripts/set-version.sh "$next"
           az bicep install
@@ -55,7 +76,11 @@ jobs:
             echo
             echo "Merging this pull request tags v$NEXT on its merge commit, which publishes the release (images, chart, release files; the release page lists the same changes)."
             echo
-            echo "Opened by .github/workflows/release.yml after the upstream sync."
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "Opened by .github/workflows/release.yml (Run workflow, by $GITHUB_ACTOR)."
+            else
+              echo "Opened by .github/workflows/release.yml after the upstream sync."
+            fi
           } > /tmp/release-body.md
           BOT_PR_BODY="$(cat /tmp/release-body.md)"
           export BOT_PR_BODY
