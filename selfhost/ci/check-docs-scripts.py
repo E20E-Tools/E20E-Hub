@@ -59,6 +59,20 @@ if tags:
             errors.append(f"Chart.yaml {name} {value} is older than the latest release {latest}: "
                           "a chart installed from a clone would run an old image")
 
+# local-path-provisioner, offered to a cluster without storage: install.sh's LOCAL_PATH_VERSION is
+# the one version; every other mention (Rancher's app readme, the guides) must name the same.
+lp = re.search(r"^LOCAL_PATH_VERSION=(v[0-9.]+)", (root / "deploy/install.sh").read_text(encoding="utf-8"), re.M)
+if lp:
+    for path in modes:
+        if not path.endswith((".md", ".yaml", ".yml", ".sh", ".txt")):
+            continue
+        text = (root / path).read_text(encoding="utf-8", errors="replace")
+        for n, line in enumerate(text.splitlines(), 1):
+            for v in re.findall(r"rancher/local-path-provisioner/(v[0-9.]+)/", line):
+                if v != lp.group(1):
+                    errors.append(f"{path}:{n}: local-path-provisioner {v}, but install.sh's LOCAL_PATH_VERSION "
+                                  f"is {lp.group(1)}: name the same version")
+
 for e in errors:
     print("x", e)
 print(f"checked {len(docs)} docs, {sum(p.endswith('.sh') for p in modes)} scripts: "

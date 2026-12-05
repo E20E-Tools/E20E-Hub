@@ -21,9 +21,21 @@ appUrl: "http://ea-hub.local"
 # the tunnel pod restarts (the app follows; old links stop working) and Cloudflare gives no
 # uptime guarantee: set appUrl and an ingress for real use. On when appUrl is empty.
 # Find the link: kubectl -n <namespace> logs deploy/<release>-tunnel | grep trycloudflare
+#
+# For a FIXED address on your own domain, still with no ingress and no open port: a named
+# Cloudflare Tunnel. In Cloudflare (Zero Trust > Networks > Tunnels): create a tunnel
+# (Cloudflared), copy its token, and add a public hostname (e.g. hub.example.com) with the
+# service http://<release>.<namespace>:80 (this release's Service; NOTES prints it). Then set
+# appUrl to https://<that hostname> and tunnel.token. The domain must be on Cloudflare.
 tunnel:
   enabled: false
   image: cloudflare/cloudflared:2026.12.0
+  # -- The named tunnel's token, kept in the release Secret (tunnel-token). Never shown again.
+  token: ""
+  # -- true = a named tunnel whose token is in secrets.existingSecret (key tunnel-token).
+  named: false
+  # -- Named tunnel only: 2 or more connectors keep the site up while one restarts.
+  replicas: 1
 
 image:
   repository: ghcr.io/e20e-tools/ea-hub-selfhost
@@ -147,6 +159,12 @@ openshift:
 # -- Number of trusted reverse-proxy hops in front of the app (the ingress controller = 1).
 # Used to read the visitor IP from X-Forwarded-For for rate limiting.
 trustProxyHops: 1
+
+# -- true = before the first install (not on upgrades), check that the volumes can be created: a volume with no
+# storageClass below needs the cluster's default StorageClass, and the install stops with a
+# clear message when there is none (instead of Pending volumes and a long wait). Needs read
+# access to StorageClasses (cluster-wide): off by default; on in Rancher's form.
+storageCheck: false
 
 # Uploaded files (logos, product images, attachments).
 storage:

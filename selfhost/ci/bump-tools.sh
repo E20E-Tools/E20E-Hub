@@ -43,3 +43,7 @@ bump chart-verifier  redhat-certification/chart-verifier 'chart-verifier:([0-9.]
 bump installer-helm      helm/helm                 'HELM_VERSION=v([0-9.]+)'      deploy/install.sh
 bump installer-kubectl   kubernetes/kubernetes     'KUBECTL_VERSION=v([0-9.]+)'   deploy/install.sh
 bump installer-terraform hashicorp/terraform       'TERRAFORM_VERSION=([0-9.]+)'  deploy/install.sh
+bump installer-local-path rancher/local-path-provisioner 'LOCAL_PATH_VERSION=v([0-9.]+)' deploy/install.sh
+# Rancher's install page names the same local-path-provisioner (check-docs-scripts.py checks it).
+lp=$(grep -oE '^LOCAL_PATH_VERSION=v[0-9.]+' deploy/install.sh | cut -d= -f2)
+sed -i -E "s#rancher/local-path-provisioner/v[0-9.]+/#rancher/local-path-provisioner/$lp/#g" deploy/helm/ea-hub/app-readme.md

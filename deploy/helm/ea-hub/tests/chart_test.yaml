@@ -364,6 +364,60 @@ tests:
       - notExists: { path: spec.jobTemplate.spec.template.spec.securityContext.runAsUser }
       - notExists: { path: "spec.jobTemplate.spec.template.spec.containers[0].securityContext" }
 
+  - it: a named Cloudflare Tunnel (tunnel.token) runs cloudflared with the token from the Secret
+    template: templates/tunnel.yaml
+    set:
+      tunnel.token: test-token
+    asserts:
+      - hasDocuments: { count: 1 }
+      - isKind: { of: Deployment }
+      - contains:
+          path: "spec.template.spec.containers[0].args"
+          content: run
+      - notContains:
+          path: "spec.template.spec.containers[0].args"
+          content: test-token
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content:
+            name: TUNNEL_TOKEN
+            valueFrom: { secretKeyRef: { name: ea-hub, key: tunnel-token } }
+
+  - it: the named tunnel's token is kept in the Secret
+    template: templates/secret.yaml
+    set:
+      tunnel.token: test-token
+    asserts:
+      - equal: { path: data.tunnel-token, value: dGVzdC10b2tlbg== }
+
+  - it: with a named tunnel the app keeps appUrl (no quick-tunnel address)
+    template: templates/deployment.yaml
+    set:
+      tunnel.token: test-token
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: APP_URL, value: "https://hub.example.com" }
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: SITE_TUNNEL_URL, value: "http://ea-hub-tunnel:2000/quicktunnel" }
+
+  - it: a named tunnel needs appUrl (its public hostname)
+    template: templates/tunnel.yaml
+    set:
+      appUrl: ""
+      tunnel.token: test-token
+    asserts:
+      - failedTemplate:
+          errorPattern: "tunnel.token: set appUrl"
+
+  - it: storageCheck checks nothing without a cluster to read (helm template, --dry-run)
+    template: templates/storage-check.yaml
+    set:
+      storageCheck: true
+    asserts:
+      - hasDocuments: { count: 0 }
+
   - it: the app gets the generated setup code
     template: templates/deployment.yaml
     asserts:

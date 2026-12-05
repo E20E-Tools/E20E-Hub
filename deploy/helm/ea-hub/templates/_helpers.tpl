@@ -243,12 +243,25 @@ true
 dig: values saved by an older release (helm upgrade --reuse-values) lack tunnel.
 */}}
 {{- define "ea-hub.tunnel" -}}
-{{- if or (dig "enabled" false (.Values.tunnel | default dict)) (not (trim (.Values.appUrl | default ""))) -}}
+{{- if include "ea-hub.namedTunnel" . -}}
+{{- if not (trim (.Values.appUrl | default "")) -}}{{- fail "tunnel.token: set appUrl to the public hostname you gave the tunnel in Cloudflare, e.g. https://hub.example.com" -}}{{- end -}}
+{{- else if or (dig "enabled" false (.Values.tunnel | default dict)) (not (trim (.Values.appUrl | default ""))) -}}
 {{- if .Values.ingress.enabled -}}{{- fail "tunnel: the site gets a random trycloudflare.com address, so it cannot be combined with ingress.enabled: set appUrl instead" -}}{{- end -}}
 {{- if and .Values.openshift.enabled .Values.openshift.route.enabled -}}{{- fail "tunnel: not with the OpenShift Route: set appUrl instead" -}}{{- end -}}
 {{- if and .Values.sso.oidc.issuer .Values.sso.oidc.clientId -}}{{- fail "tunnel: single sign-on needs a fixed address (the redirect URI): set appUrl instead" -}}{{- end -}}
 true
 {{- end -}}
+{{- end -}}
+
+{{/*
+"true" for a named Cloudflare Tunnel: a fixed address on your own domain, no Ingress, no open
+port. tunnel.token (kept in the release Secret as tunnel-token), or tunnel.named with
+tunnel-token in secrets.existingSecret. Cloudflare routes the tunnel's public hostname to this
+release's Service; appUrl is that hostname.
+*/}}
+{{- define "ea-hub.namedTunnel" -}}
+{{- $t := .Values.tunnel | default dict -}}
+{{- if or (dig "token" "" $t) (dig "named" false $t) -}}true{{- end -}}
 {{- end -}}
 
 {{/* The first admin's setup code (generated once, kept on upgrade), as stored in the Secret. */}}

@@ -2151,11 +2151,33 @@ jobs:
         run: |
           docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:ci .
           kind load docker-image ea-hub-selfhost:ci --name ea-hub
+      - name: storageCheck stops an install on a cluster with no default StorageClass
+        run: |
+          sc=$(kubectl get storageclass -o jsonpath='{.items[?(@.metadata.annotations.storageclass\.kubernetes\.io/is-default-class=="true")].metadata.name}')
+          test -n "$sc"
+          kubectl annotate storageclass "$sc" storageclass.kubernetes.io/is-default-class=false --overwrite
+          set +e
+          out=$(helm install chk deploy/helm/ea-hub -n default --dry-run=server \
+            --set appUrl=http://localhost:8080 --set storageCheck=true 2>&1)
+          rc=$?
+          set -e
+          kubectl annotate storageclass "$sc" storageclass.kubernetes.io/is-default-class=true --overwrite
+          echo "$out" | tail -n 3
+          test "$rc" -ne 0
+          echo "$out" | grep -q "no default StorageClass.*$sc"
+          # A storage class chosen for every volume: no default needed.
+          kubectl annotate storageclass "$sc" storageclass.kubernetes.io/is-default-class=false --overwrite
+          helm install chk deploy/helm/ea-hub -n default --dry-run=server --set appUrl=http://localhost:8080 \
+            --set storageCheck=true --set storage.storageClass="$sc" --set postgres.storage.storageClass="$sc" \
+            --set backup.storage.storageClass="$sc" >/dev/null || rc2=1
+          kubectl annotate storageclass "$sc" storageclass.kubernetes.io/is-default-class=true --overwrite
+          test -z "${rc2:-}"
       - name: helm install
         run: |
+          # storageCheck as Rancher's form turns it on: the cluster has a default StorageClass.
           helm upgrade --install ea-hub deploy/helm/ea-hub -n ea-hub --create-namespace \
             --set image.repository=ea-hub-selfhost --set image.tag=ci --set image.pullPolicy=Never \
-            --set appUrl=http://localhost:8080 \
+            --set appUrl=http://localhost:8080 --set storageCheck=true \
             --set admin.email=kind-admin@example.com --set admin.password=kind-admin-password \
             --set metrics.enabled=true --set networkPolicy.enabled=true \
             --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk \
