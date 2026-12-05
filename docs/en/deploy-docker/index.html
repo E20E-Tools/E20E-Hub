@@ -1133,6 +1133,121 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    العربية
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    العربية
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التثبيت
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    النسخ الاحتياطي والاستعادة
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1663,7 +1778,7 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 </tr>
 <tr>
 <td>Update from the admin panel</td>
-<td><code>sudo ./update.sh --panel on</code>: an <strong>Update now</strong> button with each new release (the server runs <code>update.sh</code> within a minute; the app gets no Docker access); <code>--panel off</code> removes it</td>
+<td>On by default for a new installation made as root (<code>EA_HUB_PANEL_UPDATE=off ./setup.sh</code> skips it): an <strong>Update now</strong> button with each new release (the server runs <code>update.sh</code> within a minute; the app gets no Docker access, and any admin can start it). Off: <code>sudo ./update.sh --panel off</code>; on again: <code>sudo ./update.sh --panel on</code></td>
 </tr>
 <tr>
 <td>Update by itself</td>

@@ -1060,6 +1060,121 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    العربية
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    العربية
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التثبيت
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    النسخ الاحتياطي والاستعادة
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1260,6 +1375,11 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>logs<span class="w"> </span>deploy/ea-hub
 </code></pre></div>
 <p>The admin panel's <strong>Settings → Application health</strong> page also shows the state of the database, migrations, storage, e-mail, jobs and backups.</p>
+<p><strong>Asking for help: send one file instead of many commands.</strong></p>
+<ul>
+<li>In the admin panel: <strong>Download diagnostics (for support)</strong> under Application health. It holds the status, the recent panel tasks and the alerts, never a password or key (it does hold the site address and the e-mail of the admins who started tasks).</li>
+<li>On a Docker Compose server, with the logs too: <code>cd /opt/ea-hub &amp;&amp; sudo ./selfhost/scripts/diagnostics.sh</code>. It writes <code>ea-hub-diagnostics-&lt;time&gt;.txt</code> with the version, the containers, the last 200 lines of each log, disk and memory. Every value of <code>.env</code> is replaced by <code>[KEY removed]</code>, and <code>.env</code> itself is not included. Logs can still hold e-mail and IP addresses: read the file before you send it.</li>
+</ul>
 <hr />
 <h3 id="app_url-is-missing-run-setupsh"><code>APP_URL is missing — run ./setup.sh</code><a class="headerlink" href="#app_url-is-missing-run-setupsh" title="Permanent link">&para;</a></h3>
 <p>There is no <code>.env</code> file, or a setting is missing from it. Run <code>./setup.sh</code>, or copy <code>.env.example</code> to <code>.env</code> and fill it in.</p>

@@ -21,7 +21,7 @@
     
     
       
-        <title>قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.19) - EA-Hub self-host</title>
+        <title>قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20) - EA-Hub self-host</title>
       
     
     
@@ -72,7 +72,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ea-hub-1619" class="md-skip">
+        <a href="#ea-hub-1620" class="md-skip">
           Skip to content
         </a>
       
@@ -108,7 +108,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.19)
+              قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20)
             
           </span>
         </div>
@@ -864,6 +864,121 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    العربية
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    العربية
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التثبيت
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    النسخ الاحتياطي والاستعادة
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -928,6 +1043,17 @@
     <span class="md-ellipsis">
       
         3. النسخ الاحتياطي والاستعادة من لوحة الإدارة
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-1620" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3ب. بريد الإصدار الجديد (جديد في 1.6.20)
       
     </span>
   </a>
@@ -1031,7 +1157,7 @@
   
 
 
-<h1 id="ea-hub-1619">قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.19)<a class="headerlink" href="#ea-hub-1619" title="Permanent link">&para;</a></h1>
+<h1 id="ea-hub-1620">قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20)<a class="headerlink" href="#ea-hub-1620" title="Permanent link">&para;</a></h1>
 <p>ملاحظات عمل داخلية، وليست جزءاً من دليل النشر. لكل خطوة: ما تفعله، ثم النتيجة المتوقعة.
 علِّم ✅ أو ❌ واكتب ما رأيته. رمز الإعداد يظهر هنا مُقنّعاً فقط (<code>XXXX-XXXX-XXXX-XXXX</code>).</p>
 <h2 id="_1">ما تحتاجه<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
@@ -1051,6 +1177,10 @@
 <li>[ ] <code>/setup</code> بالرمز ينشئ حساب المدير، ثم يحوّل <code>/setup</code> إلى <code>/admin</code> إلى الأبد.</li>
 <li>[ ] رمز خاطئ: «The setup code is not right». بعد 10 محاولات خاطئة من الجهاز نفسه: «Too many attempts».</li>
 <li>[ ] إذا ضاع الرمز: <code>cd /opt/ea-hub &amp;&amp; docker compose exec app node selfhost/scripts/setup-code.mjs</code> يطبعه (ولا يظهر في السجلات: <code>docker compose logs app | grep -c XXXX</code> تعطي 0 بالرمز الحقيقي).</li>
+<li>[ ] <strong>(جديد في 1.6.20)</strong> المثبّت يطبع «"Update now" in the admin panel: on»، و<code>ls /etc/cron.d/ea-hub-panel-update</code> موجود.</li>
+<li>[ ] <strong>(جديد في 1.6.20)</strong> لوحة الإدارة ← صحة التطبيق: مربّع «ما بقي لإعداده» يعرض البريد والعنوان والنسخ خارج الخادم والتشفير، والتحديث مُعلَّم كتمّ. «اذهب إليه» ينقل إلى الحقل الصحيح، وكل خطوة تكتمل تُشطب، ويختفي المربع حين تكتمل كلها.</li>
+<li>[ ] <strong>(جديد في 1.6.20)</strong> «نزّل ملف التشخيص (للدعم الفني)» ينزّل ملف JSON. ابحث فيه عن كلمة مرور المدير وعن أي قيمة من <code>.env</code>: يجب ألا تظهر.</li>
+<li>[ ] <strong>(جديد في 1.6.20)</strong> <code>cd /opt/ea-hub &amp;&amp; sudo ./selfhost/scripts/diagnostics.sh</code> يكتب <code>ea-hub-diagnostics-*.txt</code>. <code>sudo grep -c "$(sudo grep ^POSTGRES_PASSWORD= .env | cut -d= -f2- | tr -d "'")" ea-hub-diagnostics-*.txt</code> تعطي 0.</li>
 </ul>
 <h2 id="2-1616">2. ترقية من 1.6.16 (النسخ الاحتياطية القديمة)<a class="headerlink" href="#2-1616" title="Permanent link">&para;</a></h2>
 <p>على خادم نظيف:</p>
@@ -1076,6 +1206,10 @@ sudo<span class="w"> </span>./update.sh
 <li>[ ] <strong>(جديد في 1.6.19)</strong> النسخة المرفوعة تُستعاد كصفوف بيانات فقط: البيانات كما كانت، والموقع يعمل، و«Restore test» عليها ناجح.</li>
 <li>[ ] <strong>(جديد في 1.6.19)</strong> ارفع نسخة من إصدار أقدم (مثلاً من خادم الاختبار 2 قبل الترقية): إن تغيّرت الجداول بين الإصدارين تُرفض الاستعادة برسالة «the uploaded backup was not restored, nothing changed» وتبقى البيانات كما هي (متوقع)، وإن لم تتغير فتنجح. المهم: لا توجد حالة وسط تتغير فيها بعض البيانات فقط.</li>
 <li>[ ] لاستعادة تلك النسخة الأقدم عمداً، وفقط إن كنت تثق بمصدرها: احذف <code>backups/&lt;اسمها&gt;/.imported</code>، ثم <code>docker compose stop app cron</code> و<code>docker compose exec backup sh /backup/backup.sh restore &lt;اسمها&gt;</code> و<code>docker compose start app cron</code>: تُستعاد كاملة.</li>
+</ul>
+<h2 id="3-1620">3ب. بريد الإصدار الجديد (جديد في 1.6.20)<a class="headerlink" href="#3-1620" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[ ] لا يُختبر اليوم: الخادم القديم هو من يرسل البريد، و1.6.20 لا إصدار أحدث منه. عند صدور الإصدار التالي، على خادم بـ 1.6.20 والبريد مضبوط: يصل بريد «EA-Hub &lt;الإصدار&gt; is available» وفيه «What changed / ما الجديد» بقائمة التغييرات، والقائمة نفسها في اللوحة تحت إشعار الإصدار.</li>
 </ul>
 <h2 id="4-1618">4. حدود تسجيل الدخول (جديدة في 1.6.18)<a class="headerlink" href="#4-1618" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1115,8 +1249,8 @@ sudo<span class="w"> </span>./update.sh
 <div class="highlight"><pre><span></span><code><span class="nb">irm </span><span class="n">https</span><span class="p">://</span><span class="n">raw</span><span class="p">.</span><span class="n">githubusercontent</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">E20E-Tools</span><span class="p">/</span><span class="n">ea-hub-selfhost</span><span class="p">/</span><span class="n">main</span><span class="p">/</span><span class="n">deploy</span><span class="p">/</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">iex</span>
 </code></pre></div>
 <ul>
-<li>[ ] ينزّل <code>ea-hub-selfhost-1.6.19.zip</code> ويتحقق من بصمته (لا رسالة checksum)، ثم يعمل الموقع على <code>http://localhost</code>.</li>
-<li>[ ] تشغيله مرة ثانية: «Already on 1.6.19».</li>
+<li>[ ] ينزّل <code>ea-hub-selfhost-1.6.20.zip</code> ويتحقق من بصمته (لا رسالة checksum)، ثم يعمل الموقع على <code>http://localhost</code>.</li>
+<li>[ ] تشغيله مرة ثانية: «Already on 1.6.20».</li>
 </ul>
 <h2 id="9">9. الإزالة<a class="headerlink" href="#9" title="Permanent link">&para;</a></h2>
 <ul>
