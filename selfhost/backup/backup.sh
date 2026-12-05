@@ -28,6 +28,11 @@ HOUR=${BACKUP_HOUR_UTC:-1}
 # Uploaded backups wait here (written by the app, shared volume) until imported.
 INCOMING=${BACKUP_INCOMING:-/incoming}
 VERIFY_DAY=${BACKUP_VERIFY_DAY:-0}
+# Docker Compose keeps ./backups on the server itself, where other accounts must not read the
+# dumps: BACKUP_UMASK=027 there (the app reads them as group root). Backups made before that
+# lose their access for others once. Kubernetes: a volume only these pods mount.
+umask "${BACKUP_UMASK:-022}"
+case "${BACKUP_UMASK:-}" in ?*7) chmod -R o-rwx "$BACKUPS" 2>/dev/null || true ;; esac
 
 log() { echo "[backup] $(date -u +%FT%TZ) $*"; }
 

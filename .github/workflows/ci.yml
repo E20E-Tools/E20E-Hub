@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# The Compose backups are for root only on a server (BACKUP_UMASK 027, the default). Tests here
+# read ./backups as the runner's user, so they keep them readable; one step checks the default.
+env:
+  BACKUP_UMASK: "022"
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -400,6 +405,19 @@ jobs:
           docker compose --profile encrypt run --rm -e BACKUP_PRIVATE_KEY="$PRIV" backup-crypt             node selfhost/scripts/backup-crypt.mjs decrypt-dir "/backups/$NAME"
           test -f "backups/$NAME/database.dump"
           docker compose --profile encrypt stop backup-crypt
+      - name: Backups on the server are not readable by other accounts (BACKUP_UMASK 027, the default)
+        run: |
+          sleep 61
+          docker compose exec -T -e BACKUP_UMASK=027 backup sh /backup/backup.sh now
+          NAME=$(docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20' | tail -1 | tr -d '\r')
+          sudo stat -c '%a %n' "backups/$NAME" "backups/$NAME/database.dump"
+          test "$(sudo stat -c '%a' "backups/$NAME")" = 750
+          test "$(sudo stat -c '%a' "backups/$NAME/database.dump")" = 640
+          # Older backups lost their access for others too.
+          test -z "$(sudo find backups -mindepth 1 -perm /o=rwx)"
+          # The app still reads them (group root): the admin panel lists and links them.
+          docker compose exec -T app node -e "require('fs').accessSync(process.argv[1], require('fs').constants.R_OK)" "/backups/$NAME/database.dump"
+          sudo chmod -R o+rX backups   # the steps below read them as the runner's user
       - name: Offsite copy of the backups (rclone → a test S3 server)
         run: |
           # A throwaway S3 server ("rclone serve s3") on the compose network, reachable as "s3test".
@@ -666,7 +684,8 @@ jobs:
             echo "kind: ClusterRole"
             echo "metadata: {name: ea-hub-operator}"
             echo "rules:"
-            yq '.spec.install.spec.clusterPermissions[0].rules' "$CSV"
+            # As OLM grants them in AllNamespaces mode: the cluster rules and the namespaced ones.
+            yq '.spec.install.spec.clusterPermissions[0].rules + .spec.install.spec.permissions[0].rules' "$CSV"
           } | kubectl apply -f -
           kubectl create clusterrolebinding ea-hub-operator --clusterrole=ea-hub-operator \
             --serviceaccount=ea-hub-operator:ea-hub-operator
