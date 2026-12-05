@@ -32,6 +32,8 @@ type Site = {
   host: string;
   https: boolean;
   temporary: boolean;
+  /** A Cloudflare quick tunnel (Kubernetes, no domain): a random name that can change. */
+  tunnel?: boolean;
   serverIp: string | null;
   certificate: Certificate | null;
   managed: boolean;
@@ -145,6 +147,33 @@ export function SiteAddress({ ar }: { ar: boolean }) {
     }
   }
 
+  // Kubernetes with no address of its own: a Cloudflare quick tunnel's random name. Said
+  // plainly, as people would otherwise share a link that stops working.
+  if (site?.tunnel) {
+    return (
+      <div className="mt-4 border-t pt-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Globe className="size-4" aria-hidden="true" />
+          {t("عنوان الموقع", "Site address")}
+        </h3>
+        <p className="mt-1 text-sm" dir="ltr">
+          {site.url}
+          <span className="ms-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs">
+            {t("رابط مؤقت", "temporary link")}
+          </span>
+        </p>
+        <div
+          role="note"
+          className="mt-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+        >
+          {t(
+            "هذا رابط Cloudflare مؤقت للتجربة: يتغير كلما أُعيد تشغيل الـ pod الخاص به، فتتوقف الروابط التي شاركتها. لعنوان ثابت: عيّن appUrl بنطاقك وفعّل الـ Ingress (helm upgrade --set appUrl=https://… --set ingress.enabled=true --set ingress.host=…)، أو من نموذج التطبيق في Rancher.",
+            "This is a temporary Cloudflare link for trials: it changes whenever its pod restarts, and links you shared stop working. For a fixed address, set appUrl to your domain and turn on the Ingress (helm upgrade --set appUrl=https://… --set ingress.enabled=true --set ingress.host=…), or in the app's form in Rancher.",
+          )}
+        </div>
+      </div>
+    );
+  }
   if (!site?.managed) return null;
   const ip = site.serverIp ?? "";
   const tempName = ip ? `${ip.replace(/\./g, "-")}.sslip.io` : "";
