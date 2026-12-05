@@ -146,7 +146,7 @@ services:
       PGDATABASE: ${POSTGRES_DB:-eahub}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       # The dumps on this server: not readable by other accounts (the app reads them as group root).
-      BACKUP_UMASK: "027"
+      BACKUP_UMASK: ${BACKUP_UMASK:-027}
       BACKUP_BEFORE_MIGRATE: ${BACKUP_BEFORE_MIGRATE:-1}
     volumes:
       - ./selfhost/backup:/backup:ro
@@ -240,7 +240,7 @@ services:
       PGDATABASE: ${POSTGRES_DB:-eahub}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       # The dumps on this server: not readable by other accounts (the app reads them as group root).
-      BACKUP_UMASK: "027"
+      BACKUP_UMASK: ${BACKUP_UMASK:-027}
       BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-1}
       # Weekly restore test of the newest backup (0 = Sunday … 6, off = never).
       BACKUP_VERIFY_DAY: ${BACKUP_VERIFY_DAY:-0}

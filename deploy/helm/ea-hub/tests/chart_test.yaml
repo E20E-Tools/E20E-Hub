@@ -349,10 +349,10 @@ tests:
           path: "spec.ingress[0].from[0].podSelector.matchExpressions[0]"
           value: { key: app.kubernetes.io/component, operator: NotIn, values: [tunnel] }
         documentIndex: 1
-      - equal: { path: spec.podSelector.matchLabels.app\.kubernetes\.io/component, value: tunnel }
+      - equal: { path: 'spec.podSelector.matchLabels["app.kubernetes.io/component"]', value: tunnel }
         documentIndex: 2
       - equal:
-          path: "spec.ingress[0].from[0].podSelector.matchLabels.app\\.kubernetes\\.io/component"
+          path: 'spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/component"]'
           value: web
         documentIndex: 2
 
