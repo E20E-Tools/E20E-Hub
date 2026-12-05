@@ -88,4 +88,77 @@ spec:
     - name: metrics
       port: 2000
       targetPort: metrics
+{{- else if include "ea-hub.namedTunnel" . }}
+{{- /*
+A named Cloudflare Tunnel (tunnel.token): a fixed address on your own domain with no Ingress
+and no open port. Cloudflare holds the routing (the tunnel's public hostname -> this release's
+Service); this pod only connects out with the token.
+*/}}
+{{- $name := printf "%s-tunnel" (include "ea-hub.fullname" .) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tunnel
+spec:
+  replicas: {{ dig "replicas" 1 (.Values.tunnel | default dict) }}
+  selector:
+    matchLabels:
+      {{- include "ea-hub.selector" . | nindent 6 }}
+      app.kubernetes.io/component: tunnel
+  template:
+    metadata:
+      labels:
+        {{- include "ea-hub.selector" . | nindent 8 }}
+        app.kubernetes.io/component: tunnel
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        {{- if not .Values.openshift.enabled }}
+        runAsUser: 65532
+        runAsGroup: 65532
+        {{- end }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cloudflared
+          image: {{ dig "image" "cloudflare/cloudflared:2026.12.0" (.Values.tunnel | default dict) | quote }}
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --metrics
+            - 0.0.0.0:2000
+            - run
+          env:
+            # cloudflared reads the token from TUNNEL_TOKEN: never in the arguments (ps, events).
+            {{- include "ea-hub.secretEnv" (dict "root" . "name" "TUNNEL_TOKEN" "key" "tunnel-token") | nindent 12 }}
+          ports:
+            - name: metrics
+              containerPort: 2000
+          readinessProbe:
+            httpGet: { path: /ready, port: metrics }
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /ready, port: metrics }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          securityContext:
+            readOnlyRootFilesystem: true
+            {{- include "ea-hub.containerSecurity" . | nindent 12 }}
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
 {{- end }}

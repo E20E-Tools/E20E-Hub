@@ -8,6 +8,14 @@ questions:
     default: ""
     group: General
 
+  - variable: tunnel.token
+    label: Cloudflare Tunnel token (optional)
+    description: "A fixed address on your own domain with no Ingress and no open port. In Cloudflare (Zero Trust > Networks > Tunnels), create a tunnel, copy its token here, and give it a public hostname pointing to http://<release name>.<namespace>:80. Set Site address to https://<that hostname>. Empty = no named tunnel."
+    type: password
+    required: false
+    default: ""
+    group: General
+
   - variable: ingress.enabled
     label: Expose with an Ingress
     type: boolean

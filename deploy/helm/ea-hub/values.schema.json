@@ -13,7 +13,10 @@
       "type": "object",
       "properties": {
         "enabled": { "type": "boolean" },
-        "image": { "type": "string", "minLength": 1 }
+        "image": { "type": "string", "minLength": 1 },
+        "token": { "type": "string" },
+        "named": { "type": "boolean" },
+        "replicas": { "type": "integer", "minimum": 1 }
       }
     },
     "image": {

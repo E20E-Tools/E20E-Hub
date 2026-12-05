@@ -242,6 +242,19 @@ No domain? Skip this step and either use port-forwarding in Step 8, or get a **p
 
 The end of the install says where to read the link (the `<release>-tunnel` pod's log) and shows the setup code for the first admin.
 
+**A fixed address on your own domain, with no ingress and no open port: a named Cloudflare Tunnel.** Your domain must use Cloudflare's DNS. The cluster only connects out, so this works behind a firewall or NAT too.
+1. In Cloudflare, open **Zero Trust > Networks > Tunnels > Create a tunnel**, choose **Cloudflared**, and name it.
+2. Copy the token shown in the install command (the long value after `--token`). You do not need to run that command.
+3. Under **Public Hostname**, add `hub.example.com` with the service **HTTP** `ea-hub.ea-hub:80`, which is `<release>.<namespace>:80`. Cloudflare creates the DNS record by itself.
+4. Install with that address and the token:
+   ```bash
+   helm upgrade --install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
+     --set appUrl=https://hub.example.com --set tunnel.token='<the token>'
+   ```
+   In Rancher: **Site address** and **Cloudflare Tunnel token** in the install form.
+
+The token is kept in the release Secret (`tunnel-token`) and is never printed. Cloudflare provides HTTPS, so you need no cert-manager. For two connectors that keep the site up while one restarts, set `--set tunnel.replicas=2`. If you manage the Secret yourself (`secrets.create=false`), put the token under the key `tunnel-token` and set `tunnel.named=true` instead of `tunnel.token`.
+
 ---
 
 ## Path A — Install with Helm (recommended)
@@ -691,7 +704,8 @@ Every setting is documented with comments in [`deploy/helm/ea-hub/values.yaml`](
 
 | Value | Default | Meaning |
 |---|---|---|
-| `appUrl` | `http://ea-hub.local` | **Required.** Public address of the site |
+| `appUrl` | `http://ea-hub.local` | **Required.** Public address of the site. Empty = a Cloudflare quick tunnel (random `trycloudflare.com` link) |
+| `tunnel.token` / `tunnel.named` / `tunnel.replicas` | empty / false / 1 | A named Cloudflare Tunnel: a fixed address on your domain, with no ingress (Step 4) |
 | `admin.email` / `admin.password` | empty | First admin account, created during the install. Empty: created in the browser at `/setup` with the setup code |
 | `image.repository` / `image.tag` | `ghcr.io/e20e-tools/ea-hub-selfhost` / `latest` (the chart's appVersion) | App image — pin a release tag in production |
 | `imagePullSecrets` | `[]` | e.g. `[{name: ghcr-pull}]` |
