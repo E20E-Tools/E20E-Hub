@@ -116,7 +116,7 @@ if ($Uninstall) {
   Push-Location $Dir
   try {
     if ($Purge) {
-      Run { docker compose exec -T backup sh /backup/backup.sh now; if ($LASTEXITCODE -ne 0) { Warn "No last backup (the backup service is not running): the existing ones are kept." } } 'a last backup'
+      Run { Native { docker compose exec -T backup sh /backup/backup.sh now }; if ($LASTEXITCODE -ne 0) { Warn "No last backup (the backup service is not running): the existing ones are kept." } } 'a last backup'
       Run { Copy-Item -Recurse (Join-Path $Dir 'backups') $keep } "copy the backups to $keep"
       Run { Compose down -v --remove-orphans } 'docker compose down -v'
     } else {

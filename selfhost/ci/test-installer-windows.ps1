@@ -20,7 +20,7 @@ switch -Wildcard ($a) {
   'compose ps app*' { 'healthy'; exit 0 }
   '*psql*' { 'f'; exit 0 }
   '*setup-code.mjs*' { 'ABCD-EFGH-JKLM-NPQR'; exit 0 }
-  '*backup.sh now*' { New-Item -ItemType Directory -Force (Join-Path (Get-Location) 'backups/2026-01-01_0100') | Out-Null; exit 0 }
+  '*backup.sh now*' { if ($env:BACKUP_FAILS) { [Console]::Error.WriteLine('service "backup" is not running'); exit 1 }; New-Item -ItemType Directory -Force (Join-Path (Get-Location) 'backups/2026-01-01_0100') | Out-Null; exit 0 }
 }
 exit 0
 '@ | Set-Content -Path (Join-Path $bin 'stand-in.ps1') -Encoding UTF8
@@ -28,7 +28,9 @@ exit 0
 $env:PATH = "$bin;$env:PATH"
 
 function Run-Installer([string[]]$more) {
-  $out = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/install.ps1') -Dir $dir -From $root -Yes @more 2>&1 | Out-String
+  # Its stderr (docker's, passed on) is part of the output, not an error here: the exit code decides.
+  $ErrorActionPreference = 'Continue'
+  $out =& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/install.ps1') -Dir $dir -From $root -Yes @more 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0) { Write-Host $out; throw "install.ps1 $more failed" }
   return $out
 }
@@ -47,6 +49,30 @@ Write-Host "== again: already on this version"
 $out = Run-Installer @()
 Must ($out -match "Already on ${version}") 'the second run finds the installation'
 
+# An update from an older release: the path a real update takes (backup, the new files, setup.ps1
+# again with images not pulled yet), which a run on the same version never reaches.
+function Set-Installed([string]$v) {
+  $f = Join-Path $dir '.env'
+  (Get-Content $f) -replace "^EA_HUB_IMAGE=.*$", "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:$v'" | Set-Content $f
+}
+Write-Host "== update from an older release"
+Set-Installed '1.0.0'
+Clear-Content $log
+$out = Run-Installer @()
+Must ($out -match "Installed: 1\.0\.0, new: ${version}") 'the older release found'
+Must ($out -match "EA-Hub ${version} is running\.") 'the update finished'
+Must ((Get-Content $log -Raw) -match 'backup\.sh now') 'a backup before the update'
+Must ((Get-Content $log -Raw) -match 'image inspect') 'setup.ps1 ran again'
+Must ((Get-Content (Join-Path $dir '.env') -Raw) -match "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:$version'") 'the new release pinned'
+Must ((Select-String -Path (Join-Path $dir '.env') -Pattern '^APP_ENCRYPTION_KEY=').Line -eq $key) 'the key kept through the update'
+
+Write-Host "== update with EA-Hub stopped: no backup possible, the update still goes on"
+Set-Installed '1.0.0'
+$env:BACKUP_FAILS = '1'
+try { $out = Run-Installer @() } finally { Remove-Item Env:BACKUP_FAILS }
+Must ($out -match "EA-Hub ${version} is running\.") 'the update finished without a backup'
+Must ((Select-String -Path (Join-Path $dir '.env') -Pattern '^APP_ENCRYPTION_KEY=').Line -eq $key) 'the key kept'
+
 Write-Host "== -Uninstall keeps the data"
 Clear-Content $log
 $out = Run-Installer @('-Uninstall')
@@ -55,9 +81,11 @@ Must (-not ((Get-Content $log -Raw) -match 'down -v')) 'no volumes deleted'
 Must (Test-Path (Join-Path $dir '.env')) '.env kept'
 Must ((Select-String -Path (Join-Path $dir '.env') -Pattern '^APP_ENCRYPTION_KEY=').Line -eq $key) 'the key kept'
 
-Write-Host "== -Uninstall -Purge deletes it, the backups copied out"
+Write-Host "== -Uninstall -Purge deletes it, the backups copied out (EA-Hub stopped: no last backup)"
 Clear-Content $log
-$out = Run-Installer @('-Uninstall', '-Purge')
+$env:BACKUP_FAILS = '1'
+try { $out = Run-Installer @('-Uninstall', '-Purge') } finally { Remove-Item Env:BACKUP_FAILS }
+Must ($out -match 'No last backup') 'the missing last backup said'
 Must ((Get-Content $log -Raw) -match 'docker compose down -v --remove-orphans') 'compose down -v'
 Must (-not (Test-Path $dir)) 'the folder deleted'
 Must ([bool](Get-ChildItem "$dir-backups-*" -Directory -ErrorAction SilentlyContinue)) 'the backups copied out'
