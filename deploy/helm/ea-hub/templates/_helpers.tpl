@@ -379,12 +379,12 @@ template:
           - name: backups
             mountPath: /backups
         securityContext:
-          {{- if not .Values.openshift.enabled }}
-          # Same user as the backup step (the postgres image runs as root), so it can replace
-          # the plain files. On OpenShift every container of the pod gets the same random UID.
+          {{- if and (not .Values.openshift.enabled) (dig "runAsRoot" false .Values.backup) }}
+          # Same user as the backup step (root, backup.runAsRoot), so it can replace the plain files.
           runAsUser: 0
           runAsNonRoot: false
           {{- else }}
+          # The pod's user, as the backup step: it replaces the plain files that step wrote.
           runAsNonRoot: true
           {{- end }}
           {{- include "ea-hub.containerSecurity" . | nindent 10 }}

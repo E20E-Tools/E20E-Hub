@@ -2349,6 +2349,10 @@ jobs:
           kubectl -n ea-hub get all
           for j in $(kubectl -n ea-hub get jobs -l app.kubernetes.io/component=updater -o name); do kubectl -n ea-hub logs "$j" -c updater --tail=60 || true; done
           kubectl -n ea-hub logs deploy/ea-hub-db-password --tail=60 || true
+          for p in $(kubectl -n ea-hub get pods -l app.kubernetes.io/component=backup -o name); do
+            echo "== $p"; kubectl -n ea-hub logs "$p" --all-containers --prefix --tail=40 || true
+          done
+          kubectl -n ea-hub exec deploy/ea-hub -c app -- sh -c 'id; ls -la /backups | head; ls -lan /data/storage | head' || true
           helm history ea-hub -n ea-hub || true
           kubectl -n ea-hub describe pods | tail -100
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=100 || true
