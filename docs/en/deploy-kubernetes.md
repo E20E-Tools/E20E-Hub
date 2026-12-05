@@ -493,6 +493,10 @@ helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub -f my-values.yaml --set image.t
 
 Database changes are applied automatically by the init container before the new version starts. Your data and files are kept.
 
+**Pod Security "restricted".** Since 1.6.17 every EA-Hub pod meets the Kubernetes Pod Security level `restricted`, so EA-Hub also runs in namespaces or clusters that enforce it, such as Rancher's hardened profiles. The backup now runs as the web app's user (1000) instead of root. Two effects after an upgrade:
+- Backups taken before the upgrade may belong to root on volumes that ignore `fsGroup`, such as local-path or k3s. They stay readable and restorable, but the daily clean-up cannot delete them after `backup.keepDays`. Delete them once by hand when you no longer need them.
+- If a backup fails with "Permission denied" on the backups volume (a volume type that ignores `fsGroup`, such as some NFS shares), set `--set backup.runAsRoot=true` to run it as root as before. That pod then does not meet `restricted`.
+
 ### Rotate secrets
 
 **Database passwords from the admin panel.** With the bundled PostgreSQL and the chart's generated secrets, open Settings → Application health → Database passwords → **Change the passwords**. A small Deployment, `<release>-db-password`, does the work. It is on by default and turned off with `dbPassword.panel=false`. Its ServiceAccount may read and change only the release Secret and restart only the web Deployment. When you click the button, the agent:

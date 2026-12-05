@@ -208,6 +208,16 @@ jobs:
           if grep -qE "runAsUser|fsGroup" /tmp/os.yaml; then echo "fixed UID in OpenShift mode"; exit 1; fi
           grep -q "kind: Route" /tmp/os.yaml
           grep -q "image: postgres:16$" /tmp/os.yaml
+      - name: Pod Security "restricted" off OpenShift too (default, every option, the plain YAML)
+        run: |
+          helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.example.com > /tmp/default-r.yaml
+          python3 selfhost/ci/check-restricted.py /tmp/default-r.yaml
+          helm template ea-hub deploy/helm/ea-hub --set appUrl=https://hub.example.com \
+            --set backup.offsite.enabled=true --set backup.offsite.path=bucket/ea-hub \
+            --set backup.encryption.publicKey=ea-hub-backup-pub:Jn9HS6xMgJNzvTrPxwfZxLXlnE1QSNMRgN0oZXV6Vjk \
+            --set metrics.enabled=true --set tunnel.enabled=true > /tmp/default-full.yaml
+          python3 selfhost/ci/check-restricted.py /tmp/default-full.yaml
+          python3 selfhost/ci/check-restricted.py deploy/kubernetes/ea-hub.yaml
       - name: Schema rejects bad values
         run: |
           if helm template x deploy/helm/ea-hub --set appUrl=not-a-url >/dev/null 2>&1; then exit 1; fi

@@ -199,6 +199,7 @@
     "backup": {
       "type": "object",
       "properties": {
+        "runAsRoot": { "type": "boolean" },
         "beforeUpgrade": { "type": "boolean" },
         "encryption": {
           "type": "object",
