@@ -269,6 +269,30 @@ export async function confirmPassword(
   return verifyPassword(password, row.encrypted_password);
 }
 
+/**
+ * Password guesses are limited without letting a stranger lock an account: each client address
+ * gets 30 tries per 15 minutes, and 10 of them per account. Only an account's attempts from all
+ * addresses together have a wider cap (200 per hour), which a single client cannot reach.
+ * Without a known client address (no proxy header: see TRUST_PROXY_HOPS) every visitor would
+ * share one address, so then only the account's own 10 per 15 minutes apply.
+ */
+export async function signInAllowed(address: string, ip: string) {
+  if (ip === UNKNOWN_CLIENT)
+    return allowAttempt("selfhost-signin-email", address, 10, 900);
+  return (
+    (await allowAttempt("selfhost-signin-ip", ip, 30, 900)) &&
+    (await allowAttempt(
+      "selfhost-signin-ip-email",
+      `${ip} ${address}`,
+      10,
+      900,
+    )) &&
+    (await allowAttempt("selfhost-signin-account", address, 200, 3600))
+  );
+}
+
+export const UNKNOWN_CLIENT = "unknown-client";
+
 export async function signInWithPassword(
   email: string,
   password: string,
@@ -287,10 +311,7 @@ export async function signInWithPassword(
       user: null,
       error: authError("Invalid login credentials", "invalid_credentials"),
     };
-  const allowed =
-    (await allowAttempt("selfhost-signin-email", address, 10, 900)) &&
-    (await allowAttempt("selfhost-signin-ip", ip, 30, 900));
-  if (!allowed)
+  if (!(await signInAllowed(address, ip)))
     return {
       session: null,
       user: null,

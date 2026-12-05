@@ -10,6 +10,7 @@ let users: { id: string; email: string }[] = [];
 let attempts = 0;
 vi.mock("../server/auth", () => ({
   allowAttempt: async () => ++attempts <= 10,
+  UNKNOWN_CLIENT: "unknown-client",
 }));
 vi.mock("../server/crypto", () => ({ hashPassword: async () => "hash" }));
 vi.mock("../server/db", () => {
@@ -177,5 +178,24 @@ describe("the first visit", () => {
     expect(await (await firstRun(post(bad), "1.2.3.4"))?.text()).toContain(
       "Too many attempts",
     );
+  });
+  it("lets the right code in when visitors share one unknown address", async () => {
+    const { firstRun, setupCode } = await import("../server/first-run");
+    const bad = {
+      code: "x",
+      email: "a@b.co",
+      password: "a-long-password",
+      confirm: "a-long-password",
+    };
+    // Someone else used up the shared limit.
+    for (let i = 0; i < 11; i++) await firstRun(post(bad), "unknown-client");
+    expect(
+      await (await firstRun(post(bad), "unknown-client"))?.text(),
+    ).toContain("Too many attempts");
+    const good = { ...bad, code: setupCode(KEY), email: "owner@example.com" };
+    expect(
+      await (await firstRun(post(good), "unknown-client"))?.text(),
+    ).toContain("ready");
+    expect(admins).toBe(1);
   });
 });

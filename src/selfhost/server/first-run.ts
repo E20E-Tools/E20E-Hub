@@ -12,7 +12,7 @@
  * automated installs: then this page never shows.
  */
 import { hkdfSync, timingSafeEqual } from "node:crypto";
-import { allowAttempt } from "./auth";
+import { allowAttempt, UNKNOWN_CLIENT } from "./auth";
 import { hashPassword } from "./crypto";
 import { db } from "./db";
 
@@ -130,7 +130,7 @@ function form(error = "", email = ""): Response {
   return page(
     `<h1>Create the admin account</h1>
 <p>This site has no administrator yet. Choose the e-mail and password you will sign in with.</p>
-<p dir="rtl" lang="ar">أنشئ حساب المدير: اختر البريد وكلمة المرور اللذين ستدخل بهما.</p>
+<p dir="rtl" lang="ar">Ø£Ù†Ø´Ø¦ Ø­Ø³Ø§Ø¨ Ø§Ù„Ù…Ø¯ÙŠØ±: Ø§Ø®ØªØ± Ø§Ù„Ø¨Ø±ÙŠØ¯ ÙˆÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø§Ù„Ù„Ø°ÙŠÙ† Ø³ØªØ¯Ø®Ù„ Ø¨Ù‡Ù…Ø§.</p>
 ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
 <form method="post" action="/setup">
 <label for="code">Setup code</label>
@@ -154,7 +154,7 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const UPSTREAM_CONTACT = "ea@e20e.tools";
 
 /**
- * /setup (GET: the form, POST: create the admin) and /admin → /setup while there is no admin.
+ * /setup (GET: the form, POST: create the admin) and /admin â†’ /setup while there is no admin.
  * null: not a first-run request.
  */
 export async function firstRun(
@@ -193,8 +193,14 @@ export async function firstRun(
       "<h1>Refused</h1><p>The form must be sent from this site.</p>",
       403,
     );
-  if (!(await allowAttempt("selfhost-setup-ip", clientIp, 10, 900)))
-    return form("Too many attempts. Wait a quarter of an hour and try again.");
+  const tooMany = () =>
+    form("Too many attempts. Wait a quarter of an hour and try again.");
+  // 10 tries per client address and quarter of an hour. Without a known address (no proxy
+  // header) all visitors would share that limit, and one of them could keep the right code
+  // out: then only wrong codes count. The code itself (80 bits) is what stops guessing.
+  const known = clientIp !== UNKNOWN_CLIENT;
+  if (known && !(await allowAttempt("selfhost-setup-ip", clientIp, 10, 900)))
+    return tooMany();
   let fields: FormData;
   try {
     fields = await request.formData();
@@ -204,8 +210,11 @@ export async function firstRun(
   const get = (k: string) => String(fields.get(k) ?? "");
   const email = get("email").trim().toLowerCase();
   const password = get("password");
-  if (!codeMatches(get("code")))
+  if (!codeMatches(get("code"))) {
+    if (!known && !(await allowAttempt("selfhost-setup-ip", clientIp, 10, 900)))
+      return tooMany();
     return form("The setup code is not right.", email);
+  }
   if (!EMAIL.test(email) || email.length > 254)
     return form("That is not a valid e-mail address.", email);
   if (password.length < 10 || password.length > 256)
