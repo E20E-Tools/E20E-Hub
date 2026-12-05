@@ -167,8 +167,11 @@ Images are published for each release tag, e.g. `ghcr.io/e20e-tools/ea-hub-selfh
 > **Quickest install, no clone at all.** The chart is published as well, so this one command installs everything:
 >
 > ```bash
-> helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace >   --set appUrl=https://hub.example.com --set ingress.enabled=true --set ingress.host=hub.example.com >   --set admin.email=you@example.com
+> helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace \
+>   --set appUrl=https://hub.example.com --set ingress.enabled=true --set ingress.host=hub.example.com
 > ```
+>
+> The end of the install shows a one-time **setup code**: open `https://hub.example.com/setup` and enter it with your e-mail and a password to create the first admin. With no domain, leave out the three `--set` options to get an automatic `trycloudflare.com` link (Step 4).
 >
 > The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost`. The chart is also listed on [Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=ea-hub).
 
@@ -251,9 +254,12 @@ Create `my-values.yaml` **outside the repository** (it holds secrets). Replace t
 # my-values.yaml
 appUrl: https://hub.example.com          # exactly what people type in the browser
 
-admin:
-  email: <admin@yourcompany.com>
-  password: <a-long-password-10+-chars>  # used once to create the first admin
+# The first admin: leave this out (recommended). The install then shows a one-time setup code and
+# you create the account at /setup, so no password is ever written in a file. Or create it
+# during the install instead:
+# admin:
+#   email: <admin@yourcompany.com>
+#   password: <a-long-password-10+-chars>  # empty = generated, read from the Secret
 
 image:
   repository: ghcr.io/e20e-tools/ea-hub-selfhost   # or your registry (Step 3)
@@ -320,7 +326,10 @@ EA-Hub is being installed in namespace "ea-hub".
    (DNS for hub.example.com must point to your ingress controller.)
 
 3) Sign in / …:  https://hub.example.com/admin
-   e-mail: admin@yourcompany.com  (password: the one you set in admin.password)
+   No admin account yet: create it in the browser at https://hub.example.com/setup
+   with this one-time setup code (it works only until the first admin exists):
+
+       XXXX-XXXX-XXXX-XXXX
 …
 ```
 
@@ -468,7 +477,7 @@ After signing in you land on the dashboard:
 
 **First things to do:**
 
-1. **My account → change password.** Then remove `admin.password` from `my-values.yaml` (Path A) or `admin-password` from your Secret file. The account already exists, so the old value is no longer needed.
+1. **If you set `admin.password`** (Path A) or `admin-password` (Path B): **My account → change password**, then remove the old value from `my-values.yaml` or your Secret file. The account already exists, so it is no longer needed. With the setup code there is nothing to remove.
 2. **Settings → General:** site name, logo and contact details.
 3. **Settings → Notifications** (needs SMTP) and **Settings → AI assistant** if you use them.
 4. Back up the Secret. Without `app-encryption-key`, saved keys and sessions cannot be read after a restore:
