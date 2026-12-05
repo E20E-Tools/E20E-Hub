@@ -19,6 +19,7 @@ export const DESIGN_THEME_IDS = [
   "time-scanner",
   "orbital-portal",
   "terminal-migration",
+  "warm-glass",
 ] as const;
 
 export type DesignThemeId = (typeof DESIGN_THEME_IDS)[number];
@@ -267,6 +268,15 @@ export const DESIGN_THEMES: DesignThemeMeta[] = [
     },
     dark: false,
   },
+  {
+    id: "warm-glass",
+    name: { en: "Warm Glass", ar: "الزجاج الدافئ" },
+    description: {
+      en: "Frosted glass panels over a warm lit backdrop, with the toolkit laid out as a live dashboard.",
+      ar: "ألواح زجاجية مصنفرة فوق خلفية دافئة مضيئة، والأدوات معروضة كلوحة متابعة حيّة.",
+    },
+    dark: true,
+  },
 ];
 
 export function themeMeta(id: DesignThemeId): DesignThemeMeta {
@@ -350,6 +360,7 @@ export const THEME_FONT_FAMILIES: Record<
   "time-scanner": [],
   "orbital-portal": [],
   "terminal-migration": [],
+  "warm-glass": [],
 };
 
 function fontsHrefFor(families: readonly ThemeFontFamily[]): string {

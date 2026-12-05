@@ -43,6 +43,7 @@ describe("design themes", () => {
       "time-scanner",
       "orbital-portal",
       "terminal-migration",
+      "warm-glass",
     ]);
   });
   it.each(retired)("falls back to Classic for retired theme %s", (theme) => {
