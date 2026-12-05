@@ -338,6 +338,24 @@ tests:
     asserts:
       - failedTemplate: {}
 
+  - it: the database's network policy shuts out the internet-facing tunnel pod
+    template: templates/monitoring-policies.yaml
+    set:
+      appUrl: ""
+      networkPolicy.enabled: true
+    asserts:
+      - hasDocuments: { count: 3 }
+      - equal:
+          path: "spec.ingress[0].from[0].podSelector.matchExpressions[0]"
+          value: { key: app.kubernetes.io/component, operator: NotIn, values: [tunnel] }
+        documentIndex: 1
+      - equal: { path: spec.podSelector.matchLabels.app\.kubernetes\.io/component, value: tunnel }
+        documentIndex: 2
+      - equal:
+          path: "spec.ingress[0].from[0].podSelector.matchLabels.app\\.kubernetes\\.io/component"
+          value: web
+        documentIndex: 2
+
   - it: the app gets the generated setup code
     template: templates/deployment.yaml
     asserts:

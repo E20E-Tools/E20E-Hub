@@ -114,8 +114,36 @@ spec:
     - ports:
         - port: 5432
       from:
+        # Not the tunnel pod: it faces the internet and never needs the database.
         - podSelector:
             matchLabels:
               app.kubernetes.io/instance: {{ .Release.Name }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: NotIn, values: [tunnel] }
+{{- end }}
+{{- $t := .Values.tunnel | default dict }}
+{{- if or (include "ea-hub.tunnel" .) (dig "token" "" $t) (dig "named" false $t) }}
+---
+# The Cloudflare tunnel pod: its metrics endpoint (the quick tunnel's address) for the web app only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "ea-hub.fullname" . }}-tunnel
+  labels:
+    {{- include "ea-hub.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ea-hub.selector" . | nindent 6 }}
+      app.kubernetes.io/component: tunnel
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - port: 2000
+      from:
+        - podSelector:
+            matchLabels:
+              {{- include "ea-hub.selector" . | nindent 14 }}
+              app.kubernetes.io/component: web
 {{- end }}
 {{- end }}
