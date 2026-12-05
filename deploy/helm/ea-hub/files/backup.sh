@@ -168,7 +168,10 @@ restore_backup() { # restore_backup NAME [WHO]
   # Every table of the backup must be there now.
   expected=$(dump_tables "$dir/database.dump")
   present=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA" {print $5 "." $6}' |
-    while read -r t; do psql -qAt -c "select to_regclass('$t') is not null" 2>/dev/null; done | grep -c '^t$' || true)
+    while read -r t; do
+      # The table name comes from the backup file: a psql variable, never pasted into the SQL.
+      printf '%s\n' "select to_regclass(:'t') is not null" | psql -qAt -v t="$t" 2>/dev/null
+    done | grep -c '^t$' || true)
   if [ "$present" != "$expected" ]; then
     audit_restore "$who" "$name (failed: $present of $expected tables)"
     echo "only $present of $expected tables came back: $(grep -i error /tmp/restore.err | head -c 300)"

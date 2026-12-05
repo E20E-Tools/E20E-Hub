@@ -42,6 +42,17 @@ CHART=oci://ghcr.io/e20e-tools/charts/ea-hub
 HELM_VERSION=v3.22.1    # installed into ~/.local/bin when helm is missing
 KUBECTL_VERSION=v1.37.3 # same for kubectl
 LOCAL_PATH_VERSION=v0.0.38 # rancher/local-path-provisioner, offered to a cluster without storage
+# What these downloads must be (SHA-256): their vendors publish no checksum next to them.
+# selfhost/ci/bump-tools.sh moves the versions and computes the sums; never edit them by hand.
+LOCAL_PATH_SHA256=85003e103b1582ec3e745ed89b3f6d9f92b669c8cab5324b9016014200d23fe8
+AWS_CLI_VERSION=2.43.3 # the AWS CLI, installed into ~/.local/aws-cli when aws is missing
+AWS_CLI_SHA256_x86_64=9308a3d27aa5f34985ed59ff79bfd29b5378d407eee9d507f86e8f8da5a17919
+AWS_CLI_SHA256_aarch64=e73c277e4e1f3e374092915ab9eaff6622578fae64ea4bb27dbdf073acf20ca7
+GCLOUD_VERSION=594.0.1 # the Google Cloud CLI, into ~/.local/google-cloud-sdk when gcloud is missing
+GCLOUD_SHA256_linux_x86_64=8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d
+GCLOUD_SHA256_linux_arm=ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6
+GCLOUD_SHA256_darwin_x86_64=2ff5c9cf457c0a7ec9edc830cf56a31c99dac8cda7ecaf77e9562fbb53f8ec22
+GCLOUD_SHA256_darwin_arm=2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1
 
 TARGET=${EA_HUB_TARGET:-}
 ADDRESS=${EA_HUB_ADDRESS:-}
@@ -354,6 +365,10 @@ platform() {
   printf '%s %s' "$os" "$arch"
 }
 sha256_of() { if have sha256sum; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+fetch_checked() { # fetch_checked URL FILE SHA256 WHAT: download, then refuse anything else than SHA256
+  curl -fsSL -o "$2" "$1" || fail "$4: could not download $1"
+  [ -n "$3" ] && [ "$(sha256_of "$2")" = "$3" ] || { rm -f "$2"; fail "$4: the download does not match its checksum."; }
+}
 install_tool() { # install_tool kubectl|helm — into $TOOLS, checked against the published checksum
   local name=$1 os arch tmp want got
   read -r os arch <<<"$(platform)"
@@ -400,9 +415,12 @@ storage_class() { # EA-Hub's volumes (database, files, backups) need a StorageCl
     return 0
   fi
   if [ "$CHECK" = 1 ]; then info "would: install local-path-provisioner $LOCAL_PATH_VERSION as the default StorageClass"; return 0; fi
-  curl -fsSL "https://raw.githubusercontent.com/rancher/local-path-provisioner/$LOCAL_PATH_VERSION/deploy/local-path-storage.yaml" |
-    sed 's/^reclaimPolicy: Delete$/reclaimPolicy: Retain/' | kubectl apply -f - >/dev/null ||
-    fail "Could not install local-path-provisioner: install a StorageClass, then run this again."
+  local tmp; tmp=$(mktemp -d)
+  fetch_checked "https://raw.githubusercontent.com/rancher/local-path-provisioner/$LOCAL_PATH_VERSION/deploy/local-path-storage.yaml" \
+    "$tmp/local-path.yaml" "$LOCAL_PATH_SHA256" local-path-provisioner
+  sed 's/^reclaimPolicy: Delete$/reclaimPolicy: Retain/' "$tmp/local-path.yaml" | kubectl apply -f - >/dev/null ||
+    { rm -rf "$tmp"; fail "Could not install local-path-provisioner: install a StorageClass, then run this again."; }
+  rm -rf "$tmp"
   kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=true --overwrite >/dev/null
   kubectl -n local-path-storage rollout status deploy/local-path-provisioner --timeout=180s >/dev/null ||
     warn "local-path-provisioner is not ready yet: kubectl -n local-path-storage get pods"
@@ -665,8 +683,10 @@ aws_target() {
     [ "$(uname -s)" = Linux ] || fail "Install the AWS CLI (https://aws.amazon.com/cli/), or use AWS CloudShell, then run this again."
     have unzip || fail "unzip is needed to install the AWS CLI: install it (apt install unzip), then run this again."
     local tmp; tmp=$(mktemp -d)
-    info "Installing the AWS CLI into $HOME/.local/aws-cli (from awscli.amazonaws.com)"
-    curl -fsSL -o "$tmp/awscli.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip"
+    local m sum; m=$(uname -m); [ "$m" = arm64 ] && m=aarch64
+    case "$m" in x86_64) sum=$AWS_CLI_SHA256_x86_64 ;; aarch64) sum=$AWS_CLI_SHA256_aarch64 ;; *) fail "Unsupported CPU $m: install the AWS CLI yourself." ;; esac
+    info "Installing the AWS CLI $AWS_CLI_VERSION into $HOME/.local/aws-cli (from awscli.amazonaws.com)"
+    fetch_checked "https://awscli.amazonaws.com/awscli-exe-linux-$m-$AWS_CLI_VERSION.zip" "$tmp/awscli.zip" "$sum" "AWS CLI"
     unzip -q "$tmp/awscli.zip" -d "$tmp"
     "$tmp/aws/install" -i "$HOME/.local/aws-cli" -b "$TOOLS" --update >/dev/null
     rm -rf "$tmp"; ok "aws installed"
@@ -820,8 +840,16 @@ gcp_target() {
   else
     local os arch; read -r os arch <<<"$(platform)"
     [ "$arch" = amd64 ] && arch=x86_64; [ "$arch" = arm64 ] && arch=arm
-    info "Installing the Google Cloud CLI into $HOME/.local/google-cloud-sdk (from dl.google.com)"
-    curl -fsSL "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$os-$arch.tar.gz" | tar -xz -C "$HOME/.local"
+    local sum="" tmp
+    case "$os-$arch" in
+      linux-x86_64) sum=$GCLOUD_SHA256_linux_x86_64 ;; linux-arm) sum=$GCLOUD_SHA256_linux_arm ;;
+      darwin-x86_64) sum=$GCLOUD_SHA256_darwin_x86_64 ;; darwin-arm) sum=$GCLOUD_SHA256_darwin_arm ;;
+    esac
+    tmp=$(mktemp -d)
+    info "Installing the Google Cloud CLI $GCLOUD_VERSION into $HOME/.local/google-cloud-sdk (from dl.google.com)"
+    fetch_checked "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$GCLOUD_VERSION-$os-$arch.tar.gz" \
+      "$tmp/gcloud.tar.gz" "$sum" "Google Cloud CLI"
+    mkdir -p "$HOME/.local"; tar -xzf "$tmp/gcloud.tar.gz" -C "$HOME/.local"; rm -rf "$tmp"
     ln -sf "$HOME/.local/google-cloud-sdk/bin/gcloud" "$TOOLS/gcloud"; ok "gcloud installed"
   fi
   if have terraform; then ok "terraform found"

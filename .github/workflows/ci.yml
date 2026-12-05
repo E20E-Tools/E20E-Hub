@@ -165,6 +165,21 @@ jobs:
           python3 selfhost/ci/check-docs-scripts.py
       - name: Backup script copies match
         run: cmp selfhost/backup/backup.sh deploy/helm/ea-hub/files/backup.sh
+      - name: The installer's pinned downloads exist and match their sums
+        run: |
+          v() { grep -oE "^$1=[^ ]*" deploy/install.sh | cut -d= -f2; }
+          lp=$(v LOCAL_PATH_VERSION)
+          got=$(curl -fsSL --retry 3 "https://raw.githubusercontent.com/rancher/local-path-provisioner/$lp/deploy/local-path-storage.yaml" | sha256sum | cut -d' ' -f1)
+          test "$got" = "$(v LOCAL_PATH_SHA256)"
+          # The large ones: every pinned file is there, and every sum is set (bump-tools.sh computes them).
+          for m in x86_64 aarch64; do
+            test -n "$(v AWS_CLI_SHA256_$m)"
+            curl -fsSI --retry 3 "https://awscli.amazonaws.com/awscli-exe-linux-$m-$(v AWS_CLI_VERSION).zip" >/dev/null
+          done
+          for p in linux-x86_64 linux-arm darwin-x86_64 darwin-arm; do
+            test -n "$(v GCLOUD_SHA256_${p/-/_})"
+            curl -fsSI --retry 3 "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$(v GCLOUD_VERSION)-$p.tar.gz" >/dev/null
+          done
       - name: GitOps example values render
         run: |
           for env in staging production; do
@@ -2482,9 +2497,19 @@ jobs:
           kubectl -n cattle-system rollout status deploy/rancher-webhook --timeout=10m
           for i in $(seq 1 30); do kubectl create namespace ea-hub && break; sleep 10; done
           kubectl get namespace ea-hub
-          curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
-            -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
-          op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
+          # Right after its webhook rolled out, Rancher's API can still refuse the install for a
+          # moment (once it answered with an error and no operation): ask again, saying why.
+          op=""
+          for i in $(seq 1 20); do
+            code=$(curl -sk -o op.json -w '%{http_code}' -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
+              -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json) || code=000
+            op=$(jq -r '.operationName // empty' op.json 2>/dev/null || true)
+            [ -n "$op" ] && break
+            echo "The install was not accepted yet (HTTP $code): $(head -c 300 op.json 2>/dev/null)"; sleep 15
+          done
+          [ -n "$op" ] || { echo "::error::Rancher did not accept the install"; exit 1; }
+          cat op.json; echo
+          opns=$(jq -r .operationNamespace op.json)
           # The operation lives in the app's namespace; its helm pod in cattle-system.
           # Up to 5 minutes: Rancher starts the helm pod once its webhook admits it.
           for i in $(seq 1 150); do
