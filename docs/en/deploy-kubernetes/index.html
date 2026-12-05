@@ -2521,6 +2521,34 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <p>The data volumes (<code>ea-hub-storage</code>, <code>ea-hub-backups</code>, <code>data-ea-hub-postgres-0</code>) and the generated Secret are <strong>kept on purpose</strong>, so an accidental uninstall loses nothing. To delete everything permanently, including all data:</p>
 <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span>ea-hub
 </code></pre></div>
+<p><strong>On a cloud, disks are billed until you delete them.</strong> With a managed cluster (DigitalOcean, AKS, EKS, GKE…), every volume is a cloud disk. Deleting the cluster does not always delete those disks: on DigitalOcean they stay as Volumes and are still charged. After you delete the cluster, check your cloud's list of disks and delete the ones you no longer need. The data is gone once you do:</p>
+<table>
+<thead>
+<tr>
+<th>Cloud</th>
+<th>Where the disks are</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DigitalOcean</td>
+<td>Control panel &gt; Volumes (<code>doctl compute volume list</code>)</td>
+</tr>
+<tr>
+<td>AWS</td>
+<td>EC2 &gt; Volumes, state "available"</td>
+</tr>
+<tr>
+<td>Azure</td>
+<td>Disks, "Disk state: Unattached"</td>
+</tr>
+<tr>
+<td>Google Cloud</td>
+<td>Compute Engine &gt; Disks, "In use by" empty</td>
+</tr>
+</tbody>
+</table>
+<p>To delete the disks with the cluster, delete the namespace first (<code>kubectl delete namespace ea-hub</code>, as above), then the cluster: the cluster's storage driver then deletes the volumes it made, if their StorageClass has <code>reclaimPolicy: Delete</code>.</p>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
