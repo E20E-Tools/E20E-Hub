@@ -840,7 +840,12 @@ gcp_target() {
   else
     local os arch; read -r os arch <<<"$(platform)"
     [ "$arch" = amd64 ] && arch=x86_64; [ "$arch" = arm64 ] && arch=arm
-    local sum tmp; sum=$(eval "printf %s \"\${GCLOUD_SHA256_${os}_${arch}:-}\""); tmp=$(mktemp -d)
+    local sum="" tmp
+    case "$os-$arch" in
+      linux-x86_64) sum=$GCLOUD_SHA256_linux_x86_64 ;; linux-arm) sum=$GCLOUD_SHA256_linux_arm ;;
+      darwin-x86_64) sum=$GCLOUD_SHA256_darwin_x86_64 ;; darwin-arm) sum=$GCLOUD_SHA256_darwin_arm ;;
+    esac
+    tmp=$(mktemp -d)
     info "Installing the Google Cloud CLI $GCLOUD_VERSION into $HOME/.local/google-cloud-sdk (from dl.google.com)"
     fetch_checked "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$GCLOUD_VERSION-$os-$arch.tar.gz" \
       "$tmp/gcloud.tar.gz" "$sum" "Google Cloud CLI"
