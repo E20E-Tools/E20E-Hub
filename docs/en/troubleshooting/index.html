@@ -1305,7 +1305,8 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <h3 id="invalid-sign-in-with-the-right-password">"Invalid sign-in" with the right password<a class="headerlink" href="#invalid-sign-in-with-the-right-password" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The e-mail must match <code>ADMIN_EMAIL</code>.</li>
-<li>After 10 failed attempts within 15 minutes, sign-in is blocked for a while: wait a quarter of an hour.</li>
+<li>After 10 failed attempts for one account within 15 minutes, sign-in from that device's network address is blocked for a quarter of an hour. Sign-in from another address still works, so a stranger who types wrong passwords cannot lock you out.</li>
+<li>If one person's mistakes block everybody, the site does not see visitors' addresses: <code>TRUST_PROXY_HOPS</code> does not match the proxies in front of it (one for Caddy, Traefik or an ingress; add one per extra proxy).</li>
 <li><strong>Reset the admin password:</strong> put a new password in <code>ADMIN_PASSWORD</code>, set <code>ADMIN_RESET_PASSWORD=true</code> in <code>.env</code>, then run:
   <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--force-recreate<span class="w"> </span>migrate<span class="w"> </span>app
 </code></pre></div>
