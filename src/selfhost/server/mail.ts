@@ -21,6 +21,12 @@ export function smtpConfigured(): boolean {
   return Boolean(process.env["SMTP_HOST"]?.trim());
 }
 
+/** Mail can be sent: SMTP, or a real Resend key (not the bridge's placeholder). */
+export function mailConfigured(): boolean {
+  const resend = process.env["RESEND_API_KEY"]?.trim();
+  return smtpConfigured() || Boolean(resend && resend !== SMTP_PLACEHOLDER);
+}
+
 function defaultFrom(): string {
   return (
     process.env["SMTP_FROM"]?.trim() ||

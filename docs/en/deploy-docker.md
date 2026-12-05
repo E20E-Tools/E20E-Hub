@@ -174,7 +174,7 @@ Limits to know:
 | Restore | `docker compose stop app cron` → `docker compose exec backup sh /backup/backup.sh restore <name>` → `docker compose start app cron` |
 | Change a setting | edit `.env` (or rerun the wizard, which keeps existing secrets), then `docker compose up -d` |
 | Change the site address only | `sudo ./setup.sh --address hub.example.com`: no questions, HTTPS for a domain, everything else kept, restarts |
-| Update from the admin panel | `sudo ./update.sh --panel on`: an **Update now** button with each new release (the server runs `update.sh` within a minute; the app gets no Docker access); `--panel off` removes it |
+| Update from the admin panel | On by default for a new installation made as root (`EA_HUB_PANEL_UPDATE=off ./setup.sh` skips it): an **Update now** button with each new release (the server runs `update.sh` within a minute; the app gets no Docker access, and any admin can start it). Off: `sudo ./update.sh --panel off`; on again: `sudo ./update.sh --panel on` |
 | Update by itself | `sudo ./update.sh --auto weekly` (Sundays 03:17 server time, or `daily`); `--auto off` stops it. Each run backs up first and rolls back on failure; log in `/var/log/ea-hub-update.log` |
 | Reset the admin password | put the new password in `ADMIN_PASSWORD`, set `ADMIN_RESET_PASSWORD=true`, then run `docker compose up -d --force-recreate migrate app`; set it back to `false` afterwards |
 | Stop (keeps all data) | `docker compose down` |

@@ -260,6 +260,7 @@ Every release has bundles (`ea-hub-airgap-<version>-<arch>.tar.gz`) with all the
 ## After installing
 
 - **Backups, restore, moving to another server, encryption, off-server copies:** [backup.md](docs/en/backup.md)
+- **بالعربية:** [التثبيت](docs/ar/install.md) و[النسخ الاحتياطي والاستعادة](docs/ar/backup.md) (English is the reference)
 - **Single sign-on** (Microsoft Entra ID, Keycloak, Okta, Google…): [single-sign-on.md](docs/en/single-sign-on.md)
 - **Troubleshooting:** [troubleshooting.md](docs/en/troubleshooting.md)
 - **How Supabase and Vercel were replaced:** [architecture.md](docs/en/architecture.md)

@@ -9,7 +9,7 @@
  * ALERTS=false turns them off.
  */
 import { db } from "./db";
-import { sendMail, SMTP_PLACEHOLDER, smtpConfigured } from "./mail";
+import { mailConfigured, sendMail } from "./mail";
 import {
   BACKUP_MAX_AGE_HOURS,
   diskSpace,
@@ -38,11 +38,6 @@ export type Alert = {
   subject: string;
   text: string;
 };
-
-function mailOn(): boolean {
-  const resend = process.env["RESEND_API_KEY"]?.trim();
-  return smtpConfigured() || Boolean(resend && resend !== SMTP_PLACEHOLDER);
-}
 
 const started = Date.now();
 
@@ -142,6 +137,9 @@ ${link}
       subject: `EA-Hub ${latest.version} is available / إصدار جديد متاح`,
       text:
         `EA-Hub ${latest.version} is published (this server runs ${version}).\n` +
+        (latest.changes?.length
+          ? `What changed / ما الجديد:\n${latest.changes.map((c) => `- ${c}`).join("\n")}\n`
+          : "") +
         // The command for this platform (Compose, Helm, OpenShift, cloud), as in the panel.
         `To update: ${updateHint(latest.version)}\n${latest.url}\n\n` +
         `صدر EA-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
@@ -244,7 +242,7 @@ async function adminEmails(): Promise<string[]> {
 /** One round: sends each alert that applies and was not sent recently. Returns their kinds. */
 export async function runAlerts(now = Date.now()): Promise<string[]> {
   if ((process.env["ALERTS"] ?? "").trim().toLowerCase() === "false") return [];
-  if (!mailOn()) return [];
+  if (!mailConfigured()) return [];
   const due = await currentAlerts(now);
   if (!due.length) return [];
   const to = await adminEmails();

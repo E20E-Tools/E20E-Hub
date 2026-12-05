@@ -24,6 +24,7 @@ markdown_extensions:
   - toc: { permalink: true }
   - pymdownx.superfences
   - pymdownx.highlight
+  - md_in_html
 nav:
   - Home: index.md
   - Overview: en/README.md
@@ -45,3 +46,6 @@ nav:
       - Single sign-on: en/single-sign-on.md
       - Troubleshooting: en/troubleshooting.md
   - Architecture: en/architecture.md
+  - العربية:
+      - التثبيت: ar/install.md
+      - النسخ الاحتياطي والاستعادة: ar/backup.md

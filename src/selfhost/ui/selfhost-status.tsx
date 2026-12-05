@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
-import { CircleCheck, CircleMinus, CircleX, Server } from "lucide-react";
+import {
+  CircleCheck,
+  CircleMinus,
+  CircleX,
+  Download,
+  Server,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
 import { DbPassword } from "./db-password";
 import { Integrations } from "./integrations";
+import { SetupChecklist, type SetupStep } from "./setup-checklist";
 import { SiteAddress } from "./site-address";
 import {
   AddressCheck,
@@ -30,6 +37,7 @@ type Report = {
   backupsHere?: boolean;
   platform?: string;
   capabilities?: Capabilities;
+  setup?: SetupStep[];
   checks: Record<string, Check>;
 };
 
@@ -55,9 +63,32 @@ function duration(s: number): string {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 }
 
+/** Downloads the diagnostics file (server: status.ts), with the admin's session. */
+async function downloadDiagnostics(): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return false;
+  const res = await fetch("/api/selfhost/diagnostics", {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return false;
+  const name =
+    /filename="([^"]+)"/.exec(
+      res.headers.get("content-disposition") ?? "",
+    )?.[1] ?? "ea-hub-diagnostics.json";
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
+}
+
 export function SelfhostStatus() {
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
+  const [diag, setDiag] = useState<"idle" | "busy" | "failed">("idle");
   const ar =
     typeof document !== "undefined" && document.documentElement.dir === "rtl";
 
@@ -100,6 +131,34 @@ export function SelfhostStatus() {
         EA-Hub {report.version} · Node {report.node} · {ar ? "يعمل منذ" : "up"}{" "}
         {duration(report.uptimeSeconds)}
       </p>
+      <p className="mt-1 text-sm">
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 underline disabled:opacity-50"
+          disabled={diag === "busy"}
+          onClick={() => {
+            setDiag("busy");
+            void downloadDiagnostics()
+              .then((ok) => setDiag(ok ? "idle" : "failed"))
+              .catch(() => setDiag("failed"));
+          }}
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {ar
+            ? "نزّل ملف التشخيص (للدعم الفني)"
+            : "Download diagnostics (for support)"}
+        </button>
+        <span className="ms-2 text-muted-foreground">
+          {diag === "failed"
+            ? ar
+              ? "تعذّر التنزيل."
+              : "The download failed."
+            : ar
+              ? "بلا كلمات مرور أو مفاتيح؛ فيه عنوان الموقع وبريد المسؤولين."
+              : "No passwords or keys; it holds the site address and admins' e-mail."}
+        </span>
+      </p>
+      <SetupChecklist steps={report.setup} ar={ar} />
       <AddressCheck appUrl={report.appUrl} ar={ar} />
       <PlatformNote platform={report.platform} ar={ar} />
       <SiteAddress ar={ar} />

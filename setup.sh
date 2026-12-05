@@ -338,6 +338,18 @@ if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 o
     info "(it works once, until the admin account exists)"
   fi
   info "Logs: docker compose logs -f app"
+  # A new installation gets "Update now" in the admin panel (and "Change database passwords"):
+  # a root cron entry that runs ./update.sh --panel-run. Only the first time, so a server where it
+  # was turned off stays off. EA_HUB_PANEL_UPDATE=off skips it.
+  if [ -z "$ENV_SNAPSHOT" ] && [ "${EA_HUB_PANEL_UPDATE:-on}" != off ] && [ -f ./update.sh ]; then
+    if [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ]; then
+      bash ./update.sh --panel on >/dev/null 2>&1 &&
+        info "\"Update now\" in the admin panel: on (with each new release). Off: sudo ./update.sh --panel off" ||
+        info "\"Update now\" in the admin panel could not be turned on: sudo ./update.sh --panel on"
+    else
+      info "To update from the admin panel (\"Update now\"): sudo ./update.sh --panel on"
+    fi
+  fi
   if [ -z "$(old BACKUP_PUBLIC_KEY)" ]; then
     info "Backups in ./backups are not encrypted: they hold the whole database. To encrypt them, see docs/en/backup.md (BACKUP_PUBLIC_KEY)."
   fi

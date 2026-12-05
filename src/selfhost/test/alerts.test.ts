@@ -33,8 +33,7 @@ vi.mock("../server/db", () => ({
 }));
 const mail = vi.hoisted(() => ({
   sendMail: vi.fn(async (_mail: { to: string[] }) => true),
-  smtpConfigured: vi.fn(() => true),
-  SMTP_PLACEHOLDER: "selfhost-smtp",
+  mailConfigured: vi.fn(() => true),
 }));
 vi.mock("../server/mail", () => mail);
 const ops = vi.hoisted(() => ({
@@ -59,7 +58,7 @@ beforeEach(() => {
   clock = Date.parse("2026-11-29T12:00:00Z");
   vi.stubEnv("EA_HUB_VERSION", "1.4.4");
   mail.sendMail.mockClear();
-  mail.smtpConfigured.mockReturnValue(true);
+  mail.mailConfigured.mockReturnValue(true);
   ops.listBackups.mockResolvedValue([
     {
       name: "2026-11-29_0100",
@@ -142,6 +141,22 @@ describe("e-mail alerts", () => {
     vi.stubEnv("EA_HUB_PLATFORM", "");
   });
 
+  it("lists what changed in the release mail", async () => {
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.0",
+      url: "u",
+      publishedAt: "",
+      changes: ["Faster backups", "Sign-in limits"],
+    });
+    ops.listBackups.mockResolvedValue(null);
+    const { runAlerts } = await import("../server/alerts");
+    expect(await runAlerts(clock)).toEqual(["version"]);
+    const text = String(
+      (mail.sendMail.mock.calls[0]![0] as { text?: string }).text,
+    );
+    expect(text).toContain("- Faster backups\n- Sign-in limits");
+  });
+
   it("does nothing without mail or when turned off, and retries a failed delivery", async () => {
     ops.latestRelease.mockResolvedValue({
       version: "1.5.0",
@@ -149,9 +164,9 @@ describe("e-mail alerts", () => {
       publishedAt: "",
     });
     const { runAlerts } = await import("../server/alerts");
-    mail.smtpConfigured.mockReturnValue(false);
+    mail.mailConfigured.mockReturnValue(false);
     expect(await runAlerts(clock)).toEqual([]);
-    mail.smtpConfigured.mockReturnValue(true);
+    mail.mailConfigured.mockReturnValue(true);
     vi.stubEnv("ALERTS", "false");
     expect(await runAlerts(clock)).toEqual([]);
     vi.stubEnv("ALERTS", "");

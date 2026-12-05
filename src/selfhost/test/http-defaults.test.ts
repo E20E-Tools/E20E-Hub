@@ -40,13 +40,19 @@ describe("default security headers on every Node response", () => {
 
   it("gives static HTML a restrictive CSP", async () => {
     const res = await fetch(`${base}/guide.html`);
-    expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
-    expect(res.headers.get("content-security-policy")).toContain("script-src 'self'");
+    expect(res.headers.get("content-security-policy")).toContain(
+      "frame-ancestors 'self'",
+    );
+    expect(res.headers.get("content-security-policy")).toContain(
+      "script-src 'self'",
+    );
   });
 
   it("never replaces headers the app set", async () => {
     const res = await fetch(`${base}/app`);
-    expect(res.headers.get("content-security-policy")).toBe("default-src 'none'");
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'",
+    );
     expect(res.headers.get("x-frame-options")).toBe("DENY");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   });

@@ -6,7 +6,7 @@ import * as auth from "./auth";
 import { serveObject, StorageBucket } from "./storage";
 import { realtimeStream, type Subscription } from "./realtime";
 import { metricsResponse } from "./metrics";
-import { adminClaims, statusResponse } from "./status";
+import { adminClaims, diagnosticsResponse, statusResponse } from "./status";
 import {
   IntegrationError,
   integrationStates,
@@ -542,6 +542,8 @@ export async function handleSelfhost(
       });
     }
     if (method === "GET" && route === "status") return statusResponse(request);
+    if (method === "GET" && route === "diagnostics")
+      return diagnosticsResponse(request);
     if (route === "content/export" || route === "content/import")
       return await contentTransfer(request, route, method);
     if (

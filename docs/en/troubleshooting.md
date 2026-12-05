@@ -17,6 +17,11 @@ kubectl -n ea-hub logs deploy/ea-hub
 
 The admin panel's **Settings → Application health** page also shows the state of the database, migrations, storage, e-mail, jobs and backups.
 
+**Asking for help: send one file instead of many commands.**
+
+- In the admin panel: **Download diagnostics (for support)** under Application health. It holds the status, the recent panel tasks and the alerts, never a password or key (it does hold the site address and the e-mail of the admins who started tasks).
+- On a Docker Compose server, with the logs too: `cd /opt/ea-hub && sudo ./selfhost/scripts/diagnostics.sh`. It writes `ea-hub-diagnostics-<time>.txt` with the version, the containers, the last 200 lines of each log, disk and memory. Every value of `.env` is replaced by `[KEY removed]`, and `.env` itself is not included. Logs can still hold e-mail and IP addresses: read the file before you send it.
+
 ---
 
 ### `APP_URL is missing — run ./setup.sh`

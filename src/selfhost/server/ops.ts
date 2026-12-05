@@ -17,7 +17,42 @@ import { hmac, safeEqual } from "./crypto";
 
 // ---------- latest release ----------
 
-export type Release = { version: string; url: string; publishedAt: string };
+export type Release = {
+  version: string;
+  url: string;
+  publishedAt: string;
+  /** What changed: the titles under "What's Changed" in the release notes (at most 8). */
+  changes?: string[];
+};
+
+/**
+ * The pull-request titles of GitHub's generated release notes ("* <title> by @x in <url>"),
+ * as plain text: no release bump, no control characters, at most 8 of at most 160 characters.
+ */
+export function releaseChanges(body: unknown): string[] {
+  if (typeof body !== "string") return [];
+  const at = body.indexOf("## What's Changed");
+  if (at < 0) return [];
+  const out: string[] = [];
+  for (const line of body.slice(at).split("\n").slice(1)) {
+    if (/^\s*#/.test(line)) break;
+    const m =
+      /^\s*[*-]\s+(.+?)(?:\s+by\s+@\S+)?(?:\s+in\s+https?:\/\/\S+)?\s*$/.exec(
+        line,
+      );
+    if (!m) continue;
+    // Plain text only: control characters dropped.
+    const title = [...m[1]!]
+      .filter((c) => c.charCodeAt(0) > 0x1f && c.charCodeAt(0) !== 0x7f)
+      .join("")
+      .trim()
+      .slice(0, 160);
+    if (!title || /^release v?\d+\.\d+\.\d+$/i.test(title)) continue;
+    out.push(title);
+    if (out.length === 8) break;
+  }
+  return out;
+}
 
 const REPO = () =>
   process.env["UPDATE_REPO"]?.trim() || "E20E-Tools/ea-hub-selfhost";
@@ -64,6 +99,7 @@ export async function latestRelease(now = Date.now()): Promise<Release | null> {
           version,
           url: String(body["html_url"] ?? ""),
           publishedAt: String(body["published_at"] ?? ""),
+          changes: releaseChanges(body["body"]),
         };
     }
   } catch {
