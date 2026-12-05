@@ -135,7 +135,7 @@ data:
         awk '/^COPY /{on=1; next} /^\\\.$/{on=0} on' | wc -l | tr -d ' '
     }
     live_migrations() { psql -qAt -c "select count(*) from drizzle.__drizzle_migrations" 2>/dev/null || echo 0; }
-    other_version() { # other_version FILE â†’ a note when the backup is of another EA-Hub version, else nothing
+    other_version() { # other_version FILE → a note when the backup is of another EA-Hub version, else nothing
       have=$(dump_migrations "$1") live=$(live_migrations)
       [ "$have" = "$live" ] && return 0
       if [ "$have" -lt "$live" ]; then
