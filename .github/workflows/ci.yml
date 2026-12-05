@@ -416,7 +416,7 @@ jobs:
           # Older backups lost their access for others too.
           test -z "$(sudo find backups -mindepth 1 -perm /o=rwx)"
           # The app still reads them (group root): the admin panel lists and links them.
-          docker compose exec -T app sh -c "test -r /backups/$NAME/database.dump"
+          docker compose exec -T app node -e "require('fs').accessSync(process.argv[1], require('fs').constants.R_OK)" "/backups/$NAME/database.dump"
           sudo chmod -R o+rX backups   # the steps below read them as the runner's user
       - name: Offsite copy of the backups (rclone → a test S3 server)
         run: |
