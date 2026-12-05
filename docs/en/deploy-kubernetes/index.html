@@ -2159,8 +2159,10 @@ deploy/kubernetes/         ← the plain YAML files (Path B)
 <p>Images are published for each release tag, e.g. <code>ghcr.io/e20e-tools/ea-hub-selfhost:1.0.0</code>, for both amd64 and arm64. They are public, so nothing needs to be set up and you can go to Step 4.</p>
 <blockquote>
 <p><strong>Quickest install, no clone at all.</strong> The chart is published as well, so this one command installs everything:</p>
-<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>ea-hub<span class="w"> </span>oci://ghcr.io/e20e-tools/charts/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>--create-namespace<span class="w"> </span>&gt;<span class="w">   </span>--set<span class="w"> </span><span class="nv">appUrl</span><span class="o">=</span>https://hub.example.com<span class="w"> </span>--set<span class="w"> </span>ingress.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--set<span class="w"> </span>ingress.host<span class="o">=</span>hub.example.com<span class="w"> </span>&gt;<span class="w">   </span>--set<span class="w"> </span>admin.email<span class="o">=</span>you@example.com
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>ea-hub<span class="w"> </span>oci://ghcr.io/e20e-tools/charts/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>--create-namespace<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span><span class="nv">appUrl</span><span class="o">=</span>https://hub.example.com<span class="w"> </span>--set<span class="w"> </span>ingress.enabled<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--set<span class="w"> </span>ingress.host<span class="o">=</span>hub.example.com
 </code></pre></div>
+<p>The end of the install shows a one-time <strong>setup code</strong>: open <code>https://hub.example.com/setup</code> and enter it with your e-mail and a password to create the first admin. With no domain, leave out the three <code>--set</code> options to get an automatic <code>trycloudflare.com</code> link (Step 4).</p>
 <p>The classic repository works too: <code>helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost</code>. The chart is also listed on <a href="https://artifacthub.io/packages/search?ts_query_web=ea-hub">Artifact Hub</a>.</p>
 </blockquote>
 <p>If your organisation mirrors the image into a private registry, create a pull secret so Kubernetes can download it:</p>
@@ -2214,6 +2216,16 @@ cat<span class="w"> </span><span class="s">&lt;&lt;'EOF' | kubectl apply -f -</s
 - Cloudflare gives no uptime guarantee.
 - It cannot be combined with an ingress, the OpenShift Route or single sign-on.</p>
 <p>The end of the install says where to read the link (the <code>&lt;release&gt;-tunnel</code> pod's log) and shows the setup code for the first admin.</p>
+<p><strong>A fixed address on your own domain, with no ingress and no open port: a named Cloudflare Tunnel.</strong> Your domain must use Cloudflare's DNS. The cluster only connects out, so this works behind a firewall or NAT too.
+1. In Cloudflare, open <strong>Zero Trust &gt; Networks &gt; Tunnels &gt; Create a tunnel</strong>, choose <strong>Cloudflared</strong>, and name it.
+2. Copy the token shown in the install command (the long value after <code>--token</code>). You do not need to run that command.
+3. Under <strong>Public Hostname</strong>, add <code>hub.example.com</code> with the service <strong>HTTP</strong> <code>ea-hub.ea-hub:80</code>, which is <code>&lt;release&gt;.&lt;namespace&gt;:80</code>. Cloudflare creates the DNS record by itself.
+4. Install with that address and the token:
+   <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>ea-hub<span class="w"> </span>oci://ghcr.io/e20e-tools/charts/ea-hub<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>--create-namespace<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span><span class="nv">appUrl</span><span class="o">=</span>https://hub.example.com<span class="w"> </span>--set<span class="w"> </span>tunnel.token<span class="o">=</span><span class="s1">'&lt;the token&gt;'</span>
+</code></pre></div>
+   In Rancher: <strong>Site address</strong> and <strong>Cloudflare Tunnel token</strong> in the install form.</p>
+<p>The token is kept in the release Secret (<code>tunnel-token</code>) and is never printed. Cloudflare provides HTTPS, so you need no cert-manager. For two connectors that keep the site up while one restarts, set <code>--set tunnel.replicas=2</code>. If you manage the Secret yourself (<code>secrets.create=false</code>), put the token under the key <code>tunnel-token</code> and set <code>tunnel.named=true</code> instead of <code>tunnel.token</code>.</p>
 <hr />
 <h2 id="path-a-install-with-helm-recommended">Path A — Install with Helm (recommended)<a class="headerlink" href="#path-a-install-with-helm-recommended" title="Permanent link">&para;</a></h2>
 <h3 id="5a-write-your-values-file">5A. Write your values file<a class="headerlink" href="#5a-write-your-values-file" title="Permanent link">&para;</a></h3>
@@ -2221,9 +2233,12 @@ cat<span class="w"> </span><span class="s">&lt;&lt;'EOF' | kubectl apply -f -</s
 <div class="highlight"><pre><span></span><code><span class="c1"># my-values.yaml</span>
 <span class="nt">appUrl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://hub.example.com</span><span class="w">          </span><span class="c1"># exactly what people type in the browser</span>
 
-<span class="nt">admin</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;admin@yourcompany.com&gt;</span>
-<span class="w">  </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;a-long-password-10+-chars&gt;</span><span class="w">  </span><span class="c1"># used once to create the first admin</span>
+<span class="c1"># The first admin: leave this out (recommended). The install then shows a one-time setup code and</span>
+<span class="c1"># you create the account at /setup, so no password is ever written in a file. Or create it</span>
+<span class="c1"># during the install instead:</span>
+<span class="c1"># admin:</span>
+<span class="c1">#   email: &lt;admin@yourcompany.com&gt;</span>
+<span class="c1">#   password: &lt;a-long-password-10+-chars&gt;  # empty = generated, read from the Secret</span>
 
 <span class="nt">image</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/e20e-tools/ea-hub-selfhost</span><span class="w">   </span><span class="c1"># or your registry (Step 3)</span>
@@ -2281,7 +2296,10 @@ EA-Hub is being installed in namespace "ea-hub".
    (DNS for hub.example.com must point to your ingress controller.)
 
 3) Sign in / …:  https://hub.example.com/admin
-   e-mail: admin@yourcompany.com  (password: the one you set in admin.password)
+   No admin account yet: create it in the browser at https://hub.example.com/setup
+   with this one-time setup code (it works only until the first admin exists):
+
+       XXXX-XXXX-XXXX-XXXX
 …
 </code></pre></div>
 <h3 id="7a-wait-until-it-is-ready">7A. Wait until it is ready<a class="headerlink" href="#7a-wait-until-it-is-ready" title="Permanent link">&para;</a></h3>
@@ -2370,7 +2388,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <p><img alt="Admin dashboard" src="../images/admin-dashboard.jpg" /></p>
 <p><strong>First things to do:</strong></p>
 <ol>
-<li><strong>My account → change password.</strong> Then remove <code>admin.password</code> from <code>my-values.yaml</code> (Path A) or <code>admin-password</code> from your Secret file. The account already exists, so the old value is no longer needed.</li>
+<li><strong>If you set <code>admin.password</code></strong> (Path A) or <code>admin-password</code> (Path B): <strong>My account → change password</strong>, then remove the old value from <code>my-values.yaml</code> or your Secret file. The account already exists, so it is no longer needed. With the setup code there is nothing to remove.</li>
 <li><strong>Settings → General:</strong> site name, logo and contact details.</li>
 <li><strong>Settings → Notifications</strong> (needs SMTP) and <strong>Settings → AI assistant</strong> if you use them.</li>
 <li>Back up the Secret. Without <code>app-encryption-key</code>, saved keys and sessions cannot be read after a restore:
@@ -2634,7 +2652,17 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <tr>
 <td><code>appUrl</code></td>
 <td><code>http://ea-hub.local</code></td>
-<td><strong>Required.</strong> Public address of the site</td>
+<td><strong>Required.</strong> Public address of the site. Empty = a Cloudflare quick tunnel (random <code>trycloudflare.com</code> link)</td>
+</tr>
+<tr>
+<td><code>storageCheck</code></td>
+<td>false (on in Rancher's form)</td>
+<td>Before installing, stop with a clear message if a volume would have no StorageClass (no default in the cluster). Needs read access to StorageClasses</td>
+</tr>
+<tr>
+<td><code>tunnel.token</code> / <code>tunnel.named</code> / <code>tunnel.replicas</code></td>
+<td>empty / false / 1</td>
+<td>A named Cloudflare Tunnel: a fixed address on your domain, with no ingress (Step 4)</td>
 </tr>
 <tr>
 <td><code>admin.email</code> / <code>admin.password</code></td>
