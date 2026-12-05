@@ -47,7 +47,8 @@ Note: after a successful run, `migrate` shows `exited (0)`. That is normal.
 
 ### "Invalid sign-in" with the right password
 - The e-mail must match `ADMIN_EMAIL`.
-- After 10 failed attempts within 15 minutes, sign-in is blocked for a while: wait a quarter of an hour.
+- After 10 failed attempts for one account within 15 minutes, sign-in from that device's network address is blocked for a quarter of an hour. Sign-in from another address still works, so a stranger who types wrong passwords cannot lock you out.
+- If one person's mistakes block everybody, the site does not see visitors' addresses: `TRUST_PROXY_HOPS` does not match the proxies in front of it (one for Caddy, Traefik or an ingress; add one per extra proxy).
 - **Reset the admin password:** put a new password in `ADMIN_PASSWORD`, set `ADMIN_RESET_PASSWORD=true` in `.env`, then run:
   ```bash
   docker compose up -d --force-recreate migrate app
