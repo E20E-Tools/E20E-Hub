@@ -52,12 +52,19 @@ questions:
     group: Storage
   - variable: storage.storageClass
     label: Storage class (uploads)
-    description: Empty = the cluster default
+    description: "Empty = the cluster's default StorageClass. With no default (Storage > StorageClasses shows none marked Default), pick one here and below: otherwise the volumes stay Pending, nothing starts and the install fails after a long wait."
     type: storageclass
     default: ""
     group: Storage
   - variable: postgres.storage.storageClass
     label: Storage class (database)
+    description: Empty = the cluster's default StorageClass
+    type: storageclass
+    default: ""
+    group: Storage
+  - variable: backup.storage.storageClass
+    label: Storage class (backups)
+    description: Empty = the cluster's default StorageClass
     type: storageclass
     default: ""
     group: Storage

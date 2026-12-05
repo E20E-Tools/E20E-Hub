@@ -4,6 +4,10 @@ EA-Hub is being installed in namespace "{{ .Release.Namespace }}". Next steps:
 
    kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "ea-hub.fullname" . }} --timeout=10m
 
+   Pods stuck in Pending: look at the volumes (kubectl -n {{ .Release.Namespace }} get pvc). Pending
+   volumes mean the cluster has no default StorageClass: make one the default, or set
+   storage.storageClass, postgres.storage.storageClass and backup.storage.storageClass, then upgrade.
+
 2) Open the site:
 {{- if include "ea-hub.tunnel" . }}
 
