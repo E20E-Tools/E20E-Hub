@@ -2497,9 +2497,19 @@ jobs:
           kubectl -n cattle-system rollout status deploy/rancher-webhook --timeout=10m
           for i in $(seq 1 30); do kubectl create namespace ea-hub && break; sleep 10; done
           kubectl get namespace ea-hub
-          curl -fsk -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
-            -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json | tee op.json
-          op=$(jq -r .operationName op.json); opns=$(jq -r .operationNamespace op.json)
+          # Right after its webhook rolled out, Rancher's API can still refuse the install for a
+          # moment (once it answered with an error and no operation): ask again, saying why.
+          op=""
+          for i in $(seq 1 20); do
+            code=$(curl -sk -o op.json -w '%{http_code}' -X POST "https://$RANCHER/v1/catalog.cattle.io.clusterrepos/ea-hub?action=install" \
+              -H "authorization: Bearer $token" -H 'content-type: application/json' -d @install.json) || code=000
+            op=$(jq -r '.operationName // empty' op.json 2>/dev/null || true)
+            [ -n "$op" ] && break
+            echo "The install was not accepted yet (HTTP $code): $(head -c 300 op.json 2>/dev/null)"; sleep 15
+          done
+          [ -n "$op" ] || { echo "::error::Rancher did not accept the install"; exit 1; }
+          cat op.json; echo
+          opns=$(jq -r .operationNamespace op.json)
           # The operation lives in the app's namespace; its helm pod in cattle-system.
           # Up to 5 minutes: Rancher starts the helm pod once its webhook admits it.
           for i in $(seq 1 150); do
