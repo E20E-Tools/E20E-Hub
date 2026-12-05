@@ -90,5 +90,37 @@ Must ((Get-Content $log -Raw) -match 'docker compose down -v --remove-orphans') 
 Must (-not (Test-Path $dir)) 'the folder deleted'
 Must ([bool](Get-ChildItem "$dir-backups-*" -Directory -ErrorAction SilentlyContinue)) 'the backups copied out'
 
+Write-Host "== a downloaded release is checked against its SHA-256"
+# A stand-in for the release's files (EA_HUB_RELEASES), built the way publish.yml builds them.
+$srv = Join-Path $t 'releases'
+New-Item -ItemType Directory -Force (Join-Path $srv "v$version") | Out-Null
+$zipFile = Join-Path $srv "v$version/ea-hub-selfhost-$version.zip"
+& git -C $root archive --format=zip --prefix="ea-hub-selfhost-$version/" -o $zipFile HEAD
+if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+$web = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', $srv -PassThru -WindowStyle Hidden
+try {
+  Start-Sleep -Seconds 3
+  $env:EA_HUB_RELEASES = 'http://127.0.0.1:8765'
+  function Install-Downloaded {
+    $ErrorActionPreference = 'Continue'
+    $o =& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/install.ps1') -Dir $dir -Version $version -Yes 2>&1 | Out-String
+    return @($LASTEXITCODE, $o)
+  }
+  ('0' * 64) + "  ea-hub-selfhost-$version.zip" | Set-Content -Path "$zipFile.sha256" -Encoding ASCII
+  $code, $out = Install-Downloaded
+  Must ($code -ne 0) 'a download with another checksum refused'
+  Must ($out -match 'does not match its checksum') 'the refusal said'
+  Must (-not (Test-Path (Join-Path $dir 'docker-compose.yml'))) 'nothing unpacked'
+  (Get-FileHash $zipFile -Algorithm SHA256).Hash.ToLower() + "  ea-hub-selfhost-$version.zip" | Set-Content -Path "$zipFile.sha256" -Encoding ASCII
+  $code, $out = Install-Downloaded
+  if ($code -ne 0) { Write-Host $out }
+  Must ($code -eq 0) 'the checked download installed'
+  Must (Test-Path (Join-Path $dir 'docker-compose.yml')) 'the release unpacked'
+  Must ((Get-Content (Join-Path $dir '.env') -Raw) -match "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:$version'") 'the image pinned to the release'
+} finally {
+  Remove-Item Env:EA_HUB_RELEASES -ErrorAction SilentlyContinue
+  Stop-Process -Id $web.Id -Force -ErrorAction SilentlyContinue
+}
+
 Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue # the backups copy is inside it
 Write-Host "All Windows installer checks passed."

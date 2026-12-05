@@ -16,7 +16,8 @@
 #   -Purge        with -Uninstall: delete the data too (the backups are copied out first)
 #
 # The same answers as environment variables: EA_HUB_DIR, EA_HUB_ADDRESS, EA_HUB_VERSION,
-# EA_HUB_FROM, EA_HUB_YES=1 (for irm | iex, which takes no options).
+# EA_HUB_FROM, EA_HUB_YES=1 (for irm | iex, which takes no options). EA_HUB_RELEASES: a mirror of
+# the releases' files (laid out like https://github.com/E20E-Tools/ea-hub-selfhost/releases/download).
 param(
   [string]$Dir = $(if ($env:EA_HUB_DIR) { $env:EA_HUB_DIR } else { Join-Path $HOME 'ea-hub' }),
   [string]$Address = $env:EA_HUB_ADDRESS,
@@ -136,7 +137,26 @@ function Get-Release([string]$into) {
   else {
     $zip = Join-Path ([IO.Path]::GetTempPath()) "ea-hub-$Version.zip"
     $tmp = Join-Path ([IO.Path]::GetTempPath()) "ea-hub-$Version"
-    Invoke-WebRequest "https://github.com/$Repo/archive/refs/tags/v$Version.zip" -OutFile $zip
+    # Since 1.6.18 every release has ea-hub-selfhost-<version>.zip and its SHA-256: the download
+    # is checked against it. A mirror (EA_HUB_RELEASES, laid out like GitHub's) is always checked.
+    $base = $(if ($env:EA_HUB_RELEASES) { $env:EA_HUB_RELEASES.TrimEnd('/') } else { "https://github.com/$Repo/releases/download" })
+    $checked = [bool]$env:EA_HUB_RELEASES
+    if (-not $checked) { try { $checked = [version]$Version -ge [version]'1.6.18' } catch { $checked = $true } }
+    if ($checked) {
+      $asset = "$base/v$Version/ea-hub-selfhost-$Version.zip"
+      Invoke-WebRequest $asset -OutFile $zip -UseBasicParsing
+      $sum = (Invoke-WebRequest "$asset.sha256" -UseBasicParsing).Content
+      if ($sum -is [byte[]]) { $sum = [Text.Encoding]::ASCII.GetString($sum) } # served as a binary file
+      $want = ("$sum".Trim() -split '\s+')[0]
+      $got = (Get-FileHash $zip -Algorithm SHA256).Hash
+      if (-not $want -or $got -ne $want.Trim().ToUpperInvariant()) {
+        Remove-Item -Force $zip
+        Fail "The download of EA-Hub $Version does not match its checksum: nothing was changed."
+      }
+    } else {
+      Warn "EA-Hub $Version is older than 1.6.18: its files come without a checksum (GitHub's source archive)."
+      Invoke-WebRequest "https://github.com/$Repo/archive/refs/tags/v$Version.zip" -OutFile $zip -UseBasicParsing
+    }
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
     Expand-Archive $zip -DestinationPath $tmp
     # The archive holds one folder (ea-hub-selfhost-<version>): its content is the release.
