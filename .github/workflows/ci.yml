@@ -656,7 +656,8 @@ jobs:
             echo "kind: ClusterRole"
             echo "metadata: {name: ea-hub-operator}"
             echo "rules:"
-            yq '.spec.install.spec.clusterPermissions[0].rules' "$CSV"
+            # As OLM grants them in AllNamespaces mode: the cluster rules and the namespaced ones.
+            yq '.spec.install.spec.clusterPermissions[0].rules + .spec.install.spec.permissions[0].rules' "$CSV"
           } | kubectl apply -f -
           kubectl create clusterrolebinding ea-hub-operator --clusterrole=ea-hub-operator \
             --serviceaccount=ea-hub-operator:ea-hub-operator

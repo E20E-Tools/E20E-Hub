@@ -156,7 +156,27 @@ spec:
   install:
     strategy: deployment
     spec:
+      # Cluster-wide only what lives outside a namespace, read-only. Everything EA-Hub creates
+      # is in "permissions": OLM grants those in each namespace the OperatorGroup targets (one
+      # namespace for OwnNamespace/SingleNamespace), cluster-wide only for AllNamespaces.
       clusterPermissions:
+      - serviceAccountName: ea-hub-operator
+        rules:
+        - apiGroups:
+          - ''
+          resources:
+          - namespaces
+          verbs:
+          - get
+        # The chart's storageCheck (a default StorageClass exists).
+        - apiGroups:
+          - storage.k8s.io
+          resources:
+          - storageclasses
+          verbs:
+          - get
+          - list
+      permissions:
       - serviceAccountName: ea-hub-operator
         rules:
         - apiGroups:
@@ -197,12 +217,6 @@ spec:
           verbs:
           - create
           - patch
-        - apiGroups:
-          - ''
-          resources:
-          - namespaces
-          verbs:
-          - get
         - apiGroups:
           - apps
           resources:
