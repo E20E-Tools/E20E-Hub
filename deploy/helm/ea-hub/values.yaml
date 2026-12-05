@@ -160,6 +160,12 @@ openshift:
 # Used to read the visitor IP from X-Forwarded-For for rate limiting.
 trustProxyHops: 1
 
+# -- true = before installing, check that the volumes can be created: a volume with no
+# storageClass below needs the cluster's default StorageClass, and the install stops with a
+# clear message when there is none (instead of Pending volumes and a long wait). Needs read
+# access to StorageClasses (cluster-wide): off by default; on in Rancher's form.
+storageCheck: false
+
 # Uploaded files (logos, product images, attachments).
 storage:
   # -- filesystem = a volume (PVC); s3 = an S3-compatible bucket (AWS S3, MinIO, Ceph, R2…),

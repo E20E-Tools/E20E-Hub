@@ -705,6 +705,7 @@ Every setting is documented with comments in [`deploy/helm/ea-hub/values.yaml`](
 | Value | Default | Meaning |
 |---|---|---|
 | `appUrl` | `http://ea-hub.local` | **Required.** Public address of the site. Empty = a Cloudflare quick tunnel (random `trycloudflare.com` link) |
+| `storageCheck` | false (on in Rancher's form) | Before installing, stop with a clear message if a volume would have no StorageClass (no default in the cluster). Needs read access to StorageClasses |
 | `tunnel.token` / `tunnel.named` / `tunnel.replicas` | empty / false / 1 | A named Cloudflare Tunnel: a fixed address on your domain, with no ingress (Step 4) |
 | `admin.email` / `admin.password` | empty | First admin account, created during the install. Empty: created in the browser at `/setup` with the setup code |
 | `image.repository` / `image.tag` | `ghcr.io/e20e-tools/ea-hub-selfhost` / `latest` (the chart's appVersion) | App image — pin a release tag in production |

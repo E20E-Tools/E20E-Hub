@@ -9,6 +9,7 @@
       "pattern": "^(https?://[^/\\s]+(/[^\\s]*)?)?$",
       "description": "Address people open in the browser, e.g. https://hub.example.com. Empty = a Cloudflare quick tunnel (tunnel.enabled)"
     },
+    "storageCheck": { "type": "boolean" },
     "tunnel": {
       "type": "object",
       "properties": {

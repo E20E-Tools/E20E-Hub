@@ -385,6 +385,13 @@ tests:
       - failedTemplate:
           errorPattern: "tunnel.token: set appUrl"
 
+  - it: storageCheck checks nothing without a cluster to read (helm template, --dry-run)
+    template: templates/storage-check.yaml
+    set:
+      storageCheck: true
+    asserts:
+      - hasDocuments: { count: 0 }
+
   - it: the app gets the generated setup code
     template: templates/deployment.yaml
     asserts:

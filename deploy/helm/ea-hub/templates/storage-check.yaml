@@ -1,0 +1,41 @@
+{{- /*
+storageCheck (opt-in; on in Rancher's form): before anything is created, make sure the volumes
+can be created. A volume with no storage class set takes the cluster's default StorageClass;
+with none, it stays Pending, nothing starts, and the install fails only after a long wait.
+Reading StorageClasses needs cluster-wide read access: off by default, as a user limited to
+one namespace would get "forbidden". helm template and --dry-run cannot read the cluster:
+then this checks nothing. Renders no object.
+*/}}
+{{- if .Values.storageCheck }}
+{{- $unset := list }}
+{{- if and (eq .Values.storage.backend "filesystem") (not .Values.storage.existingClaim) (not .Values.storage.storageClass) }}
+{{- $unset = append $unset "storage.storageClass" }}
+{{- end }}
+{{- if and .Values.postgres.enabled (not .Values.postgres.storage.storageClass) }}
+{{- $unset = append $unset "postgres.storage.storageClass" }}
+{{- end }}
+{{- if and .Values.backup.enabled (not .Values.backup.storage.storageClass) }}
+{{- $unset = append $unset "backup.storage.storageClass" }}
+{{- end }}
+{{- if $unset }}
+{{- $classes := lookup "storage.k8s.io/v1" "StorageClass" "" "" }}
+{{- if $classes }}
+{{- $names := list }}
+{{- $default := false }}
+{{- range ($classes.items | default list) }}
+{{- $names = append $names .metadata.name }}
+{{- $a := .metadata.annotations | default dict }}
+{{- if or (eq (index $a "storageclass.kubernetes.io/is-default-class" | default "") "true") (eq (index $a "storageclass.beta.kubernetes.io/is-default-class" | default "") "true") }}
+{{- $default = true }}
+{{- end }}
+{{- end }}
+{{- if not $default }}
+{{- if $names }}
+{{- fail (printf "storageCheck: this cluster has no default StorageClass, so EA-Hub's volumes would stay Pending. Make one of these the default (%s), or set %s to one of them." (join ", " $names) (join ", " $unset)) }}
+{{- else }}
+{{- fail "storageCheck: this cluster has no StorageClass, so EA-Hub's volumes would stay Pending. Install one first (one node: rancher/local-path-provisioner, see the chart's readme), then install EA-Hub." }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
