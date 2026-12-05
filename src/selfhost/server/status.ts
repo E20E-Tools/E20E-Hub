@@ -14,7 +14,9 @@ import {
   LOW_DISK,
 } from "./ops";
 import { capabilities, platform, updateHint } from "./platform";
-import { updateAgent } from "./backup-jobs";
+import { recentJobs, updateAgent } from "./backup-jobs";
+import { currentAlerts } from "./alerts";
+import { setupSteps } from "./setup-todo";
 
 /**
  * GET /api/selfhost/status: operational status for administrators (Bearer = their session).
@@ -187,6 +189,7 @@ export async function statusReport(): Promise<Record<string, unknown>> {
     backups: backups ? backups.slice(0, 10) : null,
     // Files can be downloaded only where the backups folder is mounted (Docker Compose).
     backupsHere: Boolean(backupDir()),
+    setup: await setupSteps(),
     checks,
   };
 }
@@ -206,4 +209,55 @@ export async function statusResponse(request: Request): Promise<Response> {
       headers,
     });
   return new Response(JSON.stringify(await statusReport()), { headers });
+}
+
+/**
+ * GET /api/selfhost/diagnostics: one file an administrator can send to whoever helps them.
+ * The status report, the recent panel tasks and the alerts that apply now. Like the status, it
+ * never holds secrets or settings values: only whether each is set. It does hold the e-mail of
+ * the admins who started tasks, and the site's address.
+ */
+export async function diagnosticsReport(): Promise<Record<string, unknown>> {
+  const safe = async <T>(f: () => Promise<T>): Promise<T | string> => {
+    try {
+      return await f();
+    } catch (e) {
+      return `unavailable: ${(e as Error).message}`;
+    }
+  };
+  return {
+    generatedAt: new Date().toISOString(),
+    status: await statusReport(),
+    tasks: await safe(() => recentJobs(30)),
+    alerts: await safe(async () =>
+      (await currentAlerts()).map((a) => ({
+        kind: a.kind,
+        detail: a.detail,
+        subject: a.subject,
+      })),
+    ),
+  };
+}
+
+export async function diagnosticsResponse(request: Request): Promise<Response> {
+  const token = (request.headers.get("authorization") ?? "").replace(
+    /^Bearer\s+/i,
+    "",
+  );
+  if (!token || !(await isAdmin(token)))
+    return new Response(JSON.stringify({ message: "Admins only" }), {
+      status: 403,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      },
+    });
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+  return new Response(JSON.stringify(await diagnosticsReport(), null, 2), {
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "content-disposition": `attachment; filename="ea-hub-diagnostics-${stamp}.json"`,
+    },
+  });
 }

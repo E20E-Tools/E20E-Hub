@@ -14,6 +14,8 @@ export type Release = {
   version: string;
   url: string;
   publishedAt: string;
+  /** What changed (plain-text titles from the release notes). */
+  changes?: string[];
   /** The update command for this platform (server: platform.ts). */
   update?: string;
   /** "Update now" works here (Docker Compose with ./update.sh --panel on). */
@@ -146,6 +148,13 @@ export function VersionNotice({
       {t(
         "يأخذ التحديث نسخة احتياطية أولاً ويعود تلقائياً إذا فشل:",
         "The update takes a backup first and rolls back by itself if it fails:",
+      )}
+      {latest.changes && latest.changes.length > 0 && (
+        <ul className="mt-1 list-disc ps-5" dir="ltr">
+          {latest.changes.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
       )}
       <Cmd>{latest.update ?? "cd /opt/ea-hub && sudo ./update.sh"}</Cmd>
       {latest.selfUpdate && <UpdateNow version={latest.version} ar={ar} />}

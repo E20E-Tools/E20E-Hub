@@ -807,7 +807,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/ci/test-installer-cloud.sh
+        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/scripts/diagnostics.sh selfhost/ci/test-installer-cloud.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -873,7 +873,25 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://localhost/healthz >/dev/null 2>&1 && break; sleep 5; done
           curl -fsS http://localhost/healthz | grep '"ok":true'
           grep -q "Create the admin account: open http://localhost/setup" first.log
+          # A new installation gets "Update now" in the admin panel (setup.sh, root cron entry).
+          grep -q 'root cd /opt/ea-hub && ./update.sh --panel-run' /etc/cron.d/ea-hub-panel-update
           sudo sha256sum /opt/ea-hub/.env > env.sum
+      - name: Diagnostics file holds no secret
+        working-directory: /opt/ea-hub
+        run: |
+          # A secret in a log (here the update log): the file names it, never shows it.
+          secret=$(sudo sed -n "s/^CRON_SECRET='\{0,1\}\([^']*\)'\{0,1\}$/\1/p" .env)
+          test ${#secret} -ge 6
+          echo "planted $secret" | sudo tee -a /var/log/ea-hub-update.log >/dev/null
+          sudo ./selfhost/scripts/diagnostics.sh
+          f=$(sudo sh -c 'ls ea-hub-diagnostics-*.txt' | head -1)
+          sudo grep -q 'planted \[CRON_SECRET removed\]' "$f"
+          sudo grep -q '===== containers =====' "$f"
+          sudo grep -q '===== log: app' "$f"
+          # No value of .env (6+ characters, except the plain settings) anywhere in it.
+          sudo awk -F= '/^[A-Z_]+=/ { v = substr($0, index($0, "=") + 1); gsub(/^'\''|'\''$/, "", v); if (length(v) >= 6 && $1 !~ /^(EA_HUB_IMAGE|APP_URL|CADDY_HOST|POSTGRES_DB|COMPOSE_PROFILES|TLS_ISSUER|EA_HUB_PLATFORM|EA_HUB_INSTANCE|STORAGE_BACKEND)$/) print v }' .env > /tmp/vals
+          while IFS= read -r v; do if sudo grep -qF -- "$v" "$f"; then echo "a value of .env is in the file"; exit 1; fi; done < /tmp/vals
+          sudo rm -f "$f" /tmp/vals
       - name: Second run updates instead
         run: |
           sudo bash deploy/install.sh --yes --target docker --check | tee second.log
@@ -885,6 +903,7 @@ jobs:
           before=$(key)
           sudo bash deploy/install.sh --yes --target docker --uninstall | tee rm.log
           test -z "$(sudo docker ps -q --filter label=com.docker.compose.project=ea-hub)"
+          test ! -e /etc/cron.d/ea-hub-panel-update   # removing it removes the agent too
           sudo test -f /opt/ea-hub/.env
           test -n "$(sudo docker volume ls -q --filter label=com.docker.compose.project=ea-hub)"
           # Installing again uses the same secrets and data.

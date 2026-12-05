@@ -1,4 +1,4 @@
-# قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.19)
+# قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20)
 
 ملاحظات عمل داخلية، وليست جزءاً من دليل النشر. لكل خطوة: ما تفعله، ثم النتيجة المتوقعة.
 علِّم ✅ أو ❌ واكتب ما رأيته. رمز الإعداد يظهر هنا مُقنّعاً فقط (`XXXX-XXXX-XXXX-XXXX`).
@@ -22,6 +22,10 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/dep
 - [ ] `/setup` بالرمز ينشئ حساب المدير، ثم يحوّل `/setup` إلى `/admin` إلى الأبد.
 - [ ] رمز خاطئ: «The setup code is not right». بعد 10 محاولات خاطئة من الجهاز نفسه: «Too many attempts».
 - [ ] إذا ضاع الرمز: `cd /opt/ea-hub && docker compose exec app node selfhost/scripts/setup-code.mjs` يطبعه (ولا يظهر في السجلات: `docker compose logs app | grep -c XXXX` تعطي 0 بالرمز الحقيقي).
+- [ ] **(جديد في 1.6.20)** المثبّت يطبع «"Update now" in the admin panel: on»، و`ls /etc/cron.d/ea-hub-panel-update` موجود.
+- [ ] **(جديد في 1.6.20)** لوحة الإدارة ← صحة التطبيق: مربّع «ما بقي لإعداده» يعرض البريد والعنوان والنسخ خارج الخادم والتشفير، والتحديث مُعلَّم كتمّ. «اذهب إليه» ينقل إلى الحقل الصحيح، وكل خطوة تكتمل تُشطب، ويختفي المربع حين تكتمل كلها.
+- [ ] **(جديد في 1.6.20)** «نزّل ملف التشخيص (للدعم الفني)» ينزّل ملف JSON. ابحث فيه عن كلمة مرور المدير وعن أي قيمة من `.env`: يجب ألا تظهر.
+- [ ] **(جديد في 1.6.20)** `cd /opt/ea-hub && sudo ./selfhost/scripts/diagnostics.sh` يكتب `ea-hub-diagnostics-*.txt`. `sudo grep -c "$(sudo grep ^POSTGRES_PASSWORD= .env | cut -d= -f2- | tr -d "'")" ea-hub-diagnostics-*.txt` تعطي 0.
 
 ## 2. ترقية من 1.6.16 (النسخ الاحتياطية القديمة)
 
@@ -51,6 +55,9 @@ sudo ./update.sh
 - [ ] **(جديد في 1.6.19)** ارفع نسخة من إصدار أقدم (مثلاً من خادم الاختبار 2 قبل الترقية): إن تغيّرت الجداول بين الإصدارين تُرفض الاستعادة برسالة «the uploaded backup was not restored, nothing changed» وتبقى البيانات كما هي (متوقع)، وإن لم تتغير فتنجح. المهم: لا توجد حالة وسط تتغير فيها بعض البيانات فقط.
 - [ ] لاستعادة تلك النسخة الأقدم عمداً، وفقط إن كنت تثق بمصدرها: احذف `backups/<اسمها>/.imported`، ثم `docker compose stop app cron` و`docker compose exec backup sh /backup/backup.sh restore <اسمها>` و`docker compose start app cron`: تُستعاد كاملة.
 
+## 3ب. بريد الإصدار الجديد (جديد في 1.6.20)
+
+- [ ] لا يُختبر اليوم: الخادم القديم هو من يرسل البريد، و1.6.20 لا إصدار أحدث منه. عند صدور الإصدار التالي، على خادم بـ 1.6.20 والبريد مضبوط: يصل بريد «EA-Hub <الإصدار> is available» وفيه «What changed / ما الجديد» بقائمة التغييرات، والقائمة نفسها في اللوحة تحت إشعار الإصدار.
 ## 4. حدود تسجيل الدخول (جديدة في 1.6.18)
 
 - [ ] من الهاتف (شبكة الجوال): 11 كلمة مرور خاطئة لبريد المدير ← «Too many sign-in attempts».
@@ -97,8 +104,8 @@ helm upgrade --install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub -
 irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1 | iex
 ```
 
-- [ ] ينزّل `ea-hub-selfhost-1.6.19.zip` ويتحقق من بصمته (لا رسالة checksum)، ثم يعمل الموقع على `http://localhost`.
-- [ ] تشغيله مرة ثانية: «Already on 1.6.19».
+- [ ] ينزّل `ea-hub-selfhost-1.6.20.zip` ويتحقق من بصمته (لا رسالة checksum)، ثم يعمل الموقع على `http://localhost`.
+- [ ] تشغيله مرة ثانية: «Already on 1.6.20».
 
 ## 9. الإزالة
 

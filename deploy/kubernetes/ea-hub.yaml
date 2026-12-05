@@ -135,6 +135,15 @@ data:
         awk '/^COPY /{on=1; next} /^\\\.$/{on=0} on' | wc -l | tr -d ' '
     }
     live_migrations() { psql -qAt -c "select count(*) from drizzle.__drizzle_migrations" 2>/dev/null || echo 0; }
+    other_version() { # other_version FILE â†’ a note when the backup is of another EA-Hub version, else nothing
+      have=$(dump_migrations "$1") live=$(live_migrations)
+      [ "$have" = "$live" ] && return 0
+      if [ "$have" -lt "$live" ]; then
+        echo "it is from an older EA-Hub version ($have database updates, this server $live): an uploaded backup is restored as rows only, so it must be from the same version. Update the server it comes from and back it up again, or restore it from the command line (docs/en/backup.md)"
+      else
+        echo "it is from a newer EA-Hub version ($have database updates, this server $live): update this server first, then restore it"
+      fi
+    }
     
     # ---------- backups uploaded in the admin panel: their rows only ----------
     # A backup made on this server is restored with pg_restore. One uploaded in the admin panel
@@ -227,7 +236,8 @@ data:
         # Uploaded: its rows into this site's tables, all or none (see load_rows).
         if ! load_rows "$dir/database.dump" "$PGDATABASE" >/tmp/restore.err 2>&1; then
           audit_restore "$who" "$name (failed: $(head -c 150 /tmp/restore.err))"
-          echo "the uploaded backup was not restored, nothing changed: $(head -c 300 /tmp/restore.err)"
+          why=$(other_version "$dir/database.dump")
+          echo "the uploaded backup was not restored, nothing changed: ${why:-$(head -c 300 /tmp/restore.err)}"
           return 1
         fi
       else
@@ -353,7 +363,9 @@ data:
             fi
             maintenance off ;;
           import)
-            if out=$(import_upload "$arg" 2>&1); then finish_job "$id" done "imported as $out"
+            if out=$(import_upload "$arg" 2>&1); then
+              note=$(other_version "$BACKUPS/$out/database.dump")
+              finish_job "$id" done "imported as $out${note:+ · note: $note}"
             else finish_job "$id" failed "$out"; fi ;;
           *) finish_job "$id" failed "unknown task" ;;
         esac

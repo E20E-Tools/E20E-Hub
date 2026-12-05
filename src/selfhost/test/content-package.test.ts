@@ -17,7 +17,9 @@ function memoryStore(): BlobStore & { data: Map<string, Buffer> } {
     },
     async open(bucket, key) {
       const b = data.get(`${bucket}/${key}`);
-      return b ? { body: new Blob([new Uint8Array(b)]).stream(), size: b.length } : null;
+      return b
+        ? { body: new Blob([new Uint8Array(b)]).stream(), size: b.length }
+        : null;
     },
     async remove(bucket, key) {
       data.delete(`${bucket}/${key}`);
@@ -27,8 +29,13 @@ function memoryStore(): BlobStore & { data: Map<string, Buffer> } {
 
 async function packageDir() {
   const root = await mkdtemp(path.join(os.tmpdir(), "content-"));
-  await mkdir(path.join(root, "library-assets", "products"), { recursive: true });
-  await writeFile(path.join(root, "library-assets", "products", "a.png"), "packaged");
+  await mkdir(path.join(root, "library-assets", "products"), {
+    recursive: true,
+  });
+  await writeFile(
+    path.join(root, "library-assets", "products", "a.png"),
+    "packaged",
+  );
   await writeFile(path.join(root, "secret.txt"), "outside any bucket path");
   return root;
 }
@@ -36,18 +43,29 @@ async function packageDir() {
 describe("built-in content package files", () => {
   it("serves a packaged file when the store does not have it", async () => {
     const store = withContentPackage(memoryStore(), await packageDir());
-    expect((await store.get("library-assets", "products/a.png"))?.toString()).toBe("packaged");
+    expect(
+      (await store.get("library-assets", "products/a.png"))?.toString(),
+    ).toBe("packaged");
     const opened = await store.open("library-assets", "products/a.png");
     expect(opened?.size).toBe(8);
     expect(await new Response(opened!.body).text()).toBe("packaged");
-    expect(await store.get("library-assets", "products/missing.png")).toBeNull();
+    expect(
+      await store.get("library-assets", "products/missing.png"),
+    ).toBeNull();
   });
 
   it("prefers an uploaded file with the same name", async () => {
     const inner = memoryStore();
     const store = withContentPackage(inner, await packageDir());
-    await store.put("library-assets", "products/a.png", Buffer.from("uploaded"), "image/png");
-    expect((await store.get("library-assets", "products/a.png"))?.toString()).toBe("uploaded");
+    await store.put(
+      "library-assets",
+      "products/a.png",
+      Buffer.from("uploaded"),
+      "image/png",
+    );
+    expect(
+      (await store.get("library-assets", "products/a.png"))?.toString(),
+    ).toBe("uploaded");
   });
 
   it("never reads outside the package", async () => {

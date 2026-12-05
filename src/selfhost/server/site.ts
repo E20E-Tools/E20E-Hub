@@ -36,7 +36,7 @@ const HOSTNAME =
 export function temporaryName(ip: string): string {
   return `${ip.replace(/\./g, "-")}.sslip.io`;
 }
-function ipOfTemporaryName(name: string): string | null {
+export function ipOfTemporaryName(name: string): string | null {
   const m = /^(\d{1,3}-\d{1,3}-\d{1,3}-\d{1,3})\.sslip\.io$/.exec(name);
   const ip = m?.[1]?.replace(/-/g, ".");
   return ip && IPV4.test(ip) ? ip : null;
