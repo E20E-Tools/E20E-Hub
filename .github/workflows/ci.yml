@@ -1642,6 +1642,51 @@ jobs:
           bad=$(task "{\"kind\":\"import\",\"id\":\"$up\",\"password\":\"seed-admin-password\"}")
           ! wait_task "$bad"
           curl -fsS "${auth[@]}" "$A/backups/jobs" | jq -e --arg id "$bad" '.jobs[] | select(.id == $id) | .detail | test("not a pg_dump")'
+          # An uploaded backup is restored as rows only: nothing else in it runs. A crafted one:
+          # this site's database plus a check constraint whose function runs a program on the
+          # database server (pg_restore would run it as the superuser while loading the rows).
+          craft() { # craft NAME "SQL": a copy of this site's database, changed, as a pg_dump file
+            psql -d postgres -c "drop database if exists $1" -c "create database $1"
+            docker compose exec -T db sh -c "pg_dump -U postgres -Fc --exclude-schema=selfhost_ops eahub |
+              pg_restore -U postgres --no-owner -d $1" || true
+            printf '%s\n' "$2" | psql -d "$1"
+            docker compose exec -T db pg_dump -U postgres -Fc "$1" > "$1.dump"
+            psql -d postgres -c "drop database $1"
+          }
+          import_file() { # import_file FILE → the imported backup's name
+            local up out
+            up=$(curl -fsS -X POST "${auth[@]}" -H 'content-type: application/octet-stream' --data-binary "@$1" \
+              "$A/backups/upload?file=database.dump" | jq -r .id)
+            out=$(wait_task "$(task "{\"kind\":\"import\",\"id\":\"$up\",\"password\":\"seed-admin-password\"}")")
+            echo "${out#imported as }"
+          }
+          craft crafted "create function public.crafted() returns boolean language plpgsql as \$f\$
+            begin
+              if current_database() <> 'crafted' then
+                execute 'copy (select 1) to program ''touch /tmp/crafted-ran''';
+              end if;
+              return true;
+            end \$f\$;
+            alter table public.products add constraint crafted check (public.crafted());"
+          c=$(import_file crafted.dump)
+          test -f "backups/$c/.imported"
+          wait_task "$(task "{\"kind\":\"verify\",\"name\":\"$c\"}")" | tee verify.txt | grep -q ': true'
+          psql -d eahub -c "update public.site_settings set display_title = 'Changed before the uploaded restore'"
+          wait_task "$(task "{\"kind\":\"restore\",\"name\":\"$c\",\"password\":\"seed-admin-password\"}")" | grep -q "restored $c"
+          test "$(psql -d eahub -c 'select display_title from public.site_settings')" = "$title"
+          docker compose exec -T db test ! -e /tmp/crafted-ran
+          test "$(psql -d eahub -c "select count(*) from pg_constraint where conname = 'crafted'")" = 0
+          test "$(psql -d eahub -c "select count(*) from pg_proc where proname = 'crafted'")" = 0
+          # Rows for a table this site does not have: refused, and nothing changes.
+          craft extra "create table public.not_here (x int); insert into public.not_here values (1);"
+          e=$(import_file extra.dump)
+          psql -d eahub -c "update public.site_settings set display_title = 'Kept when a restore is refused'"
+          id=$(task "{\"kind\":\"restore\",\"name\":\"$e\",\"password\":\"seed-admin-password\"}")
+          ! wait_task "$id"
+          curl -fsS "${auth[@]}" "$A/backups/jobs" | jq -e --arg id "$id" '.jobs[] | select(.id == $id) | .detail | test("not a table of this site")'
+          test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'Kept when a restore is refused'
+          curl -fsS -o /dev/null http://localhost:8080/about
+          printf '%s\n' "update public.site_settings set display_title = :'t'" | psql -d eahub -v t="$title"
           # Tasks and the maintenance flag are never in a backup.
           docker compose exec -T backup pg_restore -l "/backups/$name/database.dump" > toc.txt
           grep -q 'TABLE public products' toc.txt
