@@ -4,9 +4,10 @@ can be created. A volume with no storage class set takes the cluster's default S
 with none, it stays Pending, nothing starts, and the install fails only after a long wait.
 Reading StorageClasses needs cluster-wide read access: off by default, as a user limited to
 one namespace would get "forbidden". helm template and --dry-run cannot read the cluster:
-then this checks nothing. Renders no object.
+then this checks nothing. On the first install only: an upgrade has its volumes already, and the
+admin panel's self-update (a Role limited to its namespace) cannot read StorageClasses. Renders no object.
 */}}
-{{- if .Values.storageCheck }}
+{{- if and .Values.storageCheck .Release.IsInstall }}
 {{- $unset := list }}
 {{- if and (eq .Values.storage.backend "filesystem") (not .Values.storage.existingClaim) (not .Values.storage.storageClass) }}
 {{- $unset = append $unset "storage.storageClass" }}
