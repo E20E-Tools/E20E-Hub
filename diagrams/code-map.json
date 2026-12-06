@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": {"commit":"e05a532","date":"2026-12-06","codeflow":"b70af01cfd1a1cec4b02075b124fdd1ec8cc33be","unconfirmedCalls":605},
+  "source": {"commit":"33fd512","date":"2026-12-06","codeflow":"b70af01cfd1a1cec4b02075b124fdd1ec8cc33be","unconfirmedCalls":606},
   "files": [
     {"path":"src/components/acquisition-guide.tsx","component":"components","lines":86},
     {"path":"src/components/admin/archy-library.tsx","component":"admin","lines":252},
@@ -50,7 +50,7 @@
     {"path":"src/components/admin/work-issue.tsx","component":"admin","lines":80},
     {"path":"src/components/archy-animation.ts","component":"components","lines":32},
     {"path":"src/components/archy-gestures.ts","component":"components","lines":59},
-    {"path":"src/components/archy-guide.tsx","component":"components","lines":278},
+    {"path":"src/components/archy-guide.tsx","component":"components","lines":284},
     {"path":"src/components/archy-launcher.tsx","component":"components","lines":526},
     {"path":"src/components/archy-rig.ts","component":"components","lines":125},
     {"path":"src/components/archy-scene.tsx","component":"components","lines":178},
