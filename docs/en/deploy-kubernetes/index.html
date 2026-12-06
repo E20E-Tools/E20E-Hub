@@ -1473,6 +1473,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/deploy-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التشغيل بـ Docker Compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    حل المشكلات
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2509,6 +2565,7 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <li>Back up the Secret. Without <code>app-encryption-key</code>, saved keys and sessions cannot be read after a restore:
    <div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>ea-hub<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w"> </span>&gt;<span class="w"> </span>ea-hub-secret-backup.yaml<span class="w">   </span><span class="c1"># store it somewhere safe</span>
 </code></pre></div></li>
+<li><strong>Settings → Application health → Still to set up</strong> lists what is left, each with the Helm setting that does it: mail, daily backups (<code>backup.enabled</code>), copies off the cluster (<code>backup.offsite</code>), encrypted backups (<code>backup.encryption.publicKey</code>) and <strong>Update now</strong> (<code>selfUpdate.enabled</code>).</li>
 </ol>
 <hr />
 <h2 id="day-2-operations">Day-2 operations<a class="headerlink" href="#day-2-operations" title="Permanent link">&para;</a></h2>

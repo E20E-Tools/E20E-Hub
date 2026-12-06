@@ -21,7 +21,7 @@
     
     
       
-        <title>قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20) - EA-Hub self-host</title>
+        <title>قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.21) - EA-Hub self-host</title>
       
     
     
@@ -72,7 +72,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ea-hub-1620" class="md-skip">
+        <a href="#ea-hub-1621" class="md-skip">
           Skip to content
         </a>
       
@@ -108,7 +108,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20)
+              قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.21)
             
           </span>
         </div>
@@ -972,6 +972,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/deploy-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التشغيل بـ Docker Compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    حل المشكلات
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1050,10 +1106,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-1620" class="md-nav__link">
+  <a href="#3_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3ب. بريد الإصدار الجديد (جديد في 1.6.20)
+        3ب. بريد الإصدار الجديد ونسخ خارج الخادم
       
     </span>
   </a>
@@ -1157,7 +1213,7 @@
   
 
 
-<h1 id="ea-hub-1620">قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.20)<a class="headerlink" href="#ea-hub-1620" title="Permanent link">&para;</a></h1>
+<h1 id="ea-hub-1621">قائمة اختبار EA-Hub على خوادم حقيقية (للإصدار 1.6.21)<a class="headerlink" href="#ea-hub-1621" title="Permanent link">&para;</a></h1>
 <p>ملاحظات عمل داخلية، وليست جزءاً من دليل النشر. لكل خطوة: ما تفعله، ثم النتيجة المتوقعة.
 علِّم ✅ أو ❌ واكتب ما رأيته. رمز الإعداد يظهر هنا مُقنّعاً فقط (<code>XXXX-XXXX-XXXX-XXXX</code>).</p>
 <h2 id="_1">ما تحتاجه<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
@@ -1205,11 +1261,12 @@ sudo<span class="w"> </span>./update.sh
 <li>[ ] إعدادات اللوحة (العنوان، البريد) لم تتغير بعد الاستعادة.</li>
 <li>[ ] <strong>(جديد في 1.6.19)</strong> النسخة المرفوعة تُستعاد كصفوف بيانات فقط: البيانات كما كانت، والموقع يعمل، و«Restore test» عليها ناجح.</li>
 <li>[ ] <strong>(جديد في 1.6.19)</strong> ارفع نسخة من إصدار أقدم (مثلاً من خادم الاختبار 2 قبل الترقية): إن تغيّرت الجداول بين الإصدارين تُرفض الاستعادة برسالة «the uploaded backup was not restored, nothing changed» وتبقى البيانات كما هي (متوقع)، وإن لم تتغير فتنجح. المهم: لا توجد حالة وسط تتغير فيها بعض البيانات فقط.</li>
-<li>[ ] لاستعادة تلك النسخة الأقدم عمداً، وفقط إن كنت تثق بمصدرها: احذف <code>backups/&lt;اسمها&gt;/.imported</code>، ثم <code>docker compose stop app cron</code> و<code>docker compose exec backup sh /backup/backup.sh restore &lt;اسمها&gt;</code> و<code>docker compose start app cron</code>: تُستعاد كاملة.</li>
+<li>[ ] <strong>(جديد في 1.6.21)</strong> لاستعادة تلك النسخة الأقدم عمداً، وفقط إن كنت تثق بمصدرها: <code>docker compose exec backup sh /backup/backup.sh restore-upload &lt;اسمها&gt;</code>. يعرض تحذيراً ويطلب كتابة اسم النسخة، ثم يأخذ نسخة من البيانات الحالية ويستعيدها كاملة، ويطلب <code>docker compose up -d</code>. بعده الموقع يعمل والبيانات كما في النسخة. كتابة اسم خاطئ: «not restored» ولا يتغير شيء.</li>
 </ul>
-<h2 id="3-1620">3ب. بريد الإصدار الجديد (جديد في 1.6.20)<a class="headerlink" href="#3-1620" title="Permanent link">&para;</a></h2>
+<h2 id="3_1">3ب. بريد الإصدار الجديد ونسخ خارج الخادم<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h2>
 <ul>
-<li>[ ] لا يُختبر اليوم: الخادم القديم هو من يرسل البريد، و1.6.20 لا إصدار أحدث منه. عند صدور الإصدار التالي، على خادم بـ 1.6.20 والبريد مضبوط: يصل بريد «EA-Hub &lt;الإصدار&gt; is available» وفيه «What changed / ما الجديد» بقائمة التغييرات، والقائمة نفسها في اللوحة تحت إشعار الإصدار.</li>
+<li>[ ] <strong>(جديد في 1.6.21)</strong> بعد ضبط البريد: «البريد والمفاتيح» ← <strong>«جرّب بريد الإصدار الجديد»</strong>. يصل بريد عنوانه يبدأ بـ «[Test / تجربة] EA-Hub 1.6.21 is available» وفيه «What changed / ما الجديد» بقائمة التغييرات وأمر التحديث.</li>
+<li>[ ] <strong>(جديد في 1.6.21)</strong> في «نسخ احتياطية خارج الخادم» اختر وجهة ثم اكتب 7 في «احذف النسخ هناك بعد (أيام)» واحفظ ثم «انسخ الآن». في الوجهة ضع مسبقاً 4 مجلدات قديمة باسم مثل <code>2020-01-01_0100</code> (فيها أي ملف) ومعها ملف آخر لا علاقة له. المتوقع: الرسالة تقول «حُذفت من هناك (قديمة)» وتُحذف المجلدات القديمة إلا ما يُكمل أحدث 3 نسخ، ويبقى الملف الآخر كما هو.</li>
 </ul>
 <h2 id="4-1618">4. حدود تسجيل الدخول (جديدة في 1.6.18)<a class="headerlink" href="#4-1618" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1225,6 +1282,7 @@ sudo<span class="w"> </span>./update.sh
 <li>[ ] المثبّت يقول إنه لا توجد StorageClass ويعرض تثبيت local-path-provisioner. وافق.</li>
 <li>[ ] يُنزَّل ملف local-path ويُتحقق من بصمته (لا رسالة «does not match its checksum»)، ثم <code>kubectl get storageclass</code> تُظهر <code>local-path (default)</code>.</li>
 <li>[ ] كل الـ pods تعمل: <code>kubectl -n ea-hub get pods</code>.</li>
+<li>[ ] <strong>(جديد في 1.6.21)</strong> لوحة الإدارة ← صحة التطبيق ← «ما بقي لإعداده»: البريد، والنسخ الاحتياطي اليومي (مُعلَّم كتمّ)، والنسخ خارج المجموعة، والتشفير، والتحديث من اللوحة، ومع كل خطوة أمر Helm الذي يتمّها.</li>
 <li>[ ] رمز الإعداد: <code>kubectl -n ea-hub exec deploy/ea-hub -c app -- node selfhost/scripts/setup-code.mjs</code>، ثم <code>/setup</code> كما في 1.</li>
 <li>[ ] نسخة احتياطية: <code>kubectl -n ea-hub create job --from=cronjob/ea-hub-backup backup-now</code> ثم <code>kubectl -n ea-hub logs job/backup-now -f</code> تنتهي بـ <code>saved</code>. (منذ 1.6.17 تعمل بلا root: إن فشلت بـ Permission denied فاكتب ذلك، فهذه نقطة لم تُجرَّب على local-path حقيقي.)</li>
 <li>[ ] <code>helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --reuse-values</code> من 1.6.16 إلى الأحدث (إن ثبّتّ 1.6.16 أولاً بـ <code>--version 1.6.16</code>): النسخ القديمة التي أخذها root تبقى قابلة للحذف عند انتهاء مدتها، والنسخة الجديدة تنجح.</li>
@@ -1249,8 +1307,8 @@ sudo<span class="w"> </span>./update.sh
 <div class="highlight"><pre><span></span><code><span class="nb">irm </span><span class="n">https</span><span class="p">://</span><span class="n">raw</span><span class="p">.</span><span class="n">githubusercontent</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">E20E-Tools</span><span class="p">/</span><span class="n">ea-hub-selfhost</span><span class="p">/</span><span class="n">main</span><span class="p">/</span><span class="n">deploy</span><span class="p">/</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">iex</span>
 </code></pre></div>
 <ul>
-<li>[ ] ينزّل <code>ea-hub-selfhost-1.6.20.zip</code> ويتحقق من بصمته (لا رسالة checksum)، ثم يعمل الموقع على <code>http://localhost</code>.</li>
-<li>[ ] تشغيله مرة ثانية: «Already on 1.6.20».</li>
+<li>[ ] ينزّل <code>ea-hub-selfhost-1.6.21.zip</code> ويتحقق من بصمته (لا رسالة checksum)، ثم يعمل الموقع على <code>http://localhost</code>.</li>
+<li>[ ] تشغيله مرة ثانية: «Already on 1.6.21».</li>
 </ul>
 <h2 id="9">9. الإزالة<a class="headerlink" href="#9" title="Permanent link">&para;</a></h2>
 <ul>

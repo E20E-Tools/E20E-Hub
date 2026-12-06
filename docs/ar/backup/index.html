@@ -14,6 +14,8 @@
         <link rel="prev" href="../install/">
       
       
+        <link rel="next" href="../deploy-docker/">
+      
       
         
       
@@ -1128,6 +1130,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التشغيل بـ Docker Compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    حل المشكلات
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1346,7 +1404,9 @@
 <li><strong>رفع نسخة من خادم آخر:</strong> ملف <code>database.dump</code> (و<code>storage.tar.gz</code> اختيارياً). تُفحص الملفات ثم تظهر كنسخة جديدة.</li>
 <li>النسخة المرفوعة تُستعاد <strong>كبيانات فقط</strong> داخل جداول هذا الموقع. لا يُنفَّذ أي شيء آخر من الملف (لا تعريفات جداول ولا دوال ولا قيود)، لأن pg_restore كان سينفّذها بكامل صلاحيات قاعدة البيانات. تعود البيانات كلها أو لا شيء منها.</li>
 <li>لذلك يجب أن تكون من <strong>نفس إصدار EA-Hub</strong> الذي على هذا الخادم.</li>
-<li>لاستعادة نسخة من إصدار آخر استعمل سطر الأوامر على الخادم (أدناه): احذف أولاً الملف <code>.imported</code> في مجلدها، <strong>وفقط إن كنت تثق بمصدر الملف</strong>، فيستعيدها سطر الأوامر كاملة.</li>
+<li>لاستعادة نسخة من إصدار آخر، <strong>وفقط إن كنت تثق بمصدر الملف</strong>، استعدها كاملة على الخادم. يطلب الأمر كتابة اسم النسخة للتأكيد، ويأخذ نسخة من البيانات الحالية أولاً، ثم يطلب تشغيل <code>docker compose up -d</code> الذي يحدّث قاعدة البيانات إلى هذا الإصدار:
+    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore-upload<span class="w"> </span><span class="m">2026</span>-12-01_0100
+</code></pre></div></li>
 <li><strong>تنزيل</strong> أي ملف، و<strong>المهام الأخيرة</strong> بحالتها.</li>
 </ul>
 <h3 id="_4">اختبار الاستعادة الأسبوعي<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
@@ -1420,7 +1480,12 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
 </tr>
 </tbody>
 </table>
-<p>تُنسخ كل نسخة كل ساعة، و<strong>«انسخ الآن»</strong> ينسخ فوراً. مع التشفير لا يخرج من الخادم إلا الملفات المشفّرة. اللوحة لا تحذف النسخ القديمة هناك: اضبط قاعدة حذف في S3 (مثلاً بعد 90 يوماً)، أو احذفها بنفسك في الوجهات الأخرى.</p>
+<p>تُنسخ كل نسخة كل ساعة، و<strong>«انسخ الآن»</strong> ينسخ فوراً. مع التشفير لا يخرج من الخادم إلا الملفات المشفّرة.</p>
+<p><strong>النسخ القديمة هناك:</strong> اكتب عدد الأيام في <strong>«احذف النسخ هناك بعد (أيام)»</strong> (7 على الأقل) واحفظ. كل ساعة تُحذف من الوجهة مجلدات النسخ الأقدم منه، أياً كان نوع الوجهة. ثلاث ضمانات:
+- تبقى دائماً أحدث 3 نسخ.
+- لا يُحذف شيء إن توقفت النسخ الجديدة عن الوصول.
+- لا تُمسّ إلا مجلدات النسخ (بأسماء مثل <code>2026-12-01_0100</code>)، لا أي ملف آخر.</p>
+<p>تركه فارغاً (الافتراضي) يحتفظ بكل النسخ. في S3 يمكنك بدلاً من ذلك ضبط قاعدة حذف في الحاوية (مثلاً بعد 90 يوماً).</p>
 </div>
 
 

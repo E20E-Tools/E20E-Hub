@@ -1241,6 +1241,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/deploy-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التشغيل بـ Docker Compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ar/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    حل المشكلات
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1812,8 +1868,8 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 <li><strong>SMB (Windows share or NAS):</strong> server, user, password, optional domain, and <code>share/folder</code> (Synology, QNAP, Windows).</li>
 <li><strong>WebDAV:</strong> URL, user, password, folder. Nextcloud and ownCloud: <code>https://&lt;server&gt;/remote.php/dav/files/&lt;user&gt;</code>, preferably with an app password.</li>
 <li><strong>Folder on the server (NFS or a second disk):</strong> mount it once with <code>sudo ./selfhost/scripts/mount-offsite.sh nfs &lt;server&gt;:/&lt;export&gt;</code> (or <code>disk /dev/sdb1</code>; also <code>status</code> and <code>remove</code>). The script mounts it at <code>./offsite-folder</code>, adds it to <code>/etc/fstab</code> with <code>nofail</code>, checks the app (uid 1000) can write there, and restarts the app. The NFS export must be owned by uid 1000 or exported with <code>rw,all_squash,anonuid=1000,anongid=0</code>. A folder on the backups' own disk is refused.</li>
-<li>Old copies are not deleted from SFTP, SMB, WebDAV or the NFS folder: remove them there (for example a scheduled task deleting copies older than 90 days); for S3 use a lifecycle rule.</li>
-<li><strong>E-mail alerts</strong> once mail is set: no backup in 26 hours, a failed restore test, a failed off-server copy, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). <code>ALERTS=false</code> turns them off.</li>
+<li><strong>Delete copies there after (days):</strong> empty keeps every copy (the default). With a number (at least 7), backup folders older than that are deleted there every hour; the newest 3 always stay, and nothing is deleted while new copies stop arriving. On S3 a lifecycle rule works too.</li>
+<li><strong>E-mail alerts</strong> once mail is set: no backup in 26 hours, a failed restore test, a failed off-server copy, less than 10% free disk, a new release. Each is sent to every admin at most once a day (a new release once). <code>ALERTS=false</code> turns them off. <strong>Test the new-release e-mail</strong> (next to <strong>Send a test e-mail</strong>) sends you the latest release's e-mail now, with what changed, so you can check it before the next release.</li>
 </ul>
 <blockquote>
 <p><strong>Never change</strong> <code>APP_ENCRYPTION_KEY</code> or <code>POSTGRES_PASSWORD</code> after the first start.</p>
