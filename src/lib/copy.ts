@@ -1330,6 +1330,17 @@ const ar = {
   stageNotResponding: "(لا يستجيب)",
   stageLegacyToDigitalTransformation: "نسبة التحول من القديم إلى الرقمي",
   stageFromScatteredFilesTo: "من ملفات مبعثرة إلى منظومة واحدة حيّة.",
+  wgEyebrow: "أدوات البنية المؤسسية · نظرة حية",
+  wgKpiTools: "أدوات متاحة",
+  wgKpiSoon: "قريبًا",
+  wgKpiCategories: "التصنيفات",
+  wgKpiFeatures: "الميزات",
+  wgToolsTitle: "الأدوات",
+  wgToolsHint: "اختر أداة لفتح صفحتها",
+  wgMixTitle: "توزيع الأدوات",
+  wgMixHint: "عدد الأدوات في كل تصنيف",
+  wgLive: "متاح",
+  wgFeatureCount: "%s ميزة",
 };
 
 export type Copy = typeof ar;
@@ -2716,6 +2727,17 @@ const en: Copy = {
   stageNotResponding: "(Not Responding)",
   stageLegacyToDigitalTransformation: "Legacy to digital transformation",
   stageFromScatteredFilesTo: "From scattered files to one living system.",
+  wgEyebrow: "Enterprise architecture tools · live overview",
+  wgKpiTools: "Tools available",
+  wgKpiSoon: "Coming soon",
+  wgKpiCategories: "Categories",
+  wgKpiFeatures: "Features",
+  wgToolsTitle: "The toolkit",
+  wgToolsHint: "Pick a tool to open its page",
+  wgMixTitle: "Toolkit mix",
+  wgMixHint: "Tools per category",
+  wgLive: "Live",
+  wgFeatureCount: "%s features",
 };
 
 export const dictionaries: Record<"ar" | "en", Copy> = { ar, en };

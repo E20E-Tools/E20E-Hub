@@ -1,0 +1,554 @@
+/* Warm Glass — frosted panels over a warm lit backdrop. Colour tokens apply everywhere (admin included);
+   the backdrop and glass skin apply only on the visitor surface and the stage. */
+:root:root[data-design-theme="warm-glass"] {
+  --wg-ink: oklch(0.222 0.037 31.2);
+  --wg-ink-violet: oklch(0.196 0.038 322.4);
+  --wg-deep: oklch(0.374 0.095 33.9);
+  --wg-ember: oklch(0.751 0.161 46.8);
+  --wg-rose: oklch(0.569 0.168 2.7);
+  --wg-plum: oklch(0.41 0.125 305.6);
+  --wg-honey: oklch(0.834 0.141 85.4);
+  --wg-text: oklch(0.987 0.011 76.6);
+  --wg-muted: oklch(0.909 0.034 58.8 / 0.78);
+  --wg-amber: oklch(0.834 0.125 66.9);
+  --wg-coral: oklch(0.729 0.17 35.1);
+  --wg-sage: oklch(0.859 0.087 162.8);
+  --wg-lilac: oklch(0.811 0.109 297.6);
+  --wg-on-accent: oklch(0.261 0.056 43.3);
+  --wg-surface: oklch(0.295 0.06 30.3);
+
+  /* glass recipe */
+  --wg-fill: oklch(0.973 0.02 70 / 0.13);
+  --wg-fill-strong: oklch(0.973 0.02 70 / 0.22);
+  --wg-fill-inset: oklch(0.973 0.02 70 / 0.08);
+  --wg-tint: oklch(0.253 0.059 33.9 / 0.24);
+  --wg-edge: oklch(1 0 0 / 0.26);
+  --wg-highlight: oklch(1 0 0 / 0.38);
+  --wg-drop:
+    0 18px 50px -12px oklch(0.187 0.047 37 / 0.45),
+    0 2px 6px oklch(0.187 0.047 37 / 0.18);
+  --wg-blur: 22px;
+  --wg-sans:
+    "Cairo Variable", "Cairo", "IBM Plex Sans Arabic", Arial, sans-serif;
+
+  color-scheme: dark;
+  --background: var(--wg-ink);
+  --foreground: var(--wg-text);
+  --card: var(--wg-surface);
+  --card-foreground: var(--wg-text);
+  --popover: var(--wg-surface);
+  --popover-foreground: var(--wg-text);
+  --primary: var(--wg-amber);
+  --primary-foreground: var(--wg-on-accent);
+  --secondary: oklch(0.36 0.07 32);
+  --secondary-foreground: var(--wg-text);
+  --muted: oklch(0.36 0.07 32);
+  --muted-foreground: oklch(0.86 0.04 58);
+  --accent: oklch(0.36 0.07 32);
+  --accent-foreground: var(--wg-text);
+  --destructive: var(--wg-coral);
+  --destructive-foreground: var(--wg-on-accent);
+  --border: oklch(1 0 0 / 0.2);
+  --input: oklch(1 0 0 / 0.24);
+  --ring: var(--wg-amber);
+  --sidebar: var(--wg-surface);
+  --sidebar-foreground: var(--wg-text);
+  --sidebar-primary: var(--wg-amber);
+  --sidebar-primary-foreground: var(--wg-on-accent);
+  --sidebar-accent: oklch(0.36 0.07 32);
+  --sidebar-accent-foreground: var(--wg-text);
+  --sidebar-border: oklch(1 0 0 / 0.2);
+  --sidebar-ring: var(--wg-amber);
+  --glass: oklch(0.295 0.06 30.3 / 0.7);
+  --glass-edge: var(--wg-edge);
+  --glass-shadow: var(--wg-drop);
+  --library-surface: var(--wg-surface);
+  --library-art: oklch(0.36 0.07 32);
+  --library-rule: oklch(1 0 0 / 0.16);
+  --library-highlight: var(--wg-amber);
+  --library-shadow: var(--wg-drop);
+  background: var(--wg-ink);
+}
+
+/* ---------- Visitor surface skin ---------- */
+:root[data-design-theme="warm-glass"] [data-surface="site"] {
+  --font-sans: var(--wg-sans);
+  font-family: var(--wg-sans);
+  background-color: var(--wg-ink);
+  background-image:
+    radial-gradient(
+      60% 50% at 12% 8%,
+      oklch(0.751 0.161 46.8 / 0.85),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 45% at 88% 14%,
+      oklch(0.569 0.168 2.7 / 0.8),
+      transparent 72%
+    ),
+    radial-gradient(55% 55% at 78% 96%, var(--wg-plum), transparent 70%),
+    radial-gradient(
+      45% 40% at 6% 92%,
+      oklch(0.834 0.141 85.4 / 0.7),
+      transparent 70%
+    ),
+    linear-gradient(
+      160deg,
+      var(--wg-deep) 0%,
+      var(--wg-ink) 60%,
+      var(--wg-ink-violet) 100%
+    );
+  background-attachment: fixed;
+
+  & .site-header,
+  & .product-card,
+  & :is(.detail-hero, .detail-visual, .detail-features),
+  & :is(.request-form, .request-success),
+  & .site-footer {
+    background:
+      linear-gradient(
+        155deg,
+        var(--wg-fill-strong),
+        var(--wg-fill) 45%,
+        var(--wg-fill-inset)
+      ),
+      var(--wg-tint);
+    border: 1px solid var(--wg-edge);
+    box-shadow:
+      var(--wg-drop),
+      inset 0 1px 0 var(--wg-highlight);
+    -webkit-backdrop-filter: blur(var(--wg-blur)) saturate(160%);
+    backdrop-filter: blur(var(--wg-blur)) saturate(160%);
+  }
+  & .site-header {
+    border-width: 0 0 1px;
+    box-shadow: inset 0 -1px 0 oklch(1 0 0 / 0.08);
+  }
+  & .site-footer {
+    border-width: 1px 0 0;
+    box-shadow: none;
+  }
+  & .product-card {
+    border-radius: 22px;
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.16s ease;
+  }
+  & .product-card:hover,
+  & .product-card:focus-within {
+    border-color: oklch(0.834 0.125 66.9 / 0.7);
+    transform: translateY(-2px);
+  }
+  & :is(.request-form, .request-success) {
+    --request-surface: transparent;
+    border-radius: 22px;
+  }
+  & :is(input, textarea, select) {
+    background-color: oklch(0.187 0.047 37 / 0.35);
+  }
+}
+
+/* ---------- Stage ---------- */
+.theme-stage[data-stage="warm-glass"] {
+  min-height: 640px;
+}
+
+.wg-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--wg-text);
+  font-family: var(--wg-sans);
+  background: var(--wg-ink);
+  border: 1px solid var(--wg-edge);
+}
+.wg-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      60% 55% at 10% 6%,
+      oklch(0.751 0.161 46.8 / 0.9),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 50% at 92% 18%,
+      oklch(0.569 0.168 2.7 / 0.85),
+      transparent 72%
+    ),
+    radial-gradient(60% 60% at 80% 100%, var(--wg-plum), transparent 70%),
+    linear-gradient(
+      160deg,
+      var(--wg-deep),
+      var(--wg-ink) 60%,
+      var(--wg-ink-violet)
+    );
+}
+.wg-blob {
+  position: absolute;
+  border-radius: 50%;
+  animation: wg-drift 26s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+.wg-blob-a {
+  inline-size: 300px;
+  block-size: 300px;
+  inset-inline-start: 34%;
+  top: 28%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    oklch(0.89 0.088 72.4),
+    var(--wg-ember) 60%,
+    transparent 72%
+  );
+}
+.wg-blob-b {
+  inline-size: 220px;
+  block-size: 220px;
+  inset-inline-end: 6%;
+  top: 52%;
+  background: radial-gradient(
+    circle at 40% 40%,
+    oklch(0.806 0.117 3.2),
+    var(--wg-rose) 62%,
+    transparent 74%
+  );
+  animation-duration: 32s;
+}
+.wg-blob-c {
+  inline-size: 360px;
+  block-size: 360px;
+  inset-inline-start: -8%;
+  top: 60%;
+  opacity: 0.6;
+  background: radial-gradient(
+    circle,
+    oklch(0.914 0.111 90.3),
+    oklch(0.776 0.148 69.4) 55%,
+    transparent 72%
+  );
+  animation-duration: 38s;
+}
+.wg-ring {
+  position: absolute;
+  inline-size: 560px;
+  block-size: 560px;
+  inset-inline-start: 50%;
+  top: 30%;
+  border-radius: 50%;
+  border: 40px solid oklch(0.89 0.07 65 / 0.16);
+}
+@keyframes wg-drift {
+  to {
+    transform: translate3d(50px, -36px, 0) scale(1.08);
+  }
+}
+.wg-stage[data-paused] *,
+.wg-stage[data-motion="off"] * {
+  animation-play-state: paused !important;
+}
+
+.wg-glass {
+  background:
+    linear-gradient(
+      155deg,
+      var(--wg-fill-strong),
+      var(--wg-fill) 45%,
+      var(--wg-fill-inset)
+    ),
+    var(--wg-tint);
+  border: 1px solid var(--wg-edge);
+  box-shadow:
+    var(--wg-drop),
+    inset 0 1px 0 var(--wg-highlight),
+    inset 0 -1px 0 oklch(1 0 0 / 0.06);
+  -webkit-backdrop-filter: blur(var(--wg-blur)) saturate(160%);
+  backdrop-filter: blur(var(--wg-blur)) saturate(160%);
+}
+.wg-muted {
+  color: var(--wg-muted);
+  font-size: 13px;
+}
+
+.wg-head h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.15;
+  font-weight: 800;
+}
+.wg-eyebrow {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--wg-muted);
+}
+.wg-stage[dir="rtl"] .wg-eyebrow {
+  letter-spacing: 0;
+}
+.wg-tagline {
+  margin: 6px 0 0;
+  color: var(--wg-muted);
+  max-inline-size: 60ch;
+}
+
+.wg-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.wg-kpi {
+  border-radius: 22px;
+  padding: 16px 20px;
+  display: grid;
+  gap: 4px;
+}
+.wg-kpi strong {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.wg-main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.wg-panel {
+  border-radius: 22px;
+  padding: 20px;
+  min-inline-size: 0;
+}
+.wg-panel-head {
+  margin-bottom: 14px;
+}
+.wg-panel-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.wg-panel-head p {
+  margin: 2px 0 0;
+}
+
+.wg-tool-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wg-tool {
+  display: grid;
+  gap: 6px;
+  block-size: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--wg-fill-inset);
+  border: 1px solid oklch(1 0 0 / 0.14);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background 0.16s ease,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.16s ease;
+}
+.wg-tool:hover {
+  background: oklch(1 0 0 / 0.14);
+  border-color: oklch(1 0 0 / 0.3);
+  transform: translateY(-1px);
+}
+.wg-tool:active {
+  transform: scale(0.98);
+}
+.wg-tool:focus-visible {
+  outline: 2px solid var(--wg-amber);
+  outline-offset: 2px;
+}
+.wg-tool-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wg-tool-top b {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wg-tool-label {
+  font-size: 13px;
+  color: var(--wg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wg-pill {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: oklch(0.859 0.087 162.8 / 0.2);
+  color: var(--wg-sage);
+}
+.wg-pill[data-soon] {
+  background: oklch(0.834 0.125 66.9 / 0.22);
+  color: oklch(0.9 0.07 70);
+}
+.wg-tool-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wg-tool-meter small {
+  flex: none;
+  font-size: 12px;
+  color: var(--wg-muted);
+}
+.wg-bar {
+  flex: 1;
+  block-size: 6px;
+  border-radius: 999px;
+  background: oklch(1 0 0 / 0.14);
+  overflow: hidden;
+}
+.wg-bar i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--wg-honey), var(--wg-amber));
+}
+
+.wg-donut {
+  position: relative;
+  inline-size: 150px;
+  block-size: 150px;
+  margin: 0 auto 14px;
+}
+.wg-donut svg {
+  inline-size: 100%;
+  block-size: 100%;
+  transform: rotate(-90deg);
+}
+.wg-donut-track,
+.wg-donut-arc {
+  fill: none;
+  stroke-width: 13;
+}
+.wg-donut-track {
+  stroke: oklch(1 0 0 / 0.1);
+}
+.wg-donut-arc {
+  stroke-linecap: round;
+}
+.wg-donut-total {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.wg-donut-total strong {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+.wg-donut-total small {
+  font-size: 12px;
+  color: var(--wg-muted);
+}
+.wg-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wg-legend li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.wg-legend i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+}
+
+@media (max-width: 1023px) {
+  .wg-main {
+    grid-template-columns: 1fr;
+  }
+  .wg-tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .wg-stage {
+    padding: 18px;
+    border-radius: 22px;
+    gap: 14px;
+  }
+  .wg-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .wg-kpi strong {
+    font-size: 26px;
+  }
+  .wg-tool-grid {
+    grid-template-columns: 1fr;
+  }
+  .wg-blob {
+    animation: none;
+    transform: scale(0.6);
+  }
+  .wg-ring {
+    inline-size: 380px;
+    block-size: 380px;
+    border-width: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-blob {
+    animation: none;
+  }
+  .wg-tool,
+  :root[data-design-theme="warm-glass"] [data-surface="site"] .product-card {
+    transition: none;
+  }
+}
+
+/* Fallback where backdrop-filter is unsupported: near-opaque fill for every glass surface.
+   Kept last so it wins over the translucent recipes above at equal specificity. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root[data-design-theme="warm-glass"]
+    [data-surface="site"]
+    :is(
+      .site-header,
+      .product-card,
+      .detail-hero,
+      .detail-visual,
+      .detail-features,
+      .request-form,
+      .request-success,
+      .site-footer
+    ),
+  .wg-stage .wg-glass {
+    background: oklch(0.295 0.06 30.3 / 0.92);
+  }
+}

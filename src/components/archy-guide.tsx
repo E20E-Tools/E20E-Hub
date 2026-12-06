@@ -126,7 +126,13 @@ export function ArchyGuide({
     >
       <div className="archy-guide-head">
         <strong className="inline-flex items-center gap-2">
-          <img src={archyPortrait} alt="" width={24} height={24} className="size-6 object-contain" />
+          <img
+            src={archyPortrait}
+            alt=""
+            width={24}
+            height={24}
+            className="size-6 object-contain"
+          />
           {t("archyGuideTitle")}
         </strong>
         <button

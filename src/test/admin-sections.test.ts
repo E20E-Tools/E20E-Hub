@@ -13,7 +13,7 @@ describe("admin sections", () => {
     expect([...tabs].sort()).toEqual(
       ADMIN_SECTION_TABS.settings.filter((tab) => tab !== "overview").sort(),
     );
-    expect(new Set(tabs).size).toBe(17);
+    expect(new Set(tabs).size).toBe(18);
     for (const tab of tabs)
       expect(resolveAdminLocation("settings", tab)).toEqual({
         section: "settings",
