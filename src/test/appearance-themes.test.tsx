@@ -123,8 +123,8 @@ it("lists Classic plus nine experience themes, each previewing its own homepage"
       />
     </QueryClientProvider>,
   );
-  // 19 homepage designs plus 4 product-page layouts.
-  expect(screen.getAllByRole("radio")).toHaveLength(23);
+  // 20 homepage designs plus 4 product-page layouts.
+  expect(screen.getAllByRole("radio")).toHaveLength(24);
   expect(
     screen.getByRole("radio", { name: "Transformation Board" }),
   ).toBeTruthy();

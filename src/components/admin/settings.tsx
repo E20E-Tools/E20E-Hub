@@ -25,6 +25,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Waypoints,
   Workflow,
   X,
 } from "lucide-react";
@@ -61,6 +62,9 @@ import { LoadingBlock, useAdminCopy } from "./ui";
 const ArchitectureOverview = lazy(async () => ({
   default: (await import("./settings-architecture")).ArchitectureOverview,
 }));
+const CodeMapOverview = lazy(async () => ({
+  default: (await import("./settings-code-map")).CodeMapOverview,
+}));
 import {
   CommandConsole,
   ControlCenter,
@@ -77,6 +81,7 @@ const DESCRIPTIONS: Partial<Record<AdminTab, AdminCopyKey>> = {
   retention: "opsRetentionHint",
   journey: "journeyMetricsHint",
   architecture: "tabArchitectureDesc",
+  codemap: "tabCodeMapDesc",
   appearance: "tabAppearanceDesc",
   customize: "tabCustomizeDesc",
   testimonials: "tabTestimonialsDesc",
@@ -112,6 +117,7 @@ const icons = {
   retention: Trash2,
   journey: ChartNoAxesCombined,
   architecture: Network,
+  codemap: Waypoints,
 };
 type WorkspaceTab = keyof typeof icons;
 
@@ -244,6 +250,11 @@ export function SettingsSection({
       {current === "architecture" ? (
         <Suspense fallback={<LoadingBlock />}>
           <ArchitectureOverview />
+        </Suspense>
+      ) : null}
+      {current === "codemap" ? (
+        <Suspense fallback={<LoadingBlock />}>
+          <CodeMapOverview />
         </Suspense>
       ) : null}
     </div>

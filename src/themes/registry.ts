@@ -31,6 +31,7 @@ export const THEME_STAGES: Partial<
   "time-scanner": lazy(() => import("./time-scanner/stage")),
   "orbital-portal": lazy(() => import("./orbital-portal/stage")),
   "terminal-migration": lazy(() => import("./terminal-migration/stage")),
+  "warm-glass": lazy(() => import("./warm-glass/stage")),
 };
 
 export function hasStage(id: DesignThemeId): boolean {

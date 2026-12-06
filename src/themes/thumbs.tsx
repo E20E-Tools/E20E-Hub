@@ -18,6 +18,7 @@ import { EaLayersThumb } from "./ea-layers/thumb";
 import { TimeScannerThumb } from "./time-scanner/thumb";
 import { OrbitalPortalThumb } from "./orbital-portal/thumb";
 import { TerminalMigrationThumb } from "./terminal-migration/thumb";
+import { WarmGlassThumb } from "./warm-glass/thumb";
 
 function ClassicThumb() {
   return (
@@ -107,4 +108,5 @@ export const THEME_THUMBS: Record<DesignThemeId, ComponentType> = {
   "time-scanner": TimeScannerThumb,
   "orbital-portal": OrbitalPortalThumb,
   "terminal-migration": TerminalMigrationThumb,
+  "warm-glass": WarmGlassThumb,
 };
