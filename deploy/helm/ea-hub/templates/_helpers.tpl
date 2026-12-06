@@ -101,6 +101,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: EA_HUB_SELF_UPDATE
   value: helm
 {{- end }}
+# What the backup CronJob does, for the panel's "Still to set up" list (setup-todo.ts).
+- name: EA_HUB_BACKUP_JOB
+  value: {{ if .Values.backup.enabled }}"daily{{ if dig "offsite" "enabled" false .Values.backup }},offsite{{ end }}{{ if dig "encryption" "publicKey" "" .Values.backup }},encrypted{{ end }}"{{ else }}"off"{{ end }}
 - name: TRUST_PROXY_HOPS
   value: {{ .Values.trustProxyHops | quote }}
 - name: STORAGE_MAX_UPLOAD_MB

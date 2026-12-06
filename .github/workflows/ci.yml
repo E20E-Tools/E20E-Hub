@@ -1434,7 +1434,7 @@ jobs:
           net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
           bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q rclone/rclone:1.76.0
           docker run -d --name s3 --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
-            -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 /data'
+            -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 --dir-cache-time 1s /data'
           sleep 3
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d '{"values":{"OFFSITE_S3_BUCKET":"offsite","OFFSITE_S3_REGION":"us-east-1","OFFSITE_S3_ENDPOINT":"http://s3:9000","OFFSITE_S3_ACCESS_KEY_ID":"ciaccesskey","OFFSITE_S3_SECRET_ACCESS_KEY":"cisecretkey123"}}' \
@@ -1452,6 +1452,24 @@ jobs:
           curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | jq -e '[.backups[] | select(.name == "2026-01-01_0100")][0].offsiteAt != null'
           # Again: nothing new to copy.
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | jq -e '.copied | index("2026-01-01_0100") == null'
+          # OFFSITE_KEEP_DAYS: copies there older than that go, the newest three always stay,
+          # and nothing outside the backup folders is touched.
+          for d in 2010-01-01_0100 2010-01-02_0100 2010-01-03_0100 2010-01-04_0100 2010-01-05_0100 not-a-backup; do
+            docker exec s3 sh -c "mkdir -p /data/offsite/ea-hub-backups/$d && echo x > /data/offsite/ea-hub-backups/$d/database.dump"
+          done
+          sleep 2 # the test server caches its listing for a second
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"values":{"OFFSITE_KEEP_DAYS":"3650"}}' "$A/settings/integrations" | jq -e '.saved | length == 1'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee pruned.json; echo
+          docker compose logs --tail=5 app | grep -i 'off-server' || true
+          jq -e '(.removed | index("2010-01-01_0100") != null) and (.removed | index("2010-01-02_0100") != null) and (.removed | index("2010-01-05_0100") == null)' pruned.json
+          docker exec s3 ls /data/offsite/ea-hub-backups/ | tee left.txt
+          grep -qx 2010-01-05_0100 left.txt
+          grep -qx 2026-01-01_0100 left.txt
+          grep -qx not-a-backup left.txt
+          [ -z "$(grep -x 2010-01-01_0100 left.txt || true)" ]
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"values":{"OFFSITE_KEEP_DAYS":null}}' "$A/settings/integrations" >/dev/null
           docker rm -f s3
           docker compose exec -T backup rm -rf /backups/2026-01-01_0100
       - name: Off-server copies to SFTP, WebDAV, SMB and an NFS folder from the admin panel
@@ -1483,7 +1501,7 @@ jobs:
 
           # --- SFTP (rclone serve sftp: its own host key) ---
           docker run -d --name sftp --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
-            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --user ci --pass cipass123'
+            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --user ci --pass cipass123 --dir-cache-time 1s'
           sleep 3
           save '{"OFFSITE_KIND":"sftp","OFFSITE_REMOTE_HOST":"sftp","OFFSITE_REMOTE_PORT":"2022","OFFSITE_REMOTE_USER":"ci","OFFSITE_REMOTE_PASSWORD":"cipass123"}'
           # The first test shows the server's key; nothing is sent before it is trusted.
@@ -1504,6 +1522,18 @@ jobs:
           cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/database.dump") "backups/$B/database.dump"
           cmp <(docker exec sftp cat "/data/ea-hub-backups/$B/storage.tar.gz") "backups/$B/storage.tar.gz"
           at | grep -vq '^null'
+          # OFFSITE_KEEP_DAYS through rclone: old backup folders there go, the newest stay.
+          for d in 2010-01-01_0100 2010-01-02_0100 2010-01-03_0100 2010-01-04_0100 2010-01-05_0100; do
+            docker exec sftp sh -c "mkdir -p /data/ea-hub-backups/$d && echo x > /data/ea-hub-backups/$d/database.dump"
+          done
+          sleep 2 # the test server caches its listing for a second
+          save '{"OFFSITE_KEEP_DAYS":"3650"}'
+          copy
+          jq -e '(.removed | index("2010-01-01_0100") != null) and (.removed | index("2010-01-05_0100") == null)' copied.json
+          [ -z "$(docker exec sftp ls /data/ea-hub-backups/ | grep -x 2010-01-01_0100 || true)" ]
+          docker exec sftp ls /data/ea-hub-backups/ | grep -qx 2010-01-05_0100
+          docker exec sftp ls /data/ea-hub-backups/ | grep -qx "$B"
+          save '{"OFFSITE_KEEP_DAYS":null}'
           # A wrong password: the test says why.
           save '{"OFFSITE_REMOTE_PASSWORD":"wrong-password"}'
           test "$(testc)" = 502
@@ -1704,6 +1734,21 @@ jobs:
           ! wait_task "$id"
           curl -fsS "${auth[@]}" "$A/backups/jobs" | jq -e --arg id "$id" '.jobs[] | select(.id == $id) | .detail | test("not a table of this site")'
           test "$(psql -d eahub -c 'select display_title from public.site_settings')" = 'Kept when a restore is refused'
+          # On the server, an operator who trusts the file restores it in full (restore-upload):
+          # never without a confirmation, never a backup made here, and the data is backed up first.
+          ru() { docker compose exec -T backup sh /backup/backup.sh restore-upload "$@" 2>&1; }
+          out=$(ru "$e" || true); echo "$out"
+          echo "$out" | grep -q 'not restored'
+          test "$(psql -d eahub -c "select count(*) from pg_tables where tablename = 'not_here'")" = 0
+          out=$(ru "$name" --yes || true); echo "$out"
+          echo "$out" | grep -q 'was not uploaded'
+          before_count=$(ls backups | grep -c '^20' || true)
+          ru "$e" --yes | tee ru.txt
+          grep -q "restored $e in full" ru.txt
+          test "$(psql -d eahub -c "select count(*) from pg_tables where tablename = 'not_here'")" = 1
+          test "$(ls backups | grep -c '^20' || true)" -gt "$before_count"
+          test "$(psql -d eahub -c "select count(*) from selfhost_ops.state where key = 'maintenance'")" = 0
+          psql -d eahub -c "drop table public.not_here"
           curl -fsS -o /dev/null http://localhost:8080/about
           printf '%s\n' "update public.site_settings set display_title = :'t'" | psql -d eahub -v t="$title"
           # Tasks and the maintenance flag are never in a backup.

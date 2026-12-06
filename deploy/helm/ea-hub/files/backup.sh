@@ -8,6 +8,9 @@
 #                               database, compared with the live one, then dropped
 #   backup.sh list              list backups
 #   backup.sh restore <name>    restore database (+ uploads if present) from /backups/<name>
+#   backup.sh restore-upload <name> [--yes]
+#                               restore a backup uploaded in the admin panel in full (another
+#                               EA-Hub version), only for a file you trust; asks to confirm
 #   backup.sh jobs              run the tasks the admin panel asked for (selfhost_ops.jobs):
 #                               back up now, restore test, restore, import an uploaded backup
 #                               (the loop does this every 10 seconds)
@@ -212,7 +215,7 @@ restore_backup() { # restore_backup NAME [WHO]
     >/tmp/activity.keep 2>/dev/null || : >/tmp/activity.keep
   # --clean replaces existing objects; roles and the Supabase-compatible schemas are
   # recreated by the migrate step, so run `migrate` first on a brand-new server.
-  if imported "$name"; then
+  if imported "$name" && [ "${TRUSTED:-}" != 1 ]; then
     # Uploaded: its rows into this site's tables, all or none (see load_rows).
     if ! load_rows "$dir/database.dump" "$PGDATABASE" >/tmp/restore.err 2>&1; then
       audit_restore "$who" "$name (failed: $(head -c 150 /tmp/restore.err))"
@@ -268,6 +271,52 @@ restore_backup() { # restore_backup NAME [WHO]
     fi
   fi
   log "restore finished"
+}
+
+# An uploaded backup restored in full (pg_restore), not as rows only: for one from another
+# EA-Hub version, by an operator on the server who knows where the file comes from. The admin
+# panel never does this. The data as it is now is backed up first.
+restore_upload() { # restore_upload NAME [--yes]
+  # backup_now and restore_backup set $name: keep the target in its own variable.
+  target=$1 name=$1
+  case "$name" in "" | *[!0-9_-]*) echo "not a backup name: $name"; return 1 ;; esac
+  dir="$BACKUPS/$name"
+  [ -d "$dir" ] || { echo "no such backup: $name (backup.sh list)"; return 1; }
+  imported "$name" || { echo "$name was not uploaded in the admin panel: restore it with  backup.sh restore $name"; return 1; }
+  if [ ! -f "$dir/database.dump" ]; then restore_check "$name"; return 1; fi
+  pg_restore -l "$dir/database.dump" >/dev/null 2>&1 || { echo "backup $name cannot be read"; return 1; }
+  note=$(other_version "$dir/database.dump")
+  echo "WARNING: $name was uploaded in the admin panel. Restored in full, everything the file holds"
+  echo "runs with the database's own rights (tables, functions, triggers). Go on only if you know"
+  echo "where the file comes from. The data as it is now is backed up first."
+  echo "تحذير: هذه النسخة رُفعت من لوحة الإدارة. استعادتها كاملة تنفّذ كل ما في الملف بصلاحيات قاعدة"
+  echo "البيانات. تابع فقط إن كنت تعرف مصدر الملف. تُؤخذ نسخة من البيانات الحالية أولاً."
+  if [ -n "$note" ]; then echo "Note: $note"; fi
+  if [ "${2:-}" != --yes ]; then
+    if [ -t 0 ]; then
+      printf 'Type the backup name to restore it / اكتب اسم النسخة للتأكيد: '
+      read -r answer
+      [ "$answer" = "$name" ] || { echo "not restored / لم تُستعد"; return 1; }
+    else
+      echo "not restored: run it in a terminal, or add --yes to confirm"; return 1
+    fi
+  fi
+  maintenance "restore $name"
+  if ! backup_now >/tmp/before.out 2>&1; then
+    maintenance off; echo "the backup before the restore failed, nothing changed: $(tail -c 200 /tmp/before.out)"; return 1
+  fi
+  before=$(grep -o 'saved [^ ]*' /tmp/before.out | tail -n 1 | cut -d' ' -f2)
+  TRUSTED=1
+  if restore_backup "$target" "command line (uploaded backup, in full)"; then
+    TRUSTED=; maintenance off
+    echo "restored $target in full (the data before it is in backup $before)"
+    echo "Now bring the database up to this EA-Hub version and start the site:  docker compose up -d"
+    echo "الآن حدّث قاعدة البيانات إلى هذا الإصدار وشغّل الموقع:  docker compose up -d"
+  else
+    TRUSTED=; maintenance off
+    echo "the restore failed (the data before it is in backup $before: backup.sh restore $before)"
+    return 1
+  fi
 }
 
 # ---------- tasks from the admin panel (selfhost_ops.jobs) ----------
@@ -393,6 +442,9 @@ case "${1:-now}" in
   restore)
     restore_backup "${2:?usage: backup.sh restore <backup-folder-name>}"
     ;;
+  restore-upload)
+    restore_upload "${2:?usage: backup.sh restore-upload <backup-folder-name> [--yes]}" "${3:-}"
+    ;;
   jobs)
     run_jobs
     ;;
@@ -418,7 +470,7 @@ case "${1:-now}" in
     done
     ;;
   *)
-    echo "usage: backup.sh loop|now|scheduled|verify [name]|list|restore <name>|jobs"
+    echo "usage: backup.sh loop|now|scheduled|verify [name]|list|restore <name>|restore-upload <name> [--yes]|jobs"
     exit 2
     ;;
 esac

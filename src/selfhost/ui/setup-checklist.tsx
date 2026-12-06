@@ -5,7 +5,16 @@ import { CircleCheck, Circle, ListChecks } from "lucide-react";
  * (server: setup-todo.ts). Hidden once every step is done.
  */
 export type SetupStep = {
-  key: "mail" | "address" | "offsite" | "encryption" | "updates";
+  key:
+    | "mail"
+    | "address"
+    | "offsite"
+    | "encryption"
+    | "updates"
+    | "k8sBackups"
+    | "k8sOffsite"
+    | "k8sEncryption"
+    | "k8sUpdates";
   done: boolean;
 };
 
@@ -48,6 +57,35 @@ const STEPS: Record<SetupStep["key"], Text> = {
     how: [
       "ليظهر زر «حدّث الآن» مع كل إصدار جديد، شغّل على الخادم مرة واحدة: cd /opt/ea-hub && sudo ./update.sh --panel on",
       "To get an Update now button with each new release, run once on the server: cd /opt/ea-hub && sudo ./update.sh --panel on",
+    ],
+  },
+  // Kubernetes and OpenShift: Helm values (helm upgrade … --reset-then-reuse-values --set …).
+  k8sBackups: {
+    title: ["النسخ الاحتياطي اليومي", "Daily backups"],
+    how: [
+      "النسخ الاحتياطي متوقف في Helm. شغّله: helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <installed version> -n ea-hub --reset-then-reuse-values --set backup.enabled=true",
+      "Backups are off in Helm. Turn them on: helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <installed version> -n ea-hub --reset-then-reuse-values --set backup.enabled=true",
+    ],
+  },
+  k8sOffsite: {
+    title: ["نسخ احتياطية خارج المجموعة", "Backup copies off the cluster"],
+    how: [
+      "النسخ على وحدة تخزين المجموعة تضيع معها. فعّل backup.offsite في Helm (rclone إلى S3 أو Azure Blob أو غيرهما): backup.offsite.enabled=true مع backup.offsite.path وبيانات الوصول (التفاصيل في docs/en/deploy-kubernetes.md#backup).",
+      "Backups on the cluster's volume are lost with it. Turn on backup.offsite in Helm (rclone to S3, Azure Blob and others): backup.offsite.enabled=true with backup.offsite.path and the credentials (see docs/en/deploy-kubernetes.md#backup).",
+    ],
+  },
+  k8sEncryption: {
+    title: ["تشفير النسخ الاحتياطية", "Encrypted backups"],
+    how: [
+      "أنشئ زوج المفاتيح مرة واحدة: docker run --rm ghcr.io/e20e-tools/ea-hub-selfhost node selfhost/scripts/backup-crypt.mjs keygen، واحفظ المفتاح الخاص خارج المجموعة، ثم --set backup.encryption.publicKey=<المفتاح العام>.",
+      "Make the key pair once: docker run --rm ghcr.io/e20e-tools/ea-hub-selfhost node selfhost/scripts/backup-crypt.mjs keygen, keep the private key off the cluster, then --set backup.encryption.publicKey=<public key>.",
+    ],
+  },
+  k8sUpdates: {
+    title: ["التحديث من اللوحة", "Updates from this panel"],
+    how: [
+      "ليظهر زر «حدّث الآن» مع كل إصدار جديد: helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <installed version> -n ea-hub --reset-then-reuse-values --set selfUpdate.enabled=true",
+      "To get an Update now button with each new release: helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <installed version> -n ea-hub --reset-then-reuse-values --set selfUpdate.enabled=true",
     ],
   },
 };

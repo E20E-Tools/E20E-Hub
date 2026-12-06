@@ -8,18 +8,39 @@
  *   offsite    off-server backup copies                               Docker Compose
  *   encryption encrypted backups (BACKUP_PUBLIC_KEY)                  Docker Compose
  *   updates    "Update now" in the panel (update agent alive)         Docker Compose
+ *
+ * On Kubernetes and OpenShift these are Helm values, which the chart passes to the app as
+ * EA_HUB_BACKUP_JOB ("off", or "daily" plus ",offsite" and ",encrypted") and
+ * EA_HUB_SELF_UPDATE=helm:
+ *   k8sBackups k8sOffsite k8sEncryption k8sUpdates
  */
 import { selfhostConfig } from "./config";
 import { mailConfigured } from "./mail";
 import { offsiteTarget } from "./offsite";
-import { capabilities, platform } from "./platform";
+import { capabilities, helmUpdater, platform } from "./platform";
 import { ipOfTemporaryName } from "./site";
 import { updateAgent } from "./backup-jobs";
 
 export type SetupStep = {
-  key: "mail" | "address" | "offsite" | "encryption" | "updates";
+  key:
+    | "mail"
+    | "address"
+    | "offsite"
+    | "encryption"
+    | "updates"
+    | "k8sBackups"
+    | "k8sOffsite"
+    | "k8sEncryption"
+    | "k8sUpdates";
   done: boolean;
 };
+
+/** The Helm chart's backup CronJob, as EA_HUB_BACKUP_JOB tells it; null when not set (older chart). */
+function helmBackupJob(): Set<string> | null {
+  const raw = process.env["EA_HUB_BACKUP_JOB"]?.trim();
+  if (!raw) return null;
+  return new Set(raw.split(",").map((s) => s.trim()));
+}
 
 function temporaryAddress(appUrl: string): boolean {
   try {
@@ -46,6 +67,20 @@ export async function setupSteps(): Promise<SetupStep[]> {
       done: Boolean(process.env["BACKUP_PUBLIC_KEY"]?.trim()),
     });
     steps.push({ key: "updates", done: await updateAgent() });
+  }
+  const p = platform();
+  if (p === "kubernetes" || p === "openshift") {
+    const job = helmBackupJob();
+    // An older chart does not say: only the steps it can tell.
+    if (job) {
+      const daily = job.has("daily");
+      steps.push({ key: "k8sBackups", done: daily });
+      if (daily) {
+        steps.push({ key: "k8sOffsite", done: job.has("offsite") });
+        steps.push({ key: "k8sEncryption", done: job.has("encrypted") });
+      }
+    }
+    steps.push({ key: "k8sUpdates", done: helmUpdater() });
   }
   return steps;
 }

@@ -28,7 +28,10 @@ The backups are also listed in the admin panel (**Settings → Application healt
 - **Upload a backup from another server:** a `database.dump` file (and optionally `storage.tar.gz`). The files are checked, then listed as a new backup.
   - An uploaded backup is restored as **rows only**, into this site's own tables. Nothing else in the file runs: no table definitions, functions or constraints, which pg_restore would run with full database rights. All rows come back, or none (the restore stops and nothing changes).
   - So it must come from the **same EA-Hub version** as this server, and hold only this site's tables.
-  - To restore one from another version, use the command line on the server (see below). First delete the file `.imported` in its folder, and only if you trust where the file comes from: the command line then restores it in full.
+  - To restore one from another version, and only if you trust where the file comes from, restore it in full on the server. It asks you to type the backup's name, backs up the data as it is now first, and then tells you to run `docker compose up -d`, which brings the database up to this version:
+    ```bash
+    docker compose exec backup sh /backup/backup.sh restore-upload 2026-12-01_0100
+    ```
 - **Download** any file, and see the **recent tasks** with their status.
 
 The backup service runs these tasks within seconds (the app never gets access to Docker). On Kubernetes, OpenShift and the cloud services, backups are handled with the platform's own tools: see [Platforms](platforms.md).
@@ -135,9 +138,9 @@ The script mounts it at `./offsite-folder`, adds it to `/etc/fstab` (with `nofai
 
 Every backup is copied each hour; **Copy now** copies right away. "Copied off the server" shows next to each backup, and admins get an e-mail when a copy fails. With encryption on, only the encrypted files leave the server. When you change the destination, every backup counts as not copied there yet, and they are all copied to the new one.
 
-Old copies are not deleted by the panel:
-- **S3:** set a lifecycle rule on the bucket (for example delete after 90 days), with removal of incomplete multipart uploads after 7 days.
-- **SFTP, SMB, WebDAV, NFS folder:** remove old copies there yourself, or with a scheduled task on that server.
+**Old copies there:** set **Delete copies there after (days)** (at least 7) and save. Every hour, backup folders older than that are deleted at the destination, for every kind of destination. Three safeguards: the newest 3 copies always stay, nothing is deleted while new copies stop arriving (when no copy there is newer than that number of days), and only backup folders (named like `2026-12-01_0100`) are touched, never other files. Empty (the default) keeps every copy. **Copy now** also deletes and says what it deleted.
+
+On S3 you can use a lifecycle rule on the bucket instead (for example delete after 90 days); either way, add removal of incomplete multipart uploads after 7 days.
 
 **Or with rclone from `.env` (Docker Compose, and storage other than S3 such as Azure Blob):** add to `.env`:
 

@@ -153,6 +153,12 @@ export const INTEGRATION_FIELDS: readonly Field[] = [
     check: (v) =>
       /^[A-Za-z0-9._ /$-]{1,300}$/.test(v) && !v.split("/").includes(".."),
   },
+  // Copies at the destination older than this many days are deleted (offsite.ts); empty: kept.
+  {
+    key: "OFFSITE_KEEP_DAYS",
+    secret: false,
+    check: (v) => /^\d{1,4}$/.test(v) && Number(v) >= 7 && Number(v) <= 3650,
+  },
 ];
 const KEYS = new Set(INTEGRATION_FIELDS.map((f) => f.key));
 

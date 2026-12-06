@@ -157,6 +157,41 @@ describe("e-mail alerts", () => {
     expect(text).toContain("- Faster backups\n- Sign-in limits");
   });
 
+  it("sends the release mail as a test to one admin, even when up to date", async () => {
+    vi.stubEnv("EA_HUB_VERSION", "1.5.0");
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.0",
+      url: "u",
+      publishedAt: "",
+      changes: ["Faster backups"],
+    });
+    const { sendTestReleaseMail } = await import("../server/alerts");
+    expect(await sendTestReleaseMail("me@hub.test")).toBe("1.5.0");
+    const m = mail.sendMail.mock.calls[0]![0] as {
+      to: string[];
+      subject: string;
+      text: string;
+    };
+    expect(m.to).toEqual(["me@hub.test"]);
+    expect(m.subject).toMatch(/^\[Test \/ تجربة\] EA-Hub 1\.5\.0 is available/);
+    expect(m.text).toContain("- Faster backups");
+    // It is a test: the real alert for that version still goes out later.
+    expect(sent.has("version")).toBe(false);
+    ops.latestRelease.mockResolvedValue(null);
+    await expect(sendTestReleaseMail("me@hub.test")).rejects.toThrow(
+      /could not be read/,
+    );
+    ops.latestRelease.mockResolvedValue({
+      version: "1.5.0",
+      url: "u",
+      publishedAt: "",
+    });
+    mail.sendMail.mockResolvedValueOnce(false);
+    await expect(sendTestReleaseMail("me@hub.test")).rejects.toThrow(
+      /could not be sent/,
+    );
+  });
+
   it("does nothing without mail or when turned off, and retries a failed delivery", async () => {
     ops.latestRelease.mockResolvedValue({
       version: "1.5.0",

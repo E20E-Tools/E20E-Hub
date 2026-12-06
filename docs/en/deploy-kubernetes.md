@@ -497,6 +497,7 @@ After signing in you land on the dashboard:
    ```bash
    kubectl -n ea-hub get secret ea-hub -o yaml > ea-hub-secret-backup.yaml   # store it somewhere safe
    ```
+5. **Settings → Application health → Still to set up** lists what is left, each with the Helm setting that does it: mail, daily backups (`backup.enabled`), copies off the cluster (`backup.offsite`), encrypted backups (`backup.encryption.publicKey`) and **Update now** (`selfUpdate.enabled`).
 
 ---
 
