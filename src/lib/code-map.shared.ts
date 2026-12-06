@@ -11,7 +11,7 @@
  * plain type stripping.
  */
 
-export const CODE_MAP_VERSION = 1;
+export const CODE_MAP_VERSION = 2;
 
 /** Architectural areas of the app, in display order. Rules: first match wins. */
 export const CODE_MAP_COMPONENTS = [
@@ -31,12 +31,39 @@ export const CODE_MAP_COMPONENTS = [
 ] as const;
 export type CodeMapComponent = (typeof CODE_MAP_COMPONENTS)[number];
 
+/** Kind of file, from its path and contents (as in the Radar component map). */
+export const CODE_MAP_KINDS = [
+  "route",
+  "component",
+  "hook",
+  "server-functions",
+  "server",
+  "integration",
+  "module",
+] as const;
+export type CodeMapKind = (typeof CODE_MAP_KINDS)[number];
+
 export type CodeMapFile = {
   /** Repository path, e.g. "src/lib/catalog.ts". */
   path: string;
   component: CodeMapComponent;
   lines: number;
+  kind?: CodeMapKind;
+  /** Route path from createFileRoute, for files under routes/. */
+  route?: string;
+  /** Exported server functions (createServerFn). */
+  serverFns?: string[];
+  /** Tables and views read or written with `.from("…")`, checked against the migrations. */
+  tables?: string[];
+  /** Database functions called with `.rpc("…")`, checked against the migrations. */
+  rpcs?: string[];
+  /** Outside packages imported. */
+  packages?: string[];
 };
+
+/** Edge flags: bit 1 = only loaded on demand (dynamic import), bit 2 = types only. */
+export const LINK_DYNAMIC = 1;
+export const LINK_TYPE_ONLY = 2;
 
 export type CodeMapEdge = {
   from: string;
@@ -45,6 +72,8 @@ export type CodeMapEdge = {
   kinds: ("import" | "call")[];
   /** Functions of `to` that `from` calls, as codeflow reported them (at most 6). */
   fns?: string[];
+  /** LINK_DYNAMIC | LINK_TYPE_ONLY; absent when the import is a plain static one. */
+  flags?: number;
 };
 
 export type CodeMap = {
@@ -96,27 +125,199 @@ export function componentOf(path: string): CodeMapComponent {
   return "shell";
 }
 
-/** Strips comments so commented-out imports are not counted. Keeps strings intact. */
-function stripComments(source: string): string {
-  return source.replace(
-    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-    (match, str: string | undefined) => str ?? "",
-  );
+/**
+ * Two views of a source file with the same length: `code` has comments blanked out;
+ * `masked` also blanks the contents of string literals (quotes stay). Patterns are matched
+ * on `masked`, so text inside a string is never read as syntax, and the literal a match
+ * points at is then read from `code`.
+ */
+function lexSource(source: string): { code: string; masked: string } {
+  let code = "";
+  let masked = "";
+  const blank = (x: string) => x.replace(/[^\n]/g, " ");
+  const token =
+    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+  let last = 0;
+  for (const m of source.matchAll(token)) {
+    const before = source.slice(last, m.index);
+    code += before;
+    masked += before;
+    if (m[1]) {
+      code += m[1];
+      masked += m[1][0] + blank(m[1].slice(1, -1)) + m[1].slice(-1);
+    } else {
+      code += blank(m[0]);
+      masked += blank(m[0]);
+    }
+    last = m.index + m[0].length;
+  }
+  code += source.slice(last);
+  masked += source.slice(last);
+  return { code, masked };
+}
+
+/** Contents and end offset of the string literal whose opening quote is at `at`. */
+function literalAt(
+  code: string,
+  at: number,
+): { value: string; end: number } | null {
+  const quote = code[at];
+  if (quote !== '"' && quote !== "'" && quote !== "`") return null;
+  let i = at + 1;
+  while (i < code.length && code[i] !== quote) i += code[i] === "\\" ? 2 : 1;
+  if (i >= code.length) return null;
+  return { value: code.slice(at + 1, i), end: i + 1 };
+}
+
+export type ImportFact = { spec: string; dynamic: boolean; typeOnly: boolean };
+
+/**
+ * Imports of a file with how they load: static, side-effect and re-export imports, dynamic
+ * `import()` (loaded on demand) and type-only imports (`import type`, `import { type A }`,
+ * `typeof import("x")` and `import("x").T` in a type).
+ */
+export function scanImportFacts(source: string): ImportFact[] {
+  const { code, masked } = lexSource(source);
+  const found: ImportFact[] = [];
+  const quoteBefore = (m: RegExpMatchArray) => m.index! + m[0].length - 1;
+  const statement = /\b(import|export)\s+(type\s+)?([^'";`]*?)\bfrom\s*["']/g;
+  for (const m of masked.matchAll(statement)) {
+    const [, word, typeWord, clause = ""] = m;
+    const spec = literalAt(code, quoteBefore(m))?.value;
+    if (!spec) continue;
+    const named = /^\s*\{([^}]*)\}\s*$/.exec(clause);
+    const allTypes =
+      !!named &&
+      named[1]!
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .every((x) => x.startsWith("type "));
+    const hasNames = !!named && named[1]!.trim() !== "";
+    found.push({
+      spec,
+      dynamic: false,
+      typeOnly: !!typeWord || (word === "import" && allTypes && hasNames),
+    });
+  }
+  for (const m of masked.matchAll(/(?<![.\w$])import\s*["']/g)) {
+    const spec = literalAt(code, quoteBefore(m))?.value;
+    if (spec) found.push({ spec, dynamic: false, typeOnly: false });
+  }
+  for (const m of masked.matchAll(
+    /(\btypeof\s+)?(?<![.\w$])import\s*\(\s*["']/g,
+  )) {
+    const lit = literalAt(code, quoteBefore(m));
+    if (!lit?.value) continue;
+    const after = /^\s*\)\s*(\.\s*([A-Za-z_$][\w$]*))?/.exec(
+      masked.slice(lit.end),
+    );
+    if (!after) continue;
+    // `typeof import("x")` is a type, and so is `import("x").T`: at run time a promise
+    // has no member other than then, catch and finally. `import("x")` loads on demand.
+    const member = after[2];
+    const typeOnly =
+      !!m[1] || (!!member && !/^(then|catch|finally)$/.test(member));
+    found.push({ spec: lit.value, dynamic: !typeOnly, typeOnly });
+  }
+  return found;
 }
 
 /** Module specifiers a file imports: static, side-effect, re-export and dynamic imports. */
 export function scanImports(source: string): string[] {
-  const code = stripComments(source);
-  const found = new Set<string>();
-  const patterns = [
-    /\b(?:import|export)\s+(?:type\s+)?[^'";]*?\bfrom\s*["']([^"']+)["']/g,
-    /\bimport\s*["']([^"']+)["']/g,
-    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
-  ];
-  for (const pattern of patterns)
-    for (const match of code.matchAll(pattern))
-      if (match[1]) found.add(match[1]);
-  return [...found].sort();
+  return [...new Set(scanImportFacts(source).map((f) => f.spec))].sort();
+}
+
+const NAME = /^[A-Za-z_$][\w$]{0,80}$/;
+const IDENT = /^[a-z_][a-z0-9_]{0,62}$/;
+const ROUTE_PATH = /^\/[\w$./[\]-]{0,120}$/;
+
+/** Named facts of one file. Only identifiers and route paths: never source text. */
+export function scanFileFacts(source: string): {
+  route: string | null;
+  serverFns: string[];
+  tables: string[];
+  rpcs: string[];
+} {
+  const { code, masked } = lexSource(source);
+  const literalEndingAt = (m: RegExpMatchArray) =>
+    literalAt(code, m.index! + m[0].length - 1)?.value ?? "";
+  const routeMatch = /\bcreateFileRoute\(\s*["'`]/.exec(masked);
+  const route = routeMatch ? literalEndingAt(routeMatch) || null : null;
+  const serverFns: string[] = [];
+  for (const m of masked.matchAll(
+    /\bexport\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*createServerFn\b/g,
+  ))
+    if (NAME.test(m[1]!)) serverFns.push(m[1]!);
+  const tables: string[] = [];
+  const rpcs: string[] = [];
+  for (const m of masked.matchAll(/\.(from|rpc)\(\s*["'`]/g)) {
+    const name = literalEndingAt(m);
+    if (!IDENT.test(name)) continue;
+    (m[1] === "from" ? tables : rpcs).push(name);
+  }
+  return {
+    route: route && ROUTE_PATH.test(route) ? route : null,
+    serverFns,
+    tables,
+    rpcs,
+  };
+}
+
+/** Kind of a mapped file from its path (server functions are detected from its contents). */
+export function kindOf(path: string): CodeMapKind {
+  const p = path.replace(/^src\//, "");
+  const base = p.slice(p.lastIndexOf("/") + 1);
+  if (p.startsWith("routes/")) return "route";
+  if (/\.functions\.[jt]sx?$/.test(base)) return "server-functions";
+  if (
+    /\.server\.[jt]sx?$/.test(base) ||
+    p === "server.ts" ||
+    p.includes("/server/")
+  )
+    return "server";
+  if (p.startsWith("hooks/") || /^use[A-Z-]/.test(base)) return "hook";
+  if (p.startsWith("integrations/")) return "integration";
+  if (base.endsWith(".tsx") || base.endsWith(".jsx")) return "component";
+  return "module";
+}
+
+/** "@scope/name/sub" -> "@scope/name"; "name/sub" -> "name". Built-ins and aliases are not packages. */
+export function packageName(spec: string): string | null {
+  if (/^(node:|virtual:|bun:|@\/|~\/|\.|\/)/.test(spec)) return null;
+  const parts = spec.split("?")[0]!.split("/");
+  const name = spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0]!;
+  return /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i.test(name) ? name : null;
+}
+
+/** Table, view and function names of schema public, from SQL migrations. */
+export function schemaNames(sql: string): {
+  relations: Set<string>;
+  functions: Set<string>;
+} {
+  const relations = new Set<string>();
+  const functions = new Set<string>();
+  // An optional schema qualifier and the name, each optionally quoted: public.x, "public"."x".
+  const qualified = String.raw`(?:("?)([a-z_][a-z0-9_]*)\1\s*\.\s*)?("?)([a-z_][a-z0-9_]*)\3`;
+  const rel = new RegExp(
+    String.raw`CREATE\s+(?:OR\s+REPLACE\s+)?(?:UNLOGGED\s+)?(?:TABLE|VIEW|MATERIALIZED\s+VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?` +
+      qualified,
+    "gi",
+  );
+  const fn = new RegExp(
+    String.raw`CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+` +
+      qualified +
+      String.raw`\s*\(`,
+    "gi",
+  );
+  const add = (into: Set<string>, m: RegExpMatchArray) => {
+    const schema = m[2]?.toLowerCase();
+    if (schema === undefined || schema === "public")
+      into.add(m[4]!.toLowerCase());
+  };
+  for (const m of sql.matchAll(rel)) add(relations, m);
+  for (const m of sql.matchAll(fn)) add(functions, m);
+  return { relations, functions };
 }
 
 function normalize(parts: string[]): string {
@@ -177,27 +378,52 @@ export function buildCodeMap(input: {
   source: CodeMap["source"];
   codeflow?: CodeflowEnvelope | null;
   codeflowRoot?: string;
+  /** Tables, views and database functions that exist (schemaNames of the migrations). */
+  schema?: { relations: Set<string>; functions: Set<string> };
 }): CodeMap {
   const mapped = input.files
     .filter((f) => isMappedFile(f.path))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const known = new Set(mapped.map((f) => f.path));
-  const edges = new Map<string, { kinds: Set<string>; fns: Set<string> }>();
-  const edge = (from: string, to: string) => {
+  type EdgeAcc = {
+    kinds: Set<string>;
+    fns: Set<string>;
+    loads: { static: boolean; dynamic: boolean };
+  };
+  const edges = new Map<string, EdgeAcc>();
+  const edge = (from: string, to: string, imp: ImportFact) => {
     const key = from + "\n" + to;
     let found = edges.get(key);
     if (!found) {
-      found = { kinds: new Set(), fns: new Set() };
+      found = {
+        kinds: new Set(),
+        fns: new Set(),
+        loads: { static: false, dynamic: false },
+      };
       edges.set(key, found);
     }
+    // How the target loads at run time; type-only references load nothing.
+    if (!imp.typeOnly) found.loads[imp.dynamic ? "dynamic" : "static"] = true;
     return found;
   };
+  // Several imports of one file: static if any value import is static, else on demand if any
+  // is dynamic, else types only.
+  const flagsOf = ({ loads }: EdgeAcc) =>
+    loads.static ? 0 : loads.dynamic ? LINK_DYNAMIC : LINK_TYPE_ONLY;
 
+  const packages = new Map<string, Set<string>>();
   for (const file of mapped)
-    for (const spec of scanImports(file.content)) {
-      const target = resolveSpecifier(spec, file.path, known);
-      if (target && target !== file.path)
-        edge(file.path, target).kinds.add("import");
+    for (const imp of scanImportFacts(file.content)) {
+      const target = resolveSpecifier(imp.spec, file.path, known);
+      if (target) {
+        if (target !== file.path)
+          edge(file.path, target, imp).kinds.add("import");
+        continue;
+      }
+      const name = packageName(imp.spec);
+      if (!name) continue;
+      if (!packages.has(file.path)) packages.set(file.path, new Set());
+      packages.get(file.path)!.add(name);
     }
 
   let unconfirmed = 0;
@@ -230,11 +456,31 @@ export function buildCodeMap(input: {
     source: input.codeflow
       ? { ...input.source, unconfirmedCalls: unconfirmed }
       : input.source,
-    files: mapped.map((f) => ({
-      path: f.path,
-      component: componentOf(f.path),
-      lines: f.content ? f.content.split("\n").length : 0,
-    })),
+    files: mapped.map((f) => {
+      const facts = scanFileFacts(f.content);
+      const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
+      const out: CodeMapFile = {
+        path: f.path,
+        component: componentOf(f.path),
+        lines: f.content ? f.content.split("\n").length : 0,
+        kind: facts.serverFns.length ? "server-functions" : kindOf(f.path),
+      };
+      // A route file may also export server functions: it stays a route.
+      if (facts.route && kindOf(f.path) === "route") out.route = facts.route;
+      if (facts.serverFns.length) out.serverFns = sorted(facts.serverFns);
+      const schema = input.schema;
+      if (schema) {
+        const tables = sorted(
+          facts.tables.filter((x) => schema.relations.has(x)),
+        );
+        if (tables.length) out.tables = tables;
+        const rpcs = sorted(facts.rpcs.filter((x) => schema.functions.has(x)));
+        if (rpcs.length) out.rpcs = rpcs;
+      }
+      const pkgs = packages.get(f.path);
+      if (pkgs?.size) out.packages = sorted(pkgs);
+      return out;
+    }),
     edges: [...edges.entries()]
       .map(([key, value]) => {
         const [from = "", to = ""] = key.split("\n");
@@ -247,6 +493,8 @@ export function buildCodeMap(input: {
         };
         const fns = [...value.fns].sort().slice(0, 6);
         if (fns.length) out.fns = fns;
+        const flags = flagsOf(value);
+        if (flags) out.flags = flags;
         return out;
       })
       .sort((a, b) =>

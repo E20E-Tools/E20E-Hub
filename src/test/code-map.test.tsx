@@ -23,6 +23,8 @@ import {
   impactOf,
   indexCodeMap,
   isMappedFile,
+  LINK_DYNAMIC,
+  LINK_TYPE_ONLY,
   mostCritical,
   resolveSpecifier,
   scanImports,
@@ -54,7 +56,7 @@ const source = { commit: "abc1234", date: "2026-12-05", codeflow: "b70af01" };
 const files = [
   {
     path: "src/routes/index.tsx",
-    content: `import { Catalog } from "@/lib/catalog";\nconst Admin = lazy(() => import("../components/admin/panel"));`,
+    content: `export const Route = createFileRoute("/")({});\nimport { Catalog } from "@/lib/catalog";\nconst Admin = lazy(() => import("../components/admin/panel"));`,
   },
   {
     path: "src/components/admin/panel.tsx",
@@ -171,6 +173,7 @@ describe("code map generator", () => {
         from: "src/components/admin/panel.tsx",
         to: "src/lib/catalog.ts",
         kinds: ["import"],
+        flags: LINK_TYPE_ONLY,
       },
       { from: "src/lib/catalog.ts", to: "src/lib/util.ts", kinds: ["import"] },
       { from: "src/lib/util.ts", to: "src/lib/catalog.ts", kinds: ["import"] },
@@ -178,6 +181,7 @@ describe("code map generator", () => {
         from: "src/routes/index.tsx",
         to: "src/components/admin/panel.tsx",
         kinds: ["import"],
+        flags: LINK_DYNAMIC,
       },
       {
         from: "src/routes/index.tsx",
@@ -312,10 +316,15 @@ describe("code map tab", () => {
 
   it("searches a file and shows what it uses, what uses it and its full impact", () => {
     render(<CodeMapView map={map} />);
-    fireEvent.change(screen.getByLabelText("Search for a file"), {
+    fireEvent.change(screen.getByLabelText(/Search for a file/), {
       target: { value: "util" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /lib\/util\.ts/ }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Search results" })).getByRole(
+        "button",
+        { name: /lib\/util\.ts/ },
+      ),
+    );
     expect(
       screen.getByText(
         "Changing this file may affect 3 files in 3 components.",
@@ -325,14 +334,116 @@ describe("code map tab", () => {
       screen.getByText("Everything a change may affect (3)"),
     ).toBeInTheDocument();
     expect(screen.getAllByText("via 2 steps")).toHaveLength(2);
+    // The admin panel only imports types from the catalog: leaving type-only imports out
+    // shrinks the impact.
+    fireEvent.click(screen.getByLabelText("Count type-only imports"));
+    expect(
+      screen.getByText("Everything a change may affect (2)"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Count type-only imports"));
+    // Grouped by distance instead of by component.
+    fireEvent.click(screen.getByRole("button", { name: "By distance" }));
+    const file = document.querySelector(".cm-file") as HTMLElement;
+    expect(within(file).getByText("Directly")).toBeInTheDocument();
+    expect(within(file).getByText("2 steps away")).toBeInTheDocument();
+    expect(within(file).getByText(/Routes affected \(1\)/)).toBeInTheDocument();
     // Following a link selects that file.
     fireEvent.click(
-      screen.getAllByRole("button", { name: "routes/index.tsx" })[0]!,
+      within(file).getAllByRole("button", { name: "routes/index.tsx" })[0]!,
     );
     expect(
       screen.getByText("No other file relies on it; a change stays within it."),
     ).toBeInTheDocument();
     expect(screen.getByText("parse")).toBeInTheDocument();
+    expect(screen.getByText("on demand")).toBeInTheDocument();
+    expect(within(file).getByText("Page or API route")).toBeInTheDocument();
+  });
+
+  it("shows the Radar-style summary, folders, hotspots, views and checks", async () => {
+    const { container } = render(<CodeMapView map={map} />);
+    const stats = container.querySelector(".cm-stats") as HTMLElement;
+    for (const label of [
+      "Folders",
+      "Routes",
+      "Server functions",
+      "Tables used",
+      "Outside packages",
+      "Import cycles",
+    ])
+      expect(within(stats).getByText(label)).toBeInTheDocument();
+    // Folders card: pick a folder and see what uses it.
+    fireEvent.change(screen.getByLabelText("Folder"), {
+      target: { value: "lib" },
+    });
+    expect(
+      screen.getByRole("img", {
+        name: "Folder src/lib: used by 2 folders, uses 0 folders.",
+      }),
+    ).toBeInTheDocument();
+    // Hotspots: the most depended-on file and the catalog ↔ util cycle.
+    const hot = screen
+      .getByText("Most depended-on files")
+      .closest("section") as HTMLElement;
+    expect(within(hot).getAllByRole("row").length).toBeGreaterThan(2);
+    expect(
+      within(hot).getByText("lib/catalog.ts → lib/util.ts"),
+    ).toBeInTheDocument();
+    // Views (lazy chunk): every view renders.
+    const select = (await screen.findByLabelText("View")) as HTMLSelectElement;
+    for (const id of [
+      "graph",
+      "treemap",
+      "matrix",
+      "tree",
+      "flow",
+      "cluster",
+      "bundle",
+      "layers",
+    ]) {
+      fireEvent.change(select, { target: { value: id } });
+      const views = select.closest("section") as HTMLElement;
+      // Exactly the selected view is shown: one picture, or the matrix or the tree region.
+      const pictures = [...views.querySelectorAll("[data-code-map-picture]")];
+      const matrix = within(views).queryByRole("region", {
+        name: "Folder import matrix",
+      });
+      const tree = within(views).queryByRole("region", { name: "Folder tree" });
+      expect(
+        {
+          pictures: pictures.map((p) =>
+            p.getAttribute("data-code-map-picture"),
+          ),
+          matrix: !!matrix,
+          tree: !!tree,
+        },
+        id,
+      ).toEqual({
+        pictures: id === "matrix" || id === "tree" ? [] : [id],
+        matrix: id === "matrix",
+        tree: id === "tree",
+      });
+    }
+    // The treemap's table lists every file with a button to open its impact.
+    fireEvent.change(select, { target: { value: "treemap" } });
+    const views = select.closest("section") as HTMLElement;
+    const table = views.querySelector(".cm-disclosure") as HTMLDetailsElement;
+    table.open = true;
+    fireEvent(table, new Event("toggle"));
+    expect(
+      within(views).getByRole("button", {
+        name: "Change impact of lib/catalog.ts",
+      }),
+    ).toBeInTheDocument();
+    // Checks (lazy chunk).
+    const checks = await screen.findByText("Checks");
+    const card = checks.closest("section") as HTMLElement;
+    expect(card.querySelectorAll("[data-code-check]")).toHaveLength(5);
+    const cycles = card.querySelector('[data-code-check="cycles"] details')!;
+    (cycles as HTMLDetailsElement).open = true;
+    fireEvent(cycles, new Event("toggle"));
+    expect(
+      within(card).getByText("lib/catalog.ts → lib/util.ts"),
+    ).toBeInTheDocument();
   });
 
   it("renders in Arabic and mirrors the diagram right-to-left", () => {
@@ -356,15 +467,29 @@ describe("code map data and workflow", () => {
     const shipped = JSON.parse(
       readFileSync("diagrams/code-map.json", "utf8"),
     ) as CodeMap;
-    expect(shipped.version).toBe(1);
+    expect(shipped.version).toBe(2);
     expect(shipped.files.length).toBeGreaterThan(100);
     const known = new Set(shipped.files.map((f) => f.path));
     for (const e of shipped.edges) {
       expect(known.has(e.from)).toBe(true);
       expect(known.has(e.to)).toBe(true);
     }
+    const allowed = [
+      "component",
+      "kind",
+      "lines",
+      "packages",
+      "path",
+      "route",
+      "rpcs",
+      "serverFns",
+      "tables",
+    ];
     for (const f of shipped.files)
-      expect(Object.keys(f).sort()).toEqual(["component", "lines", "path"]);
+      for (const key of Object.keys(f)) expect(allowed, key).toContain(key);
+    expect(shipped.files.filter((f) => f.route).length).toBeGreaterThan(20);
+    expect(shipped.files.filter((f) => f.serverFns).length).toBeGreaterThan(10);
+    expect(shipped.edges.some((e) => e.flags === LINK_TYPE_ONLY)).toBe(true);
   });
 
   it("runs daily, pins codeflow, analyses read-only and never pushes to main", () => {

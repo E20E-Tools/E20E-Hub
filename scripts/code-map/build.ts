@@ -1,22 +1,34 @@
 // Builds diagrams/code-map.json (admin Settings → Code map & impact).
 //
 //   node scripts/code-map/build.ts [--codeflow <envelope.json>] [--out diagrams/code-map.json]
+//        [--compare <previous map.json>] [--summary <markdown file>]
 //
 // Reads every mapped file under src/, scans its imports, and merges the function-call
 // edges of a codeflow analysis envelope (https://github.com/braedonsaunders/codeflow,
 // card/analyze.js run with --path src) when one is given. Runs on Node 24+ with type
-// stripping and needs no installed dependencies. Output is sorted and carries no timestamp
+// stripping and needs no installed dependencies. Table and database-function names are kept
+// only when drizzle/migrations creates them. --summary appends a markdown comparison with
+// --compare (the map on main) for the job summary and the daily pull request. Output is sorted and carries no timestamp
 // of its own (only the date of the last commit that changed src/), so it changes only when
 // the code does.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import {
   buildCodeMap,
   isMappedFile,
+  schemaNames,
   type CodeMap,
   type CodeflowEnvelope,
 } from "../../src/lib/code-map.shared.ts";
+import { diffCodeMaps, diffMarkdown } from "../../src/lib/code-map-graph.ts";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -68,8 +80,20 @@ const [commit = "", date = ""] = git([
   "src",
 ]).split(" ");
 
+const migrations = join(root, "drizzle", "migrations");
+const schema = schemaNames(
+  existsSync(migrations)
+    ? readdirSync(migrations)
+        .filter((f) => f.endsWith(".sql"))
+        .sort()
+        .map((f) => readFileSync(join(migrations, f), "utf8"))
+        .join("\n")
+    : "",
+);
+
 const map = buildCodeMap({
   files,
+  schema,
   codeflow,
   codeflowRoot: "src",
   source: {
@@ -102,6 +126,40 @@ if (codeflow && calls === 0) {
   // publish a map that claims codeflow data it does not have.
   console.error("codeflow envelope produced no call edges; check its format.");
   process.exitCode = 1;
+}
+const summary = arg("--summary");
+if (summary) {
+  const compare = arg("--compare");
+  let prev: CodeMap | null = null;
+  if (compare && existsSync(compare)) {
+    try {
+      const parsed = JSON.parse(readFileSync(compare, "utf8")) as CodeMap;
+      const isText = (x: unknown) => typeof x === "string";
+      const record = (x: unknown): x is Record<string, unknown> =>
+        typeof x === "object" && x !== null;
+      // Every record must be usable: a broken entry would stop the summary later.
+      if (
+        Array.isArray(parsed?.files) &&
+        Array.isArray(parsed?.edges) &&
+        parsed.files.every((f: unknown) => record(f) && isText(f.path)) &&
+        parsed.edges.every(
+          (e: unknown) => record(e) && isText(e.from) && isText(e.to),
+        )
+      )
+        prev = parsed;
+      else console.log("Previous map malformed; comparing with nothing.");
+    } catch {
+      console.log("Previous map unreadable; comparing with nothing.");
+    }
+  }
+  let diff;
+  try {
+    diff = diffCodeMaps(prev, map);
+  } catch {
+    console.log("Previous map could not be compared; comparing with nothing.");
+    diff = diffCodeMaps(null, map);
+  }
+  appendFileSync(summary, diffMarkdown(diff, commit || null) + "\n");
 }
 console.log(
   `code map: ${map.files.length} files, ${map.edges.length} edges ` +

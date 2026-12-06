@@ -360,3 +360,491 @@
 .cm-groups .cm-paths {
   margin-block-start: 0.4rem;
 }
+
+/* ---- Views, folders, file facts, hotspots and checks (Radar-style additions) ---- */
+.cm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cm-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.cm .is-strong {
+  font-weight: 650;
+}
+.cm-note {
+  font-size: 0.78rem;
+  color: var(--console-muted);
+}
+.cm-stack {
+  display: grid;
+  gap: 0.75rem;
+}
+.cm-loading {
+  min-height: 12rem;
+}
+.cm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+  margin-block: 0.75rem;
+}
+.cm-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cm-field select,
+.cm-button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.5rem;
+  background: var(--console-card);
+  color: var(--console-ink);
+  font: inherit;
+  font-weight: 500;
+}
+.cm-button {
+  cursor: pointer;
+}
+.cm-button:hover {
+  border-color: var(--console-accent);
+}
+.cm-colour-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+.cm-colour-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.cm-colour-key span {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.2rem;
+}
+.cm-picture {
+  display: grid;
+  gap: 0.75rem;
+}
+.cm-picture-frame {
+  overflow: hidden;
+  border: 1px solid var(--console-line);
+  border-radius: 0.7rem;
+  background: var(--console-paper, var(--console-card));
+}
+.cm-picture-frame svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cm-narrow-note {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .cm-picture .cm-picture-frame,
+  .cm-colour-key {
+    display: none;
+  }
+  .cm-narrow-note {
+    display: block;
+  }
+}
+.cm-v-hit {
+  cursor: pointer;
+}
+.cm-v-text {
+  fill: var(--console-ink);
+}
+.cm-v-muted {
+  fill: var(--console-muted);
+}
+.cm-v-on-colour {
+  fill: #fff;
+  pointer-events: none;
+}
+.cm-v-link {
+  stroke: color-mix(in srgb, var(--console-ink) 40%, transparent);
+}
+.cm-v-link.is-faint {
+  stroke: color-mix(in srgb, var(--console-ink) 6%, transparent);
+}
+.cm-v-ring {
+  stroke: var(--console-card);
+}
+.cm-v-box {
+  fill: color-mix(in srgb, var(--console-ink) 7%, var(--console-card));
+  stroke: var(--console-card);
+}
+.cm-v-panel {
+  fill: color-mix(in srgb, var(--console-ink) 5%, var(--console-card));
+  stroke: var(--console-line);
+}
+.cm-v-layer {
+  fill: var(--console-card);
+}
+.cm-disclosure,
+.cm-check {
+  border: 1px solid var(--console-line);
+  border-radius: 0.6rem;
+}
+.cm-disclosure > summary,
+.cm-check > summary,
+.cm-branch > summary {
+  cursor: pointer;
+}
+.cm-disclosure > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.cm-table-wrap {
+  max-height: 28rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border-top: 1px solid var(--console-line);
+}
+.cm-table-wrap.is-open {
+  max-height: none;
+  padding: 0;
+  border: 0;
+}
+.cm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.cm-table th,
+.cm-table td {
+  padding: 0.3rem 0.6rem 0.3rem 0;
+  border-bottom: 1px solid var(--console-line);
+  text-align: start;
+  vertical-align: top;
+}
+.cm-table th {
+  color: var(--console-muted);
+  font-weight: 600;
+}
+.cm-table td bdi {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+.cm-table .is-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.cm-link-button {
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: none;
+  color: var(--console-accent);
+  font: inherit;
+  text-align: start;
+  word-break: break-all;
+  cursor: pointer;
+}
+.cm-link-button:hover {
+  background: color-mix(in srgb, var(--console-accent) 10%, transparent);
+}
+.cm-matrix-wrap {
+  max-height: 36rem;
+  overflow: auto;
+  border: 1px solid var(--console-line);
+  border-radius: 0.7rem;
+}
+.cm-matrix {
+  border-collapse: collapse;
+  font-size: 0.72rem;
+}
+.cm-matrix thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--console-card);
+}
+.cm-matrix-corner,
+.cm-matrix-row {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--console-card);
+  text-align: start;
+}
+.cm-matrix-col {
+  height: 9rem;
+  padding: 0.1rem;
+  vertical-align: bottom;
+  font-weight: 400;
+}
+.cm-matrix-col span {
+  display: inline-block;
+  max-height: 9rem;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.cm-matrix-row button {
+  width: 100%;
+  min-height: 1.5rem;
+  padding-inline: 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--console-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cm-matrix-row button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--console-accent);
+}
+.cm-matrix td {
+  min-width: 1.5rem;
+  padding: 0.1rem;
+  border: 1px solid color-mix(in srgb, var(--console-line) 60%, transparent);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cm-matrix td.is-self {
+  background: color-mix(in srgb, var(--console-ink) 8%, transparent);
+}
+.cm-matrix td.is-strong {
+  color: #fff;
+}
+.cm-matrix tr.is-focus {
+  outline: 2px solid var(--console-accent);
+}
+.cm-tree {
+  max-height: 36rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.7rem;
+}
+.cm-branch > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.4rem;
+}
+.cm-branch > summary:hover {
+  background: color-mix(in srgb, var(--console-ink) 5%, transparent);
+}
+.cm-branch-body {
+  margin-inline-start: 0.75rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--console-line);
+}
+.cm-tree-files {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-tree-files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+.cm-tree-files .cm-link-button {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+.cm-checks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-check > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+}
+.cm-badge {
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.cm-badge.is-warn {
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  color: color-mix(in srgb, #b45309 75%, var(--console-ink));
+}
+.cm-badge.is-ok {
+  background: color-mix(in srgb, #059669 16%, transparent);
+  color: color-mix(in srgb, #047857 75%, var(--console-ink));
+}
+.cm-check-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--console-line);
+  font-size: 0.88rem;
+}
+.cm-cycles {
+  margin: 0.25rem 0;
+  padding-inline-start: 1.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  text-align: left;
+}
+.cm-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  margin: 0.6rem 0;
+  font-size: 0.86rem;
+}
+.cm-facts div {
+  display: contents;
+}
+.cm-facts dt {
+  color: var(--console-muted);
+}
+.cm-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cm-focus {
+  margin: 0.75rem 0;
+}
+.cm-focus figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+}
+.cm-focus-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--console-muted) 60%, transparent);
+}
+.cm-focus-box {
+  fill: var(--console-card);
+  stroke: var(--console-line);
+}
+.cm-v-hit:hover .cm-focus-box {
+  stroke: var(--console-accent);
+}
+.cm-focus-center {
+  fill: var(--console-accent);
+  stroke: var(--console-accent);
+}
+.cm-focus-center-text {
+  fill: #fff;
+  font-weight: 650;
+}
+@media (max-width: 40rem) {
+  .cm-focus {
+    display: none;
+  }
+}
+.cm-impact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--console-line);
+}
+.cm-impact-head .cm-toolbar {
+  margin: 0;
+  align-items: center;
+}
+.cm-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  font-size: 0.86rem;
+}
+.cm-segmented {
+  display: inline-flex;
+  border: 1px solid var(--console-line);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.cm-segmented button {
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  border: 0;
+  background: var(--console-card);
+  color: var(--console-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.cm-segmented button[aria-pressed="true"] {
+  background: var(--console-accent);
+  color: #fff;
+}
+.cm-routes {
+  margin: 0.5rem 0;
+  font-size: 0.86rem;
+}
+.cm-columns.is-three {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  margin-top: 0.75rem;
+}
+.cm-paths.is-scroll {
+  max-height: 18rem;
+}
+.cm h2[tabindex="-1"]:focus {
+  outline: none;
+}
+@media (pointer: coarse) {
+  .cm-link-button,
+  .cm-segmented button,
+  .cm-field select,
+  .cm-button,
+  .cm-matrix-row button {
+    min-height: 2.75rem;
+  }
+}
+
+/* Colour square before a label (matrix rows, tree files), matching the colour key. */
+.cm-swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 0.15rem;
+  vertical-align: baseline;
+}
+.cm-card-failed {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.5rem;
+  background: var(--console-card);
+  color: var(--console-muted);
+}
