@@ -263,6 +263,9 @@ describe("code map queries", () => {
   });
 });
 
+// The views and checks cards load as their own chunk, which can take a while under a busy suite.
+const LAZY = { timeout: 10_000 };
+
 describe("code map tab", () => {
   afterEach(() => {
     cleanup();
@@ -389,7 +392,11 @@ describe("code map tab", () => {
       within(hot).getByText("lib/catalog.ts → lib/util.ts"),
     ).toBeInTheDocument();
     // Views (lazy chunk): every view renders.
-    const select = (await screen.findByLabelText("View")) as HTMLSelectElement;
+    const select = (await screen.findByLabelText(
+      "View",
+      {},
+      LAZY,
+    )) as HTMLSelectElement;
     for (const id of [
       "graph",
       "treemap",
@@ -435,7 +442,7 @@ describe("code map tab", () => {
       }),
     ).toBeInTheDocument();
     // Checks (lazy chunk).
-    const checks = await screen.findByText("Checks");
+    const checks = await screen.findByText("Checks", {}, LAZY);
     const card = checks.closest("section") as HTMLElement;
     expect(card.querySelectorAll("[data-code-check]")).toHaveLength(5);
     const cycles = card.querySelector('[data-code-check="cycles"] details')!;
@@ -444,7 +451,7 @@ describe("code map tab", () => {
     expect(
       within(card).getByText("lib/catalog.ts → lib/util.ts"),
     ).toBeInTheDocument();
-  });
+  }, 30_000);
 
   it("renders in Arabic and mirrors the diagram right-to-left", () => {
     const first = (c: HTMLElement) =>

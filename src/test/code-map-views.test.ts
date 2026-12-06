@@ -253,6 +253,52 @@ describe("code map generator facts", () => {
     expect([...functions]).toEqual(["g"]);
   });
 
+  it("skips commented-out declarations in migrations", () => {
+    const { relations, functions } = schemaNames(
+      `-- CREATE TABLE public.example (id int);\n/* CREATE TABLE gone (id int);\n   CREATE FUNCTION old() RETURNS int AS $$ $$; */\nCREATE TABLE kept (note text DEFAULT '-- not a comment');\nCOMMENT ON TABLE kept IS 'CREATE TABLE fake (id int)';`,
+    );
+    expect([...relations]).toEqual(["kept"]);
+    expect([...functions]).toEqual([]);
+  });
+
+  it("reads SQL strings and comments the way PostgreSQL does", () => {
+    const names = (sql: string) => [...schemaNames(sql).relations].sort();
+    // Block comments nest.
+    expect(
+      names(
+        `/* outer /* inner */ CREATE TABLE ghost(id int); */ CREATE TABLE kept(id int);`,
+      ),
+    ).toEqual(["kept"]);
+    // An apostrophe inside a dollar-quoted body is content, plain or tagged.
+    expect(
+      names(
+        `SELECT $$it's fine$$;\nCREATE TABLE kept(id int);\nSELECT $fn$ it's CREATE TABLE ghost(id int) $fn$;\nSELECT 'done';`,
+      ),
+    ).toEqual(["kept"]);
+    // E'…' strings take backslash escapes.
+    expect(
+      names(`SELECT E'it\\'s'; CREATE TABLE kept(id int); SELECT 'done';`),
+    ).toEqual(["kept"]);
+    // A function body is a string: its own CREATE TABLE is not a table of the schema.
+    const fn = schemaNames(
+      `CREATE OR REPLACE FUNCTION public.setup() RETURNS void AS $$ BEGIN EXECUTE 'x'; END $$ LANGUAGE plpgsql;`,
+    );
+    expect([...fn.functions]).toEqual(["setup"]);
+  });
+
+  it("keeps dynamic imports that pass options", () => {
+    expect(
+      scanImportFacts(
+        `const a = import("./b", { with: { type: "json" } });\nconst c = import("./c", opts).then(f);\nconst d = import("./d", makeOptions(getType()));\ntype T = import("./e", { with: {} }).T;`,
+      ),
+    ).toEqual([
+      { spec: "./b", dynamic: true, typeOnly: false },
+      { spec: "./c", dynamic: true, typeOnly: false },
+      { spec: "./d", dynamic: true, typeOnly: false },
+      { spec: "./e", dynamic: false, typeOnly: true },
+    ]);
+  });
+
   it("keeps the route of a route file that also exports server functions", () => {
     const built = buildCodeMap({
       files: [

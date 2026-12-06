@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "source": {"commit":"9c6657d","date":"2026-12-06","codeflow":"unknown","unconfirmedCalls":632},
+  "source": {"commit":"898b41f","date":"2026-12-06","codeflow":"unknown","unconfirmedCalls":632},
   "files": [
     {"path":"src/components/acquisition-guide.tsx","component":"components","lines":86,"kind":"component","packages":["@tanstack/react-router","lucide-react"]},
     {"path":"src/components/admin/archy-library.tsx","component":"admin","lines":252,"kind":"component","packages":["@tanstack/react-query","react","sonner"]},
@@ -165,7 +165,7 @@
     {"path":"src/lib/code-map-graph.ts","component":"lib","lines":496,"kind":"module"},
     {"path":"src/lib/code-map-views.ts","component":"lib","lines":619,"kind":"module"},
     {"path":"src/lib/code-map.functions.ts","component":"serverFunctions","lines":21,"kind":"server-functions","serverFns":["getCodeMap"],"packages":["@tanstack/react-start"]},
-    {"path":"src/lib/code-map.shared.ts","component":"lib","lines":662,"kind":"module"},
+    {"path":"src/lib/code-map.shared.ts","component":"lib","lines":727,"kind":"module"},
     {"path":"src/lib/contact-info.ts","component":"lib","lines":50,"kind":"module","packages":["zod"]},
     {"path":"src/lib/contact-notify.server.ts","component":"server","lines":45,"kind":"server","tables":["admin_activity","contact_settings"]},
     {"path":"src/lib/contact-owner.server.ts","component":"server","lines":30,"kind":"server","packages":["@tanstack/react-start"]},

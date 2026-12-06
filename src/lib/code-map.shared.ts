@@ -209,10 +209,15 @@ export function scanImportFacts(source: string): ImportFact[] {
   )) {
     const lit = literalAt(code, quoteBefore(m));
     if (!lit?.value) continue;
-    const after = /^\s*\)\s*(\.\s*([A-Za-z_$][\w$]*))?/.exec(
-      masked.slice(lit.end),
-    );
-    if (!after) continue;
+    // The call may pass options after the specifier, with calls of their own:
+    // import("./b", makeOptions(get())). Find its closing parenthesis by depth.
+    let i = lit.end;
+    if (!/^\s*[,)]/.test(masked.slice(i))) continue;
+    for (let depth = 1; i < masked.length && depth > 0; i++) {
+      if (masked[i] === "(") depth++;
+      else if (masked[i] === ")") depth--;
+    }
+    const after = /^\s*(\.\s*([A-Za-z_$][\w$]*))?/.exec(masked.slice(i))!;
     // `typeof import("x")` is a type, and so is `import("x").T`: at run time a promise
     // has no member other than then, catch and finally. `import("x")` loads on demand.
     const member = after[2];
@@ -290,6 +295,65 @@ export function packageName(spec: string): string | null {
   return /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i.test(name) ? name : null;
 }
 
+/**
+ * SQL with comments turned into spaces and string contents emptied, as PostgreSQL reads it:
+ * a commented-out CREATE creates nothing, and neither does one written inside a string.
+ * Handles nested block comments, '' and E'\'' escapes, and $$ / $tag$ dollar quotes.
+ * Quoted identifiers ("public"."x") are kept.
+ */
+function sqlWithoutCommentsAndStrings(sql: string): string {
+  let out = "";
+  let i = 0;
+  const n = sql.length;
+  while (i < n) {
+    const c = sql[i]!;
+    const next = sql[i + 1];
+    if (c === "-" && next === "-") {
+      const end = sql.indexOf("\n", i);
+      i = end < 0 ? n : end;
+      out += " ";
+    } else if (c === "/" && next === "*") {
+      let depth = 1;
+      i += 2;
+      while (i < n && depth > 0) {
+        const pair = sql.slice(i, i + 2);
+        if (pair === "/*" || pair === "*/") {
+          depth += pair === "/*" ? 1 : -1;
+          i += 2;
+        } else i++;
+      }
+      out += " ";
+    } else if (c === "$" && /^\$(?:[A-Za-z_][\w]*)?\$/.test(sql.slice(i))) {
+      const tag = /^\$(?:[A-Za-z_][\w]*)?\$/.exec(sql.slice(i))![0];
+      const end = sql.indexOf(tag, i + tag.length);
+      i = end < 0 ? n : end + tag.length;
+      out += "''";
+    } else if (c === "'") {
+      // E'…' strings take backslash escapes; every string doubles '' for a quote.
+      const escapes =
+        /[eE]/.test(sql[i - 1] ?? "") && !/\w/.test(sql[i - 2] ?? "");
+      i++;
+      while (i < n) {
+        if (escapes && sql[i] === "\\") i += 2;
+        else if (sql[i] === "'" && sql[i + 1] === "'") i += 2;
+        else if (sql[i] === "'") break;
+        else i++;
+      }
+      i++;
+      out += "''";
+    } else if (c === '"') {
+      const end = sql.indexOf('"', i + 1);
+      const stop = end < 0 ? n : end + 1;
+      out += sql.slice(i, stop);
+      i = stop;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
 /** Table, view and function names of schema public, from SQL migrations. */
 export function schemaNames(sql: string): {
   relations: Set<string>;
@@ -315,8 +379,9 @@ export function schemaNames(sql: string): {
     if (schema === undefined || schema === "public")
       into.add(m[4]!.toLowerCase());
   };
-  for (const m of sql.matchAll(rel)) add(relations, m);
-  for (const m of sql.matchAll(fn)) add(functions, m);
+  const code = sqlWithoutCommentsAndStrings(sql);
+  for (const m of code.matchAll(rel)) add(relations, m);
+  for (const m of code.matchAll(fn)) add(functions, m);
   return { relations, functions };
 }
 
