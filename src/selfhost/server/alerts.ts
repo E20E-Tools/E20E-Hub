@@ -18,6 +18,7 @@ import {
   latestRestoreTest,
   listBackups,
   LOW_DISK,
+  type Release,
 } from "./ops";
 import { selfhostConfig } from "./config";
 import { helmUpdater, updateHint } from "./platform";
@@ -134,16 +135,7 @@ ${link}
       kind: "version",
       detail: latest.version,
       repeatHours: null,
-      subject: `EA-Hub ${latest.version} is available / إصدار جديد متاح`,
-      text:
-        `EA-Hub ${latest.version} is published (this server runs ${version}).\n` +
-        (latest.changes?.length
-          ? `What changed / ما الجديد:\n${latest.changes.map((c) => `- ${c}`).join("\n")}\n`
-          : "") +
-        // The command for this platform (Compose, Helm, OpenShift, cloud), as in the panel.
-        `To update: ${updateHint(latest.version)}\n${latest.url}\n\n` +
-        `صدر EA-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
-        `للتحديث: ${updateHint(latest.version)}`,
+      ...releaseMail(latest, version),
     });
   const update = await finishedUpdate();
   if (update) {
@@ -182,6 +174,49 @@ ${link}
     });
   }
   return alerts;
+}
+
+/** The new-release e-mail: what changed and how to update on this platform. */
+export function releaseMail(
+  latest: Release,
+  version: string,
+): { subject: string; text: string } {
+  return {
+    subject: `EA-Hub ${latest.version} is available / إصدار جديد متاح`,
+    text:
+      `EA-Hub ${latest.version} is published (this server runs ${version}).\n` +
+      (latest.changes?.length
+        ? `What changed / ما الجديد:\n${latest.changes.map((c) => `- ${c}`).join("\n")}\n`
+        : "") +
+      // The command for this platform (Compose, Helm, OpenShift, cloud), as in the panel.
+      `To update: ${updateHint(latest.version)}\n${latest.url}\n\n` +
+      `صدر EA-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
+      `للتحديث: ${updateHint(latest.version)}`,
+  };
+}
+
+/**
+ * Sends the new-release e-mail of the latest published release to one admin now, marked as a
+ * test, so it can be checked without waiting for the next release. Returns that version.
+ */
+export async function sendTestReleaseMail(to: string): Promise<string> {
+  const latest = await latestRelease();
+  if (!latest)
+    throw new Error(
+      "the latest release could not be read (no internet, or UPDATE_CHECK=false)",
+    );
+  const mail = releaseMail(latest, process.env["EA_HUB_VERSION"] ?? "dev");
+  const sent = await sendMail({
+    to: [to],
+    subject: `[Test / تجربة] ${mail.subject}`,
+    text:
+      "A test of the e-mail sent when a new release is published.\n" +
+      "تجربة للبريد الذي يصل عند صدور إصدار جديد.\n\n" +
+      mail.text,
+  });
+  if (!sent)
+    throw new Error("the e-mail could not be sent: check the mail settings");
+  return latest.version;
 }
 
 /** The newest "Update now" task, when it finished in the last 24 hours (Docker Compose). */

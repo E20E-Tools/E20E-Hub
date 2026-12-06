@@ -1,6 +1,6 @@
 # Updating
 
-When a new release is published, the admin panel shows **A new version is available** with the update command for your platform, and admins get one e-mail. Updates replace the app's code (the image) only: your database, uploaded files, settings and backups are kept.
+When a new release is published, the admin panel shows **A new version is available** with what changed and the update command for your platform, and admins get one e-mail (to see it now: **Test the new-release e-mail** under Mail and keys). Updates replace the app's code (the image) only: your database, uploaded files, settings and backups are kept.
 
 ## Docker Compose: one command
 

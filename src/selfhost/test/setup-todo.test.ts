@@ -50,8 +50,36 @@ describe("setupSteps", () => {
     expect((await setupSteps()).every((s) => s.done)).toBe(true);
   });
 
-  it("lists only mail on a cluster, where the rest is the platform's", async () => {
+  it("lists mail and updates on a cluster whose chart does not tell its backups", async () => {
     vi.stubEnv("EA_HUB_PLATFORM", "kubernetes");
-    expect(await setupSteps()).toEqual([{ key: "mail", done: false }]);
+    vi.stubEnv("EA_HUB_BACKUP_JOB", "");
+    expect(await setupSteps()).toEqual([
+      { key: "mail", done: false },
+      { key: "k8sUpdates", done: false },
+    ]);
+  });
+
+  it("lists the Helm values on Kubernetes and OpenShift", async () => {
+    vi.stubEnv("EA_HUB_PLATFORM", "openshift");
+    vi.stubEnv("EA_HUB_BACKUP_JOB", "daily");
+    expect(await setupSteps()).toEqual([
+      { key: "mail", done: false },
+      { key: "k8sBackups", done: true },
+      { key: "k8sOffsite", done: false },
+      { key: "k8sEncryption", done: false },
+      { key: "k8sUpdates", done: false },
+    ]);
+    vi.stubEnv("EA_HUB_PLATFORM", "kubernetes");
+    vi.stubEnv("EA_HUB_BACKUP_JOB", "daily,offsite,encrypted");
+    vi.stubEnv("EA_HUB_SELF_UPDATE", "helm");
+    deps.mailConfigured.mockReturnValue(true);
+    expect((await setupSteps()).every((s) => s.done)).toBe(true);
+    // Backups off: offsite and encryption are not asked for.
+    vi.stubEnv("EA_HUB_BACKUP_JOB", "off");
+    expect((await setupSteps()).map((s) => s.key)).toEqual([
+      "mail",
+      "k8sBackups",
+      "k8sUpdates",
+    ]);
   });
 });

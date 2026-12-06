@@ -49,3 +49,5 @@ nav:
   - العربية:
       - التثبيت: ar/install.md
       - النسخ الاحتياطي والاستعادة: ar/backup.md
+      - التشغيل بـ Docker Compose: ar/deploy-docker.md
+      - حل المشكلات: ar/troubleshooting.md

@@ -285,6 +285,129 @@ async function testS3(s: S3Settings & { prefix: string }): Promise<string> {
   return `${s.endpoint || "AWS S3"} · ${s.bucket}/${s.prefix}/`;
 }
 
+// ---------- deleting old copies there (OFFSITE_KEEP_DAYS) ----------
+
+const BACKUP_NAME = /^\d{4}-\d{2}-\d{2}_\d{4}$/;
+/** The newest copies there are never deleted, however old. */
+const KEEP_AT_LEAST = 3;
+const DAY = 86_400_000;
+const nameTime = (n: string) =>
+  Date.parse(`${n.slice(0, 10)}T${n.slice(11, 13)}:${n.slice(13)}:00Z`);
+
+/** Days to keep copies at the destination, or null: keep them all (the default). */
+export function offsiteKeepDays(): number | null {
+  const raw = process.env["OFFSITE_KEEP_DAYS"]?.trim() ?? "";
+  if (!/^\d{1,4}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= 7 && n <= 3650 ? n : null;
+}
+
+/**
+ * The backup folders at the destination to delete: older than `keepDays`, never the newest
+ * three, and none at all when no copy there is newer than that (copies stopped arriving:
+ * a broken backup must never empty the only place left).
+ */
+export function expiredCopies(
+  names: string[],
+  keepDays: number,
+  now: number,
+): string[] {
+  const cutoff = now - keepDays * DAY;
+  const sorted = [...new Set(names.filter((n) => BACKUP_NAME.test(n)))]
+    .sort()
+    .reverse();
+  if (!sorted.some((n) => nameTime(n) >= cutoff)) return [];
+  return sorted.slice(KEEP_AT_LEAST).filter((n) => nameTime(n) < cutoff);
+}
+
+async function s3List(
+  s: S3Settings,
+  prefix: string,
+  delimiter: boolean,
+): Promise<{ prefixes: string[]; keys: string[] }> {
+  const prefixes: string[] = [];
+  const keys: string[] = [];
+  let token = "";
+  do {
+    const q: Record<string, string> = { "list-type": "2", prefix };
+    if (delimiter) q["delimiter"] = "/";
+    if (token) q["continuation-token"] = token;
+    const xml = await check(
+      await request(s, "GET", "", q, undefined, 60_000),
+      `list ${prefix}`,
+    );
+    for (const m of xml.matchAll(
+      /<CommonPrefixes>\s*<Prefix>([^<]*)<\/Prefix>/g,
+    ))
+      prefixes.push(m[1]!);
+    for (const m of xml.matchAll(/<Contents>[\s\S]*?<Key>([^<]*)<\/Key>/g))
+      keys.push(m[1]!);
+    token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
+      ? (/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(
+          xml,
+        )?.[1] ?? "")
+      : "";
+  } while (token);
+  return { prefixes, keys };
+}
+
+/** Deletes the expired backup folders at the destination; returns their names. */
+async function pruneOffsite(
+  t: OffsiteTarget,
+  keepDays: number,
+  now: number,
+  rcEnv: () => Promise<Record<string, string>>,
+): Promise<string[]> {
+  const removed: string[] = [];
+  if (t.kind === "s3") {
+    const base = `${t.s3.prefix}/`;
+    const { prefixes } = await s3List(t.s3, base, true);
+    const names = prefixes.map((p) => p.slice(base.length).replace(/\/$/, ""));
+    for (const name of expiredCopies(names, keepDays, now)) {
+      const folder = `${base}${name}/`;
+      const { keys } = await s3List(t.s3, folder, false);
+      for (const key of keys) {
+        // Only the backup's own files: never anything else in the bucket.
+        if (
+          !key.startsWith(folder) ||
+          !/^[\w.-]+$/.test(key.slice(folder.length))
+        )
+          continue;
+        await check(
+          await request(t.s3, "DELETE", key, {}, undefined, 60_000),
+          `delete ${key}`,
+        );
+      }
+      removed.push(name);
+      await keepLock();
+    }
+    return removed;
+  }
+  const env = await rcEnv();
+  const list = await runRclone(
+    ["lsf", t.remote, "--dirs-only", ...COMMON_FLAGS],
+    env,
+    { timeoutMs: 600_000 },
+  );
+  if (list.code) {
+    // Nothing copied there yet: nothing to delete.
+    if (/not found|doesn't exist|no such file/i.test(list.stderr)) return [];
+    throw new Error(`list: ${rcloneError(list)}`);
+  }
+  const names = list.stdout.split("\n").map((l) => l.trim().replace(/\/$/, ""));
+  for (const name of expiredCopies(names, keepDays, now)) {
+    const r = await runRclone(
+      ["purge", `${t.remote}/${name}`, ...COMMON_FLAGS],
+      env,
+      { timeoutMs: 3600_000 },
+    );
+    if (r.code) throw new Error(`delete ${name}: ${rcloneError(r)}`);
+    removed.push(name);
+    await keepLock();
+  }
+  return removed;
+}
+
 /** Only one replica copies at a time (released after an hour at the latest). */
 async function lock(): Promise<boolean> {
   const rows = await db().unsafe(
@@ -308,11 +431,16 @@ async function unlock(): Promise<void> {
 
 let running = false;
 
+/** What one round did: copied there, deleted there (OFFSITE_KEEP_DAYS), or `busy`. */
+export type OffsiteRound = {
+  copied: string[];
+  removed: string[];
+  busy: boolean;
+};
+
 /** Copies what is missing. `busy`: another round (here or on another replica) is copying. */
-export async function runOffsite(
-  now = Date.now(),
-): Promise<{ copied: string[]; busy: boolean }> {
-  if (running) return { copied: [], busy: true };
+export async function runOffsite(now = Date.now()): Promise<OffsiteRound> {
+  if (running) return { copied: [], removed: [], busy: true };
   running = true;
   try {
     return await offsiteRound(now);
@@ -321,14 +449,16 @@ export async function runOffsite(
   }
 }
 
-async function offsiteRound(
-  now: number,
-): Promise<{ copied: string[]; busy: boolean }> {
+async function offsiteRound(now: number): Promise<OffsiteRound> {
+  const idle = { copied: [], removed: [], busy: false };
   const t = offsiteTarget();
-  if (!t || !backupDir()) return { copied: [], busy: false };
+  if (!t || !backupDir()) return idle;
   await syncOffsiteTarget();
   const backups = await folderBackups();
-  if (!backups?.length) return { copied: [], busy: false };
+  if (!backups?.length) return idle;
+  const keepDays = offsiteKeepDays();
+  // A backup older than the copies kept there is not sent (it would be deleted again).
+  const cutoff = keepDays ? now - keepDays * DAY : -Infinity;
   const done = new Set(
     (
       await db().unsafe<{ name: string }[]>(
@@ -339,14 +469,17 @@ async function offsiteRound(
   const todo = backups.filter(
     (b) =>
       !done.has(b.name) &&
-      now - Date.parse(b.takenAt) > SETTLE_MINUTES * 60_000,
+      now - Date.parse(b.takenAt) > SETTLE_MINUTES * 60_000 &&
+      Date.parse(b.takenAt) >= cutoff,
   );
-  if (!todo.length) return { copied: [], busy: false };
-  if (!(await lock())) return { copied: [], busy: true };
+  if (!todo.length && keepDays === null) return idle;
+  if (!(await lock())) return { ...idle, busy: true };
   // With encryption on (BACKUP_PUBLIC_KEY), plain files never leave the server: a backup is
   // copied once its *.enc files are there.
   const encryptionOn = Boolean(process.env["BACKUP_PUBLIC_KEY"]?.trim());
   const copied: string[] = [];
+  let removed: string[] = [];
+  let failed = false;
   // One large file can take longer than the lock's hour: keep it while the round runs.
   const beat = setInterval(() => void keepLock().catch(() => {}), 300_000);
   beat.unref?.();
@@ -413,7 +546,28 @@ async function offsiteRound(
         console.error(
           `[selfhost] off-server copy of ${b.name} failed: ${reason}`,
         );
+        failed = true;
         break; // the same problem would fail the older ones too
+      }
+    }
+    // Old copies there go only after a round that reached the place without an error.
+    if (keepDays !== null && !failed) {
+      try {
+        removed = await pruneOffsite(t, keepDays, now, async () => {
+          if (!rc) {
+            if (t.kind === "folder") await checkFolder(backupDir()!);
+            rc = await prepare(t as RcloneTarget);
+          }
+          return rc.env;
+        });
+        if (removed.length)
+          console.log(
+            `[selfhost] off-server copies older than ${keepDays} days deleted: ${removed.join(", ")}`,
+          );
+      } catch (error) {
+        console.error(
+          `[selfhost] deleting old off-server copies failed: ${String((error as Error)?.message ?? error).slice(0, 300)}`,
+        );
       }
     }
   } finally {
@@ -421,7 +575,7 @@ async function offsiteRound(
     await rc?.cleanup();
     await unlock();
   }
-  return { copied, busy: false };
+  return { copied, removed, busy: false };
 }
 
 let timer: ReturnType<typeof setInterval> | undefined;

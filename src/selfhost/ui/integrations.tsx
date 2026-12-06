@@ -79,6 +79,11 @@ Object.assign(LABELS, {
     "WebDAV URL",
     "https://cloud.example.com/remote.php/dav/files/backup",
   ],
+  OFFSITE_KEEP_DAYS: [
+    "احذف النسخ هناك بعد (أيام، 7 على الأقل)",
+    "Delete copies there after (days, at least 7)",
+    "90",
+  ],
   OFFSITE_REMOTE_VENDOR: [
     "نوع الخدمة",
     "Service",
@@ -182,7 +187,9 @@ export function Integrations({
   const t = (a: string, e: string) => (ar ? a : e);
   const [states, setStates] = useState<State[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string | null>>({});
-  const [busy, setBusy] = useState<"save" | "test" | "offsite" | null>(null);
+  const [busy, setBusy] = useState<
+    "save" | "test" | "release" | "offsite" | null
+  >(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
@@ -240,6 +247,31 @@ export function Integrations({
         ok: true,
         text:
           t("أُرسلت رسالة تجريبية إلى ", "Test e-mail sent to ") +
+          String(body["sent"]),
+      });
+    } catch (e) {
+      setMessage({
+        ok: false,
+        text: t("تعذّر الإرسال: ", "Could not send: ") + (e as Error).message,
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function testRelease() {
+    setBusy("release");
+    setMessage(null);
+    try {
+      const body = await call("settings/integrations/test-release", {
+        method: "POST",
+      });
+      setMessage({
+        ok: true,
+        text:
+          t("أُرسل بريد الإصدار ", "Release e-mail for ") +
+          String(body["version"]) +
+          t(" كتجربة إلى ", " sent as a test to ") +
           String(body["sent"]),
       });
     } catch (e) {
@@ -326,6 +358,11 @@ export function Integrations({
     try {
       const body = await call("backups/offsite", { method: "POST" });
       const copied = (body["copied"] as string[] | undefined) ?? [];
+      const removed = (body["removed"] as string[] | undefined) ?? [];
+      const gone = removed.length
+        ? t(" · حُذفت من هناك (قديمة): ", " · Deleted there (old): ") +
+          removed.join(" · ")
+        : "";
       setMessage({
         ok: true,
         text: body["busy"]
@@ -334,11 +371,11 @@ export function Integrations({
               "A copy is already running; the result shows next to each backup when it ends.",
             )
           : copied.length
-            ? t("نُسخت: ", "Copied: ") + copied.join(" · ")
+            ? t("نُسخت: ", "Copied: ") + copied.join(" · ") + gone
             : t(
                 "لا جديد للنسخ (كل النسخ موجودة خارج الخادم، أو أحدثها عمره أقل من 10 دقائق).",
                 "Nothing new to copy (all backups are already there, or the newest is under 10 minutes old).",
-              ),
+              ) + gone,
       });
     } catch (e) {
       setMessage({
@@ -543,8 +580,14 @@ export function Integrations({
                           )}
               </p>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                {FIELDS[kind].map(field)}
+                {[...FIELDS[kind], "OFFSITE_KEEP_DAYS"].map(field)}
               </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t(
+                  "عند تحديد عدد الأيام تُحذف من هناك كل ساعة النسخ الأقدم منه. تبقى دائماً أحدث 3 نسخ، ولا يُحذف شيء إن توقفت النسخ الجديدة عن الوصول.",
+                  "With a number of days set, copies older than that are deleted there every hour. The newest 3 always stay, and nothing is deleted while new copies stop arriving.",
+                )}
+              </p>
               {kind === "sftp" &&
                 byKey.get("OFFSITE_REMOTE_HOST_KEY")?.value &&
                 !hostKey && (
@@ -599,6 +642,22 @@ export function Integrations({
               {busy === "test"
                 ? t("جارٍ الإرسال…", "Sending…")
                 : t("إرسال رسالة تجريبية", "Send a test e-mail")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!smtpOn || changed || busy !== null}
+              title={t(
+                "يرسل إليك الآن بريد «إصدار جديد متاح» لأحدث إصدار، بما تغيّر فيه.",
+                "Sends you the new-release e-mail of the latest release now, with what changed.",
+              )}
+              onClick={() => void testRelease()}
+            >
+              <Send className="me-1 h-4 w-4" />
+              {busy === "release"
+                ? t("جارٍ الإرسال…", "Sending…")
+                : t("جرّب بريد الإصدار الجديد", "Test the new-release e-mail")}
             </Button>
             {backupsHere && (
               <Button

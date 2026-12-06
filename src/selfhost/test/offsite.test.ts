@@ -99,6 +99,25 @@ function s3(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     objects.set(key, body.length);
     return Promise.resolve(new Response(""));
   }
+  if (method === "GET" && p.get("list-type") === "2") {
+    const prefix = p.get("prefix") ?? "";
+    const under = [...objects.keys()].filter((k) => k.startsWith(prefix));
+    const xml = p.get("delimiter")
+      ? [
+          ...new Set(
+            under
+              .map((k) => k.slice(prefix.length))
+              .filter((rest) => rest.includes("/"))
+              .map((rest) => `${prefix}${rest.split("/")[0]}/`),
+          ),
+        ]
+          .map((d) => `<CommonPrefixes><Prefix>${d}</Prefix></CommonPrefixes>`)
+          .join("")
+      : under.map((k) => `<Contents><Key>${k}</Key></Contents>`).join("");
+    return Promise.resolve(
+      new Response(`<ListBucketResult>${xml}</ListBucketResult>`),
+    );
+  }
   if (method === "DELETE") {
     objects.delete(key);
     return Promise.resolve(new Response(null, { status: 204 }));
@@ -233,7 +252,11 @@ describe("encryption and busy rounds", () => {
     await backup("2026-11-30_0100", { "database.dump": 10 });
     locked = true;
     const { runOffsite } = await import("../server/offsite");
-    expect(await runOffsite(later)).toEqual({ copied: [], busy: true });
+    expect(await runOffsite(later)).toEqual({
+      copied: [],
+      removed: [],
+      busy: true,
+    });
   });
 });
 
@@ -280,5 +303,75 @@ describe("backup list", () => {
     expect(mergeBackups(null, null)).toBeNull();
     // No folder and nothing recorded: no backup service here (cloud templates).
     expect(mergeBackups(null, [])).toBeNull();
+  });
+});
+
+describe("deleting old copies there (OFFSITE_KEEP_DAYS)", () => {
+  it("picks copies older than the days, never the newest three", async () => {
+    const { expiredCopies } = await import("../server/offsite");
+    const names = [
+      "2026-11-30_0100",
+      "2026-10-04_0100",
+      "2026-10-03_0100",
+      "2026-10-02_0100",
+      "2026-10-01_0100",
+      "not-a-backup",
+    ];
+    expect(expiredCopies(names, 7, later)).toEqual([
+      "2026-10-02_0100",
+      "2026-10-01_0100",
+    ]);
+    // No copy newer than the days: copies stopped arriving, nothing is deleted.
+    expect(expiredCopies(names.slice(1), 7, later)).toEqual([]);
+  });
+
+  it("reads OFFSITE_KEEP_DAYS: at least 7, else keep all", async () => {
+    const { offsiteKeepDays } = await import("../server/offsite");
+    for (const [v, want] of [
+      ["", null],
+      ["3", null],
+      ["abc", null],
+      ["7", 7],
+      ["90", 90],
+    ] as const) {
+      vi.stubEnv("OFFSITE_KEEP_DAYS", v);
+      expect(offsiteKeepDays()).toBe(want);
+    }
+  });
+
+  it("deletes the expired backup folders in S3 and nothing else", async () => {
+    vi.stubEnv("OFFSITE_KEEP_DAYS", "7");
+    for (const n of ["01", "02", "03", "04"])
+      objects.set(`ea-hub-backups/2026-10-${n}_0100/database.dump`, 5);
+    objects.set("ea-hub-backups/notes.txt", 1);
+    objects.set("other/2026-10-01_0100/database.dump", 1);
+    await backup("2026-11-30_0100", { "database.dump": 10 });
+    const { runOffsite } = await import("../server/offsite");
+    const r = await runOffsite(later);
+    expect(r.copied).toEqual(["2026-11-30_0100"]);
+    expect(r.removed).toEqual(["2026-10-02_0100", "2026-10-01_0100"]);
+    expect([...objects.keys()].sort()).toEqual([
+      "ea-hub-backups/2026-10-03_0100/database.dump",
+      "ea-hub-backups/2026-10-04_0100/database.dump",
+      "ea-hub-backups/2026-11-30_0100/database.dump",
+      "ea-hub-backups/notes.txt",
+      "other/2026-10-01_0100/database.dump",
+    ]);
+  });
+
+  it("keeps everything when the setting is empty or the copy failed", async () => {
+    for (const n of ["01", "02", "03", "04", "05"])
+      objects.set(`ea-hub-backups/2026-10-${n}_0100/database.dump`, 5);
+    await backup("2026-11-30_0100", { "database.dump": 64 * 1024 * 1024 + 10 });
+    const { runOffsite } = await import("../server/offsite");
+    expect((await runOffsite(later)).removed).toEqual([]);
+    vi.stubEnv("OFFSITE_KEEP_DAYS", "7");
+    rows.clear();
+    objects.delete("ea-hub-backups/2026-11-30_0100/database.dump");
+    failParts = true;
+    expect((await runOffsite(later)).removed).toEqual([]);
+    expect(
+      [...objects.keys()].filter((k) => k.startsWith("ea-hub-backups/2026-10")),
+    ).toHaveLength(5);
   });
 });

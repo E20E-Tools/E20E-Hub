@@ -13,6 +13,7 @@ import {
   saveIntegrations,
 } from "./integrations";
 import { sendTestMail } from "./mail";
+import { sendTestReleaseMail } from "./alerts";
 import { backupDir, backupLink, serveBackupFile } from "./ops";
 import { runOffsite, syncOffsiteTarget, testOffsite } from "./offsite";
 import {
@@ -262,6 +263,7 @@ async function contentTransfer(
  *   GET  settings/integrations        which keys are set, where, and non-secret values
  *   POST settings/integrations        { values: { KEY: "text" | "" | null } }
  *   POST settings/integrations/test   sends a test e-mail to the signed-in admin
+ *   POST settings/integrations/test-release   the new-release e-mail, as a test, to that admin
  */
 async function integrations(
   request: Request,
@@ -283,6 +285,19 @@ async function integrations(
       return json(await testOffsite());
     } catch (e) {
       // The storage's own reason (bad key, no such bucket…), without secrets.
+      return json(
+        { message: String((e as Error)?.message ?? e).slice(0, 300) },
+        502,
+      );
+    }
+  }
+  if (route === "settings/integrations/test-release") {
+    const to = typeof claims["email"] === "string" ? claims["email"] : "";
+    if (!to) return json({ message: "Your account has no e-mail" }, 400);
+    try {
+      const version = await sendTestReleaseMail(to);
+      return json({ sent: to, version });
+    } catch (e) {
       return json(
         { message: String((e as Error)?.message ?? e).slice(0, 300) },
         502,
@@ -549,6 +564,7 @@ export async function handleSelfhost(
     if (
       route === "settings/integrations" ||
       route === "settings/integrations/test" ||
+      route === "settings/integrations/test-release" ||
       route === "settings/integrations/test-offsite"
     )
       return await integrations(request, route, method);
