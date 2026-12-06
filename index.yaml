@@ -5,6 +5,61 @@ entries:
       artifacthub.io/category: integration-delivery
       artifacthub.io/changes: |
         - kind: changed
+          description: "Release v1.6.22 (#176)"
+        - kind: changed
+          description: "Dockerfile: drop the OpenSSL overlay, the distroless base has the fix (#175)"
+        - kind: changed
+          description: "deps(actions): bump the actions group with 4 updates (#170)"
+      artifacthub.io/containsSecurityUpdates: "false"
+      artifacthub.io/images: |
+        - name: ea-hub-selfhost
+          image: ghcr.io/e20e-tools/ea-hub-selfhost:1.6.22
+          platforms: [linux/amd64, linux/arm64]
+        - name: postgres
+          image: postgres:16-alpine
+      artifacthub.io/links: |
+        - name: Deployment guides
+          url: https://github.com/E20E-Tools/ea-hub-selfhost/tree/main/docs/en
+        - name: Source
+          url: https://github.com/E20E-Tools/ea-hub-selfhost
+      artifacthub.io/prerelease: "false"
+      catalog.cattle.io/display-name: EA-Hub
+      catalog.cattle.io/kube-version: '>=1.25.0-0'
+      catalog.cattle.io/namespace: ea-hub
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/release-name: ea-hub
+      charts.openshift.io/name: EA-Hub
+      charts.openshift.io/provider: E20E-Tools
+      charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
+    apiVersion: v2
+    appVersion: 1.6.22
+    created: "2026-12-06T11:12:03.903717211Z"
+    description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
+      no Supabase or Vercel needed
+    digest: 705609d17b6c3fef119ad2ea1de654aeadd8270a66e27c12bc410c732b00691c
+    home: https://github.com/E20E-Tools/ea-hub-selfhost
+    icon: https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/docs/assets/ea-hub-icon.png
+    keywords:
+    - ea-hub
+    - enterprise-architecture
+    - architecture
+    - postgres
+    - self-hosted
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: E20E-Tools
+      url: https://github.com/E20E-Tools
+    name: ea-hub
+    sources:
+    - https://github.com/E20E-Tools/ea-hub-selfhost
+    type: application
+    urls:
+    - https://e20e-tools.github.io/ea-hub-selfhost/charts/ea-hub-1.6.22.tgz
+    version: 1.6.22
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
+        - kind: changed
           description: "Release v1.6.21 (#173)"
         - kind: changed
           description: "docs: rebuild the PDF and Word deployment guide (#174)"
@@ -33,7 +88,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.21
-    created: "2026-12-06T09:06:59.699782033Z"
+    created: "2026-12-06T11:12:03.90250393Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 4b1cfd5901c677a4294619d1f88a296136a3bf3521851e83f8ca517c39539e0e
@@ -90,7 +145,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.20
-    created: "2026-12-06T09:06:59.697926429Z"
+    created: "2026-12-06T11:12:03.9007497Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 3ea47f7c34743e60fabaaa81881c9559beae4d3d71f214608d3bffdafae4dac1
@@ -145,7 +200,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.19
-    created: "2026-12-06T09:06:59.694808102Z"
+    created: "2026-12-06T11:12:03.898490862Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 06e693646e8adad0c0c574c09e1283c50f44ba85be4dbf6c55e7d1e01bf82bf2
@@ -200,7 +255,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.18
-    created: "2026-12-06T09:06:59.692653665Z"
+    created: "2026-12-06T11:12:03.897364933Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: e796c176f4f6a8e07b3469b6955a6cb963e714450298ff77171031d4e9acb98c
@@ -261,7 +316,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.17
-    created: "2026-12-06T09:06:59.690488412Z"
+    created: "2026-12-06T11:12:03.896076183Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 0c4d64b06d770403323b140c262794f1a28194dc6ab163d39dff33e079684f3a
@@ -316,7 +371,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.16
-    created: "2026-12-06T09:06:59.68882305Z"
+    created: "2026-12-06T11:12:03.894518037Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 86e855437e7ff049061fd66dda31cd8ac2b831567c2e32f63e308e6e284a1e8f
@@ -377,7 +432,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.15
-    created: "2026-12-06T09:06:59.68720422Z"
+    created: "2026-12-06T11:12:03.893537568Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 06b86ed5a191627173a9653d6cc567e24db4d6fc634951241a151aa40234b26a
@@ -436,7 +491,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.14
-    created: "2026-12-06T09:06:59.685566042Z"
+    created: "2026-12-06T11:12:03.892514284Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: b4d52aa71d734663d5b20971da7d3ce06baa89f7ed0ccef68a6fa92f81ab4527
@@ -503,7 +558,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.13
-    created: "2026-12-06T09:06:59.682880478Z"
+    created: "2026-12-06T11:12:03.891427504Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: b37e2b289a267bfa620afff7c3290aaf8296f940a900c67cdedde71a2726b6f5
@@ -564,7 +619,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.12
-    created: "2026-12-06T09:06:59.681426366Z"
+    created: "2026-12-06T11:12:03.889729515Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: cebfeb913ff8b1b3065a8ee9955a1a641d839382c8f7340409d14df9aa09540b
@@ -625,7 +680,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.11
-    created: "2026-12-06T09:06:59.679961079Z"
+    created: "2026-12-06T11:12:03.888829307Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 263bb4ab9c50cb0508d55ace0e8a48c908fedd617ca78c80090b983d7c06f149
@@ -684,7 +739,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.10
-    created: "2026-12-06T09:06:59.678397401Z"
+    created: "2026-12-06T11:12:03.887905834Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: f1826a9057d598c6da78ad1e64aa89ce77fed072f7d84280d0272d7e10ab21c4
@@ -741,7 +796,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.9
-    created: "2026-12-06T09:06:59.712626876Z"
+    created: "2026-12-06T11:12:03.910726703Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: a035ec259d582c6eb301ce5b54e70e559128fb7acb4ff7bd45870d3d124b7714
@@ -794,7 +849,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.8
-    created: "2026-12-06T09:06:59.711162113Z"
+    created: "2026-12-06T11:12:03.909796269Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 6be31eea69017083c16656e7221f464062f3911df2aee74f326003ef8d2e1984
@@ -857,7 +912,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.7
-    created: "2026-12-06T09:06:59.708599165Z"
+    created: "2026-12-06T11:12:03.908890172Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 72706405cd61903bf077f48d887415d6acbb36763b8b66ba29cf789896be8906
@@ -926,7 +981,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.6
-    created: "2026-12-06T09:06:59.707134017Z"
+    created: "2026-12-06T11:12:03.907932547Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: eb43be38964afb9993c9564e7d384b844856de0700f234925c91a661a7f7d070
@@ -983,7 +1038,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.5
-    created: "2026-12-06T09:06:59.705629493Z"
+    created: "2026-12-06T11:12:03.90640746Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 51b422ad0ac6cecb43d83815e80d7667df15de161454a2ab4a14a3d0abb16a6a
@@ -1038,7 +1093,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.4
-    created: "2026-12-06T09:06:59.70418895Z"
+    created: "2026-12-06T11:12:03.90550614Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: b5b4038cb04146d2ff055a145b974f04f922044727a768f24fd57cf13601e82a
@@ -1091,7 +1146,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.3
-    created: "2026-12-06T09:06:59.702622829Z"
+    created: "2026-12-06T11:12:03.904627905Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 4aab7de3430133a9f25a857a5232559a9a847bfc56be9767ff7bca029727d3e5
@@ -1152,7 +1207,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.2
-    created: "2026-12-06T09:06:59.696253862Z"
+    created: "2026-12-06T11:12:03.899427885Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 96403818240b667b2a77d123746638181772a9662dbbced826a21becfb4cd798
@@ -1213,7 +1268,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.1
-    created: "2026-12-06T09:06:59.676825976Z"
+    created: "2026-12-06T11:12:03.887004073Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 639f02ff2ec76f90f03713c15f2ac763f813e5bfecef2f35adccd3eef79f2d42
@@ -1266,7 +1321,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.6.0
-    created: "2026-12-06T09:06:59.67449515Z"
+    created: "2026-12-06T11:12:03.88615344Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: f7432d732fcd16a6da3732506dee05d88e6552e57c9a53a81d29b710c5b672a6
@@ -1323,7 +1378,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.5.1
-    created: "2026-12-06T09:06:59.6732034Z"
+    created: "2026-12-06T11:12:03.884818637Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: cab60be627b43a5fe41cf900a7c145128b9e4a51159441c6975c74f314952484
@@ -1376,7 +1431,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.5.0
-    created: "2026-12-06T09:06:59.67186541Z"
+    created: "2026-12-06T11:12:03.884001073Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: e46fdb1992c8e4c5d30a8497da74414c413b0ac29cbcd40feca48b3f40cf8871
@@ -1433,7 +1488,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.10
-    created: "2026-12-06T09:06:59.660406428Z"
+    created: "2026-12-06T11:12:03.876765384Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 3c150359812e35022255be018af90772d48a8fd581ff7afab5076d55bb83a521
@@ -1484,7 +1539,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.9
-    created: "2026-12-06T09:06:59.670556179Z"
+    created: "2026-12-06T11:12:03.883176659Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: dfd2fdc36d1235c4ce80d1739a9c83c94f3e2b3857f2c30faa1c22c44d95eddb
@@ -1537,7 +1592,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.8
-    created: "2026-12-06T09:06:59.669197968Z"
+    created: "2026-12-06T11:12:03.88236223Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 911d072598c100d7e8325162a10821f7301a2ab268c8599af93db2ee9b4c4020
@@ -1588,7 +1643,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.7
-    created: "2026-12-06T09:06:59.666645037Z"
+    created: "2026-12-06T11:12:03.881510996Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 7aea50102660144ce4ba97e66234570e06c5a13e3d8e1350c25718c4ed892b0c
@@ -1641,7 +1696,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.5
-    created: "2026-12-06T09:06:59.665435219Z"
+    created: "2026-12-06T11:12:03.880691079Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 93e71d97850f52a757e5747120766e6ca401274ec81b5cf37ba81097164c9a1c
@@ -1692,7 +1747,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.4
-    created: "2026-12-06T09:06:59.664242159Z"
+    created: "2026-12-06T11:12:03.879177023Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: f0cd4bd8901668e944d0f209ea8f6c0827e9dcf9da73cddd1bd6748512f88efa
@@ -1745,7 +1800,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.3
-    created: "2026-12-06T09:06:59.663003071Z"
+    created: "2026-12-06T11:12:03.878345388Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: da759d3df428fd1ff8dac9f26d24e1f8fa4e12fe99e69847e13e2627e40077aa
@@ -1796,7 +1851,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.2
-    created: "2026-12-06T09:06:59.661781137Z"
+    created: "2026-12-06T11:12:03.877544951Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: f0ce46977ee66776621227cb3e1fde1380dff3f68477529b4740d4461e104406
@@ -1851,7 +1906,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.1
-    created: "2026-12-06T09:06:59.657927016Z"
+    created: "2026-12-06T11:12:03.875837745Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 45e4fdb56d56a61f54094a7686a833bb985da61c4373ff58455c849eaab75159
@@ -1938,7 +1993,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.4.0
-    created: "2026-12-06T09:06:59.656662732Z"
+    created: "2026-12-06T11:12:03.87488026Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: fdc45bcce40ec68eb4a2beaa7930a5930ae037c60b63398ce781310b1b1b72d0
@@ -1989,7 +2044,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.3.2
-    created: "2026-12-06T09:06:59.655403514Z"
+    created: "2026-12-06T11:12:03.873187662Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 3ba9b7f8d68ca8f2c2c913cd15ba0e012afa7a1e3e84cad961c5e1fe7a1e5801
@@ -2040,7 +2095,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.3.1
-    created: "2026-12-06T09:06:59.654186271Z"
+    created: "2026-12-06T11:12:03.872300904Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: e1f05623895329825b3259b08fd6e6afea884e7f27ef5befa88473c80e76f9e9
@@ -2113,7 +2168,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.3.0
-    created: "2026-12-06T09:06:59.652767963Z"
+    created: "2026-12-06T11:12:03.871498223Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: ef277ad8f980e67bea3c8afced99a19514d5e16a70280f03564e4aeea0e11a60
@@ -2190,7 +2245,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.2.0
-    created: "2026-12-06T09:06:59.650504991Z"
+    created: "2026-12-06T11:12:03.870702182Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 2c0b18760d2ddd0fa2e51b7b508abae89bf4cb3761c79ecc280c7fb744e81567
@@ -2265,7 +2320,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-12-06T09:06:59.649136366Z"
+    created: "2026-12-06T11:12:03.869834022Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 0d5bf67223d52e7f8336948b1ef11ffa120f65c69effbd4067a2457e58d81179
@@ -2313,7 +2368,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/ea-hub-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-06T09:06:59.647781413Z"
+    created: "2026-12-06T11:12:03.869099864Z"
     description: EA-Hub (self-hosted) — enterprise architecture hub with its own PostgreSQL,
       no Supabase or Vercel needed
     digest: 2881182553db77f5241aed0edf5471c1b54fe96734bebcf26406cde514253e3c
@@ -2336,4 +2391,4 @@ entries:
     urls:
     - https://e20e-tools.github.io/ea-hub-selfhost/charts/ea-hub-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-06T09:06:59.64664635Z"
+generated: "2026-12-06T11:12:03.868294028Z"
