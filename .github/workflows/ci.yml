@@ -1434,7 +1434,7 @@ jobs:
           net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$(docker compose ps -q app)" | head -n 1)
           bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q rclone/rclone:1.76.0
           docker run -d --name s3 --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
-            -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 /data'
+            -c 'mkdir -p /data/offsite && exec rclone serve s3 --auth-key ciaccesskey,cisecretkey123 --addr :9000 --dir-cache-time 1s /data'
           sleep 3
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d '{"values":{"OFFSITE_S3_BUCKET":"offsite","OFFSITE_S3_REGION":"us-east-1","OFFSITE_S3_ENDPOINT":"http://s3:9000","OFFSITE_S3_ACCESS_KEY_ID":"ciaccesskey","OFFSITE_S3_SECRET_ACCESS_KEY":"cisecretkey123"}}' \
@@ -1457,6 +1457,7 @@ jobs:
           for d in 2010-01-01_0100 2010-01-02_0100 2010-01-03_0100 2010-01-04_0100 2010-01-05_0100 not-a-backup; do
             docker exec s3 sh -c "mkdir -p /data/offsite/ea-hub-backups/$d && echo x > /data/offsite/ea-hub-backups/$d/database.dump"
           done
+          sleep 2 # the test server caches its listing for a second
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d '{"values":{"OFFSITE_KEEP_DAYS":"3650"}}' "$A/settings/integrations" | jq -e '.saved | length == 1'
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee pruned.json; echo
@@ -1500,7 +1501,7 @@ jobs:
 
           # --- SFTP (rclone serve sftp: its own host key) ---
           docker run -d --name sftp --network "$net" --entrypoint sh rclone/rclone:1.76.0 \
-            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --user ci --pass cipass123'
+            -c 'mkdir -p /data && exec rclone serve sftp /data --addr :2022 --user ci --pass cipass123 --dir-cache-time 1s'
           sleep 3
           save '{"OFFSITE_KIND":"sftp","OFFSITE_REMOTE_HOST":"sftp","OFFSITE_REMOTE_PORT":"2022","OFFSITE_REMOTE_USER":"ci","OFFSITE_REMOTE_PASSWORD":"cipass123"}'
           # The first test shows the server's key; nothing is sent before it is trusted.
@@ -1525,6 +1526,7 @@ jobs:
           for d in 2010-01-01_0100 2010-01-02_0100 2010-01-03_0100 2010-01-04_0100 2010-01-05_0100; do
             docker exec sftp sh -c "mkdir -p /data/ea-hub-backups/$d && echo x > /data/ea-hub-backups/$d/database.dump"
           done
+          sleep 2 # the test server caches its listing for a second
           save '{"OFFSITE_KEEP_DAYS":"3650"}'
           copy
           jq -e '(.removed | index("2010-01-01_0100") != null) and (.removed | index("2010-01-05_0100") == null)' copied.json
