@@ -319,7 +319,8 @@ restore_upload() { # restore_upload NAME [--yes]
   fi
 }
 
-# ---------- tasks from the admin panel (selfhost_ops.jobs) ----------ops() { # ops "SQL with :'id' :'v1'" id v1   (values as psql variables)
+# ---------- tasks from the admin panel (selfhost_ops.jobs) ----------
+ops() { # ops "SQL with :'id' :'v1'" id v1   (values as psql variables)
   printf '%s\n' "$1" | psql -qAt -v ON_ERROR_STOP=1 -v id="${2:-}" -v v1="${3:-}" 2>/dev/null
 }
 maintenance() { # maintenance "reason" | maintenance off
