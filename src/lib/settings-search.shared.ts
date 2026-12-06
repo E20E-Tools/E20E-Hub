@@ -122,6 +122,12 @@ export const SETTINGS_SEARCH_ENTRIES: {
       "architecture diagrams database schema code graph neon معمارية مخططات قاعدة بيانات خريطة الكود",
   },
   {
+    tab: "codemap",
+    label: "tabCodeMap",
+    keywords:
+      "code map impact dependencies components blast radius codeflow خريطة الكود الأثر التبعيات المكونات تأثير التغيير",
+  },
+  {
     tab: "testimonials",
     label: "tabTestimonials",
     keywords: "testimonials reviews شهادات آراء",

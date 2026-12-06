@@ -1,0 +1,362 @@
+/* Admin Settings → Code map & impact. Builds on settings-architecture.css and the console
+   tokens (console.css), so it follows light/dark mode and RTL/LTR like the other tabs.
+   "Uses" is the accent colour; "used by / affected" is a warm warning tone. */
+.cm {
+  --cm-out: var(--console-accent);
+  --cm-in: color-mix(in srgb, #d9480f 82%, var(--console-ink));
+}
+.cm .arch-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.cm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+  margin: 0.9rem 0 0;
+}
+.cm-stats div {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.7rem;
+}
+.cm-stats dt {
+  font-size: 0.8rem;
+  color: var(--console-muted);
+}
+.cm-stats dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.cm-how a,
+.cm a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--console-accent);
+}
+.cm-areas {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+  gap: 1rem;
+  align-items: start;
+  margin-block-start: 0.6rem;
+}
+@media (max-width: 960px) {
+  .cm-areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cm-diagram {
+  margin: 0;
+  min-width: 0;
+}
+.cm-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 32rem;
+}
+.cm-link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--console-ink) 28%, transparent);
+  transition:
+    stroke 0.15s,
+    opacity 0.15s;
+}
+.cm-link.is-out {
+  stroke: var(--cm-out);
+}
+.cm-link.is-in {
+  stroke: var(--cm-in);
+}
+.cm-link.is-dim {
+  opacity: 0.12;
+}
+.cm-node {
+  cursor: pointer;
+  outline: none;
+}
+.cm-node circle {
+  fill: var(--console-card);
+  stroke: color-mix(in srgb, var(--console-ink) 45%, transparent);
+  stroke-width: 1.5;
+  transition:
+    fill 0.15s,
+    opacity 0.15s;
+}
+.cm-node:hover circle,
+.cm-node:focus-visible circle {
+  stroke: var(--console-accent);
+  stroke-width: 3;
+}
+.cm-node.is-selected circle {
+  fill: var(--console-accent);
+  stroke: var(--console-accent);
+}
+.cm-node.is-selected .cm-node-count {
+  fill: var(--console-card);
+}
+.cm-node.is-out circle {
+  stroke: var(--cm-out);
+  stroke-width: 3;
+}
+.cm-node.is-in circle {
+  stroke: var(--cm-in);
+  stroke-width: 3;
+  fill: color-mix(in srgb, var(--cm-in) 14%, var(--console-card));
+}
+.cm-node.is-dim {
+  opacity: 0.35;
+}
+.cm-node text {
+  fill: var(--console-ink);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.cm-node-count {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.cm-node-label {
+  font-size: 13px;
+}
+.cm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.82rem;
+  color: var(--console-muted);
+}
+.cm-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.cm-key::before {
+  content: "";
+  width: 1.2rem;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.cm-key.is-out::before {
+  background: var(--cm-out);
+}
+.cm-key.is-in::before {
+  background: var(--cm-in);
+}
+.cm-placeholder {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--console-line);
+  border-radius: 0.7rem;
+  font-size: 0.9rem;
+  color: var(--console-muted);
+}
+.cm-detail,
+.cm-file {
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.7rem;
+}
+.cm-file {
+  margin-block-start: 0.9rem;
+}
+.cm-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.cm-detail-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cm h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.9rem 0 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.cm-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--console-ink);
+  cursor: pointer;
+}
+.cm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-chips li {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  background: color-mix(
+    in srgb,
+    var(--console-accent) 10%,
+    var(--console-card)
+  );
+}
+.cm-chips span,
+.cm-groups summary span {
+  font-variant-numeric: tabular-nums;
+  color: var(--console-muted);
+}
+.cm-critical {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+.cm-critical li::marker {
+  color: var(--console-muted);
+}
+.cm-critical li,
+.cm-paths li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 0.6rem;
+}
+.cm-critical span,
+.cm-paths small {
+  font-size: 0.78rem;
+  color: var(--console-muted);
+}
+.cm-critical button,
+.cm-paths button,
+.cm-results button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--console-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.cm-critical button:hover,
+.cm-paths button:hover,
+.cm-results button:hover {
+  color: var(--console-accent);
+  text-decoration: underline;
+}
+.cm-search {
+  display: grid;
+  gap: 0.35rem;
+  margin-block-start: 0.6rem;
+  max-width: 40rem;
+}
+.cm-search label {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.cm-search input {
+  height: 2.4rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.6rem;
+  background: var(--console-card);
+  color: var(--console-ink);
+  font: inherit;
+}
+.cm-search input:focus-visible {
+  outline: 2px solid var(--console-accent);
+  outline-offset: 1px;
+}
+.cm-results {
+  display: grid;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border: 1px solid var(--console-line);
+  border-radius: 0.6rem;
+}
+.cm-results button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.4rem;
+}
+.cm-results button:hover,
+.cm-results button:focus-visible {
+  background: color-mix(
+    in srgb,
+    var(--console-accent) 10%,
+    var(--console-card)
+  );
+  text-decoration: none;
+}
+.cm-results span {
+  flex: none;
+  font-size: 0.78rem;
+  color: var(--console-muted);
+}
+.cm-verdict {
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  font-weight: 600;
+  background: color-mix(
+    in srgb,
+    var(--console-accent) 10%,
+    var(--console-card)
+  );
+}
+.cm-verdict.is-risky {
+  background: color-mix(in srgb, var(--cm-in) 13%, var(--console-card));
+}
+.cm-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+.cm-paths {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.cm-groups {
+  display: grid;
+  gap: 0.4rem;
+}
+.cm-groups details {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--console-line);
+  border-radius: 0.6rem;
+}
+.cm-groups summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.cm-groups .cm-paths {
+  margin-block-start: 0.4rem;
+}
