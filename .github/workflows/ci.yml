@@ -1459,8 +1459,9 @@ jobs:
           done
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
             -d '{"values":{"OFFSITE_KEEP_DAYS":"3650"}}' "$A/settings/integrations" | jq -e '.saved | length == 1'
-          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee pruned.json \
-            | jq -e '(.removed | index("2010-01-01_0100") != null) and (.removed | index("2010-01-02_0100") != null) and (.removed | index("2010-01-05_0100") == null)'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" "$A/backups/offsite" | tee pruned.json; echo
+          docker compose logs --tail=5 app | grep -i 'off-server' || true
+          jq -e '(.removed | index("2010-01-01_0100") != null) and (.removed | index("2010-01-02_0100") != null) and (.removed | index("2010-01-05_0100") == null)' pruned.json
           docker exec s3 ls /data/offsite/ea-hub-backups/ | tee left.txt
           grep -qx 2010-01-05_0100 left.txt
           grep -qx 2026-01-01_0100 left.txt

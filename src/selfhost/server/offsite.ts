@@ -361,11 +361,15 @@ async function pruneOffsite(
   const removed: string[] = [];
   if (t.kind === "s3") {
     const base = `${t.s3.prefix}/`;
-    const { prefixes } = await s3List(t.s3, base, true);
-    const names = prefixes.map((p) => p.slice(base.length).replace(/\/$/, ""));
+    // Every object under the prefix (no delimiter: not every S3 service groups by it).
+    const { keys: all } = await s3List(t.s3, base, false);
+    const names = all
+      .map((k) => k.slice(base.length).split("/"))
+      .filter((p) => p.length > 1)
+      .map((p) => p[0]!);
     for (const name of expiredCopies(names, keepDays, now)) {
       const folder = `${base}${name}/`;
-      const { keys } = await s3List(t.s3, folder, false);
+      const keys = all.filter((k) => k.startsWith(folder));
       for (const key of keys) {
         // Only the backup's own files: never anything else in the bucket.
         if (
