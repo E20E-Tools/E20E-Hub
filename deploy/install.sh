@@ -39,7 +39,7 @@ set -euo pipefail
 
 REPO=E20E-Tools/ea-hub-selfhost
 CHART=oci://ghcr.io/e20e-tools/charts/ea-hub
-HELM_VERSION=v3.22.1    # installed into ~/.local/bin when helm is missing
+HELM_VERSION=v3.22.2    # installed into ~/.local/bin when helm is missing
 KUBECTL_VERSION=v1.37.3 # same for kubectl
 LOCAL_PATH_VERSION=v0.0.38 # rancher/local-path-provisioner, offered to a cluster without storage
 # What these downloads must be (SHA-256): their vendors publish no checksum next to them.
@@ -609,7 +609,7 @@ $NAMESPACE picks them up"
 # The installer never asks for cloud credentials: the provider's CLI signs in itself (its own
 # login command, in your terminal or browser). In the provider's Cloud Shell the CLI is there
 # and signed in already.
-TERRAFORM_VERSION=1.17.2
+TERRAFORM_VERSION=1.17.3
 STATE=${EA_HUB_STATE_DIR:-$HOME/.ea-hub}
 
 secret() { openssl rand -hex "${1:-32}" 2>/dev/null || head -c "${1:-32}" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
