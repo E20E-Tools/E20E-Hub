@@ -2775,7 +2775,7 @@ jobs:
           test "$(curl -s --resolve "nobody.example.test:80:127.0.0.1" -o /dev/null -w '%{http_code}' http://nobody.example.test/)" = 404
           ! curl -s -k --resolve "nobody.example.test:443:127.0.0.1" https://nobody.example.test/ -o /dev/null
           selfhost/scripts/instances.sh gateway routes | tee routes.txt
-          grep -qE "^$A +alpha$" routes.txt && grep -qE "^$B +beta$" routes.txt
+          grep -qE "^$A +ea-hub--alpha$" routes.txt && grep -qE "^$B +ea-hub--beta$" routes.txt
       - name: No network path between the sites
         working-directory: /tmp/eahub
         run: |
@@ -2830,7 +2830,7 @@ jobs:
           sleep 65 # past the gateway's check interval
           test "$(status "$A2" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
             -d '{"email":"alpha-admin@example.com","password":"alpha-admin-password"}')" = 200
-          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +alpha$"
+          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +ea-hub--alpha$"
           beta_post "$B"
           sleep 2
           test "$(status "$B" /about)" = 200
