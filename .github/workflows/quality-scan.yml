@@ -15,6 +15,11 @@ concurrency:
 
 jobs:
   scan:
+    # Needs the self-hosted runner (Gitleaks, Semgrep, Sonar installed there). It is only in
+    # ea-hub-v2; here the job runs only after setting the repository variable
+    # SELF_HOSTED_RUNNER=true (Settings, Secrets and variables, Actions, Variables), so pull
+    # requests do not wait for a runner that is not there.
+    if: github.repository == 'E20E-Tools/ea-hub-v2' || vars.SELF_HOSTED_RUNNER == 'true'
     runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 30
     env:
