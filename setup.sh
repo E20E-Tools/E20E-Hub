@@ -318,6 +318,27 @@ if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 o
   fi
   # The other images (database, web server…): only those not here yet, with the same retries.
   pull_retry 4 docker compose pull -q --policy missing || true
+  # Several apps on one server: when another self-hosted app (Tech Radar, ...) or the shared
+  # gateway already uses ports 80/443, this installation becomes a site behind the shared gateway
+  # (deploy/gateway/selfhost-gateway.sh) instead of failing to start.
+  if [ -z "$(old EDGE_NETWORK)" ] && [ -f deploy/gateway/selfhost-gateway.sh ]; then
+    # shellcheck source=deploy/gateway/selfhost-gateway.sh
+    . deploy/gateway/selfhost-gateway.sh
+    holder=$(sg_holder "$HTTP_PORT" "$HTTPS_PORT")
+    # Held by this installation itself (a re-run): not a conflict.
+    if [ -n "$holder" ] && [ "$(sg_project_dir "$holder")" = "$(pwd -P)" ]; then holder=""; fi
+    case "$holder" in
+      "" | ea-hub) ;;
+      host:*) fail "Ports $HTTP_PORT/$HTTPS_PORT are used by ${holder#host:}, outside Docker: stop it (e.g. sudo systemctl disable --now nginx), then run ./setup.sh again" ;;
+      *)
+        bold "Ports $HTTP_PORT/$HTTPS_PORT are used by $holder: EA-Hub joins the shared gateway of this server."
+        if [ "$holder" != "$SG_PROJECT" ]; then sg_move_other "$holder" || exit 1; fi
+        joined=$(sg_join_address "$APP_URL" hub)
+        [ "$joined" = "$APP_URL" ] || info "Site address: $joined (the apps of this server share its IP address)"
+        exec bash selfhost/scripts/instances.sh migrate main --yes --address "$joined"
+        ;;
+    esac
+  fi
   docker compose up -d
   info "Waiting for the site…"
   for _ in $(seq 1 90); do

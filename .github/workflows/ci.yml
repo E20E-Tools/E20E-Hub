@@ -807,7 +807,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/scripts/diagnostics.sh selfhost/ci/test-installer-cloud.sh
+        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh deploy/gateway/selfhost-gateway.sh selfhost/scripts/mount-offsite.sh selfhost/scripts/diagnostics.sh selfhost/ci/test-installer-cloud.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -2728,13 +2728,13 @@ jobs:
           # Only the gateway publishes ports.
           docker ps --format '{{.Names}} {{.Ports}}' | tee ports.txt
           test "$(grep -c '0.0.0.0:' ports.txt)" = 1
-          grep -q '^ea-hub-gateway-gateway-1 .*0.0.0.0:80->8080/tcp.*0.0.0.0:443->8443/tcp' ports.txt
+          grep -q '^selfhost-gateway-gateway-1 .*0.0.0.0:80->8080/tcp.*0.0.0.0:443->8443/tcp' ports.txt
       - name: The visitor's address reaches the site (PROXY protocol), not the gateway's
         working-directory: /tmp/eahub
         run: |
-          gw=$(docker inspect -f '{{(index .NetworkSettings.Networks "ea-hub-gateway_default").IPAddress}}' ea-hub-gateway-gateway-1)
+          gw=$(docker inspect -f '{{(index .NetworkSettings.Networks "selfhost-gateway_default").IPAddress}}' selfhost-gateway-gateway-1)
           bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q curlimages/curl:8.11.1
-          out=$(docker run --rm --network ea-hub-gateway_default curlimages/curl:8.11.1 sh -c \
+          out=$(docker run --rm --network selfhost-gateway_default curlimages/curl:8.11.1 sh -c \
             "hostname -i; curl -s -k -o /dev/null -w '%{http_code}' --resolve '$A:8443:$gw' -X POST 'https://$A:8443/setup' \
              -H 'origin: https://$A:8443' --data-urlencode code=AAAA-BBBB-CCCC-DDDD --data-urlencode email=x@example.com \
              --data-urlencode password=xxxxxxxxxxxx --data-urlencode confirm=xxxxxxxxxxxx")
@@ -2775,7 +2775,7 @@ jobs:
           test "$(curl -s --resolve "nobody.example.test:80:127.0.0.1" -o /dev/null -w '%{http_code}' http://nobody.example.test/)" = 404
           ! curl -s -k --resolve "nobody.example.test:443:127.0.0.1" https://nobody.example.test/ -o /dev/null
           selfhost/scripts/instances.sh gateway routes | tee routes.txt
-          grep -qE "^$A +alpha$" routes.txt && grep -qE "^$B +beta$" routes.txt
+          grep -qE "^$A +ea-hub--alpha$" routes.txt && grep -qE "^$B +ea-hub--beta$" routes.txt
       - name: No network path between the sites
         working-directory: /tmp/eahub
         run: |
@@ -2830,7 +2830,7 @@ jobs:
           sleep 65 # past the gateway's check interval
           test "$(status "$A2" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
             -d '{"email":"alpha-admin@example.com","password":"alpha-admin-password"}')" = 200
-          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +alpha$"
+          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +ea-hub--alpha$"
           beta_post "$B"
           sleep 2
           test "$(status "$B" /about)" = 200
@@ -2918,7 +2918,10 @@ jobs:
           test -z "$(docker ps -aq --filter label=com.docker.compose.project=ea-hub-alpha)"
           test -z "$(docker volume ls -q --filter label=com.docker.compose.project=ea-hub-alpha)"
           ! docker network inspect ea-hub-edge-alpha >/dev/null 2>&1
-          ! grep -q alpha instances/gateway/sites
+          # The shared gateway (deploy/gateway/selfhost-gateway.sh) no longer lists it.
+          gwdir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' selfhost-gateway-gateway-1)
+          ! grep -q alpha "$gwdir/config/sites"
+          test ! -e "$gwdir/sites.d/ea-hub--alpha.env"
           test "$(curl -s -k --resolve "$B:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$B/about")" = 200
           # The gateway still starts (no network of the removed site is left in its settings).
           $S gateway restart
