@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BackupEncryption } from "./backup-encryption";
 
 /**
  * Mail (SMTP) and optional keys, entered after the site runs (self-hosted). Stored encrypted
@@ -685,6 +686,14 @@ export function Integrations({
               </Button>
             )}
           </div>
+          {backupsHere && (
+            <BackupEncryption
+              ar={ar}
+              state={states.find((s) => s.key === "BACKUP_PUBLIC_KEY")}
+              call={call}
+              reload={load}
+            />
+          )}
         </>
       )}
       {message && (

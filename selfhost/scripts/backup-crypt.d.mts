@@ -9,5 +9,13 @@ export function decryptFile(
   output: string,
   privateKey: string,
 ): Promise<void>;
-export function encryptDir(dir: string, publicKey: string): Promise<number>;
+export function encryptDir(
+  dir: string,
+  publicKey: string,
+  now?: number,
+): Promise<number>;
+export function currentPublicKey(
+  env?: string,
+  file?: string,
+): Promise<string | null>;
 export function decryptDir(folder: string, privateKey: string): Promise<number>;

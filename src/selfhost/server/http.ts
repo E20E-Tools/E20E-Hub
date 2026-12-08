@@ -12,6 +12,11 @@ import {
   integrationStates,
   saveIntegrations,
 } from "./integrations";
+import {
+  isPublicKey,
+  newBackupKeyPair,
+  publicKeyOfPrivate,
+} from "./backup-key";
 import { sendTestMail } from "./mail";
 import { sendTestReleaseMail } from "./alerts";
 import { backupDir, backupLink, serveBackupFile } from "./ops";
@@ -264,6 +269,8 @@ async function contentTransfer(
  *   POST settings/integrations        { values: { KEY: "text" | "" | null } }
  *   POST settings/integrations/test   sends a test e-mail to the signed-in admin
  *   POST settings/integrations/test-release   the new-release e-mail, as a test, to that admin
+ *   POST settings/integrations/backup-keygen  a new backup encryption key pair (shown once)
+ *   POST settings/integrations/backup-key     { publicKey, privateKey }: on, if they match
  */
 async function integrations(
   request: Request,
@@ -303,6 +310,46 @@ async function integrations(
         502,
       );
     }
+  }
+  if (
+    route === "settings/integrations/backup-keygen" ||
+    route === "settings/integrations/backup-key"
+  ) {
+    if (!capabilities().offsitePanel)
+      return json(
+        {
+          message:
+            "Set backup.encryption.publicKey in the Helm values on this platform",
+        },
+        409,
+      );
+    if (process.env["BACKUP_PUBLIC_KEY"]?.trim() && route.endsWith("keygen"))
+      return json({ message: "Backup encryption is on already" }, 409);
+    // A new pair: the private key goes to this admin's browser only, never stored or logged.
+    if (route.endsWith("keygen")) return json(newBackupKeyPair());
+    let body: { publicKey?: unknown; privateKey?: unknown };
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return json({ message: "Not JSON" }, 400);
+    }
+    const pub = typeof body.publicKey === "string" ? body.publicKey.trim() : "";
+    const priv = typeof body.privateKey === "string" ? body.privateKey : "";
+    if (!isPublicKey(pub)) return json({ message: "Invalid public key" }, 400);
+    if (publicKeyOfPrivate(priv) !== pub)
+      return json(
+        { message: "The private key does not match: paste the one shown" },
+        400,
+      );
+    try {
+      await saveIntegrations({ BACKUP_PUBLIC_KEY: pub });
+    } catch (e) {
+      if (e instanceof IntegrationError)
+        return json({ message: e.message }, 400);
+      throw e;
+    }
+    await recordActivity(actorFrom(claims), "server.backup-encryption", "on");
+    return json({ on: true });
   }
   if (route === "settings/integrations/test") {
     const to = typeof claims["email"] === "string" ? claims["email"] : "";
@@ -565,6 +612,8 @@ export async function handleSelfhost(
       route === "settings/integrations" ||
       route === "settings/integrations/test" ||
       route === "settings/integrations/test-release" ||
+      route === "settings/integrations/backup-keygen" ||
+      route === "settings/integrations/backup-key" ||
       route === "settings/integrations/test-offsite"
     )
       return await integrations(request, route, method);

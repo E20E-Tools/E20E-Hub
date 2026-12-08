@@ -416,15 +416,76 @@ jobs:
           sleep 61
           docker compose exec -T backup sh /backup/backup.sh now
           NAME=$(docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20' | tail -1 | tr -d '\r')
-          docker compose --profile encrypt up -d backup-crypt
+          docker compose up -d backup-crypt
           for i in $(seq 1 30); do ls "backups/$NAME" | grep -q 'database.dump.enc' && break; sleep 3; done
           ls -l "backups/$NAME"
           test -f "backups/$NAME/database.dump.enc" && test ! -f "backups/$NAME/database.dump"
           # Restore refuses encrypted files, then works after decryption with the private key.
           if docker compose exec -T backup sh /backup/backup.sh restore "$NAME"; then exit 1; fi
-          docker compose --profile encrypt run --rm -e BACKUP_PRIVATE_KEY="$PRIV" backup-crypt             node selfhost/scripts/backup-crypt.mjs decrypt-dir "/backups/$NAME"
+          docker compose run --rm -e BACKUP_PRIVATE_KEY="$PRIV" backup-crypt             node selfhost/scripts/backup-crypt.mjs decrypt-dir "/backups/$NAME"
           test -f "backups/$NAME/database.dump"
-          docker compose --profile encrypt stop backup-crypt
+          # The watcher leaves a decrypted backup alone for a day (time to restore it).
+          sleep 65
+          test -f "backups/$NAME/database.dump"
+          # Off again for the steps below: no key in .env, the watcher waits.
+          sed -i '/^BACKUP_PUBLIC_KEY=/d' .env
+          docker compose up -d backup-crypt
+      - name: Backup encryption from the admin panel (private key shown once, proved, never stored)
+        run: |
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
+          A=http://localhost:8080/api/selfhost
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
+            -d '{"email":"e2e-admin@example.com","password":"e2e-admin-password"}' \
+            "$A/auth/token?grant_type=password" | jq -r .access_token)
+          test "$(code -X POST "$A/settings/integrations/backup-keygen")" = 403
+          KEYS=$(curl -fsS -D keygen.headers -X POST -H "authorization: Bearer $TOKEN" "$A/settings/integrations/backup-keygen")
+          PUB=$(jq -r .publicKey <<<"$KEYS")
+          PRIV=$(jq -r .privateKey <<<"$KEYS")
+          echo "::add-mask::$PRIV"
+          grep -qi '^cache-control: no-store' keygen.headers
+          OTHER=$(docker compose run --rm --no-deps -T backup-crypt node selfhost/scripts/backup-crypt.mjs keygen | sed -n 's/^BACKUP_PRIVATE_KEY=//p' | tr -d '\r')
+          echo "::add-mask::$OTHER"
+          # Not on until the admin pastes back the private key that was shown.
+          test "$(code -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"publicKey\":\"$PUB\",\"privateKey\":\"$OTHER\"}" "$A/settings/integrations/backup-key")" = 400
+          test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select count(*) from selfhost.settings where key = 'BACKUP_PUBLIC_KEY'")" = 0
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "{\"publicKey\":\"$PUB\",\"privateKey\":\"$PRIV\"}" "$A/settings/integrations/backup-key" | jq -e '.on == true'
+          curl -fsS -H "authorization: Bearer $TOKEN" "$A/settings/integrations" \
+            | jq -e --arg pub "$PUB" '.settings[] | select(.key == "BACKUP_PUBLIC_KEY") | .source == "panel" and .value == $pub'
+          # The public key reaches the encryption service through the shared uploads folder.
+          for i in $(seq 1 30); do
+            test "$(docker compose exec -T backup-crypt cat /incoming/.backup-public-key 2>/dev/null | tr -d '\r')" = "$PUB" && break; sleep 2
+          done
+          test "$(docker compose exec -T backup-crypt cat /incoming/.backup-public-key | tr -d '\r')" = "$PUB"
+          sleep 61
+          docker compose exec -T backup sh /backup/backup.sh now
+          NAME=$(docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20' | tail -1 | tr -d '\r')
+          for i in $(seq 1 45); do test -f "backups/$NAME/database.dump.enc" && test ! -f "backups/$NAME/database.dump" && break; sleep 3; done
+          ls -la "backups/$NAME"
+          test -f "backups/$NAME/database.dump.enc" && test ! -f "backups/$NAME/database.dump"
+          docker compose logs backup-crypt | grep 'encrypting every finished backup'
+          # The pasted private key opens it.
+          docker compose run --rm --no-deps -T -e BACKUP_PRIVATE_KEY="$PRIV" backup-crypt \
+            node selfhost/scripts/backup-crypt.mjs decrypt-dir "/backups/$NAME"
+          test -s "backups/$NAME/database.dump"
+          # The setup checklist counts it as done; the private key is nowhere on the server.
+          curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | jq -e '.setup[] | select(.key == "encryption") | .done == true'
+          ! docker compose logs app backup-crypt 2>&1 | grep -qF "$PRIV"
+          ! docker compose exec -T db pg_dump -U postgres -d eahub | grep -qF "${PRIV#ea-hub-backup-key:}"
+          test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select count(*) from public.admin_activity where action = 'server.backup-encryption'")" = 1
+          # Off from the panel: the key file goes, new backups stay plain.
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d '{"values":{"BACKUP_PUBLIC_KEY":null}}' "$A/settings/integrations" >/dev/null
+          for i in $(seq 1 30); do docker compose exec -T backup-crypt test -e /incoming/.backup-public-key || break; sleep 2; done
+          ! docker compose exec -T backup-crypt test -e /incoming/.backup-public-key
+          for i in $(seq 1 40); do docker compose logs backup-crypt | grep -q 'encryption is off' && break; sleep 3; done
+          sleep 61
+          docker compose exec -T backup sh /backup/backup.sh now
+          NAME=$(docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20' | tail -1 | tr -d '\r')
+          sleep 65
+          test -f "backups/$NAME/database.dump" && test ! -f "backups/$NAME/database.dump.enc"
       - name: Backups on the server are not readable by other accounts (BACKUP_UMASK 027, the default)
         run: |
           sleep 61
@@ -1914,6 +1975,10 @@ jobs:
           test "$(docker compose exec -T backup cat /data/storage/ci-upgrade-file.txt | tr -d '\r')" = kept
           echo "migrations before: $(cat /tmp/before.txt) after: $(docker compose exec -T db psql -U postgres -d eahub -tAc 'select count(*) from drizzle.__drizzle_migrations')"
           docker compose logs backup-before-migrate | grep '\[backup\].*saved'
+          # The encryption service (always there since the panel can turn it on) waits for a key.
+          for i in $(seq 1 30); do docker compose logs backup-crypt | grep -q 'encryption is off' && break; sleep 2; done
+          docker compose logs backup-crypt | grep 'encryption is off'
+          test "$(docker inspect -f '{{.State.Running}}' "$(docker compose ps -q backup-crypt)")" = true
           curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"up-admin@example.com","password":"up-admin-password"}' \
             "http://localhost:8080/api/selfhost/auth/token?grant_type=password" | jq -e '.access_token | length > 20'

@@ -79,18 +79,24 @@ docker compose start app cron
 
 كل نسخة يمكن تشفيرها بمفتاح عام، فلا يقرؤها إلا من يملك المفتاح الخاص، حتى لو تسرّب الخادم أو التخزين الخارجي.
 
+**من لوحة الإدارة (الأسهل، Docker Compose):** الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← **تشفير النسخ الاحتياطية** ← **شغّل تشفير النسخ الاحتياطية**. يظهر المفتاح الخاص **مرة واحدة**: احفظه في مدير كلمات مرور أو خزنة، ثم الصقه للتأكيد. لا يحتفظ الخادم إلا بالمفتاح العام، وتشفّر خدمة `backup-crypt` كل نسخة خلال دقيقة (والنسخ الموجودة أيضاً) وتحذف الملفات غير المشفّرة، ولا يخرج من الخادم إلا المشفّر. المفتاح المكتوب في `.env` يغلب ما في اللوحة.
+
+**من سطر الأوامر:**
+
 1. **أنشئ زوج المفاتيح مرة واحدة:**
    ```bash
    docker compose run --rm --no-deps migrate node selfhost/scripts/backup-crypt.mjs keygen
    ```
-   احفظ `BACKUP_PRIVATE_KEY` **خارج الخادم** (مدير كلمات مرور أو خزنة): الاستعادة تحتاجه، ولا يمكن استرجاعه إن ضاع.
-2. **فعّل التشفير:** ضع `BACKUP_PUBLIC_KEY=…` في `.env`، وأضف `encrypt` إلى `COMPOSE_PROFILES` (مثلاً `COMPOSE_PROFILES=offsite,encrypt`)، ثم `docker compose up -d`. خلال دقيقة تُشفَّر كل نسخة جديدة وتُحذف الملفات غير المشفّرة.
-3. **للاستعادة:** فكّ تشفير النسخة أولاً، ثم استعدها كالمعتاد:
-   ```bash
-   docker compose --profile encrypt run --rm -e BACKUP_PRIVATE_KEY='…' backup-crypt \
-     node selfhost/scripts/backup-crypt.mjs decrypt-dir /backups/<backup-name>
-   docker compose exec backup sh /backup/backup.sh restore <backup-name>
-   ```
+   احفظ `BACKUP_PRIVATE_KEY` **خارج الخادم**: الاستعادة تحتاجه، ولا يمكن استرجاعه إن ضاع.
+2. **فعّل التشفير:** ضع `BACKUP_PUBLIC_KEY=…` في `.env`، ثم `docker compose up -d`.
+
+**للاستعادة (أياً كانت طريقة التفعيل):** فكّ تشفير النسخة أولاً ثم استعدها كالمعتاد. تبقى النسخة المفكوكة يوماً واحداً ثم تُحذف ملفاتها غير المشفّرة.
+
+```bash
+docker compose run --rm -e BACKUP_PRIVATE_KEY='…' backup-crypt \
+  node selfhost/scripts/backup-crypt.mjs decrypt-dir /backups/<backup-name>
+docker compose exec backup sh /backup/backup.sh restore <backup-name>
+```
 
 ## نسخ خارج الخادم (موصى به)
 
