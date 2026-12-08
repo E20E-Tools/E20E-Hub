@@ -1481,20 +1481,22 @@ kubectl<span class="w"> </span>-n<span class="w"> </span>ea-hub<span class="w"> 
 <p>To copy a backup to your computer, use <code>kubectl cp</code> from a pod that mounts the <code>ea-hub-backups</code> volume.</p>
 <h2 id="encrypted-backups">Encrypted backups<a class="headerlink" href="#encrypted-backups" title="Permanent link">&para;</a></h2>
 <p>Every backup can be encrypted with a public key, so only whoever holds the private key can read it, even if the server or the off-server storage leaks.</p>
+<p><strong>Docker Compose, from the admin panel (easiest):</strong> Settings → Application health → Mail and keys → <strong>Backup encryption</strong> → <strong>Turn on backup encryption</strong>. The private key is shown once: save it in a password manager or a vault, then paste it back to confirm. The server keeps only the public key, the <code>backup-crypt</code> service encrypts every backup within a minute (the existing ones too) and removes the plain files, and only encrypted files are copied off the server. A <code>BACKUP_PUBLIC_KEY</code> in <code>.env</code> wins over the panel. Copies sent off the server before you turned it on stay unencrypted there.</p>
+<p><strong>From the command line:</strong></p>
 <ol>
 <li><strong>Create a key pair once:</strong>
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--no-deps<span class="w"> </span>migrate<span class="w"> </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>keygen
 </code></pre></div>
    Keep <code>BACKUP_PRIVATE_KEY</code> off the server, in a password manager or a vault: restores need it, and it cannot be recovered if lost.</li>
 <li><strong>Turn encryption on:</strong></li>
-<li><strong>Docker Compose:</strong> put <code>BACKUP_PUBLIC_KEY=…</code> in <code>.env</code>, add <code>encrypt</code> to <code>COMPOSE_PROFILES</code> (for example <code>COMPOSE_PROFILES=offsite,encrypt</code>), then <code>docker compose up -d</code>. The <code>backup-crypt</code> service encrypts every new backup within a minute and removes the plain files. Only the encrypted files are copied off the server.</li>
+<li><strong>Docker Compose:</strong> put <code>BACKUP_PUBLIC_KEY=…</code> in <code>.env</code>, then <code>docker compose up -d</code>.</li>
 <li><strong>Helm:</strong> set <code>backup.encryption.publicKey</code>: an encryption step runs after the backup and before the off-server copy.</li>
-<li><strong>To restore:</strong> decrypt the backup first, then restore it as usual:
-   <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>encrypt<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">BACKUP_PRIVATE_KEY</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span>backup-crypt<span class="w"> </span><span class="se">\</span>
+</ol>
+<p><strong>To restore (however it was turned on):</strong> decrypt the backup first, then restore it as usual. A decrypted backup is left as it is for a day, then the plain files are removed again.</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">BACKUP_PRIVATE_KEY</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span>backup-crypt<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>decrypt-dir<span class="w"> </span>/backups/&lt;backup-name&gt;
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;backup-name&gt;
-</code></pre></div></li>
-</ol>
+</code></pre></div>
 <p>Encryption uses X25519 and AES-256-GCM, and detects any change to or truncation of a file.</p>
 <h2 id="off-server-copies-recommended">Off-server copies (recommended)<a class="headerlink" href="#off-server-copies-recommended" title="Permanent link">&para;</a></h2>
 <p>Backups kept on the server itself are lost with the server. Every backup can be copied automatically to storage outside it.</p>

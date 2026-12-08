@@ -1492,18 +1492,20 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
 <p>النسخ الاحتياطي هناك بأدوات المنصة نفسها (مهمة CronJob على Kubernetes). الأوامر في <a href="../../en/backup/">الدليل الإنجليزي</a>.</p>
 <h2 id="_7">تشفير النسخ الاحتياطية<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <p>كل نسخة يمكن تشفيرها بمفتاح عام، فلا يقرؤها إلا من يملك المفتاح الخاص، حتى لو تسرّب الخادم أو التخزين الخارجي.</p>
+<p><strong>من لوحة الإدارة (الأسهل، Docker Compose):</strong> الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← <strong>تشفير النسخ الاحتياطية</strong> ← <strong>شغّل تشفير النسخ الاحتياطية</strong>. يظهر المفتاح الخاص <strong>مرة واحدة</strong>: احفظه في مدير كلمات مرور أو خزنة، ثم الصقه للتأكيد. لا يحتفظ الخادم إلا بالمفتاح العام، وتشفّر خدمة <code>backup-crypt</code> كل نسخة خلال دقيقة (والنسخ الموجودة أيضاً) وتحذف الملفات غير المشفّرة، ولا يخرج من الخادم إلا المشفّر. المفتاح المكتوب في <code>.env</code> يغلب ما في اللوحة. النسخ التي أُرسلت خارج الخادم قبل التفعيل تبقى هناك غير مشفّرة.</p>
+<p><strong>من سطر الأوامر:</strong></p>
 <ol>
 <li><strong>أنشئ زوج المفاتيح مرة واحدة:</strong>
    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--no-deps<span class="w"> </span>migrate<span class="w"> </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>keygen
 </code></pre></div>
-   احفظ <code>BACKUP_PRIVATE_KEY</code> <strong>خارج الخادم</strong> (مدير كلمات مرور أو خزنة): الاستعادة تحتاجه، ولا يمكن استرجاعه إن ضاع.</li>
-<li><strong>فعّل التشفير:</strong> ضع <code>BACKUP_PUBLIC_KEY=…</code> في <code>.env</code>، وأضف <code>encrypt</code> إلى <code>COMPOSE_PROFILES</code> (مثلاً <code>COMPOSE_PROFILES=offsite,encrypt</code>)، ثم <code>docker compose up -d</code>. خلال دقيقة تُشفَّر كل نسخة جديدة وتُحذف الملفات غير المشفّرة.</li>
-<li><strong>للاستعادة:</strong> فكّ تشفير النسخة أولاً، ثم استعدها كالمعتاد:
-   <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>encrypt<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">BACKUP_PRIVATE_KEY</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span>backup-crypt<span class="w"> </span><span class="se">\</span>
+   احفظ <code>BACKUP_PRIVATE_KEY</code> <strong>خارج الخادم</strong>: الاستعادة تحتاجه، ولا يمكن استرجاعه إن ضاع.</li>
+<li><strong>فعّل التشفير:</strong> ضع <code>BACKUP_PUBLIC_KEY=…</code> في <code>.env</code>، ثم <code>docker compose up -d</code>.</li>
+</ol>
+<p><strong>للاستعادة (أياً كانت طريقة التفعيل):</strong> فكّ تشفير النسخة أولاً ثم استعدها كالمعتاد. تبقى النسخة المفكوكة يوماً واحداً ثم تُحذف ملفاتها غير المشفّرة.</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">BACKUP_PRIVATE_KEY</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span>backup-crypt<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>decrypt-dir<span class="w"> </span>/backups/&lt;backup-name&gt;
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;backup-name&gt;
-</code></pre></div></li>
-</ol>
+</code></pre></div>
 <h2 id="_8">نسخ خارج الخادم (موصى به)<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <p>النسخ على الخادم نفسه تضيع معه. <strong>الطريقة الأسهل من اللوحة:</strong> <strong>الإعدادات ← صحة التطبيق ← البريد والمفاتيح ← نسخ احتياطية خارج الخادم</strong>. اختر <strong>الوجهة</strong>، واملأ إعداداتها، واضغط <strong>حفظ</strong> ثم <strong>اختبر التخزين الخارجي</strong>.</p>
 <table>
