@@ -14,7 +14,7 @@
         <link rel="prev" href="../backup/">
       
       
-        <link rel="next" href="../troubleshooting/">
+        <link rel="next" href="../deploy-kubernetes/">
       
       
         
@@ -1148,6 +1148,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../deploy-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التشغيل على Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updating/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    التحديث
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../troubleshooting/" class="md-nav__link">
         
   
@@ -1465,7 +1521,7 @@ curl<span class="w"> </span>http://localhost/healthz<span class="w">        </sp
 <li><strong>إصدار جديد:</strong> إشعار بما تغيّر وبأمر التحديث حين يصدر إصدار أحدث (يُفحص GitHub كل 6 ساعات؛ <code>UPDATE_CHECK=false</code> يوقفه في الخوادم بلا إنترنت).</li>
 <li><strong>النسخ الاحتياطية:</strong> أحدث النسخ بأحجامها، مع أزرار تنزيل (رابط صالح 10 دقائق)، و<strong>«نسخة الآن»</strong> و<strong>«اختبر استعادة أحدث نسخة»</strong> و<strong>«استعد نسخة»</strong> و<strong>«ارفع نسخة من خادم آخر»</strong> و<strong>«المهام الأخيرة»</strong>. التفاصيل في <a href="../backup/">النسخ الاحتياطي</a>.</li>
 <li><strong>نسخ خارج الخادم:</strong> تحت <strong>البريد والمفاتيح ← نسخ احتياطية خارج الخادم</strong>: S3 أو SFTP أو SMB أو WebDAV أو مجلد على الخادم. تُنسخ كل نسخة كل ساعة، ويمكن حذف النسخ القديمة هناك تلقائياً بعد عدد من الأيام.</li>
-<li><strong>تنبيهات بالبريد</strong> بعد ضبط البريد: لا نسخة منذ 26 ساعة، فشل اختبار الاستعادة، فشل النسخ خارج الخادم، أقل من 10% مساحة حرة، إصدار جديد. يصل كل تنبيه إلى كل المديرين مرة في اليوم على الأكثر (والإصدار الجديد مرة واحدة). <code>ALERTS=false</code> يوقفها. زر <strong>«جرّب بريد الإصدار الجديد»</strong> يرسل إليك الآن بريد أحدث إصدار بما تغيّر فيه.</li>
+<li><strong>تنبيهات بالبريد</strong> بعد ضبط البريد: لا نسخة منذ 26 ساعة، فشل اختبار الاستعادة، فشل النسخ خارج الخادم، أقل من 10% مساحة حرة، إصدار جديد، شهادة HTTPS على وشك الانتهاء ولم تتجدّد (قبل 14 يوماً). يصل كل تنبيه إلى كل المديرين مرة في اليوم على الأكثر (والإصدار الجديد مرة واحدة). <code>ALERTS=false</code> يوقفها. زر <strong>«جرّب بريد الإصدار الجديد»</strong> يرسل إليك الآن بريد أحدث إصدار بما تغيّر فيه.</li>
 <li><strong>ملف التشخيص:</strong> زر <strong>«نزّل ملف التشخيص (للدعم الفني)»</strong>.</li>
 </ul>
 <h2 id="_5">تغيير الأسرار<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
