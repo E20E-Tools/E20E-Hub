@@ -3074,10 +3074,23 @@ jobs:
       - name: Tech Radar (latest release) holds ports 80/443; this checkout's setup joins next to it
         run: sh selfhost/ci/two-apps.sh ea-hub
 
+  gateway-upgrade:
+    name: Upgrade from the previous release with two apps (a newer gateway router keeps both)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tech Radar and the previous EA-Hub release, then update to this checkout
+        run: sh selfhost/ci/two-apps.sh ea-hub upgrade
+
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, two-apps, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, two-apps, gateway-upgrade, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
