@@ -360,10 +360,8 @@ async function main() {
   process.exitCode = 2;
 }
 
-if (
-  import.meta.url === `file://${process.argv[1]}` ||
-  process.argv[1]?.endsWith("backup-crypt.mjs")
-) {
+// Only when run as a script: the app imports decryptFile (a bundle must not start main).
+if (process.argv[1]?.endsWith("backup-crypt.mjs")) {
   main().catch((e) => {
     console.error(`[backup-crypt] ${e.message}`);
     process.exit(1);

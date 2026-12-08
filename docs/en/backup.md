@@ -38,7 +38,7 @@ The backup service runs these tasks within seconds (the app never gets access to
 
 ### Weekly restore test
 
-Every Sunday after the daily backup (`BACKUP_VERIFY_DAY`: 0 = Sunday … 6, or `off`), the newest backup is restored into a temporary database, compared with the live one, and the temporary database is dropped. Your data is not touched. The result shows next to each backup in the admin panel, and admins get an e-mail if it fails. Encrypted backups are not tested on the server, because the private key is not there.
+Every Sunday after the daily backup (`BACKUP_VERIFY_DAY`: 0 = Sunday … 6, or `off`), the newest backup is restored into a temporary database, compared with the live one, and the temporary database is dropped. Your data is not touched. The result shows next to each backup in the admin panel, and admins get an e-mail if it fails. With encryption on, that backup is tested just before it is encrypted. A backup that is already encrypted cannot be tested on the server, because the private key is not there: testing it shows the result from before encryption, if there is one.
 
 **Copy the `backups/` folder somewhere else regularly** (see [Off-server copies](#off-server-copies-recommended)). A backup on the same server does not protect you if the server is lost.
 
@@ -107,7 +107,9 @@ Every backup can be encrypted with a public key, so only whoever holds the priva
    - **Docker Compose:** put `BACKUP_PUBLIC_KEY=…` in `.env`, then `docker compose up -d`.
    - **Helm:** set `backup.encryption.publicKey`: an encryption step runs after the backup and before the off-server copy.
 
-**To restore (however it was turned on):** decrypt the backup first, then restore it as usual. A decrypted backup is left as it is for a day, then the plain files are removed again.
+**To restore from the admin panel (Docker Compose):** choose the backup under **Restore a backup** and, when asked, paste the private key. It is used for that restore only and is not stored; the backup stays encrypted. The backup must be of the same EA-Hub version as the server.
+
+**To restore from the command line:** decrypt the backup first, then restore it as usual. A decrypted backup is left as it is for a day, then the plain files are removed again.
 
 ```bash
 docker compose run --rm -e BACKUP_PRIVATE_KEY='…' backup-crypt \

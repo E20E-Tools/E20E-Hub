@@ -256,8 +256,8 @@ export function BackupEncryption({
             </li>
             <li>
               {t(
-                "الاستعادة (backup.sh restore أو من اللوحة) ترفض النسخة المشفّرة حتى تُفكّ بهذا المفتاح أولاً (docs: backup.md)، واختبار الاستعادة الأسبوعي يتخطّى النسخ المشفّرة.",
-                "Restoring (backup.sh restore or the panel) refuses an encrypted backup until it is decrypted with this key first (docs: backup.md), and the weekly restore test skips encrypted backups.",
+                "الاستعادة من اللوحة تطلب هذا المفتاح وقتها فقط (ومن سطر الأوامر تُفكّ النسخة به أولاً: backup.md). اختبار الاستعادة الأسبوعي يختبر نسخة ذلك اليوم قبل تشفيرها.",
+                "Restoring from the panel asks for this key at that moment (from the command line, decrypt the backup with it first: backup.md). The weekly restore test checks that day's backup before it is encrypted.",
               )}
             </li>
           </ul>

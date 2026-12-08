@@ -463,20 +463,54 @@ jobs:
           done
           test "$(docker compose exec -T backup cat /incoming/.backup-public-key | tr -d '\r')" = "$PUB"
           sleep 61
-          docker compose exec -T backup sh /backup/backup.sh now
+          # The day of the weekly restore test: it runs on this backup before it is encrypted.
+          docker compose exec -T -e BACKUP_VERIFY_DAY="$(date -u +%w)" backup sh /backup/backup.sh scheduled
           NAME=$(docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20' | tail -1 | tr -d '\r')
           for i in $(seq 1 45); do test -f "backups/$NAME/database.dump.enc" && test ! -f "backups/$NAME/database.dump" && break; sleep 3; done
           ls -la "backups/$NAME"
           test -f "backups/$NAME/database.dump.enc" && test ! -f "backups/$NAME/database.dump"
           docker compose logs backup-crypt | grep 'encrypting every finished backup'
-          # The pasted private key opens it.
+          psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -qtA -d eahub -c "$1"; }
+          test "$(psql "select verify_ok from selfhost.backups where name = '$NAME'")" = t
+          # Testing it again later keeps that result: the encrypted file cannot be tested.
+          docker compose exec -T backup sh /backup/backup.sh verify "$NAME" | grep -q 'true .*(tested before it was encrypted)'
+          test "$(psql "select verify_ok from selfhost.backups where name = '$NAME'")" = t
+          # Restored from the panel with the private key; the wrong key starts nothing.
+          title=$(psql 'select display_title from public.site_settings')
+          psql "update public.site_settings set display_title = 'Changed before the encrypted restore'"
+          restore() { # restore KEY → HTTP status, body in restore.json
+            curl -s -o restore.json -w '%{http_code}' -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+              -d "{\"kind\":\"restore\",\"name\":\"$NAME\",\"password\":\"e2e-admin-password\",\"privateKey\":\"$1\"}" "$A/backups/jobs"
+          }
+          jobs_before=$(psql 'select count(*) from selfhost_ops.jobs')
+          test "$(restore "$OTHER")" = 400
+          jq -e '.message | test("does not open")' restore.json
+          test "$(psql 'select count(*) from selfhost_ops.jobs')" = "$jobs_before"
+          # ("if …; then exit 1": set -e ignores a command negated with "!".)
+          if docker compose exec -T backup test -e "/incoming/decrypted-$NAME"; then exit 1; fi
+          test "$(restore "$PRIV")" = 200
+          id=$(jq -r .job.id restore.json)
+          for i in $(seq 1 100); do
+            status=$(psql "select status from selfhost_ops.jobs where id = $id")
+            case "$status" in done | failed) break ;; esac
+            sleep 3
+          done
+          psql "select status, detail from selfhost_ops.jobs where id = $id"
+          test "$status" = done
+          test "$(psql 'select display_title from public.site_settings')" = "$title"
+          # The decrypted copy is gone and the backup itself is still encrypted.
+          if docker compose exec -T backup test -e "/incoming/decrypted-$NAME"; then exit 1; fi
+          test -f "backups/$NAME/database.dump.enc" && test ! -f "backups/$NAME/database.dump"
+          if docker compose logs backup 2>&1 | grep -F "$PRIV" >/dev/null; then exit 1; fi
+          if docker compose exec -T backup grep -rqF "$PRIV" /incoming /backups; then exit 1; fi
+          # The pasted private key opens it on the command line too.
           docker compose run --rm --no-deps -T -e BACKUP_PRIVATE_KEY="$PRIV" backup-crypt \
             node selfhost/scripts/backup-crypt.mjs decrypt-dir "/backups/$NAME"
           test -s "backups/$NAME/database.dump"
           # The setup checklist counts it as done; the private key is nowhere on the server.
           curl -fsS -H "authorization: Bearer $TOKEN" "$A/status" | jq -e '.setup[] | select(.key == "encryption") | .done == true'
-          ! docker compose logs app backup-crypt 2>&1 | grep -qF "$PRIV"
-          ! docker compose exec -T db pg_dump -U postgres -d eahub | grep -qF "${PRIV#ea-hub-backup-key:}"
+          if docker compose logs app backup-crypt 2>&1 | grep -F "$PRIV" >/dev/null; then exit 1; fi
+          if docker compose exec -T db pg_dump -U postgres -d eahub | grep -F "${PRIV#ea-hub-backup-key:}" >/dev/null; then exit 1; fi
           test "$(docker compose exec -T db psql -U postgres -qtA -d eahub -c "select count(*) from public.admin_activity where action = 'server.backup-encryption'")" = 1
           # Off from the panel: the key file goes, new backups stay plain.
           curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \

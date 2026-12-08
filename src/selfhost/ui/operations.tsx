@@ -324,7 +324,17 @@ export function Backups({
         </>
       )}
       {tasks && (
-        <BackupTasks ar={ar} backups={(backups ?? []).map((b) => b.name)} />
+        <BackupTasks
+          ar={ar}
+          backups={(backups ?? []).map((b) => b.name)}
+          encrypted={(backups ?? [])
+            .filter(
+              (b) =>
+                b.files.some((f) => f.name === "database.dump.enc") &&
+                !b.files.some((f) => f.name === "database.dump"),
+            )
+            .map((b) => b.name)}
+        />
       )}
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
     </div>
