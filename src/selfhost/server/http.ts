@@ -29,6 +29,7 @@ import {
   requestJob,
 } from "./backup-jobs";
 import { capabilities } from "./platform";
+import { dropDecrypted, stageDecrypted } from "./restore-key";
 import {
   DbPasswordError,
   dbPasswordInfo,
@@ -488,7 +489,8 @@ async function dbPasswordRoutes(
 /**
  * Backup tasks for administrators (backup-jobs.ts; Docker Compose only):
  *   GET  backups/jobs     recent tasks and whether a restore is running
- *   POST backups/jobs     { kind: backup | verify | restore | import | update, name?, id? }
+ *   POST backups/jobs     { kind: backup | verify | restore | import | update, name?, id?,
+ *                           privateKey? (restore of an encrypted backup; never stored) }
  *   POST backups/upload   ?file=database.dump|storage.tar.gz[&id=…] (raw body)
  */
 async function backupTasks(
@@ -527,6 +529,7 @@ async function backupTasks(
       name?: unknown;
       id?: unknown;
       password?: unknown;
+      privateKey?: unknown;
     };
     if (updateOnly && body.kind !== "update")
       return json({ message: "Only updates run from the panel here." }, 409);
@@ -546,11 +549,21 @@ async function backupTasks(
         },
         403,
       );
+    // An encrypted backup: decrypted first, so a wrong key fails before anything starts.
+    const decrypt =
+      body.kind === "restore" &&
+      typeof body.privateKey === "string" &&
+      body.privateKey.trim() !== "";
+    if (decrypt)
+      await stageDecrypted(String(body.name), String(body.privateKey));
     const job = await requestJob(
       body.kind,
       body.kind === "import" ? body.id : body.name,
       who,
-    );
+    ).catch(async (e: unknown) => {
+      if (decrypt) await dropDecrypted(String(body.name));
+      throw e;
+    });
     // Asked for: the task runs on the server afterwards (a restore is recorded again when done).
     await recordActivity(
       actorFrom(claims),

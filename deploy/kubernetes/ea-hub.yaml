@@ -36,8 +36,9 @@ data:
     #                               (the loop does this every 10 seconds)
     #
     # Every backup and restore test is recorded in selfhost.backups, which the admin panel and the
-    # e-mail alerts read. The restore test runs weekly, after the backup on BACKUP_VERIFY_DAY
-    # (0 = Sunday … 6; "off" = never).
+    # e-mail alerts read. The restore test runs weekly, on the backup of BACKUP_VERIFY_DAY
+    # (0 = Sunday … 6; "off" = never), before that backup gets its final name: so before the
+    # encryption service can touch it.
     #
     # A backup is a folder /backups/<YYYY-MM-DD_HHMM>/ with:
     #   database.dump   pg_dump custom format (pg_restore can read it)
@@ -90,43 +91,55 @@ data:
       [ -n "$name" ] || { log "restore test: no backup yet"; return 0; }
       dir="$BACKUPS/$name"
       if [ ! -f "$dir/database.dump" ]; then
-        verify_result "$name" null "encrypted (or no database dump): test it where the private key is, see docs/en/backup.md"
+        # Encrypted: keep the result of the test made before it was encrypted.
+        earlier=$(printf '%s\n' "select case when verify_ok then 'true' else 'false' end || ' · ' || coalesce(verify_detail, '')
+          from selfhost.backups where name = :'name' and verify_ok is not null" |
+          psql -qAt -v name="$name" 2>/dev/null || true)
+        if [ -n "$earlier" ]; then
+          log "restore test $name: $earlier (tested before it was encrypted)"
+        else
+          verify_result "$name" null "encrypted: it cannot be tested without the private key (the weekly test runs before encryption)"
+        fi
         return 0
       fi
+      restore_test "$name" "$dir/database.dump"
+      verify_result "$name" "$test_ok" "$test_detail"
+    }
+    
+    restore_test() { # restore_test NAME DUMP → test_ok (true|false|null) and test_detail
       # A test cut off earlier (restart, update) leaves its database behind: drop those first.
       psql -qAt -c "select datname from pg_database where datname like 'eahub_restore_test_%'" 2>/dev/null |
         while read -r old; do dropdb --if-exists "$old" >/dev/null 2>&1 || true; done
       tmp="eahub_restore_test_$(date -u +%s)"
       if ! createdb "$tmp" 2>/tmp/verify.err; then
-        verify_result "$name" null "skipped: this database user cannot create a test database ($(head -c 150 /tmp/verify.err | tr '
-    ' ' '))"
+        test_ok=null
+        test_detail="skipped: this database user cannot create a test database ($(head -c 150 /tmp/verify.err | tr '\n' ' '))"
         return 0
       fi
-      if imported "$name"; then
+      if imported "$1"; then
         # Uploaded: this site's own tables (from the live database), then the backup's rows only.
         pg_dump --schema-only --no-owner --no-privileges --exclude-schema=selfhost_ops "$PGDATABASE" 2>/tmp/verify.err |
           psql -q -d "$tmp" >/dev/null 2>>/tmp/verify.err || true
-        if ! load_rows "$dir/database.dump" "$tmp" >/tmp/verify.err 2>&1; then
+        if ! load_rows "$2" "$tmp" >/tmp/verify.err 2>&1; then
           dropdb --if-exists "$tmp" >/dev/null 2>&1 || log "could not drop $tmp"
-          verify_result "$name" false "uploaded backup: $(head -c 200 /tmp/verify.err | tr '\n' ' ')"
+          test_ok=false test_detail="uploaded backup: $(head -c 200 /tmp/verify.err | tr '\n' ' ')"
           return 0
         fi
       else
-        pg_restore --no-owner --no-privileges --dbname="$tmp" "$dir/database.dump" 2>/tmp/verify.err || true
+        pg_restore --no-owner --no-privileges --dbname="$tmp" "$2" 2>/tmp/verify.err || true
       fi
       # Compared with the dump's own table list, so an older backup (another schema) tests fine.
       # "<id>; <oid> <oid> TABLE <schema> <name> …" (not "TABLE DATA", the rows of each table).
-      expected=$(pg_restore -l "$dir/database.dump" 2>/dev/null | awk '$4 == "TABLE" && $5 != "DATA"' | wc -l | tr -d ' ')
+      expected=$(dump_tables "$2")
       restored=$(psql -qAt -d "$tmp" -c "select count(*) from information_schema.tables
         where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')" 2>/dev/null || echo 0)
       products=$(psql -qAt -d "$tmp" -c "select count(*) from public.products" 2>/dev/null || echo "?")
       users=$(psql -qAt -d "$tmp" -c "select count(*) from auth.users" 2>/dev/null || echo "?")
       dropdb --if-exists "$tmp" >/dev/null 2>&1 || log "could not drop $tmp"
       if [ "$restored" != 0 ] && [ "$restored" = "$expected" ] && [ "$products" != "?" ] && [ "$users" != "?" ]; then
-        verify_result "$name" true "$restored tables, $products products, $users accounts restored"
+        test_ok=true test_detail="$restored tables, $products products, $users accounts restored"
       else
-        verify_result "$name" false "restored $restored of $expected tables; $(head -c 200 /tmp/verify.err | tr '
-    ' ' ')"
+        test_ok=false test_detail="restored $restored of $expected tables; $(head -c 200 /tmp/verify.err | tr '\n' ' ')"
       fi
     }
     
@@ -198,15 +211,41 @@ data:
         { echo "the rows could not be loaded: $(head -c 300 /tmp/rows.err)"; return 1; }
     }
     
+    # An encrypted backup restored from the admin panel: the admin typed the private key, and the
+    # app decrypted the backup into the shared uploads folder (the key itself is never written).
+    # What the app wrote is restored as rows only, like an upload, and removed afterwards.
+    decrypted_copy() { # decrypted_copy NAME → that folder, when NAME is encrypted and it is there
+      case "$1" in "" | *[!0-9_-]*) return 0 ;; esac
+      [ ! -f "$BACKUPS/$1/database.dump" ] && [ -f "$BACKUPS/$1/database.dump.enc" ] &&
+        [ -f "$INCOMING/decrypted-$1/database.dump" ] && echo "$INCOMING/decrypted-$1"
+      return 0
+    }
+    drop_decrypted_copy() { # drop_decrypted_copy NAME
+      case "$1" in "" | *[!0-9_-]*) return 0 ;; esac
+      rm -rf "$INCOMING/decrypted-$1"
+    }
+    safe_tar() { # safe_tar FILE: only plain files and folders inside, no links, no "/" or ".."
+      tar -tzf "$1" >/tmp/tar.list 2>/dev/null || return 1
+      ! grep -qE '^/|(^|/)\.\.(/|$)' /tmp/tar.list && ! tar -tvzf "$1" 2>/dev/null | grep -qE '^[lhcbp]'
+    }
+    
     restore_check() { # restore_check NAME: why it cannot be restored here, or nothing
       dir="$BACKUPS/$1"
-      if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
-        echo "backup $1 is encrypted: decrypt it first (docs/en/backup.md, backup-crypt.mjs decrypt-dir)"; return
+      src=$(decrypted_copy "$1")
+      if [ -n "$src" ]; then
+        if [ -f "$src/storage.tar.gz" ] && ! safe_tar "$src/storage.tar.gz"; then
+          echo "the uploaded files of backup $1 cannot be read"; return
+        fi
+      else
+        if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
+          echo "backup $1 is encrypted: type its private key when restoring it, or decrypt it first (docs/en/backup.md)"; return
+        fi
+        src=$dir
       fi
-      [ -f "$dir/database.dump" ] || { echo "no such backup: $1"; return; }
-      pg_restore -l "$dir/database.dump" >/dev/null 2>&1 || { echo "backup $1 cannot be read"; return; }
+      [ -f "$src/database.dump" ] || { echo "no such backup: $1"; return; }
+      pg_restore -l "$src/database.dump" >/dev/null 2>&1 || { echo "backup $1 cannot be read"; return; }
       # A backup from another EA-Hub version has another database layout than this app expects.
-      have=$(dump_migrations "$dir/database.dump"); want=$(live_migrations)
+      have=$(dump_migrations "$src/database.dump"); want=$(live_migrations)
       if [ "$have" != "$want" ]; then
         echo "backup $1 is from another EA-Hub version ($have database updates, this one has $want):" \
           "restore it from the command line (docs/en/backup.md, another version), then: docker compose up -d"
@@ -222,7 +261,12 @@ data:
     restore_backup() { # restore_backup NAME [WHO]
       name=$1 who=${2:-command line}
       dir="$BACKUPS/$name"
-      if [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
+      rows_only=
+      if imported "$name" && [ "${TRUSTED:-}" != 1 ]; then rows_only=1; fi
+      copy=$(decrypted_copy "$name")
+      if [ -n "$copy" ]; then
+        dir=$copy rows_only=1
+      elif [ ! -f "$dir/database.dump" ] && [ -f "$dir/database.dump.enc" ]; then
         echo "backup $name is encrypted: decrypt it first (docs/en/backup.md, backup-crypt.mjs decrypt-dir)"; return 1
       fi
       [ -f "$dir/database.dump" ] || { echo "no such backup: $dir"; return 1; }
@@ -235,12 +279,15 @@ data:
         >/tmp/activity.keep 2>/dev/null || : >/tmp/activity.keep
       # --clean replaces existing objects; roles and the Supabase-compatible schemas are
       # recreated by the migrate step, so run `migrate` first on a brand-new server.
-      if imported "$name" && [ "${TRUSTED:-}" != 1 ]; then
-        # Uploaded: its rows into this site's tables, all or none (see load_rows).
+      if [ -n "$rows_only" ]; then
+        # Came through the app (uploaded, or decrypted for this restore): its rows into this
+        # site's tables, all or none (see load_rows).
         if ! load_rows "$dir/database.dump" "$PGDATABASE" >/tmp/restore.err 2>&1; then
           audit_restore "$who" "$name (failed: $(head -c 150 /tmp/restore.err))"
           why=$(other_version "$dir/database.dump")
-          echo "the uploaded backup was not restored, nothing changed: ${why:-$(head -c 300 /tmp/restore.err)}"
+          what="uploaded backup"
+          if [ -n "$copy" ]; then what=backup; fi
+          echo "the $what was not restored, nothing changed: ${why:-$(head -c 300 /tmp/restore.err)}"
           return 1
         fi
       else
@@ -358,11 +405,8 @@ data:
       [ -f "$up/database.dump" ] || { echo "no database.dump in the upload"; return 1; }
       pg_restore -l "$up/database.dump" >/dev/null 2>&1 || { echo "database.dump is not a pg_dump backup"; return 1; }
       if [ -f "$up/storage.tar.gz" ]; then
-        tar -tzf "$up/storage.tar.gz" >/tmp/tar.list 2>/dev/null || { echo "storage.tar.gz is not a tar.gz archive"; return 1; }
-        # Only plain files and folders inside the uploads folder: no links, no absolute paths, no "..".
-        if grep -qE '^/|(^|/)\.\.(/|$)' /tmp/tar.list || tar -tvzf "$up/storage.tar.gz" 2>/dev/null | grep -qE '^[lhcbp]'; then
-          echo "storage.tar.gz holds links or paths outside the uploads folder"; return 1
-        fi
+        tar -tzf "$up/storage.tar.gz" >/dev/null 2>&1 || { echo "storage.tar.gz is not a tar.gz archive"; return 1; }
+        safe_tar "$up/storage.tar.gz" || { echo "storage.tar.gz holds links or paths outside the uploads folder"; return 1; }
       fi
       name=$(date -u +%Y-%m-%d_%H%M)
       while [ -e "$BACKUPS/$name" ]; do sleep 60; name=$(date -u +%Y-%m-%d_%H%M); done
@@ -397,11 +441,12 @@ data:
             case "$arg" in *[!0-9_-]* | "") finish_job "$id" failed "not a backup name: $arg"; continue ;; esac
             # Checked before the site goes into maintenance.
             why=$(restore_check "$arg")
-            if [ -n "$why" ]; then finish_job "$id" failed "$why"; continue; fi
+            if [ -n "$why" ]; then drop_decrypted_copy "$arg"; finish_job "$id" failed "$why"; continue; fi
             maintenance "restore $arg"
             # A backup of the data as it is now comes first, so the restore can be undone.
             if ! backup_now >/tmp/job.out 2>&1; then
-              maintenance off; finish_job "$id" failed "the backup before the restore failed: $(tail -c 200 /tmp/job.out)"; continue
+              maintenance off; drop_decrypted_copy "$arg"
+              finish_job "$id" failed "the backup before the restore failed: $(tail -c 200 /tmp/job.out)"; continue
             fi
             before=$(grep -o 'saved [^ ]*' /tmp/job.out | tail -n 1 | cut -d' ' -f2)
             who=$(ops "select coalesce(requested_by, '') from selfhost_ops.jobs where id = :'id'::bigint" "$id")
@@ -410,6 +455,7 @@ data:
             else
               finish_job "$id" failed "$(tail -c 300 /tmp/job.out) (the data before it is in backup $before)"
             fi
+            drop_decrypted_copy "$arg"
             maintenance off ;;
           import)
             if out=$(import_upload "$arg" 2>&1); then
@@ -423,7 +469,7 @@ data:
     
     verify_due() { [ "$VERIFY_DAY" != off ] && [ "$(date -u +%w)" = "$VERIFY_DAY" ]; }
     
-    backup_now() {
+    backup_now() { # backup_now [test]: "test" also runs the restore test on the new backup
       name=$(date -u +%Y-%m-%d_%H%M)
       # Never replace an existing backup (one a restore is about to use may have this minute's name),
       # and never share a name with another backup started in the same minute (the daily one of the
@@ -434,13 +480,21 @@ data:
       done
       dir="$BACKUPS/$name"
       # selfhost_ops (tasks, maintenance flag) is never in a backup: a restore must not bring it back.
-      pg_dump --format=custom --no-owner --exclude-schema=selfhost_ops --file="$dir.partial/database.dump"
+      # "|| return": where the caller uses "backup_now || …", set -e does not apply in here.
+      pg_dump --format=custom --no-owner --exclude-schema=selfhost_ops --file="$dir.partial/database.dump" ||
+        { rm -rf "$dir.partial"; return 1; }
       if [ -d "$STORAGE" ]; then
-        tar -czf "$dir.partial/storage.tar.gz" -C "$STORAGE" .
+        tar -czf "$dir.partial/storage.tar.gz" -C "$STORAGE" . || { rm -rf "$dir.partial"; return 1; }
+      fi
+      # Tested while still ".partial": the encryption service only takes finished backups.
+      test_ok= test_detail=
+      if [ "${1:-}" = test ]; then
+        restore_test "$name" "$dir.partial/database.dump" || test_ok=null test_detail="the restore test could not run"
       fi
       mv "$dir.partial" "$dir"
       log "saved $name ($(du -sh "$dir" | cut -f1))"
       record_backup "$name"
+      if [ -n "$test_ok" ]; then verify_result "$name" "$test_ok" "$test_detail"; fi
       # Keep the newest backups only.
       find "$BACKUPS" -mindepth 1 -maxdepth 1 -type d -name '20*' -mtime +"$KEEP" -exec rm -rf {} + || true
     }
@@ -450,8 +504,7 @@ data:
         backup_now
         ;;
       scheduled)
-        backup_now
-        if verify_due; then verify; fi
+        if verify_due; then backup_now test; else backup_now; fi
         ;;
       verify)
         verify "${2:-}"
@@ -479,8 +532,7 @@ data:
         while true; do
           today=$(date -u +%F)
           if [ "$(date -u +%H | sed 's/^0//')" = "$HOUR" ] && [ "$last" != "$today" ]; then
-            backup_now || log "backup failed"
-            if verify_due; then verify || log "restore test failed to run"; fi
+            if verify_due; then backup_now test || log "backup failed"; else backup_now || log "backup failed"; fi
             last=$today
           fi
           run_jobs || true

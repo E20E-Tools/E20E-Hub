@@ -103,10 +103,13 @@ const STATUS: Record<Job["status"], [string, string, string]> = {
 export function BackupTasks({
   ar,
   backups,
+  encrypted,
 }: {
   ar: boolean;
   /** Names of the backups listed above, newest first. */
   backups: string[];
+  /** Those whose files are encrypted: restoring one needs the private key. */
+  encrypted: string[];
 }) {
   const t = (a: string, e: string) => (ar ? a : e);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -114,6 +117,9 @@ export function BackupTasks({
   const [restore, setRestore] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [password, setPassword] = useState("");
+  const [privateKey, setPrivateKey] = useState("");
+  const [preparing, setPreparing] = useState(false);
+  const needsKey = restore !== null && encrypted.includes(restore);
   const [uploadPassword, setUploadPassword] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const dump = useRef<HTMLInputElement>(null);
@@ -137,9 +143,9 @@ export function BackupTasks({
       setError((e as Error).message);
     }
   }
-  const busy = jobs.some(
-    (j) => j.status === "pending" || j.status === "running",
-  );
+  const busy =
+    preparing ||
+    jobs.some((j) => j.status === "pending" || j.status === "running");
   useEffect(() => {
     void refresh();
   }, []);
@@ -234,6 +240,7 @@ export function BackupTasks({
               onChange={(e) => {
                 setRestore(e.target.value || null);
                 setTyped("");
+                setPrivateKey("");
               }}
             >
               <option value="">{t("اختر نسخة…", "Choose…")}</option>
@@ -313,6 +320,15 @@ export function BackupTasks({
         </p>
       </div>
 
+      {preparing && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t(
+            "جارٍ فك تشفير النسخة… قد يستغرق دقائق للنسخ الكبيرة، فلا تغلق الصفحة.",
+            "Decrypting the backup… large ones can take minutes; keep this page open.",
+          )}
+        </p>
+      )}
+
       {jobs.length > 0 && (
         <div>
           <p className="flex items-center gap-1 text-xs font-semibold">
@@ -354,6 +370,7 @@ export function BackupTasks({
           if (!open) {
             setRestore(null);
             setTyped("");
+            setPrivateKey("");
           }
         }}
       >
@@ -385,17 +402,48 @@ export function BackupTasks({
             onChange={(e) => setPassword(e.target.value)}
             aria-label={t("كلمة مرورك", "Your password")}
           />
+          {needsKey && (
+            <div className="space-y-1">
+              <Label htmlFor="restore-private-key" className="text-xs">
+                {t(
+                  "هذه النسخة مشفّرة: الصق مفتاحها الخاص. يُستخدم لهذه الاستعادة فقط ولا يُحفظ.",
+                  "This backup is encrypted: paste its private key. It is used for this restore only and not kept.",
+                )}
+              </Label>
+              <textarea
+                id="restore-private-key"
+                dir="ltr"
+                rows={2}
+                autoComplete="off"
+                spellCheck={false}
+                value={privateKey}
+                onChange={(e) => setPrivateKey(e.target.value)}
+                placeholder="ea-hub-backup-key:…"
+                className="w-full rounded-md border bg-background p-2 font-mono text-xs"
+              />
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("إلغاء", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={typed.trim() !== restore || !password}
+              disabled={
+                typed.trim() !== restore ||
+                !password ||
+                (needsKey && !privateKey.trim())
+              }
               onClick={() => {
                 const name = restore!;
-                const pw = password;
+                const extra = {
+                  name,
+                  password,
+                  ...(needsKey ? { privateKey: privateKey.trim() } : {}),
+                };
                 setRestore(null);
                 setTyped("");
                 setPassword("");
-                void run("restore", { name, password: pw });
+                setPrivateKey("");
+                setPreparing(needsKey);
+                void run("restore", extra).finally(() => setPreparing(false));
               }}
             >
               {t("استعادة", "Restore")}
