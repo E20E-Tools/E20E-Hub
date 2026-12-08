@@ -124,6 +124,7 @@ resource "google_sql_database_instance" "db" {
     ip_configuration {
       ipv4_enabled    = false
       private_network = data.google_compute_network.default.id
+      ssl_mode        = "ENCRYPTED_ONLY"
     }
     backup_configuration {
       enabled                        = true
