@@ -48,9 +48,10 @@ const STEPS: Record<SetupStep["key"], Text> = {
   encryption: {
     title: ["تشفير النسخ الاحتياطية", "Encrypted backups"],
     how: [
-      "على الخادم: docker compose run --rm --no-deps migrate node selfhost/scripts/backup-crypt.mjs keygen، ثم BACKUP_PUBLIC_KEY في .env وأضف encrypt إلى COMPOSE_PROFILES (التفاصيل في docs/en/backup.md).",
-      "On the server: docker compose run --rm --no-deps migrate node selfhost/scripts/backup-crypt.mjs keygen, then BACKUP_PUBLIC_KEY in .env and encrypt in COMPOSE_PROFILES (see docs/en/backup.md).",
+      "من هنا: «البريد والمفاتيح» ← «تشفير النسخ الاحتياطية» ← «شغّل تشفير النسخ الاحتياطية»، واحفظ المفتاح الخاص الذي يظهر مرة واحدة.",
+      "Right here: Mail and keys → Backup encryption → Turn on backup encryption, and save the private key it shows once.",
     ],
+    href: "#backup-encryption",
   },
   updates: {
     title: ["التحديث من اللوحة", "Updates from this panel"],

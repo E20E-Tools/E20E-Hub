@@ -10,6 +10,7 @@
  */
 import { decryptSecret, encryptSecret } from "@/lib/server-keys.server";
 import { db } from "./db";
+import { isPublicKey, syncBackupKeyFile } from "./backup-key";
 import { parseHostKey } from "./ssh-hostkey";
 import {
   installResendBridge,
@@ -153,6 +154,9 @@ export const INTEGRATION_FIELDS: readonly Field[] = [
     check: (v) =>
       /^[A-Za-z0-9._ /$-]{1,300}$/.test(v) && !v.split("/").includes(".."),
   },
+  // Backup encryption (backup-key.ts): only the public key; the panel sets it after the admin
+  // proved they saved the private key.
+  { key: "BACKUP_PUBLIC_KEY", secret: false, check: isPublicKey },
   // Copies at the destination older than this many days are deleted (offsite.ts); empty: kept.
   {
     key: "OFFSITE_KEEP_DAYS",
@@ -234,6 +238,8 @@ function apply(stored: Record<string, string>): void {
     delete process.env["RESEND_API_KEY"];
   if (before !== snapshot()) resetMailTransport();
   installResendBridge();
+  // The backup services read the encryption key from the shared uploads folder (Compose).
+  void syncBackupKeyFile();
 }
 
 /** SMTP_FROM, else "EA-Hub <user>" when the SMTP user is an e-mail address. */
@@ -341,5 +347,8 @@ export async function saveIntegrations(values: unknown): Promise<string[]> {
   // load again so this save is in use when the request returns.
   if (loading) await loading;
   await loadIntegrations();
+  // The backup services must see a new key (or none) as soon as the request returns.
+  if (changes.some((c) => c.key === "BACKUP_PUBLIC_KEY"))
+    await syncBackupKeyFile();
   return changes.map((c) => c.key);
 }

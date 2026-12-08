@@ -372,7 +372,7 @@ if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 o
     fi
   fi
   if [ -z "$(old BACKUP_PUBLIC_KEY)" ]; then
-    info "Backups in ./backups are not encrypted: they hold the whole database. To encrypt them, see docs/en/backup.md (BACKUP_PUBLIC_KEY)."
+    info "Backups in ./backups are not encrypted: they hold the whole database. To encrypt them: admin panel → Mail and keys → Backup encryption (docs/en/backup.md)."
   fi
 else
   info "To start it later:  docker compose up -d"
