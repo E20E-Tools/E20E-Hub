@@ -369,6 +369,16 @@ async function integrations(
   } catch {
     return json({ message: "Not JSON" }, 400);
   }
+  // The generic route can only turn backup encryption off: turning it on goes through
+  // backup-key, which proves the admin saved the private key.
+  const key = (body.values as Record<string, unknown> | null | undefined)?.[
+    "BACKUP_PUBLIC_KEY"
+  ];
+  if (key !== undefined && key !== null && key !== "")
+    return json(
+      { message: "Turn backup encryption on in Backup encryption" },
+      400,
+    );
   try {
     const saved = await saveIntegrations(body.values);
     // The key names only, never their values.

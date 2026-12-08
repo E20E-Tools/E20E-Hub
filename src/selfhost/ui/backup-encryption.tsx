@@ -77,8 +77,8 @@ export function BackupEncryption({
       setMessage({
         ok: true,
         text: t(
-          "تم التشغيل: تُشفَّر كل نسخة احتياطية خلال دقيقة من انتهائها، بما فيها النسخ الموجودة الآن.",
-          "On: every backup is encrypted within a minute after it is made, the existing ones too.",
+          "تم التشغيل: تُشفَّر كل نسخة احتياطية خلال دقيقة من انتهائها، بما فيها الموجودة على الخادم. ما نُسخ سابقاً خارج الخادم يبقى هناك كما هو، فاحذفه إن شئت.",
+          "On: every backup is encrypted within a minute, those on the server too. Copies already off the server stay as they are: delete them there if you wish.",
         ),
       });
     } catch (e) {

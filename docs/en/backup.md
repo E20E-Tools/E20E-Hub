@@ -94,7 +94,7 @@ To copy a backup to your computer, use `kubectl cp` from a pod that mounts the `
 
 Every backup can be encrypted with a public key, so only whoever holds the private key can read it, even if the server or the off-server storage leaks.
 
-**Docker Compose, from the admin panel (easiest):** Settings → Application health → Mail and keys → **Backup encryption** → **Turn on backup encryption**. The private key is shown once: save it in a password manager or a vault, then paste it back to confirm. The server keeps only the public key, the `backup-crypt` service encrypts every backup within a minute (the existing ones too) and removes the plain files, and only encrypted files are copied off the server. A `BACKUP_PUBLIC_KEY` in `.env` wins over the panel.
+**Docker Compose, from the admin panel (easiest):** Settings → Application health → Mail and keys → **Backup encryption** → **Turn on backup encryption**. The private key is shown once: save it in a password manager or a vault, then paste it back to confirm. The server keeps only the public key, the `backup-crypt` service encrypts every backup within a minute (the existing ones too) and removes the plain files, and only encrypted files are copied off the server. A `BACKUP_PUBLIC_KEY` in `.env` wins over the panel. Copies sent off the server before you turned it on stay unencrypted there.
 
 **From the command line:**
 
