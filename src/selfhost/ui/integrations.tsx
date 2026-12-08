@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DocLink } from "./docs-help";
 
 /**
  * Mail (SMTP) and optional keys, entered after the site runs (self-hosted). Stored encrypted
@@ -491,10 +492,13 @@ export function Integrations({
 
   return (
     <div className="mt-4 border-t pt-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Mail className="h-4 w-4" />
-        {t("البريد والمفاتيح", "Mail and keys")}
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Mail className="h-4 w-4" />
+          {t("البريد والمفاتيح", "Mail and keys")}
+        </h3>
+        <DocLink page="deploy-docker" ar={ar} />
+      </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {t(
           "اختيارية: الموقع يعمل دونها. البريد يلزم لاستعادة كلمة المرور والإشعارات، ومفتاح OpenAI للبحث الدلالي، وTurnstile للحماية من البوتات. تُحفظ مشفّرة.",
@@ -521,9 +525,12 @@ export function Integrations({
           </div>
           {backupsHere && (
             <>
-              <h4 className="mt-4 text-xs font-semibold uppercase text-muted-foreground">
-                {t("نسخ احتياطية خارج الخادم", "Off-server backup copies")}
-              </h4>
+              <div className="mt-4 flex items-center gap-2">
+                <h4 className="flex items-center text-xs font-semibold uppercase text-muted-foreground">
+                  {t("نسخ احتياطية خارج الخادم", "Off-server backup copies")}
+                </h4>
+                <DocLink page="backup" ar={ar} />
+              </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t(
                   "تُنسخ كل نسخة احتياطية تلقائياً كل ساعة إلى مكان خارج الخادم، فتبقى إذا فُقد الخادم. عند تغيير المكان تُنسخ النسخ كلها إليه من جديد.",

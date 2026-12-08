@@ -410,6 +410,23 @@ export async function requestCertificateRenewal(): Promise<{
   return { previous: before?.validFrom ?? null };
 }
 
+/**
+ * The certificate the bundled Caddy serves for the site's own HTTPS address, for the expiry
+ * alert (alerts.ts). null without the bundled Caddy (Kubernetes ingress, own proxy, tunnel),
+ * without an HTTPS address, or when Caddy cannot be reached right now.
+ */
+export async function siteCertificate(): Promise<{
+  host: string;
+  certificate: Certificate;
+} | null> {
+  if (!(process.env["CADDY_ADMIN"] || process.env["CADDY_HOST"])) return null;
+  if (tunnelUrl()) return null;
+  const host = currentHost();
+  if (!host || !currentIsHttps()) return null;
+  const certificate = await certificateOf(host, 15_000).catch(() => null);
+  return certificate ? { host, certificate } : null;
+}
+
 export async function siteInfo(): Promise<Record<string, unknown>> {
   const host = currentHost();
   const https = currentIsHttps();

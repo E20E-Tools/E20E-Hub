@@ -47,6 +47,10 @@ vi.mock("../server/ops", async (orig) => ({
   diskSpace: ops.diskSpace,
   latestRelease: ops.latestRelease,
 }));
+const site = vi.hoisted(() => ({
+  siteCertificate: vi.fn(async () => null as unknown),
+}));
+vi.mock("../server/site", () => site);
 vi.mock("../server/config", () => ({
   selfhostConfig: () => ({ appUrl: "http://hub.test" }),
 }));
@@ -69,10 +73,70 @@ beforeEach(() => {
   ]);
   ops.diskSpace.mockResolvedValue([]);
   ops.latestRelease.mockResolvedValue(null);
+  site.siteCertificate.mockResolvedValue(null);
 });
 afterEach(() => vi.unstubAllEnvs());
 
 describe("e-mail alerts", () => {
+  const cert = (validFrom: string, validTo: string) => ({
+    host: "hub.example.com",
+    certificate: {
+      subject: "hub.example.com",
+      issuer: "Let's Encrypt",
+      validFrom,
+      validTo,
+      trusted: true,
+    },
+  });
+
+  it("warns daily when the HTTPS certificate was not renewed 14 days before its end", async () => {
+    const { runAlerts } = await import("../server/alerts");
+    // 90-day certificate, 20 days left: Caddy renews it soon, no alert.
+    site.siteCertificate.mockResolvedValue(
+      cert("2026-10-20T00:00:00Z", "2026-12-19T12:00:00Z"),
+    );
+    expect(await runAlerts(clock)).toEqual([]);
+    // 10 days left.
+    site.siteCertificate.mockResolvedValue(
+      cert("2026-09-10T00:00:00Z", "2026-12-09T12:00:00Z"),
+    );
+    expect(await runAlerts(clock)).toEqual(["certificate"]);
+    const m = mail.sendMail.mock.calls.at(-1)![0] as unknown as {
+      subject: string;
+      text: string;
+    };
+    expect(m.subject).toContain("expires soon");
+    expect(m.text).toContain(
+      "hub.example.com ends on 2026-12-09 UTC (in 10 days)",
+    );
+    expect(m.text).toContain("New SSL certificate");
+    clock += 3600_000;
+    expect(await runAlerts(clock)).toEqual([]);
+    clock += 24 * 3600_000;
+    expect(await runAlerts(clock)).toContain("certificate");
+    // Expired.
+    clock = Date.parse("2026-12-10T00:00:00Z");
+    expect(await runAlerts(clock)).toContain("certificate");
+    expect(
+      (mail.sendMail.mock.calls.at(-1)![0] as unknown as { subject: string })
+        .subject,
+    ).toContain("has expired");
+  });
+
+  it("waits until a quarter of the life of a short-lived certificate is left", async () => {
+    const { runAlerts } = await import("../server/alerts");
+    // 6-day certificate, 2 days left: Caddy renews it now (a third), no alert yet.
+    site.siteCertificate.mockResolvedValue(
+      cert("2026-11-25T12:00:00Z", "2026-12-01T12:00:00Z"),
+    );
+    expect(await runAlerts(clock)).toEqual([]);
+    // 1 day left (< 1.5 days).
+    site.siteCertificate.mockResolvedValue(
+      cert("2026-11-24T12:00:00Z", "2026-11-30T12:00:00Z"),
+    );
+    expect(await runAlerts(clock)).toEqual(["certificate"]);
+  });
+
   it("sends nothing when all is well", async () => {
     const { runAlerts } = await import("../server/alerts");
     expect(await runAlerts(clock)).toEqual([]);
