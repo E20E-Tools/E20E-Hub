@@ -200,7 +200,7 @@ jobs:
         run: |
           retry="$PWD/selfhost/ci/retry.sh"
           mkdir -p /tmp/helm3 && cd /tmp/helm3
-          bash "$retry" bash -c 'curl -fsSL https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz | tar xz'
+          bash "$retry" bash -c 'curl -fsSL https://get.helm.sh/helm-v3.22.2-linux-amd64.tar.gz | tar xz'
           H=/tmp/helm3/linux-amd64/helm
           bash "$retry" bash -c "$H plugin uninstall unittest >/dev/null 2>&1; $H plugin install https://github.com/helm-unittest/helm-unittest --version v1.3.0"
           cd "$GITHUB_WORKSPACE" && $H unittest deploy/helm/ea-hub
