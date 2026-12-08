@@ -74,7 +74,7 @@ export function HelpLinks({
   platform,
 }: {
   ar: boolean;
-  platform?: string;
+  platform?: string | undefined;
 }) {
   const links: [DocPage, string, string][] = [
     [platformPage(platform), "تشغيل الخادم", "Running the server"],
