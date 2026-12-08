@@ -94,20 +94,26 @@ To copy a backup to your computer, use `kubectl cp` from a pod that mounts the `
 
 Every backup can be encrypted with a public key, so only whoever holds the private key can read it, even if the server or the off-server storage leaks.
 
+**Docker Compose, from the admin panel (easiest):** Settings → Application health → Mail and keys → **Backup encryption** → **Turn on backup encryption**. The private key is shown once: save it in a password manager or a vault, then paste it back to confirm. The server keeps only the public key, the `backup-crypt` service encrypts every backup within a minute (the existing ones too) and removes the plain files, and only encrypted files are copied off the server. A `BACKUP_PUBLIC_KEY` in `.env` wins over the panel. Copies sent off the server before you turned it on stay unencrypted there.
+
+**From the command line:**
+
 1. **Create a key pair once:**
    ```bash
    docker compose run --rm --no-deps migrate node selfhost/scripts/backup-crypt.mjs keygen
    ```
    Keep `BACKUP_PRIVATE_KEY` off the server, in a password manager or a vault: restores need it, and it cannot be recovered if lost.
 2. **Turn encryption on:**
-   - **Docker Compose:** put `BACKUP_PUBLIC_KEY=…` in `.env`, add `encrypt` to `COMPOSE_PROFILES` (for example `COMPOSE_PROFILES=offsite,encrypt`), then `docker compose up -d`. The `backup-crypt` service encrypts every new backup within a minute and removes the plain files. Only the encrypted files are copied off the server.
+   - **Docker Compose:** put `BACKUP_PUBLIC_KEY=…` in `.env`, then `docker compose up -d`.
    - **Helm:** set `backup.encryption.publicKey`: an encryption step runs after the backup and before the off-server copy.
-3. **To restore:** decrypt the backup first, then restore it as usual:
-   ```bash
-   docker compose --profile encrypt run --rm -e BACKUP_PRIVATE_KEY='…' backup-crypt \
-     node selfhost/scripts/backup-crypt.mjs decrypt-dir /backups/<backup-name>
-   docker compose exec backup sh /backup/backup.sh restore <backup-name>
-   ```
+
+**To restore (however it was turned on):** decrypt the backup first, then restore it as usual. A decrypted backup is left as it is for a day, then the plain files are removed again.
+
+```bash
+docker compose run --rm -e BACKUP_PRIVATE_KEY='…' backup-crypt \
+  node selfhost/scripts/backup-crypt.mjs decrypt-dir /backups/<backup-name>
+docker compose exec backup sh /backup/backup.sh restore <backup-name>
+```
 
 Encryption uses X25519 and AES-256-GCM, and detects any change to or truncation of a file.
 

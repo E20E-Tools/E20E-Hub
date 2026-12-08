@@ -33,7 +33,7 @@ Parameters:
     AllowedPattern: "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
   Image:
     Type: String
-    Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.6.25
+    Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.6.26
   DesiredCount:
     Type: Number
     Default: 1
@@ -318,6 +318,7 @@ Resources:
       SecurityGroups: [!Ref AlbSg]
       LoadBalancerAttributes:
         - { Key: idle_timeout.timeout_seconds, Value: "300" }
+        - { Key: routing.http.drop_invalid_header_fields.enabled, Value: "true" }
   TargetGroup:
     Type: AWS::ElasticLoadBalancingV2::TargetGroup
     Properties:

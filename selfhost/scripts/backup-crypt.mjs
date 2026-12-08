@@ -9,7 +9,8 @@
 //   node selfhost/scripts/backup-crypt.mjs decrypt-dir <backup-folder>
 //        restores the plain files with BACKUP_PRIVATE_KEY (before backup.sh restore)
 //   node selfhost/scripts/backup-crypt.mjs watch <backups-dir>
-//        encrypt-dir every minute (Docker Compose)
+//        encrypt-dir every minute (Docker Compose), with BACKUP_PUBLIC_KEY or, when that is
+//        empty, the key the admin panel wrote to BACKUP_PUBLIC_KEY_FILE; idle without a key
 //
 // Format (EAHUBBK1): magic | ephemeral X25519 public key (32) | nonce prefix (4) | chunks.
 // Key = HKDF-SHA256(X25519(ephemeral, recipient), salt = ephemeral||recipient). Each chunk:
@@ -26,12 +27,22 @@ import {
   randomBytes,
 } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { readdir, rename, rm, stat } from "node:fs/promises";
+import {
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 
 const MAGIC = Buffer.from("EAHUBBK1");
 const CHUNK = 1024 * 1024;
 const PLAIN = ["database.dump", "storage.tar.gz"];
+/** Written by decrypt-dir: the watcher does not encrypt that folder again for a day. */
+const DECRYPTED = ".decrypted";
+const KEEP_DECRYPTED_MS = 24 * 3600_000;
 
 const b64urlToBuf = (s) => Buffer.from(s.trim(), "base64url");
 // DER prefixes for raw X25519 keys (RFC 8410).
@@ -212,11 +223,39 @@ export async function decryptFile(input, output, privateKeyText) {
   if (!sawLast) throw new Error("corrupt backup (missing last chunk)");
 }
 
-export async function encryptDir(dir, publicKeyText) {
+/**
+ * The public key in effect: BACKUP_PUBLIC_KEY (.env) wins; else the one the admin panel wrote
+ * into the shared uploads folder (BACKUP_PUBLIC_KEY_FILE). null: encryption is off.
+ */
+export async function currentPublicKey(
+  env = process.env.BACKUP_PUBLIC_KEY,
+  file = process.env.BACKUP_PUBLIC_KEY_FILE,
+) {
+  let text = (env ?? "").trim();
+  if (!text && file)
+    text = (await readFile(file, "utf8").catch(() => "")).trim();
+  if (!text) return null;
+  try {
+    publicKeyFrom(text);
+    return text;
+  } catch {
+    console.error("[backup-crypt] the backup public key is not valid: ignored");
+    return null;
+  }
+}
+
+export async function encryptDir(dir, publicKeyText, now = Date.now()) {
   let count = 0;
   for (const name of (await readdir(dir)).sort()) {
     if (!/^20\d\d-\d\d-\d\d_\d{4}$/.test(name)) continue; // finished backups only (not *.partial)
     const folder = path.join(dir, name);
+    // Decrypted for a restore (decrypt-dir): left as it is for a day, then the plain files go.
+    const marker = path.join(folder, DECRYPTED);
+    const decryptedAt = await stat(marker).then(
+      (s) => s.mtimeMs,
+      () => null,
+    );
+    if (decryptedAt !== null && now - decryptedAt < KEEP_DECRYPTED_MS) continue;
     for (const file of PLAIN) {
       const plain = path.join(folder, file);
       try {
@@ -224,12 +263,20 @@ export async function encryptDir(dir, publicKeyText) {
       } catch {
         continue;
       }
+      if (decryptedAt !== null) {
+        const enc = await stat(`${plain}.enc`).catch(() => null);
+        if (enc) {
+          await rm(plain);
+          continue;
+        }
+      }
       const tmp = `${plain}.enc.partial`;
       await encryptFile(plain, tmp, publicKeyText);
       await rename(tmp, `${plain}.enc`);
       await rm(plain);
       count++;
     }
+    if (decryptedAt !== null) await rm(marker, { force: true });
   }
   return count;
 }
@@ -246,6 +293,12 @@ export async function decryptDir(folder, privateKeyText) {
     await decryptFile(enc, path.join(folder, file), privateKeyText);
     count++;
   }
+  // The watcher (watch) leaves this folder decrypted for a day, time enough to restore it.
+  if (count)
+    await writeFile(
+      path.join(folder, DECRYPTED),
+      `${new Date().toISOString()}\n`,
+    );
   return count;
 }
 
@@ -261,16 +314,38 @@ async function main() {
     console.log(`BACKUP_PRIVATE_KEY=${k.privateKey}`);
     return;
   }
-  if (cmd === "encrypt-dir" || cmd === "watch") {
+  if (cmd === "encrypt-dir") {
     const pub = process.env.BACKUP_PUBLIC_KEY;
     if (!pub) throw new Error("BACKUP_PUBLIC_KEY is not set");
     const dir = target ?? "/backups";
-    do {
-      const n = await encryptDir(dir, pub);
-      if (n) log(`encrypted ${n} file(s) in ${dir}`);
-      if (cmd === "watch") await new Promise((r) => setTimeout(r, 60_000));
-    } while (cmd === "watch");
+    const n = await encryptDir(dir, pub);
+    if (n) log(`encrypted ${n} file(s) in ${dir}`);
     return;
+  }
+  if (cmd === "watch") {
+    const dir = target ?? "/backups";
+    let last; // undefined: say the first state too, also "off"
+    for (;;) {
+      const pub = await currentPublicKey();
+      if (pub !== last)
+        log(
+          pub
+            ? `encrypting every finished backup in ${dir} (public key ${pub.slice(0, 26)}…)`
+            : "backup encryption is off: waiting for a key (admin panel or BACKUP_PUBLIC_KEY)",
+        );
+      last = pub;
+      if (pub) {
+        try {
+          const n = await encryptDir(dir, pub);
+          if (n) log(`encrypted ${n} file(s) in ${dir}`);
+        } catch (e) {
+          log(`could not encrypt: ${e.message}`);
+        }
+      }
+      await new Promise((r) =>
+        setTimeout(r, Number(process.env.BACKUP_CRYPT_INTERVAL_MS) || 60_000),
+      );
+    }
   }
   if (cmd === "decrypt-dir") {
     const priv = process.env.BACKUP_PRIVATE_KEY;
