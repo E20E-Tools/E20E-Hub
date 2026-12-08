@@ -9,6 +9,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { ContentTransfer } from "./content-transfer";
 import { DbPassword } from "./db-password";
+import { HelpLinks } from "./docs-help";
 import { Integrations } from "./integrations";
 import { SetupChecklist, type SetupStep } from "./setup-checklist";
 import { SiteAddress } from "./site-address";
@@ -158,6 +159,7 @@ export function SelfhostStatus() {
               : "No passwords or keys; it holds the site address and admins' e-mail."}
         </span>
       </p>
+      <HelpLinks ar={ar} platform={report.platform} />
       <SetupChecklist steps={report.setup} ar={ar} />
       <AddressCheck appUrl={report.appUrl} ar={ar} />
       <PlatformNote platform={report.platform} ar={ar} />

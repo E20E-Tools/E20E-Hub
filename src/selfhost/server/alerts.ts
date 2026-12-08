@@ -4,6 +4,7 @@
  *   disk     less than 10% free on the uploads or backups volume   (again every day)
  *   version  a newer EA-Hub release is published             (once per version)
  *   update   an update started with "Update now" finished or failed   (once per update)
+ *   certificate  the site's HTTPS certificate ends within 14 days, not renewed (every day)
  * Checked one minute after start and then every hour. With several replicas only one sends:
  * selfhost.alerts records each alert, and the row is claimed in one atomic statement.
  * ALERTS=false turns them off.
@@ -23,6 +24,7 @@ import {
 import { selfhostConfig } from "./config";
 import { helmUpdater, updateHint } from "./platform";
 import { offsiteTarget } from "./offsite";
+import { siteCertificate } from "./site";
 
 export type Alert = {
   kind:
@@ -32,7 +34,8 @@ export type Alert = {
     | "disk:storage"
     | "disk:backups"
     | "version"
-    | "update";
+    | "update"
+    | "certificate";
   /** What it is about; a new detail always sends, the same one repeats after `repeatHours`. */
   detail: string;
   repeatHours: number | null;
@@ -128,6 +131,9 @@ ${link}
     }
   }
 
+  const cert = await certificateAlert(now, link);
+  if (cert) alerts.push(cert);
+
   const version = process.env["EA_HUB_VERSION"] ?? "dev";
   const latest = await latestRelease(now);
   if (latest && isNewer(latest.version, version))
@@ -174,6 +180,52 @@ ${link}
     });
   }
   return alerts;
+}
+
+/** At most this many days before the end of the HTTPS certificate, the expiry alert is sent. */
+export const CERT_WARN_DAYS = 14;
+
+/**
+ * The site's HTTPS certificate ends soon: Caddy renews it by itself when a third of its life is
+ * left, so this means renewal has been failing (DNS, closed port 80/443, rate limits). Warned at
+ * 14 days, or at a quarter of the life of short-lived certificates (6 days: 1.5 days), then daily.
+ */
+async function certificateAlert(
+  now: number,
+  link: string,
+): Promise<Alert | null> {
+  const site = await siteCertificate();
+  if (!site) return null;
+  const { host, certificate } = site;
+  const end = Date.parse(certificate.validTo);
+  const life = end - Date.parse(certificate.validFrom);
+  if (!Number.isFinite(end) || !Number.isFinite(life)) return null;
+  const warnMs = Math.min(CERT_WARN_DAYS * 86_400_000, life / 4);
+  const left = end - now;
+  if (left > warnMs) return null;
+  const days = Math.max(0, Math.floor(left / 86_400_000));
+  const date = certificate.validTo.slice(0, 10);
+  const expired = left <= 0;
+  return {
+    kind: "certificate",
+    // The certificate's end: a renewed one (another end date) that is again near its end warns anew.
+    detail: `${host} ${certificate.validTo}`,
+    repeatHours: 24,
+    subject: expired
+      ? "EA-Hub: the HTTPS certificate has expired / انتهت شهادة HTTPS"
+      : "EA-Hub: the HTTPS certificate expires soon / شهادة HTTPS على وشك الانتهاء",
+    text:
+      (expired
+        ? `The HTTPS certificate of ${host} expired on ${date} UTC: browsers now warn visitors.`
+        : `The HTTPS certificate of ${host} ends on ${date} UTC (in ${days} day${days === 1 ? "" : "s"}), and it was not renewed automatically.`) +
+      `\nCheck that ${host} still points to this server (DNS record A/AAAA) and that ports 80 and 443 are open,` +
+      `\nthen Settings → Site address → "New SSL certificate". Log: docker compose logs caddy\n${link}\n\n` +
+      (expired
+        ? `انتهت شهادة HTTPS للموقع ${host} بتاريخ ${date} UTC، والمتصفحات تحذّر الزوار الآن.`
+        : `تنتهي شهادة HTTPS للموقع ${host} بتاريخ ${date} UTC (بعد ${days} يوم)، ولم تتجدّد تلقائياً.`) +
+      `\nتأكّد أن ${host} ما زال يشير إلى هذا الخادم (سجل DNS من نوع A)، وأن المنفذين 80 و443 مفتوحان،` +
+      "\nثم: الإعدادات ← عنوان الموقع ← «شهادة SSL جديدة». السجل: docker compose logs caddy",
+  };
 }
 
 /** The new-release e-mail: what changed and how to update on this platform. */

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DocLink } from "./docs-help";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -155,6 +156,7 @@ export function SiteAddress({ ar }: { ar: boolean }) {
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Globe className="size-4" aria-hidden="true" />
           {t("عنوان الموقع", "Site address")}
+          <DocLink page="deploy-docker" ar={ar} />
         </h3>
         <p className="mt-1 text-sm" dir="ltr">
           {site.url}
@@ -183,6 +185,7 @@ export function SiteAddress({ ar }: { ar: boolean }) {
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <Globe className="size-4" aria-hidden="true" />
         {t("عنوان الموقع وشهادة HTTPS", "Site address and HTTPS certificate")}
+        <DocLink page="deploy-docker" ar={ar} />
       </h3>
       <p className="mt-1 text-sm" dir="ltr">
         {site.url}

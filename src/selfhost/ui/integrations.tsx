@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DocLink } from "./docs-help";
 
 /**
  * Mail (SMTP) and optional keys, entered after the site runs (self-hosted). Stored encrypted
@@ -494,6 +495,7 @@ export function Integrations({
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <Mail className="h-4 w-4" />
         {t("البريد والمفاتيح", "Mail and keys")}
+        <DocLink page="deploy-docker" ar={ar} />
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
         {t(
@@ -521,8 +523,9 @@ export function Integrations({
           </div>
           {backupsHere && (
             <>
-              <h4 className="mt-4 text-xs font-semibold uppercase text-muted-foreground">
+              <h4 className="mt-4 flex items-center text-xs font-semibold uppercase text-muted-foreground">
                 {t("نسخ احتياطية خارج الخادم", "Off-server backup copies")}
+                <DocLink page="backup" ar={ar} />
               </h4>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t(
