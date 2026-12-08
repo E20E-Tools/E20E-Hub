@@ -202,7 +202,9 @@ export async function decryptFile(input, output, privateKeyText) {
     const body = buf.subarray(4, 4 + len);
     buf = buf.subarray(4 + len);
     const last = buf.length === 0 && !(await need(1));
-    const d = createDecipheriv("aes-256-gcm", key, nonce(prefix, index));
+    const d = createDecipheriv("aes-256-gcm", key, nonce(prefix, index), {
+      authTagLength: 16,
+    });
     d.setAAD(aad(index, last));
     d.setAuthTag(body.subarray(len - 16));
     try {
