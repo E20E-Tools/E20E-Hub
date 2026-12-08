@@ -7,3 +7,5 @@ ENV HOME=/opt/helm
 COPY deploy/operator/watches.yaml ${HOME}/watches.yaml
 COPY deploy/helm/ea-hub ${HOME}/helm-charts/ea-hub
 WORKDIR ${HOME}
+# The base image's own non-root user, stated so scanners and clusters can see it.
+USER 1001
