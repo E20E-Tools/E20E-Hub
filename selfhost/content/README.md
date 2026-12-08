@@ -37,5 +37,5 @@ setup of a **new** database, `selfhost/scripts/migrate.mjs` loads this package i
   images, font and colours, with screenshots and `report.md`. Also as the *Compare sites* workflow
   (Actions → Compare sites → Run workflow).
 
-Source: the public pages of www.e20e.tools on 2026-11-29 (the data each page embeds for the
+Source: the public pages of www.e20e.tools on 2026-12-08 (the data each page embeds for the
 browser, mapped back to the table columns), with the images they show.
