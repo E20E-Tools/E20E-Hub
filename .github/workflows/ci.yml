@@ -25,6 +25,7 @@ jobs:
   # still reports, so it can be a required check on main.
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       code: ${{ steps.files.outputs.code }}
     steps:
@@ -46,6 +47,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
@@ -116,6 +118,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
@@ -154,6 +157,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write # commits regenerated deploy/kubernetes on main
     steps:
@@ -299,6 +303,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Write a test .env (what setup.sh writes)
@@ -497,6 +502,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -583,6 +589,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -655,6 +662,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       CSV: deploy/operator/bundle/manifests/ea-hub.clusterserviceversion.yaml
       SDK_VERSION: v1.42.3
@@ -789,6 +797,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -807,7 +816,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
         if: matrix.image == 'ubuntu:24.04' && !matrix.runner
-        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh selfhost/scripts/mount-offsite.sh selfhost/scripts/diagnostics.sh selfhost/ci/test-installer-cloud.sh
+        run: shellcheck -S warning prepare-server.sh deploy/install.sh setup.sh deploy/gateway/selfhost-gateway.sh deploy/gateway/check-shared.sh selfhost/ci/two-apps.sh selfhost/scripts/mount-offsite.sh selfhost/scripts/diagnostics.sh selfhost/ci/test-installer-cloud.sh
+      - name: Shared gateway files are the same as in the other self-hosted apps
+        if: matrix.image == 'ubuntu:24.04' && !matrix.runner
+        run: sh deploy/gateway/check-shared.sh
       - name: Prepare a clean ${{ matrix.image }}
         run: |
           docker run --rm -v "$PWD/prepare-server.sh:/prepare-server.sh:ro" ${{ matrix.image }} bash -c '
@@ -829,6 +841,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run prepare-server.sh
@@ -863,6 +876,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: First run installs
@@ -927,6 +941,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: kind
@@ -990,6 +1005,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The scripts parse
@@ -1015,6 +1031,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: bash selfhost/ci/test-installer-cloud.sh
@@ -1025,6 +1042,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The Caddyfile is valid
@@ -1172,6 +1190,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -1269,6 +1288,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start a new installation
@@ -1797,6 +1817,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write # commits the regenerated azuredeploy.json on main
     steps:
@@ -1837,6 +1858,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1906,6 +1928,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2017,6 +2040,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2088,6 +2112,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2122,6 +2147,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2167,6 +2193,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start EA-Hub (with an OpenTelemetry collector)
@@ -2246,6 +2273,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the release image
@@ -2274,6 +2302,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -2536,6 +2565,7 @@ jobs:
         os: [ubuntu-24.04, ubuntu-22.04]
     name: rancher-apps (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
     env:
       RANCHER: rancher.127-0-0-1.sslip.io
       EAHUB: ea-hub.127-0-0-1.sslip.io
@@ -2681,6 +2711,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2728,13 +2759,13 @@ jobs:
           # Only the gateway publishes ports.
           docker ps --format '{{.Names}} {{.Ports}}' | tee ports.txt
           test "$(grep -c '0.0.0.0:' ports.txt)" = 1
-          grep -q '^ea-hub-gateway-gateway-1 .*0.0.0.0:80->8080/tcp.*0.0.0.0:443->8443/tcp' ports.txt
+          grep -q '^selfhost-gateway-gateway-1 .*0.0.0.0:80->8080/tcp.*0.0.0.0:443->8443/tcp' ports.txt
       - name: The visitor's address reaches the site (PROXY protocol), not the gateway's
         working-directory: /tmp/eahub
         run: |
-          gw=$(docker inspect -f '{{(index .NetworkSettings.Networks "ea-hub-gateway_default").IPAddress}}' ea-hub-gateway-gateway-1)
+          gw=$(docker inspect -f '{{(index .NetworkSettings.Networks "selfhost-gateway_default").IPAddress}}' selfhost-gateway-gateway-1)
           bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q curlimages/curl:8.11.1
-          out=$(docker run --rm --network ea-hub-gateway_default curlimages/curl:8.11.1 sh -c \
+          out=$(docker run --rm --network selfhost-gateway_default curlimages/curl:8.11.1 sh -c \
             "hostname -i; curl -s -k -o /dev/null -w '%{http_code}' --resolve '$A:8443:$gw' -X POST 'https://$A:8443/setup' \
              -H 'origin: https://$A:8443' --data-urlencode code=AAAA-BBBB-CCCC-DDDD --data-urlencode email=x@example.com \
              --data-urlencode password=xxxxxxxxxxxx --data-urlencode confirm=xxxxxxxxxxxx")
@@ -2775,7 +2806,7 @@ jobs:
           test "$(curl -s --resolve "nobody.example.test:80:127.0.0.1" -o /dev/null -w '%{http_code}' http://nobody.example.test/)" = 404
           ! curl -s -k --resolve "nobody.example.test:443:127.0.0.1" https://nobody.example.test/ -o /dev/null
           selfhost/scripts/instances.sh gateway routes | tee routes.txt
-          grep -qE "^$A +alpha$" routes.txt && grep -qE "^$B +beta$" routes.txt
+          grep -qE "^$A +ea-hub--alpha$" routes.txt && grep -qE "^$B +ea-hub--beta$" routes.txt
       - name: No network path between the sites
         working-directory: /tmp/eahub
         run: |
@@ -2830,7 +2861,7 @@ jobs:
           sleep 65 # past the gateway's check interval
           test "$(status "$A2" "/api/selfhost/auth/token?grant_type=password" -X POST -H 'content-type: application/json' \
             -d '{"email":"alpha-admin@example.com","password":"alpha-admin-password"}')" = 200
-          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +alpha$"
+          selfhost/scripts/instances.sh gateway routes | grep -qE "^$A2 +ea-hub--alpha$"
           beta_post "$B"
           sleep 2
           test "$(status "$B" /about)" = 200
@@ -2918,7 +2949,10 @@ jobs:
           test -z "$(docker ps -aq --filter label=com.docker.compose.project=ea-hub-alpha)"
           test -z "$(docker volume ls -q --filter label=com.docker.compose.project=ea-hub-alpha)"
           ! docker network inspect ea-hub-edge-alpha >/dev/null 2>&1
-          ! grep -q alpha instances/gateway/sites
+          # The shared gateway (deploy/gateway/selfhost-gateway.sh) no longer lists it.
+          gwdir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' selfhost-gateway-gateway-1)
+          ! grep -q alpha "$gwdir/config/sites"
+          test ! -e "$gwdir/sites.d/ea-hub--alpha.env"
           test "$(curl -s -k --resolve "$B:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$B/about")" = 200
           # The gateway still starts (no network of the removed site is left in its settings).
           $S gateway restart
@@ -2943,6 +2977,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -3026,11 +3061,38 @@ jobs:
           docker compose logs --tail=60 || true
           selfhost/scripts/instances.sh gateway logs || true
 
+  two-apps:
+    name: Two apps on one server (Tech Radar first, this one joins the shared gateway)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tech Radar (latest release) holds ports 80/443; this checkout's setup joins next to it
+        run: sh selfhost/ci/two-apps.sh ea-hub
+
+  gateway-upgrade:
+    name: Upgrade from the previous release with two apps (a newer gateway router keeps both)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tech Radar and the previous EA-Hub release, then update to this checkout
+        run: sh selfhost/ci/two-apps.sh ea-hub upgrade
+
   all-checks:
     name: All checks
     if: always()
-    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
+    needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, two-apps, gateway-upgrade, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - env:
           RESULTS: ${{ toJSON(needs) }}

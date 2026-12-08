@@ -147,10 +147,17 @@ describe("parseHttpHost", () => {
 });
 
 it("parseSites reads the sites file", () => {
-  const s = parseSites("# sites\na site-a\nb  site-b # comment\nBAD x\nc\n");
+  const s = parseSites(
+    "# sites\na site-a\nb  site-b # comment\nBAD x\nc\ntech-radar--main radar-main-caddy /_selfhost/tls/allowed\nd site-d no-slash\n",
+  );
+  const probe = "/api/selfhost/tls/allowed";
   expect([...s]).toEqual([
-    ["a", "site-a"],
-    ["b", "site-b"],
+    ["a", { upstream: "site-a", probe }],
+    ["b", { upstream: "site-b", probe }],
+    [
+      "tech-radar--main",
+      { upstream: "radar-main-caddy", probe: "/_selfhost/tls/allowed" },
+    ],
   ]);
 });
 
@@ -175,10 +182,14 @@ describe("createResolver", () => {
   ) {
     let t = 1_000_000;
     const asked: string[] = [];
-    const sites = new Map(Object.keys(answers).map((s) => [s, `site-${s}`]));
+    const target = (s: string) => ({
+      upstream: `site-${s}`,
+      probe: "/api/selfhost/tls/allowed",
+    });
+    const sites = new Map(Object.keys(answers).map((s) => [s, target(s)]));
     const r = createResolver({
       sites: () => sites,
-      ask: async (upstream, name) => {
+      ask: async ({ upstream }, name) => {
         asked.push(`${upstream}:${name}`);
         return answers[upstream.replace(/^site-/, "")]?.[name] ?? "no";
       },
@@ -186,7 +197,14 @@ describe("createResolver", () => {
       log: () => {},
       ...(stateFile ? { stateFile } : {}),
     });
-    return { r, asked, sites, answers, tick: (ms: number) => (t += ms) };
+    return {
+      r,
+      asked,
+      sites,
+      target,
+      answers,
+      tick: (ms: number) => (t += ms),
+    };
   }
 
   it("routes a name to the one site that approves it, and asks once", async () => {
@@ -237,10 +255,12 @@ describe("createResolver", () => {
   });
 
   it("forgets the names of a removed site", async () => {
-    const { r, sites, answers, tick } = setup({ a: { "a.test": "yes" } });
+    const { r, sites, target, answers, tick } = setup({
+      a: { "a.test": "yes" },
+    });
     expect(await r.resolve("a.test")).toBe("a");
     sites.delete("a");
-    sites.set("b", "site-b");
+    sites.set("b", target("b"));
     answers["b"] = { "a.test": "yes" };
     tick(1);
     expect(await r.resolve("a.test")).toBe("b");
@@ -273,7 +293,12 @@ describe("handleConnection", () => {
     upstreamPort: number,
   ) {
     const sites = () =>
-      new Map(Object.values(route).map((s) => [s, "127.0.0.1"]));
+      new Map(
+        Object.values(route).map((s) => [
+          s,
+          { upstream: "127.0.0.1", probe: "/api/selfhost/tls/allowed" },
+        ]),
+      );
     const resolver = {
       resolve: async (n: string) => route[n] ?? null,
       table: () => ({}),
