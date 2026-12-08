@@ -1466,7 +1466,7 @@
 <li><strong>تنزيل</strong> أي ملف، و<strong>المهام الأخيرة</strong> بحالتها.</li>
 </ul>
 <h3 id="_4">اختبار الاستعادة الأسبوعي<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<p>كل أحد بعد النسخة اليومية (<code>BACKUP_VERIFY_DAY</code>: 0 = الأحد … 6، أو <code>off</code>) تُستعاد أحدث نسخة في قاعدة مؤقتة وتُقارن بالحية ثم تُحذف المؤقتة. بياناتك لا تُمسّ. تظهر النتيجة بجانب كل نسخة في اللوحة، ويصل المديرين بريد إن فشل.</p>
+<p>كل أحد بعد النسخة اليومية (<code>BACKUP_VERIFY_DAY</code>: 0 = الأحد … 6، أو <code>off</code>) تُستعاد أحدث نسخة في قاعدة مؤقتة وتُقارن بالحية ثم تُحذف المؤقتة. بياناتك لا تُمسّ. تظهر النتيجة بجانب كل نسخة في اللوحة، ويصل المديرين بريد إن فشل. مع تشغيل التشفير تُختبر تلك النسخة قبل تشفيرها مباشرة. أما النسخة المشفّرة سلفاً فلا يمكن اختبارها على الخادم لأن المفتاح الخاص ليس عليه، فيعرض اختبارها نتيجة ما قبل التشفير إن وُجدت.</p>
 <h3 id="_5">الاستعادة على الخادم نفسه<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>stop<span class="w"> </span>app<span class="w"> </span>cron<span class="w">                              </span><span class="c1"># stop the site for a moment</span>
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>list<span class="w">      </span><span class="c1"># pick the backup's name</span>
@@ -1501,7 +1501,8 @@ docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">ex
    احفظ <code>BACKUP_PRIVATE_KEY</code> <strong>خارج الخادم</strong>: الاستعادة تحتاجه، ولا يمكن استرجاعه إن ضاع.</li>
 <li><strong>فعّل التشفير:</strong> ضع <code>BACKUP_PUBLIC_KEY=…</code> في <code>.env</code>، ثم <code>docker compose up -d</code>.</li>
 </ol>
-<p><strong>للاستعادة (أياً كانت طريقة التفعيل):</strong> فكّ تشفير النسخة أولاً ثم استعدها كالمعتاد. تبقى النسخة المفكوكة يوماً واحداً ثم تُحذف ملفاتها غير المشفّرة.</p>
+<p><strong>للاستعادة من لوحة الإدارة (Docker Compose):</strong> اختر النسخة من <strong>استعادة نسخة</strong>، والصق المفتاح الخاص حين يُطلب. يُستخدم لهذه الاستعادة فقط ولا يُحفظ، وتبقى النسخة مشفّرة. يجب أن تكون النسخة من نفس إصدار EA-Hub الذي على الخادم.</p>
+<p><strong>للاستعادة من سطر الأوامر:</strong> فكّ تشفير النسخة أولاً ثم استعدها كالمعتاد. تبقى النسخة المفكوكة يوماً واحداً ثم تُحذف ملفاتها غير المشفّرة.</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-e<span class="w"> </span><span class="nv">BACKUP_PRIVATE_KEY</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span>backup-crypt<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>node<span class="w"> </span>selfhost/scripts/backup-crypt.mjs<span class="w"> </span>decrypt-dir<span class="w"> </span>/backups/&lt;backup-name&gt;
 docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>backup<span class="w"> </span>sh<span class="w"> </span>/backup/backup.sh<span class="w"> </span>restore<span class="w"> </span>&lt;backup-name&gt;
