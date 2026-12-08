@@ -231,6 +231,31 @@ for (const v of Object.values(catalog.settings.themeCustomizations ?? {}))
   )
     used.add(v.aboutImage);
 
+// An image the rows name but the pages give no signed link for (served another way): keep the
+// file the package already has, so it never loses an image it still refers to.
+const named = new Set();
+(function walk(v, key) {
+  if (typeof v === "string") {
+    if (
+      /^(logo_url|image_url|aboutImage)$/.test(key) &&
+      /^[\w-]+\/[\w.-]+\.(png|jpe?g|webp|gif|avif)$/i.test(v)
+    )
+      named.add(v);
+  } else if (v && typeof v === "object")
+    for (const [k, x] of Object.entries(v)) walk(x, k);
+})([tables, catalog.settings.themeCustomizations ?? {}], "");
+const kept = new Map();
+for (const name of [...named].filter((n) => !links.has(n))) {
+  if (!safe(name)) throw new Error(`unsafe image name: ${name}`);
+  const old = path.join(DEST, "files", BUCKET, ...name.split("/"));
+  const bytes = await readFile(old).catch(() => null);
+  if (!bytes)
+    throw new Error(
+      `image ${name}: no link on the pages and not in the package: nothing written`,
+    );
+  kept.set(name, bytes);
+}
+
 const tmp = `${DEST}.refresh`;
 await rm(tmp, { recursive: true, force: true });
 await mkdir(path.join(tmp, "files", BUCKET), { recursive: true });
@@ -246,6 +271,12 @@ for (const name of [...used].sort()) {
   const file = path.join(tmp, "files", BUCKET, ...name.split("/"));
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, Buffer.from(await res.arrayBuffer()));
+}
+
+for (const [name, bytes] of kept) {
+  const file = path.join(tmp, "files", BUCKET, ...name.split("/"));
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, bytes);
 }
 
 const day = new Date().toISOString().slice(0, 10);
@@ -271,5 +302,5 @@ await rename(tmp, DEST);
 console.log(
   `content package: ${Object.entries(tables)
     .map(([t, r]) => `${t} ${r.length}`)
-    .join(", ")}, images ${used.size}`,
+    .join(", ")}, images ${used.size + kept.size} (${kept.size} kept)`,
 );
