@@ -324,7 +324,7 @@ async function main() {
   }
   if (cmd === "watch") {
     const dir = target ?? "/backups";
-    let last = null;
+    let last; // undefined: say the first state too, also "off"
     for (;;) {
       const pub = await currentPublicKey();
       if (pub !== last)

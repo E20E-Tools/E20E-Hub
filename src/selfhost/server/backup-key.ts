@@ -18,6 +18,7 @@ import {
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
+  randomUUID,
 } from "node:crypto";
 import { rm, writeFile, readFile, rename } from "node:fs/promises";
 import path from "node:path";
@@ -84,7 +85,7 @@ export async function syncBackupKeyFile(
       await rm(file, { force: true });
       return;
     }
-    const tmp = `${file}.tmp`;
+    const tmp = `${file}.${randomUUID()}.tmp`; // two saves may run at once
     await writeFile(tmp, `${key}\n`, { mode: 0o644 });
     await rename(tmp, file);
   } catch (e) {

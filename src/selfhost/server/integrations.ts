@@ -347,5 +347,8 @@ export async function saveIntegrations(values: unknown): Promise<string[]> {
   // load again so this save is in use when the request returns.
   if (loading) await loading;
   await loadIntegrations();
+  // The backup services must see a new key (or none) as soon as the request returns.
+  if (changes.some((c) => c.key === "BACKUP_PUBLIC_KEY"))
+    await syncBackupKeyFile();
   return changes.map((c) => c.key);
 }

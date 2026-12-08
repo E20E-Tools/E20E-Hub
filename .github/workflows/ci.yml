@@ -458,6 +458,9 @@ jobs:
           curl -fsS -H "authorization: Bearer $TOKEN" "$A/settings/integrations" \
             | jq -e --arg pub "$PUB" '.settings[] | select(.key == "BACKUP_PUBLIC_KEY") | .source == "panel" and .value == $pub'
           # The public key reaches the encryption service through the shared uploads folder.
+          echo "expected $PUB"
+          docker compose exec -T backup-crypt sh -c 'ls -la /incoming; cat /incoming/.backup-public-key' || true
+          docker compose logs app | grep -i 'backup encryption key' || true
           for i in $(seq 1 30); do
             test "$(docker compose exec -T backup-crypt cat /incoming/.backup-public-key 2>/dev/null | tr -d '\r')" = "$PUB" && break; sleep 2
           done
