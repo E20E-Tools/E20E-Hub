@@ -96,6 +96,8 @@ restore_test() { # restore_test NAME DUMP → test_ok (true|false|null) and test
     test_detail="skipped: this database user cannot create a test database ($(head -c 150 /tmp/verify.err | tr '\n' ' '))"
     return 0
   fi
+  # Counted first: the encryption service may take the file while it is being tested.
+  expected=$(dump_tables "$2")
   if imported "$1"; then
     # Uploaded: this site's own tables (from the live database), then the backup's rows only.
     pg_dump --schema-only --no-owner --no-privileges --exclude-schema=selfhost_ops "$PGDATABASE" 2>/tmp/verify.err |
@@ -110,7 +112,6 @@ restore_test() { # restore_test NAME DUMP → test_ok (true|false|null) and test
   fi
   # Compared with the dump's own table list, so an older backup (another schema) tests fine.
   # "<id>; <oid> <oid> TABLE <schema> <name> …" (not "TABLE DATA", the rows of each table).
-  expected=$(dump_tables "$2")
   restored=$(psql -qAt -d "$tmp" -c "select count(*) from information_schema.tables
     where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')" 2>/dev/null || echo 0)
   products=$(psql -qAt -d "$tmp" -c "select count(*) from public.products" 2>/dev/null || echo "?")
