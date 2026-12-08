@@ -50,4 +50,6 @@ nav:
       - التثبيت: ar/install.md
       - النسخ الاحتياطي والاستعادة: ar/backup.md
       - التشغيل بـ Docker Compose: ar/deploy-docker.md
+      - التشغيل على Kubernetes: ar/deploy-kubernetes.md
+      - التحديث: ar/updating.md
       - حل المشكلات: ar/troubleshooting.md

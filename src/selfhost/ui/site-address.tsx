@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DocLink } from "./docs-help";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -152,10 +153,13 @@ export function SiteAddress({ ar }: { ar: boolean }) {
   if (site?.tunnel) {
     return (
       <div className="mt-4 border-t pt-4">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Globe className="size-4" aria-hidden="true" />
-          {t("عنوان الموقع", "Site address")}
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <Globe className="size-4" aria-hidden="true" />
+            {t("عنوان الموقع", "Site address")}
+          </h3>
+          <DocLink page="deploy-docker" ar={ar} />
+        </div>
         <p className="mt-1 text-sm" dir="ltr">
           {site.url}
           <span className="ms-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs">
@@ -180,10 +184,13 @@ export function SiteAddress({ ar }: { ar: boolean }) {
 
   return (
     <div className="mt-4 border-t pt-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Globe className="size-4" aria-hidden="true" />
-        {t("عنوان الموقع وشهادة HTTPS", "Site address and HTTPS certificate")}
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Globe className="size-4" aria-hidden="true" />
+          {t("عنوان الموقع وشهادة HTTPS", "Site address and HTTPS certificate")}
+        </h3>
+        <DocLink page="deploy-docker" ar={ar} />
+      </div>
       <p className="mt-1 text-sm" dir="ltr">
         {site.url}
         {site.temporary && (
