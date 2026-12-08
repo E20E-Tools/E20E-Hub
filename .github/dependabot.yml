@@ -5,16 +5,19 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       actions: { patterns: ["*"] }
     commit-message: { prefix: "deps(actions)" }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     commit-message: { prefix: "deps(docker)" }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     commit-message: { prefix: "deps(compose)" }
     ignore:
       # A PostgreSQL major upgrade needs pg_upgrade or dump/restore of existing data:
@@ -28,6 +31,7 @@ updates:
   - package-ecosystem: npm
     directories: ["/", "/local-backend"]
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 0
     ignore:
       - dependency-name: "*"
