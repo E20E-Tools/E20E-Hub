@@ -30,7 +30,7 @@ variable "name" {
 }
 variable "image_tag" {
   type    = string
-  default = "1.6.25"
+  default = "1.6.26"
 }
 variable "admin_email" { type = string }
 variable "sql_tier" {
