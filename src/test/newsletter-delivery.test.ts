@@ -147,4 +147,5 @@ it("confirms consent and sends a monthly digest only once, then unsubscribes", a
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   }
-}, 30000);
+  // A real PostgreSQL round trip: about 30-45 s on a shared CI runner.
+}, 90_000);

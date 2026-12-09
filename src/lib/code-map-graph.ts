@@ -370,7 +370,7 @@ export function routesOf(g: CodeGraph, files: Iterable<number>): string[] {
     const r = g.modules[i]?.route;
     if (r) out.add(routeLabel(r));
   }
-  return [...out].sort();
+  return [...out].sort((a, b) => a.localeCompare(b));
 }
 
 // ---------------------------------------------------------------------------
@@ -408,8 +408,12 @@ export function diffCodeMaps(prev: CodeMap | null, next: CodeMap): CodeMapDiff {
   return {
     before: before ? summarize(before) : null,
     after: summarize(after),
-    added: prev ? [...now].filter((p) => !was.has(p)).sort() : [],
-    removed: prev ? [...was].filter((p) => !now.has(p)).sort() : [],
+    added: prev
+      ? [...now].filter((p) => !was.has(p)).sort((a, b) => a.localeCompare(b))
+      : [],
+    removed: prev
+      ? [...was].filter((p) => !now.has(p)).sort((a, b) => a.localeCompare(b))
+      : [],
     unavailable,
     newCycles:
       before && !oldFormat

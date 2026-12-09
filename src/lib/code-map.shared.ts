@@ -230,7 +230,9 @@ export function scanImportFacts(source: string): ImportFact[] {
 
 /** Module specifiers a file imports: static, side-effect, re-export and dynamic imports. */
 export function scanImports(source: string): string[] {
-  return [...new Set(scanImportFacts(source).map((f) => f.spec))].sort();
+  return [...new Set(scanImportFacts(source).map((f) => f.spec))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 }
 
 const NAME = /^[A-Za-z_$][\w$]{0,80}$/;
@@ -523,7 +525,8 @@ export function buildCodeMap(input: {
       : input.source,
     files: mapped.map((f) => {
       const facts = scanFileFacts(f.content);
-      const sorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
+      const sorted = (xs: Iterable<string>) =>
+        [...new Set(xs)].sort((a, b) => a.localeCompare(b));
       const out: CodeMapFile = {
         path: f.path,
         component: componentOf(f.path),
@@ -556,7 +559,9 @@ export function buildCodeMap(input: {
             value.kinds.has(k),
           ),
         };
-        const fns = [...value.fns].sort().slice(0, 6);
+        const fns = [...value.fns]
+          .sort((a, b) => a.localeCompare(b))
+          .slice(0, 6);
         if (fns.length) out.fns = fns;
         const flags = flagsOf(value);
         if (flags) out.flags = flags;
@@ -687,7 +692,7 @@ export function groupByComponent(
   }
   return CODE_MAP_COMPONENTS.filter((c) => groups.has(c)).map((c) => ({
     component: c,
-    paths: groups.get(c)!.sort(),
+    paths: groups.get(c)!.sort((a, b) => a.localeCompare(b)),
   }));
 }
 

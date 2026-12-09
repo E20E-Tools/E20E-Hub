@@ -151,4 +151,5 @@ it("registers a visitor, serves a reply and stores its model and the visitor rat
     await backend.close();
     vi.unstubAllEnvs();
   }
-}, 60000);
+  // A real PostgreSQL round trip: about 30-45 s on a shared CI runner.
+}, 90_000);

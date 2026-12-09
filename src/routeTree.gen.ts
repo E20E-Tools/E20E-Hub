@@ -30,6 +30,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as RequestRouteImport } from './routes/request'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TechnologyRoadmapRouteImport } from './routes/technology-roadmap'
@@ -151,6 +152,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/releases': typeof ReleasesRoute
   '/request': typeof RequestRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/technology-roadmap': typeof TechnologyRoadmapRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/releases': typeof ReleasesRoute
   '/request': typeof RequestRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/technology-roadmap': typeof TechnologyRoadmapRoute
@@ -330,6 +338,7 @@ export interface FileRoutesById {
   '/releases': typeof ReleasesRoute
   '/request': typeof RequestRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/technology-roadmap': typeof TechnologyRoadmapRoute
@@ -370,6 +379,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/request'
     | '/reset-password'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/support'
     | '/technology-roadmap'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/request'
     | '/reset-password'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/support'
     | '/technology-roadmap'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/releases'
     | '/request'
     | '/reset-password'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/support'
     | '/technology-roadmap'
@@ -485,6 +497,7 @@ export interface RootRouteChildren {
   ReleasesRoute: typeof ReleasesRoute
   RequestRoute: typeof RequestRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TechnologyRoadmapRoute: typeof TechnologyRoadmapRoute
@@ -651,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -781,6 +801,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReleasesRoute: ReleasesRoute,
   RequestRoute: RequestRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TechnologyRoadmapRoute: TechnologyRoadmapRoute,

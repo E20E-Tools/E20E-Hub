@@ -24,8 +24,8 @@ const catalog = {
   products: [
     product("alpha"),
     product("bravo"),
-    product("charlie"),
-    product("delta"),
+    { ...product("charlie"), features: ["First", "Second"] },
+    { ...product("delta"), features: ["Second", "First"] },
     product("soon", true),
   ],
 };
@@ -162,4 +162,14 @@ it("hides identical unknown fields when the differences filter is active", () =>
   );
   expect(screen.getAllByRole("row").length).toBeLessThan(initial);
   expect(screen.getByText("Feature of alpha")).toBeInTheDocument();
+});
+
+it("ignores list ordering in differences while preserving the original display", () => {
+  fixture.search = { ids: "charlie,delta" };
+  render(<ComparePage />);
+  expect(screen.getAllByText("First")).toHaveLength(2);
+  act(() =>
+    screen.getByRole("checkbox", { name: /differences|الفروق/i }).click(),
+  );
+  expect(screen.queryByText("First")).not.toBeInTheDocument();
 });
