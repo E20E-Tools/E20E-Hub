@@ -11,6 +11,7 @@ import {
   type ProductRow,
   type SettingsRow,
 } from "./catalog";
+import { z } from "zod";
 import {
   customizationPaths,
   normalizeThemeCustomizations,
@@ -80,17 +81,19 @@ export async function resolveAsset(
   return data.signedUrl;
 }
 
+async function readCatalog(): Promise<Catalog> {
+  const cache = await import("./catalog-cache.server");
+  const hit = cache.cachedCatalog<Catalog>();
+  if (hit) return hit;
+  const generation = cache.catalogGeneration();
+  const { catalog, complete } = await buildCatalog();
+  // Only a complete read is kept; after any database error the next visitor read retries.
+  if (complete) cache.rememberCatalog(catalog, generation);
+  return catalog;
+}
+
 export const getCatalog = createServerFn({ method: "GET" }).handler(
-  async (): Promise<Catalog> => {
-    const cache = await import("./catalog-cache.server");
-    const hit = cache.cachedCatalog<Catalog>();
-    if (hit) return hit;
-    const generation = cache.catalogGeneration();
-    const { catalog, complete } = await buildCatalog();
-    // Only a complete read is kept; after any database error the next visitor read retries.
-    if (complete) cache.rememberCatalog(catalog, generation);
-    return catalog;
-  },
+  readCatalog,
 );
 
 async function buildCatalog(): Promise<{
@@ -132,32 +135,15 @@ async function buildCatalog(): Promise<{
       rows.map(async (row) => {
         const signed = await resolveAsset(client, row.image_url);
         const thumb = optimizedImage(signed, 640);
-        const product = {
+        return {
           ...mapProduct(row, optimizedImage(signed, 1080)),
           ...(thumb !== signed ? { imageThumb: thumb } : {}),
-        };
-        const shots = product.beneficiaryDetails?.screenshots ?? [];
-        if (!shots.length) return product;
-        // Library paths are signed like the product image. The saved path stays in `url`
-        // so the admin editor never stores an expiring link; pages show `src`.
-        const resolved = await Promise.all(
-          shots.map(async (shot) => ({
-            ...shot,
-            src: await resolveAsset(client, shot.url),
-          })),
-        );
-        return {
-          ...product,
-          beneficiaryDetails: {
-            ...product.beneficiaryDetails!,
-            screenshots: resolved,
-          },
         };
       }),
     );
 
     const complete = !productsResult.error && !settingsResult.error;
-    if (products.length === 0)
+    if (productsResult.error)
       return { catalog: { ...fallbackCatalog, settings }, complete };
     return { catalog: { products, settings }, complete };
   } catch {
@@ -171,3 +157,30 @@ export const catalogQueryOptions = queryOptions({
   // Default focus behaviour: a returning tab refetches only once the data is stale.
   staleTime: 60_000,
 });
+
+const getProductScreenshots = createServerFn({ method: "GET" })
+  .validator(z.string().min(1).max(150))
+  .handler(async ({ data: productId }) => {
+    const catalog = await readCatalog();
+    const shots = catalog.products.find((product) => product.id === productId)
+      ?.beneficiaryDetails?.screenshots;
+    if (!shots?.length) return [];
+    const client = publishableClient();
+    return Promise.all(
+      shots.map(async (shot) => ({
+        ...shot,
+        src: await resolveAsset(client, shot.url),
+      })),
+    );
+  });
+
+export const productScreenshotsQuery = (productId: string) =>
+  queryOptions({
+    queryKey: [
+      ...catalogQueryOptions.queryKey,
+      "product-screenshots",
+      productId,
+    ],
+    queryFn: () => getProductScreenshots({ data: productId }),
+    staleTime: 60_000,
+  });

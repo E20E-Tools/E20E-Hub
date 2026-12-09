@@ -888,7 +888,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
               aria-label={[
                 robot?.name,
                 product.name,
-                specialty ?? product.label,
+                product.label || specialty,
                 status,
               ]
                 .filter(Boolean)
@@ -910,7 +910,8 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
                   />
                   <span className="ld-robot-copy">
                     <strong dir="ltr">{robot.name}</strong>
-                    <small>{specialty}</small>
+                    <small dir="auto">{product.name}</small>
+                    <small>{product.label || specialty}</small>
                     <span className="ld-module-status">{status}</span>
                   </span>
                 </>

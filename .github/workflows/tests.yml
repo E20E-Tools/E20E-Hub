@@ -21,7 +21,7 @@ jobs:
   test:
     # Only in ea-hub-v2: the self-host fork (ea-hub-selfhost) has its own CI (ci.yml).
     if: github.repository == 'E20E-Tools/ea-hub-v2'
-    runs-on: [self-hosted, linux, e20e]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
       postgres:
@@ -65,3 +65,19 @@ jobs:
         env:
           TEST_DB: postgres://postgres:postgres@localhost:${{ job.services.postgres.ports['5432'] }}/eahub_test
         run: NEON_TEST_DATABASE_URL="$TEST_DB" node node_modules/vitest/vitest.mjs run
+
+      - name: Arabic mobile keyboard journey and request receipt
+        run: |
+          npx playwright-core install --with-deps chromium
+          bun run build:local
+          bun run start > visitor-test-server.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --silent --fail --location --max-time 3 http://127.0.0.1:4175/ >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --silent --fail --location --max-time 3 http://127.0.0.1:4175/ >/dev/null || { cat visitor-test-server.log; exit 1; }
+          node scripts/test-visitor-journey.mjs

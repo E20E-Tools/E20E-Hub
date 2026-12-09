@@ -1,3 +1,4 @@
+import { SITE_ORIGIN_META, siteOrigin } from "@/lib/seo";
 import warmGlassCss from "@/studio/warm-glass.css?url";
 import workspaceCss from "@/studio/workspace.css?url";
 import { directionBootstrap } from "@/studio/directions";
@@ -230,6 +231,7 @@ function RootShell({ children }: { children: ReactNode }) {
             dangerouslySetInnerHTML={{ __html: archyTourBootstrap }}
           />
         ) : null}
+        <meta name={SITE_ORIGIN_META} content={siteOrigin()} />
         <HeadContent />
       </head>
       <body>

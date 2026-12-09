@@ -3,7 +3,8 @@ import { CatalogWorkbench } from "./catalog-workbench";
 import { BoardFrame } from "./board-frame";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowUpRight, Boxes, Compass, Map } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Boxes, Compass, Map } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import { useLanguage } from "@/lib/language";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
@@ -87,6 +88,14 @@ export function StudioHome() {
   return (
     <main className="s-home home-page">
       <h1 className="sr-only">{s.displayTitle || "E20E Tools"}</h1>
+      <div className="s-section flex items-center justify-center py-3">
+        <Button asChild>
+          <a href="#catalog">
+            {ar ? "استعرض الأدوات المتاحة" : "Browse available tools"}
+            <ArrowDown aria-hidden="true" />
+          </a>
+        </Button>
+      </div>
       <BoardFrame settings={s} products={products} />
       <CatalogWorkbench products={products} />
       <section className="s-service-band">
