@@ -688,6 +688,8 @@ jobs:
         run: |
           # 127.0.0.1, not the APP_URL host: images must load from any address the site is reached at.
           E2E_BASE_URL=http://127.0.0.1:8080 node selfhost/e2e/no-supabase.e2e.mjs
+          node scripts/test-visitor-journey.mjs http://localhost:8080
+          curl -fsS http://localhost:8080/robots.txt | grep -Fx 'Sitemap: http://localhost:8080/sitemap.xml'
           # Scheduled jobs and mail also run in the app: give them a moment, then read the DNS log.
           docker compose exec -T cron sh -c 'true' 2>/dev/null || true
           sleep 5

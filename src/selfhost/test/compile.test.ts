@@ -205,12 +205,20 @@ describe("self-host SQL compiler", () => {
       returning: false,
       filters: [
         { kind: "op", column: "meta", op: "eq", value: { a: 1 } },
-        { kind: "op", column: "id", op: "eq", value: "00000000-0000-0000-0000-000000000001" },
+        {
+          kind: "op",
+          column: "id",
+          op: "eq",
+          value: "00000000-0000-0000-0000-000000000001",
+        },
       ],
       order: [],
     });
     expect(c.text).toContain('"meta" = $1::text::jsonb');
-    expect(c.params).toEqual(['{"a":1}', "00000000-0000-0000-0000-000000000001"]);
+    expect(c.params).toEqual([
+      '{"a":1}',
+      "00000000-0000-0000-0000-000000000001",
+    ]);
     expect(encodeValue(true, "boolean")).toBe("true");
   });
 });

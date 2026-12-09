@@ -16,6 +16,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     execArgv: nodeWebStorageOff,
+    // CI runs on self-hosted runners that share one machine with other jobs. With one
+    // worker per core, a busy machine made dozens of tests miss the 5 s default and fail
+    // although they pass alone. In CI, use two workers and allow 15 s per test.
+    ...(process.env["CI"] ? { maxWorkers: 2, testTimeout: 15_000 } : {}),
     // Starting jsdom costs a few seconds per file, far more than most tests take. Component
     // tests (.tsx) get jsdom; logic tests (.ts) run in Node, and a .ts test that needs the
     // DOM says so with a `// @vitest-environment jsdom` comment on its first line.

@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { historyKey, sessionKey } from "@/lib/assistant-storage";
 
 type User = { id: string; email: string; email_confirmed_at: string };
@@ -155,9 +155,14 @@ const emit = (u: User | null) =>
       listener(u ? "SIGNED_IN" : "SIGNED_OUT", u ? { user: u } : null);
   });
 
+let AssistantChat: typeof import("@/components/assistant-chat").AssistantChat;
+
+beforeAll(async () => {
+  ({ AssistantChat } = await import("@/components/assistant-chat"));
+}, 90_000);
+
 async function mount(initial: Promise<{ data: { user: User | null } }>) {
   auth.getUser.mockReturnValue(initial);
-  const { AssistantChat } = await import("@/components/assistant-chat");
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <AssistantChat />
@@ -189,7 +194,6 @@ const reply = (summary: string) => ({
   reply: { summary, picks: [] },
 });
 
-// The first test loads the whole chat module graph; on a cold cache that alone can pass 5s.
 vi.setConfig({ testTimeout: 20_000 });
 
 beforeEach(() => {

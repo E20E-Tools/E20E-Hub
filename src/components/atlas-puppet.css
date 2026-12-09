@@ -23,8 +23,13 @@
   color: #332819;
   background: #e9c87b;
 }
-.atlas-object svg { width: 74%; height: 74%; }
-[data-gesture="Eat"] .atlas-object { background: #e68765; }
+.atlas-object svg {
+  width: 74%;
+  height: 74%;
+}
+[data-gesture="Eat"] .atlas-object {
+  background: #e68765;
+}
 .atlas-actions {
   position: absolute;
   bottom: 100%;
@@ -55,18 +60,51 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .archy-dock:not([data-atlas-paused]) .atlas-portrait {
-    animation: archy-portrait-pose var(--tempo, 1.7s) ease-in-out infinite alternate;
+    animation: archy-portrait-pose var(--tempo, 1.7s) ease-in-out infinite
+      alternate;
   }
-  [data-gesture="Wave"] { --lean: -7deg; --rise: -2%; --tempo: .5s; }
-  [data-gesture="Think"], [data-gesture="Phone"] { --lean: 7deg; }
-  [data-gesture="Read"] { --lean: -4deg; --rise: 2%; }
-  [data-gesture="Sleep"] { --lean: -10deg; --rise: 4%; --tempo: 2.3s; }
-  [data-gesture="Eat"] { --lean: 4deg; --tempo: .5s; }
-  [data-gesture="Laugh"] { --lean: 4deg; --rise: 3%; --tempo: .23s; }
-  [data-gesture="Hop"] { --rise: -12%; --tempo: .46s; }
-  [data-gesture="Exercise"] { --rise: 6%; --lean: -3deg; --tempo: .41s; }
+  [data-gesture="Wave"] {
+    --lean: -7deg;
+    --rise: -2%;
+    --tempo: 0.5s;
+  }
+  [data-gesture="Think"],
+  [data-gesture="Phone"] {
+    --lean: 7deg;
+  }
+  [data-gesture="Read"] {
+    --lean: -4deg;
+    --rise: 2%;
+  }
+  [data-gesture="Sleep"] {
+    --lean: -10deg;
+    --rise: 4%;
+    --tempo: 2.3s;
+  }
+  [data-gesture="Eat"] {
+    --lean: 4deg;
+    --tempo: 0.5s;
+  }
+  [data-gesture="Laugh"] {
+    --lean: 4deg;
+    --rise: 3%;
+    --tempo: 0.23s;
+  }
+  [data-gesture="Hop"] {
+    --rise: -12%;
+    --tempo: 0.46s;
+  }
+  [data-gesture="Exercise"] {
+    --rise: 6%;
+    --lean: -3deg;
+    --tempo: 0.41s;
+  }
 }
 @keyframes archy-portrait-pose {
-  from { transform: translateY(0) rotate(0); }
-  to { transform: translateY(var(--rise, -1%)) rotate(var(--lean, 1deg)); }
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(var(--rise, -1%)) rotate(var(--lean, 1deg));
+  }
 }

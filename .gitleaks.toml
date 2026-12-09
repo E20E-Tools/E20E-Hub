@@ -1,0 +1,13 @@
+title = "EA-Hub gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test values and a browser storage key name, not secrets (reviewed 2026-12-09)."
+paths = [
+  '''src/lib/site-visits\.shared\.ts''',
+  '''src/test/beneficiary-postgres\.py''',
+  '''src/test/journey-server\.test\.ts''',
+  '''src/selfhost/test/neon-adapter\.integration\.test\.ts''',
+]

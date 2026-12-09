@@ -5,7 +5,10 @@ export function setupCode(root?: string): string;
 export function databaseUrl(options?: { admin?: boolean }): string;
 export function hostOf(url: string): string;
 export function hashPassword(password: string): Promise<string>;
-export function passwordMatches(password: string, stored: string | null | undefined): Promise<boolean>;
+export function passwordMatches(
+  password: string,
+  stored: string | null | undefined,
+): Promise<boolean>;
 export function validEmail(email: string): boolean;
 export function ensureAdmin(
   sql: Sql,

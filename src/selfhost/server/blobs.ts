@@ -129,21 +129,31 @@ export function s3Store(settings: S3Settings & { prefix: string }): BlobStore {
  */
 export function contentPackageDir(): string {
   return path.resolve(
-    process.env["CONTENT_DIR"]?.trim() || path.join(process.cwd(), "selfhost/content"),
+    process.env["CONTENT_DIR"]?.trim() ||
+      path.join(process.cwd(), "selfhost/content"),
     "files",
   );
 }
 
-export function withContentPackage(inner: BlobStore, root = contentPackageDir()): BlobStore {
+export function withContentPackage(
+  inner: BlobStore,
+  root = contentPackageDir(),
+): BlobStore {
   const packaged = (bucket: string, key: string): string | null => {
     const parts = [bucket, ...key.split("/")];
-    if (parts.some((p) => !p || p === "." || p === ".." || p.includes("\\") || p.includes("\0")))
+    if (
+      parts.some(
+        (p) =>
+          !p || p === "." || p === ".." || p.includes("\\") || p.includes("\0"),
+      )
+    )
       return null;
     const full = path.resolve(root, ...parts);
     return full.startsWith(root + path.sep) ? full : null;
   };
   return {
-    put: (bucket, key, data, contentType) => inner.put(bucket, key, data, contentType),
+    put: (bucket, key, data, contentType) =>
+      inner.put(bucket, key, data, contentType),
     remove: (bucket, key) => inner.remove(bucket, key),
     async get(bucket, key) {
       const own = await inner.get(bucket, key);
@@ -156,10 +166,15 @@ export function withContentPackage(inner: BlobStore, root = contentPackageDir())
       if (own) return own;
       const file = packaged(bucket, key);
       if (!file) return null;
-      const size = await stat(file).then((s) => (s.isFile() ? s.size : -1), () => -1);
+      const size = await stat(file).then(
+        (s) => (s.isFile() ? s.size : -1),
+        () => -1,
+      );
       if (size < 0) return null;
       return {
-        body: Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>,
+        body: Readable.toWeb(
+          createReadStream(file),
+        ) as ReadableStream<Uint8Array>,
         size,
       };
     },

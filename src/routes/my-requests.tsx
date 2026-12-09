@@ -410,7 +410,7 @@ function MyRequestsPage() {
                                 request.status_updated_at ?? request.created_at,
                                 ...replies.map((r) => r.created_at),
                               ]
-                                .sort()
+                                .sort((a, b) => a.localeCompare(b))
                                 .at(-1) ?? request.created_at,
                             )}
                           </dd>
