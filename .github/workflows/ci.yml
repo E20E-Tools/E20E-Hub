@@ -2096,10 +2096,12 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'
           docker compose exec -T db psql -U postgres -d eahub -c "create table public.ci_marker (v text); insert into public.ci_marker values ('kept');"
+          docker compose exec -T backup sh -c 'echo before-upgrade-upload > /data/storage/upgrade-ci.txt'
       - name: This commit's image, as v99.0.0 (local only)
         run: |
           docker build --build-arg WITH_LOCAL_MODEL=0 -t ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0 .
       - name: ./update.sh --check, then the update
+        id: upgrade
         working-directory: /tmp/inst
         run: |
           # An installation of a release without update.sh runs a downloaded copy (EA_HUB_DIR).
@@ -2125,7 +2127,30 @@ jobs:
           test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select v from public.ci_marker')" = kept
           b=$(sed -n 's#.*backup: \./backups/\([^ ]*\).*#\1#p; s#.*backup from before the update: \./backups/##p' update.txt | tail -1)
           test -n "$b" && test -f "backups/$b/database.dump"
+          test -s "backups/$b/storage.tar.gz"
+          test "$(docker compose exec -T backup cat /data/storage/upgrade-ci.txt)" = before-upgrade-upload
+          echo "snapshot=$b" >> "$GITHUB_OUTPUT"
+          echo "Verified pre-upgrade backup $b and preserved database row and upload"
           ./update.sh --yes | grep -q 'already up to date'
+      - name: Restore the pre-upgrade database and upload, then restart the new release
+        working-directory: /tmp/inst
+        env:
+          SNAPSHOT: ${{ steps.upgrade.outputs.snapshot }}
+        run: |
+          q() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -qtA -U postgres -d eahub -c "$1"; }
+          q "update public.ci_marker set v = 'changed-after-upgrade'"
+          docker compose exec -T backup sh -c 'echo changed-after-upgrade-upload > /data/storage/upgrade-ci.txt'
+          test "$(q 'select v from public.ci_marker')" = changed-after-upgrade
+          test "$(docker compose exec -T backup cat /data/storage/upgrade-ci.txt)" = changed-after-upgrade-upload
+          docker compose stop app cron
+          docker compose exec -T backup sh /backup/backup.sh restore "$SNAPSHOT"
+          test "$(q 'select v from public.ci_marker')" = kept
+          test "$(docker compose exec -T backup cat /data/storage/upgrade-ci.txt)" = before-upgrade-upload
+          docker compose start app cron
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/healthz && break; sleep 5; done
+          curl -fsS http://localhost:8080/healthz | grep '"ok":true'
+          test "$(git describe --tags --exact-match)" = v99.0.0
+          echo "Restored pre-upgrade snapshot $SNAPSHOT and verified original data on the upgraded app"
       - name: '"Update now" in the admin panel: the server''s update agent'
         working-directory: /tmp/inst
         run: |
