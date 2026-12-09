@@ -76,7 +76,9 @@ export function signRequest(
     ),
   };
   if (s.sessionToken) headers["x-amz-security-token"] = s.sessionToken;
-  const names = Object.keys(headers).sort();
+  const names = Object.keys(headers).sort((a, b) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  ); // byte order, as SigV4 requires
   const canonicalHeaders = names.map((n) => `${n}:${headers[n]}\n`).join("");
   const signedHeaders = names.join(";");
   const query = [...url.searchParams.entries()]
