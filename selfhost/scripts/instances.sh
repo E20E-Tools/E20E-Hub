@@ -95,7 +95,9 @@ lock() { # one change at a time
   [ "$LOCKED" = 1 ] && return 0
   if command -v flock >/dev/null 2>&1; then
     exec 9>"$DIR/.lock"
-    flock -n 9 || die "another instances.sh command is running: wait for it to finish"
+    # Wait a little: the command that ran just before may still be closing, and a scheduled update
+    # or the panel can hold the lock for a moment. Fail only when it stays busy.
+    flock -w 30 9 || die "another instances.sh command is running: wait for it to finish"
   fi
   LOCKED=1
 }
