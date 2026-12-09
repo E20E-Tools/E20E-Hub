@@ -1911,6 +1911,7 @@ ea-hub-db-1        db        Up 2 minutes (healthy)
 </tbody>
 </table>
 <p>Backups are written to <code>./backups</code> every day at <code>BACKUP_HOUR_UTC</code> (01:00 by default) and kept for <code>BACKUP_KEEP_DAYS</code> (14). <strong>Copy that folder and your <code>.env</code> off the machine regularly.</strong></p>
+<p>Manual, scheduled and admin-panel updates require a running backup service and a successful pre-update backup. If the service is stopped, start it with <code>docker compose up -d backup</code> and retry. The Linux update agent needs <code>flock</code> from util-linux. After a failed release, the script restarts the previous version only if it can confirm that the migration history is unchanged. If it reports that database recovery is required, use the named backup and the <a href="../backup/">restore instructions for another version</a> before starting the previous release.</p>
 <h3 id="in-the-admin-panel-settings-application-health">In the admin panel (Settings → Application health)<a class="headerlink" href="#in-the-admin-panel-settings-application-health" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Address and HTTPS warning:</strong> shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.</li>
