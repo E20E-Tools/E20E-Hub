@@ -33,18 +33,11 @@ type Notify = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function ContactSettings({
-  catalog,
-  mode = "public",
-}: {
-  catalog: Catalog;
-  mode?: "public" | "notifications";
-}) {
+export function ContactSettings({ catalog }: { catalog: Catalog }) {
   const { t, date } = useAdminCopy();
   const queryClient = useQueryClient();
   const info = useDraft<ContactInfo>({ ...catalog.settings.contactInfo });
   const settings = useQuery({
-    enabled: mode === "notifications",
     queryKey: ["admin", "contact-settings"],
     queryFn: () => getContactSettings(),
   });
@@ -109,56 +102,58 @@ export function ContactSettings({
 
   return (
     <div className="grid gap-5">
-      {mode === "public" && (
-        <Card title={t("publicContact")} description={t("publicContactDesc")}>
-          <SettingRow
-            label={t("email")}
-            htmlFor="c-email"
-            error={errors["email"]}
-          >
-            <Input
-              id="c-email"
-              type="email"
-              dir="ltr"
-              value={c.email}
-              onChange={(e) => setInfo({ email: e.target.value })}
-            />
-          </SettingRow>
-          <SettingRow label={t("phone")} htmlFor="c-phone">
-            <Input
-              id="c-phone"
-              dir="ltr"
-              value={c.phone}
-              onChange={(e) => setInfo({ phone: e.target.value })}
-            />
-          </SettingRow>
-          <SettingRow
-            label={t("website")}
-            htmlFor="c-web"
-            error={errors["website"]}
-          >
-            <Input
-              id="c-web"
-              dir="ltr"
-              placeholder="https://hub.e20e.tools"
-              value={c.website}
-              onChange={(e) => setInfo({ website: e.target.value })}
-            />
-          </SettingRow>
-          <div className="pt-4">
-            <BilingualField
-              label={t("address")}
-              ar={c.addressAr}
-              en={c.addressEn}
-              multiline
-              rows={2}
-              onChange={(v) => setInfo({ addressAr: v.ar, addressEn: v.en })}
-            />
-          </div>
-        </Card>
-      )}
+      <Card title={t("publicContact")} description={t("publicContactDesc")}>
+        <SettingRow
+          label={t("email")}
+          htmlFor="c-email"
+          error={errors["email"]}
+        >
+          <Input
+            id="c-email"
+            type="email"
+            dir="ltr"
+            value={c.email}
+            onChange={(e) => setInfo({ email: e.target.value })}
+          />
+        </SettingRow>
+        <SettingRow label={t("phone")} htmlFor="c-phone">
+          <Input
+            id="c-phone"
+            dir="ltr"
+            value={c.phone}
+            onChange={(e) => setInfo({ phone: e.target.value })}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("website")}
+          htmlFor="c-web"
+          error={errors["website"]}
+        >
+          <Input
+            id="c-web"
+            dir="ltr"
+            placeholder="https://hub.e20e.tools"
+            value={c.website}
+            onChange={(e) => setInfo({ website: e.target.value })}
+          />
+        </SettingRow>
+        <div className="pt-4">
+          <BilingualField
+            label={t("address")}
+            ar={c.addressAr}
+            en={c.addressEn}
+            multiline
+            rows={2}
+            onChange={(v) => setInfo({ addressAr: v.ar, addressEn: v.en })}
+          />
+        </div>
+      </Card>
 
-      {mode === "notifications" && (
+      <section
+        id="settings-notifications"
+        aria-label={t("notifications")}
+        tabIndex={-1}
+      >
         <Card title={t("notifications")} description={t("notificationsDesc")}>
           {settings.isPending ? <LoadingBlock rows={2} /> : null}
           {settings.isError ? (
@@ -227,7 +222,7 @@ export function ContactSettings({
             </>
           ) : null}
         </Card>
-      )}
+      </section>
       <SaveBar
         dirty={info.dirty || notify.dirty}
         busy={busy}

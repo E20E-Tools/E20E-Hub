@@ -13,12 +13,26 @@ describe("admin sections", () => {
     expect([...tabs].sort()).toEqual(
       ADMIN_SECTION_TABS.settings.filter((tab) => tab !== "overview").sort(),
     );
-    expect(new Set(tabs).size).toBe(18);
+    expect(new Set(tabs).size).toBe(tabs.length);
     for (const tab of tabs)
       expect(resolveAdminLocation("settings", tab)).toEqual({
         section: "settings",
         tab,
       });
+  });
+  it("routes retired settings tabs to their combined editors", () => {
+    expect(resolveAdminLocation("settings", "notifications")).toEqual({
+      section: "settings",
+      tab: "contact",
+    });
+    expect(resolveAdminLocation("settings", "status")).toEqual({
+      section: "settings",
+      tab: "features",
+    });
+    expect(resolveAdminLocation("feature-status")).toEqual({
+      section: "settings",
+      tab: "features",
+    });
   });
   it("includes the unified customer workspace", () => {
     expect(ADMIN_SECTIONS.map((s) => s.id)).toEqual([
