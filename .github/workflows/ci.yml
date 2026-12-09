@@ -34,6 +34,8 @@ jobs:
           fetch-depth: 0
       - name: No job of this public repository waits for our own server
         run: node selfhost/scripts/check-public-runners.mjs
+      - name: Test release tag subject without publishing
+        run: bash selfhost/ci/test-release-subject.sh
       - id: files
         env:
           BASE_REF: ${{ github.base_ref }}

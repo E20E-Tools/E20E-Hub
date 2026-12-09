@@ -98,11 +98,11 @@ jobs:
           token: ${{ secrets.UPSTREAM_TOKEN }}
       - name: Tag the release
         env:
-          TITLE: ${{ github.event.head_commit.message }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           v=$(awk '/^version:/{print $2}' deploy/helm/ea-hub/Chart.yaml)
           # The merged pull request's title must name the version these files carry.
-          case "$TITLE" in "Release v$v"|"Release v$v "*) ;; *) echo "::error::'$TITLE' does not name v$v"; exit 1 ;; esac
+          bash selfhost/ci/validate-release-subject.sh "$v" "$COMMIT_MESSAGE"
           if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then echo "v$v exists already"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
