@@ -6,10 +6,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { shareImageMeta } from "@/lib/share";
 import { ArrowUpLeft, Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  catalogQueryOptions,
-  productScreenshotsQuery,
-} from "@/lib/catalog.functions";
+import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { localizedProduct } from "@/lib/catalog";
 import { useLanguage } from "@/lib/language";
 import { fill, dictionaries } from "@/lib/copy";
@@ -79,19 +76,8 @@ export const Route = createFileRoute("/product/$productId")({
       (item) => item.id === params.productId,
     );
     if (!product) throw notFound();
-    const details = product.beneficiaryDetails;
     return {
-      product: details?.screenshots.length
-        ? {
-            ...product,
-            beneficiaryDetails: {
-              ...details,
-              screenshots: await context.queryClient
-                .ensureQueryData(productScreenshotsQuery(product.id))
-                .catch(() => []),
-            },
-          }
-        : product,
+      product,
       others: catalog.products.filter((item) => item.id !== product.id),
       salesEmail: catalog.settings.contactInfo.email,
       layout:

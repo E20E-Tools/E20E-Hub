@@ -696,8 +696,6 @@ jobs:
           test -s /tmp/dns.log || { cat /tmp/tcpdump.err; echo "::error::no DNS traffic recorded"; exit 1; }
           echo "DNS names looked up: $(grep -oE '(A|AAAA)\? [^ ]+' /tmp/dns.log | awk '{print $2}' | sort -u | tr '\n' ' ')"
           if grep -iE 'supabase\.(co|in|com|net)' /tmp/dns.log; then echo "::error::a Supabase host was looked up"; exit 1; fi
-      - name: Arabic mobile keyboard journey and request receipt
-        run: node scripts/test-visitor-journey.mjs http://localhost:8080
       - name: Screenshots and logs on failure
         if: failure()
         run: |

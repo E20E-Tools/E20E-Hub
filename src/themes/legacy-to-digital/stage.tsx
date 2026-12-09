@@ -910,8 +910,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
                   />
                   <span className="ld-robot-copy">
                     <strong dir="ltr">{robot.name}</strong>
-                    <small dir="auto">{product.name}</small>
-                    <small>{product.label || specialty}</small>
+                    <small>{specialty}</small>
                     <span className="ld-module-status">{status}</span>
                   </span>
                 </>

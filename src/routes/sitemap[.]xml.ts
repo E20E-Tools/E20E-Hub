@@ -11,7 +11,6 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         let paths: string[];
-        let cacheControl = "public, max-age=3600";
         try {
           const { publishableClient } = await import("@/lib/catalog.functions");
           const client = publishableClient();
@@ -39,9 +38,10 @@ export const Route = createFileRoute("/sitemap.xml")({
             products: products.data ?? [],
           });
         } catch {
-          // Feature flags and navigation exclusions are unavailable.
-          paths = SITEMAP_STATIC_PATHS.filter((p) => p === "/");
-          cacheControl = "no-store";
+          // Without settings the exclusions cannot be known: list only always-on pages.
+          paths = SITEMAP_STATIC_PATHS.filter((p) =>
+            ["/", "/discover", "/compare", "/request"].includes(p),
+          );
         }
         const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
           .map((p) => `  <url><loc>${escapeXml(pageUrl(p))}</loc></url>`)
@@ -49,7 +49,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(body, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": cacheControl,
+            "Cache-Control": "public, max-age=3600",
           },
         });
       },

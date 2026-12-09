@@ -234,16 +234,7 @@ function ComparePage() {
   const visibleRows = rows.filter(
     (row) =>
       !differences ||
-      new Set(
-        products.map((product) => {
-          const value = row.data(product);
-          return JSON.stringify(
-            Array.isArray(value)
-              ? [...new Set(value.map((item) => item.trim()))].sort()
-              : value.trim(),
-          );
-        }),
-      ).size > 1,
+      new Set(products.map((p) => JSON.stringify(row.data(p)))).size > 1,
   );
   return (
     <main className="bx-page ea-workspace ea-compare" dir={dir}>
