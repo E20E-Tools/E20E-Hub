@@ -264,6 +264,17 @@ export function Backups({
               "A daily automatic copy of the database and uploaded files. Download one and keep it off the server.",
             )}
           </p>
+          <p className="mt-2 text-sm">
+            {t("آخر اختبار استعادة ناجح", "Last successful restore test")}
+            {" · "}
+            {backups
+              .filter((backup) => backup.verifyOk)
+              .map((backup) => backup.verifiedAt ?? "")
+              .filter(Boolean)
+              .sort()
+              .at(-1) ??
+              t("لا توجد نتيجة ناجحة مسجلة", "No successful result recorded")}
+          </p>
           <ul className="mt-2 divide-y rounded-md border text-sm">
             {backups.map((b) => (
               <li

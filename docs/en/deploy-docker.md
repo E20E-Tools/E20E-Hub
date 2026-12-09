@@ -182,6 +182,8 @@ Limits to know:
 
 Backups are written to `./backups` every day at `BACKUP_HOUR_UTC` (01:00 by default) and kept for `BACKUP_KEEP_DAYS` (14). **Copy that folder and your `.env` off the machine regularly.**
 
+Manual, scheduled and admin-panel updates require a running backup service and a successful pre-update backup. If the service is stopped, start it with `docker compose up -d backup` and retry. The Linux update agent needs `flock` from util-linux. After a failed release, the script restarts the previous version only if it can confirm that the migration history is unchanged. If it reports that database recovery is required, use the named backup and the [restore instructions for another version](backup.md) before starting the previous release.
+
 ### In the admin panel (Settings → Application health)
 
 - **Address and HTTPS warning:** shown when the site is opened at another address than the configured one, or runs without HTTPS, with the command that fixes it.

@@ -151,8 +151,21 @@ describe("database changes", () => {
 });
 
 describe("site files", () => {
-  it("hides admin, my-requests and reset-password from all crawlers", () => {
-    const robots = readFileSync("public/robots.txt", "utf8");
+  it("hides private routes and advertises the configured sitemap", async () => {
+    const { pageUrl, robotsText } = await import("../lib/seo");
+    const previous = process.env["APP_URL"];
+    process.env["APP_URL"] = "https://hub.example.test:8443";
+    let robots: string;
+    try {
+      expect(pageUrl("/about")).toBe("https://hub.example.test:8443/about");
+      robots = robotsText();
+    } finally {
+      if (previous === undefined) delete process.env["APP_URL"];
+      else process.env["APP_URL"] = previous;
+    }
+    expect(robots).toContain(
+      "Sitemap: https://hub.example.test:8443/sitemap.xml",
+    );
     const star = robots.slice(robots.indexOf("User-agent: *"));
     for (const path of ["/admin", "/my-requests", "/reset-password"])
       expect(star).toContain(`Disallow: ${path}\n`);

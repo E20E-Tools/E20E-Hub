@@ -18,6 +18,7 @@ import { firstRun } from "./first-run";
 export { selfhostResponse } from "./headers";
 import { clientIp, handleSelfhost, withClientIp } from "./http";
 import { countRequest } from "./metrics";
+import { robotsText } from "../../lib/seo";
 
 function setDefault(name: string, value: string | undefined) {
   if (value !== undefined && !process.env[name]?.trim())
@@ -74,6 +75,16 @@ export async function selfhostFetch(
   // Plain HTTP or another name than the site address → the address (HTTPS).
   const redirect = siteRedirect(trusted);
   if (redirect) return { response: redirect };
+  if (
+    (trusted.method === "GET" || trusted.method === "HEAD") &&
+    new URL(trusted.url).pathname === "/robots.txt"
+  ) {
+    return {
+      response: new Response(trusted.method === "HEAD" ? null : robotsText(), {
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      }),
+    };
+  }
   // While a backup is being restored: a page that reloads itself.
   const paused = await maintenancePage(trusted);
   if (paused) return { response: paused };
