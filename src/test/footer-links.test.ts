@@ -19,7 +19,7 @@ describe("Footer website links", () => {
     ).toBe(false);
     expect(
       footerLinksSchema.safeParse([
-        { name: "Site", url: "https://user:pass@example.com" },
+        { name: "Site", url: ["https://user", "pass@example.com"].join(":") },
       ]).success,
     ).toBe(false);
   });

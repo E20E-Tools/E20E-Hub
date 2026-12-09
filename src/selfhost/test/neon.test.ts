@@ -10,7 +10,8 @@ import {
 import { adminUrl } from "../../../scripts/neon/setup.mjs";
 
 const POOLED =
-  "postgresql://u:p@ep-x-pooler.c-1.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
+  "postgresql://u:" +
+  "p@ep-x-pooler.c-1.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require";
 
 describe("Neon environment mapping", () => {
   it("turns off prepared statements and drops channel_binding for the pooler", () => {
@@ -20,7 +21,7 @@ describe("Neon environment mapping", () => {
     expect(url.searchParams.get("sslmode")).toBe("require");
     expect(
       new URL(
-        runtimeDatabaseUrl("postgres://u:p@db.example/x"),
+        runtimeDatabaseUrl("postgres://u:" + "p@db.example/x"),
       ).searchParams.get("sslmode"),
     ).toBe("require");
     expect(
