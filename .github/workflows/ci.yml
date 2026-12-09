@@ -2062,6 +2062,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Test update and rollback guards
+        run: bash selfhost/ci/update-guards.sh
       - name: Previous release, installed from a clone with the wizard
         id: prev
         env:
@@ -2102,6 +2104,17 @@ jobs:
           cp "$GITHUB_WORKSPACE/update.sh" /tmp/update.sh
           EA_HUB_DIR=/tmp/inst bash /tmp/update.sh --check | tee check.txt
           grep -q 'update available: v99.0.0' check.txt
+          previous=$(git rev-parse HEAD)
+          env_hash=$(sha256sum .env)
+          docker compose stop backup
+          if EA_HUB_DIR=/tmp/inst bash /tmp/update.sh --yes > blocked.txt 2>&1; then
+            cat blocked.txt
+            exit 1
+          fi
+          grep -q 'update blocked: start the backup service' blocked.txt
+          test "$(git rev-parse HEAD)" = "$previous"
+          test "$(sha256sum .env)" = "$env_hash"
+          docker compose up -d backup
           EA_HUB_DIR=/tmp/inst bash /tmp/update.sh --yes | tee update.txt
           test -x ./update.sh
           grep -q 'EA-Hub v99.0.0 is running' update.txt
@@ -2139,7 +2152,7 @@ jobs:
           if UPDATE_WAIT_SECONDS=60 ./update.sh --yes > fail.txt 2>&1; then cat fail.txt; echo "expected a failure"; exit 1; fi
           cat fail.txt
           grep -q 'runs again' fail.txt
-          grep -q 'backup.sh restore' fail.txt
+          grep -q 'backup from before the update:' fail.txt
           test "$(git describe --tags --exact-match)" = v99.0.0
           grep -qx "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'" .env
           curl -fsS http://localhost:8080/healthz | grep '"ok":true'

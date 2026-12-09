@@ -12,8 +12,9 @@
 #   EA_HUB_DIR=/opt/ea-hub bash update.sh   a copy of this script, for an installation without it
 #
 # Steps: backup now → check out the release → app image of that release → restart → wait until
-# the site is healthy. If it does not become healthy, the previous files and image are started
-# again and the backup taken before the update is named (see "Rollback" in docs/en/deploy-docker.md).
+# the site is healthy. If it does not become healthy, the previous files and image are restored.
+# The previous app starts only when the migration history is unchanged. Otherwise the operator
+# uses the named pre-update backup to recover the database before starting it again.
 # Your .env, uploaded files and backups are not touched.
 # Only one update runs at a time (a lock in .git), whether by hand, scheduled or from the panel.
 #
@@ -84,8 +85,8 @@ CRON
 # The update a panel request starts runs in a child process, which inherits it.
 take_lock() {
   [ -n "${EA_HUB_UPDATE_LOCKED:-}" ] && return 0
-  command -v flock >/dev/null 2>&1 || return 0
-  { exec 9>>.git/ea-hub-update.lock; } 2>/dev/null || return 0
+  command -v flock >/dev/null 2>&1 || die "flock is required to run updates (install util-linux)"
+  { exec 9>>.git/ea-hub-update.lock; } 2>/dev/null || die "cannot open the update lock"
   flock -n 9 || return 1
   export EA_HUB_UPDATE_LOCKED=1
 }
@@ -130,6 +131,11 @@ ops_sql() { # ops_sql "SQL with :'id' :'v1' :'v2'" [id] [v1] [v2]   (values as p
   db=$(env_get POSTGRES_DB)
   printf '%s\n' "$1" | docker compose exec -T db psql -qAt -v ON_ERROR_STOP=1 -U postgres -d "${db:-eahub}" \
     -v id="${2:-}" -v v1="${3:-}" -v v2="${4:-}" 2>/dev/null
+}
+
+schema_state() {
+  ops_sql "select md5(coalesce(string_agg(hash, ',' order by id), ''))
+    from drizzle.__drizzle_migrations"
 }
 
 # "Change database passwords" in the admin panel (kind 'db-password'): new random passwords for
@@ -233,15 +239,6 @@ main() {
     take_lock || die "another update is running (by hand, scheduled or from the admin panel)"
   fi
 
-  # Older guides had internal-name sites uncomment "tls internal" in the Caddyfile. The new
-  # Caddyfile reads TLS_ISSUER instead: carry the choice over and restore the file.
-  if ! git diff --quiet -- deploy/compose/Caddyfile 2>/dev/null &&
-     grep -qE '^[[:space:]]*tls internal' deploy/compose/Caddyfile; then
-    env_set TLS_ISSUER internal
-    git checkout -q -- deploy/compose/Caddyfile
-    info "Caddyfile: \"tls internal\" is now TLS_ISSUER=internal in .env"
-  fi
-
   bold "EA-Hub update"
   git fetch --tags -q origin || die "cannot reach the repository (offline? see selfhost/airgap/README.md)"
   local current target
@@ -261,7 +258,13 @@ main() {
   fi
   [ "$check" = 1 ] && { bold "update available: $target   (run ./update.sh)"; exit 0; }
 
-  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  local legacy_tls=0 changes
+  changes=$(git status --porcelain --untracked-files=no)
+  if [ "$changes" = " M deploy/compose/Caddyfile" ] &&
+     grep -qE '^[[:space:]]*tls internal' deploy/compose/Caddyfile; then
+    legacy_tls=1
+  fi
+  if [ -n "$changes" ] && [ "$legacy_tls" != 1 ]; then
     git status --short --untracked-files=no
     die "files of the installation were changed by hand (above). Keep a copy of them, then: git checkout -- . and run ./update.sh again"
   fi
@@ -272,23 +275,26 @@ main() {
   fi
 
   # 1. Backup (database + uploaded files) while the current version runs.
-  local backup=""
-  if docker compose ps backup --status running -q 2>/dev/null | grep -q .; then
-    info "backup…"
-    backup=$(docker compose exec -T backup sh /backup/backup.sh now | sed -n 's/.*saved \([^ ]*\).*/\1/p' | tail -n 1)
-    [ -n "$backup" ] || die "the backup failed: nothing was changed"
-    info "backup: $backup (./backups/$backup)"
-  else
-    warn "the backup service is not running: no backup taken (start it with: docker compose up -d backup)"
-    if [ "$yes" != 1 ]; then
-      local a
-      read -r -p "  Continue without a backup? [y/N] " a || true
-      case "${a:-n}" in [Yy]*) ;; *) info "cancelled"; exit 0 ;; esac
-    fi
+  local backup="" backup_output="" backup_container=""
+  backup_container=$(docker compose ps backup --status running -q) || die "cannot check the backup service"
+  [ -n "$backup_container" ] || die "update blocked: start the backup service with docker compose up -d backup"
+  info "backup…"
+  backup_output=$(docker compose exec -T backup sh /backup/backup.sh now) ||
+    die "update blocked: the backup command failed"
+  backup=$(printf '%s\n' "$backup_output" | sed -n 's/.*saved \([^ ]*\).*/\1/p' | tail -n 1)
+  [ -n "$backup" ] || die "update blocked: the backup command did not report a saved backup"
+  info "backup: $backup (./backups/$backup)"
+
+  if [ "$legacy_tls" = 1 ]; then
+    env_set TLS_ISSUER internal
+    git checkout -q -- deploy/compose/Caddyfile
+    info "Caddyfile: \"tls internal\" is now TLS_ISSUER=internal in .env"
   fi
 
   # 2. Files and image of the release.
-  local prev_ref prev_image image
+  local prev_ref prev_image image prev_schema
+  prev_schema=$(schema_state) || die "update blocked: cannot read the database migration history"
+  [ -n "$prev_schema" ] || die "update blocked: the database migration history is unavailable"
   prev_ref=$(git rev-parse HEAD)
   prev_image=$(env_get EA_HUB_IMAGE)
   image=$prev_image
@@ -329,19 +335,25 @@ main() {
   warn "EA-Hub $target did not become healthy. Last log lines:"
   docker compose logs --tail 40 migrate app 2>/dev/null || true
   warn "going back to $current…"
+  # Stop the failed release before checking whether its migrations committed.
+  # A database restore is a separate, explicit operation.
+  local current_schema=""
+  if docker compose stop app cron migrate; then
+    current_schema=$(schema_state) || current_schema=""
+  fi
   git checkout -q "$prev_ref"
   env_set EA_HUB_IMAGE "$prev_image"
+  if [ "$current_schema" != "$prev_schema" ]; then
+    warn "the database migration history changed or could not be verified"
+    warn "restore the pre-update backup $backup before starting $current (docs/en/backup.md)"
+    die "update to $target failed; database recovery is required"
+  fi
   if docker compose up -d --remove-orphans && wait_healthy "${UPDATE_WAIT_SECONDS:-300}"; then
     bold "the previous version ($current) runs again"
   else
     warn "the previous version does not start either"
   fi
-  if [ -n "$backup" ]; then
-    warn "If the database was already updated, restore the backup taken before the update:"
-    info "docker compose stop app cron"
-    info "docker compose exec backup sh /backup/backup.sh restore $backup"
-    info "docker compose start app cron"
-  fi
+  info "backup from before the update: ./backups/$backup"
   die "update to $target failed (logs: docker compose logs migrate app)"
 }
 
