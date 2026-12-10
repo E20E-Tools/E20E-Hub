@@ -13,7 +13,7 @@ import {
 import { sendMail } from "./mail";
 
 /**
- * Email + password accounts for EA-Hub, stored in auth.users of the app's own Postgres.
+ * Email + password accounts for E20E-Hub, stored in auth.users of the app's own Postgres.
  * Shapes (User, Session, error codes) follow what supabase-js returned, so the upstream UI
  * code keeps working unchanged.
  */
@@ -526,8 +526,8 @@ export async function sendRecovery(
   const sent = await sendMail({
     to: address,
     subject: "إعادة تعيين كلمة المرور — Reset your password",
-    text: `لإعادة تعيين كلمة مرور EA-Hub افتح الرابط التالي خلال ساعة:\n${link}\n\nTo reset your EA-Hub password, open this link within one hour:\n${link}\n\nإن لم تطلب ذلك فتجاهل الرسالة. If you did not ask for this, ignore this email.`,
-    html: `<div dir="rtl"><p>لإعادة تعيين كلمة مرور EA-Hub اضغط الرابط التالي خلال ساعة:</p><p><a href="${link}">إعادة تعيين كلمة المرور</a></p></div><div dir="ltr"><p>To reset your EA-Hub password, open this link within one hour:</p><p><a href="${link}">Reset password</a></p></div><p style="color:#666">إن لم تطلب ذلك فتجاهل الرسالة. If you did not ask for this, ignore this email.</p>`,
+    text: `لإعادة تعيين كلمة مرور E20E-Hub افتح الرابط التالي خلال ساعة:\n${link}\n\nTo reset your E20E-Hub password, open this link within one hour:\n${link}\n\nإن لم تطلب ذلك فتجاهل الرسالة. If you did not ask for this, ignore this email.`,
+    html: `<div dir="rtl"><p>لإعادة تعيين كلمة مرور E20E-Hub اضغط الرابط التالي خلال ساعة:</p><p><a href="${link}">إعادة تعيين كلمة المرور</a></p></div><div dir="ltr"><p>To reset your E20E-Hub password, open this link within one hour:</p><p><a href="${link}">Reset password</a></p></div><p style="color:#666">إن لم تطلب ذلك فتجاهل الرسالة. If you did not ask for this, ignore this email.</p>`,
   });
   if (!sent)
     console.warn(

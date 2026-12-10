@@ -1,7 +1,7 @@
 /**
  * Outgoing mail for the self-hosted build.
  *
- * Upstream EA-Hub sends mail through the Resend HTTP API (https://api.resend.com/emails).
+ * Upstream E20E-Hub sends mail through the Resend HTTP API (https://api.resend.com/emails).
  * When SMTP_HOST is set, `installResendBridge` routes those exact requests to your SMTP
  * server instead, so the upstream mail code works unchanged with any mail provider.
  */
@@ -27,9 +27,9 @@ function defaultFrom(): string {
     process.env["NOTIFY_FROM"]?.trim() ||
     process.env["NEWSLETTER_FROM"]?.trim() ||
     (process.env["SMTP_USER"]?.includes("@")
-      ? `EA-Hub <${process.env["SMTP_USER"]!.trim()}>`
+      ? `E20E-Hub <${process.env["SMTP_USER"]!.trim()}>`
       : "") ||
-    "EA-Hub <no-reply@localhost>"
+    "E20E-Hub <no-reply@localhost>"
   );
 }
 
@@ -87,10 +87,10 @@ export async function sendTestMail(to: string): Promise<void> {
   if (!smtpConfigured()) throw new Error("SMTP is not set");
   await sendSmtp({
     to,
-    subject: "EA-Hub: test e-mail / رسالة تجريبية",
+    subject: "E20E-Hub: test e-mail / رسالة تجريبية",
     text:
-      "This test message shows that EA-Hub can send e-mail.\n" +
-      "هذه رسالة تجريبية تؤكد أن EA-Hub يستطيع إرسال البريد.",
+      "This test message shows that E20E-Hub can send e-mail.\n" +
+      "هذه رسالة تجريبية تؤكد أن E20E-Hub يستطيع إرسال البريد.",
   });
 }
 

@@ -10,5 +10,5 @@ if not exist ".output\server\index.mjs" (
   call npm.cmd run build:local
   if errorlevel 1 exit /b 1
 )
-echo EA-Hub local preview: http://127.0.0.1:4175/
+echo E20E-Hub local preview: http://127.0.0.1:4175/
 call npm.cmd start

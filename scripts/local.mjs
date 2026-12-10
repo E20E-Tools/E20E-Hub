@@ -50,9 +50,12 @@ if (mode !== "build") {
   await new Promise((resolve, reject) => {
     lock.once("error", (error) =>
       reject(
-        new Error("EA-Hub is already running or its local lock port is busy.", {
-          cause: error,
-        }),
+        new Error(
+          "E20E-Hub is already running or its local lock port is busy.",
+          {
+            cause: error,
+          },
+        ),
       ),
     );
     lock.listen(54364, "127.0.0.1", resolve);

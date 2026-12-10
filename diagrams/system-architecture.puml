@@ -4,7 +4,7 @@ skinparam defaultFontName "Segoe UI"
 skinparam shadowing false
 LAYOUT_TOP_DOWN()
 
-title EA-Hub (www.e20e.tools) — containers and connections (Dec 2026, on Neon)
+title E20E-Hub (www.e20e.tools) — containers and connections (Dec 2026, on Neon)
 
 Person(visitor, "Visitor", "Browses tools, talks to Archy, sends requests, live chat")
 Person(admin, "Admin (2)", "Manages content, settings, chats, requests")
