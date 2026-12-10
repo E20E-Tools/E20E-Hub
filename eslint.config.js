@@ -11,7 +11,7 @@ export default tseslint.config(
       "dist",
       ".output",
       ".vinxi",
-      // Copied verbatim from E20E-Tools/ea-hub-selfhost (kept in its formatting for easy syncs).
+      // Copied verbatim from E20E-Tools/E20E-Hub (kept in its formatting for easy syncs).
       "selfhost/scripts/**",
       "src/selfhost/server/blobs.ts",
       "src/selfhost/test/compile.test.ts",

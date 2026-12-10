@@ -1392,7 +1392,7 @@ const ar = {
   act_affiliate_delete: "حذف توبع",
   act_testimonial_save: "حفظ شهادة عميل",
   act_testimonial_delete: "حذف شهادة عميل",
-  // The self-hosted server's own actions (ea-hub-selfhost, src/selfhost/server/audit.ts).
+  // The self-hosted server's own actions (E20E-Hub, src/selfhost/server/audit.ts).
   act_server_mail_and_keys: "تعديل البريد والمفاتيح",
   act_server_site_address: "تغيير عنوان الموقع",
   act_server_certificate_renew: "طلب شهادة HTTPS جديدة",
@@ -3073,7 +3073,7 @@ const en: Record<AdminCopyKey, string> = {
   act_affiliate_delete: "Deleted an affiliate",
   act_testimonial_save: "Saved a testimonial",
   act_testimonial_delete: "Deleted a testimonial",
-  // The self-hosted server's own actions (ea-hub-selfhost, src/selfhost/server/audit.ts).
+  // The self-hosted server's own actions (E20E-Hub, src/selfhost/server/audit.ts).
   act_server_mail_and_keys: "Changed mail and keys",
   act_server_site_address: "Changed the site address",
   act_server_certificate_renew: "Requested a new HTTPS certificate",

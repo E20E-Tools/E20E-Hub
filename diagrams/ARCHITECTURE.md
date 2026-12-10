@@ -1,6 +1,6 @@
 # E20E-Hub architecture (www.e20e.tools)
 
-State on 2026-12-03, after the move from Supabase to Neon. Sources: the code on `main` (9e1abc4 and later), the Vercel project `ea-hub-v2`, and the live Neon catalog (`pg_constraint`, `pg_attribute`).
+State on 2026-12-03, after the move from Supabase to Neon. Sources: the code on `main` (9e1abc4 and later), the Vercel project `e20e-hub-main`, and the live Neon catalog (`pg_constraint`, `pg_attribute`).
 
 ## 🧭 Files in this folder
 
@@ -31,7 +31,7 @@ flowchart TB
     visitor["👤 Visitor"]
     admin["🔐 Admin (2)"]
 
-    subgraph vercel["Vercel project ea-hub-v2 (functions in iad1)"]
+    subgraph vercel["Vercel project e20e-hub-main (functions in iad1)"]
         web["🌐 Web app<br/>TanStack Start + React, 31 routes"]
         fns["⚙️ Server functions<br/>27 modules, createServerFn"]
         shim["🔌 supabase-js adapter<br/>EAHUB_BACKEND=neon"]

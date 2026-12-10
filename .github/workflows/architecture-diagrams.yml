@@ -33,8 +33,8 @@ env:
 jobs:
   diagrams:
     # Never on the diagrams branch itself, and never for the bot's own commits. Only in
-    # ea-hub-v2: a fork (ea-hub-selfhost) gets the diagrams with the upstream sync.
-    if: github.repository == 'E20E-Tools/ea-hub-v2' && github.actor != 'github-actions[bot]'
+    # E20E-Hub-Main: a fork (E20E-Hub) gets the diagrams with the upstream sync.
+    if: github.repository == 'E20E-Tools/E20E-Hub-Main' && github.actor != 'github-actions[bot]'
     runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 60
     steps:
