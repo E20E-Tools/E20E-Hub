@@ -18,7 +18,7 @@ export type SnapshotSource = (typeof SNAPSHOT_SOURCES)[number];
 /** Env var that enables the "Rebuild code diagrams" button (GitHub fine-grained token). */
 export const DIAGRAMS_TOKEN_ENV = "GITHUB_DIAGRAMS_TOKEN";
 export const DIAGRAMS_WORKFLOW = "architecture-diagrams.yml";
-const DEFAULT_REPO = "E20E-Tools/ea-hub-v2";
+const DEFAULT_REPO = "E20E-Tools/E20E-Hub-Main";
 
 export type CatalogTable = { schema: string; name: string; rows: number };
 export type CatalogForeignKey = {

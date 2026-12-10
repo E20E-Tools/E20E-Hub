@@ -9,7 +9,7 @@ title E20E-Hub (www.e20e.tools) — containers and connections (Dec 2026, on Neo
 Person(visitor, "Visitor", "Browses tools, talks to Archy, sends requests, live chat")
 Person(admin, "Admin (2)", "Manages content, settings, chats, requests")
 
-System_Boundary(vercel, "Vercel project ea-hub-v2 (functions in iad1)") {
+System_Boundary(vercel, "Vercel project e20e-hub-main (functions in iad1)") {
   Container(web, "Web app", "TanStack Start + React (SSR)", "31 routes: catalog, product pages, discover, compare, request, admin console")
   Container(shim, "supabase-js adapter (browser + server)", "src/selfhost/supabase-js", "Same supabase-js API; build flag EAHUB_BACKEND=neon")
   Container(fns, "Server functions", "createServerFn, 27 modules in src/lib/*.functions.ts", "admin, catalog, assistant-chat, live-chat, requests, newsletter, semantic, journey...")
@@ -23,9 +23,9 @@ System_Ext(vcron, "Vercel Cron", "Triggers the jobs on schedule")
 System_Ext(openai, "OpenAI API", "Assistant replies + embeddings (key optional, set in admin/env)")
 System_Ext(turnstile, "Cloudflare Turnstile", "Bot check on public forms")
 System_Ext(resend, "Resend", "E-mail: notifications, password recovery (not configured yet)")
-System_Ext(github, "GitHub E20E-Tools/ea-hub-v2", "Source; push to main deploys")
+System_Ext(github, "GitHub E20E-Tools/E20E-Hub-Main", "Source; push to main deploys")
 System_Ext(supabase, "Supabase (standby)", "Old backend, kept untouched for rollback")
-System_Ext(fork, "ea-hub-selfhost (fork)", "Docker/Helm self-host build; syncs from upstream")
+System_Ext(fork, "E20E-Hub (fork)", "Docker/Helm self-host build; syncs from upstream")
 
 Rel(visitor, web, "Pages, Archy, forms", "HTTPS")
 Rel(admin, web, "Admin console /admin", "HTTPS")

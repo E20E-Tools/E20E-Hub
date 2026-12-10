@@ -41,7 +41,7 @@ import {
 import { QueryState, useAdminCopy } from "./ui";
 import "./settings-architecture.css";
 
-const REPO = "https://github.com/E20E-Tools/ea-hub-v2";
+const REPO = "https://github.com/E20E-Tools/E20E-Hub-Main";
 const REPO_DOCS = `${REPO}/blob/main/diagrams`;
 const REPO_ACTIONS_SETTINGS = `${REPO}/settings/actions`;
 
