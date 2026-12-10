@@ -1,5 +1,5 @@
 #!/bin/sh
-# CI: two self-hosted apps on one server (the same file in Tech Radar and EA-Hub).
+# CI: two self-hosted apps on one server (the same file in Tech Radar and E20E-Hub).
 # The other app, at its latest release, is installed first and holds ports 80/443. Then this
 # checkout's ./setup.sh must join the shared gateway next to it instead of failing with "port is
 # already allocated": the other app keeps the server's bare address, this one gets its own name
@@ -16,7 +16,7 @@ IP=10.20.30.40
 BARE=10-20-30-40.sslip.io
 GATEWAY=selfhost-gateway-gateway-1
 
-repo_of() { case $1 in tech-radar) echo E20E-Tools/tech-radar-selfhost ;; ea-hub) echo E20E-Tools/ea-hub-selfhost ;; esac; }
+repo_of() { case $1 in tech-radar) echo E20E-Tools/tech-radar-selfhost ;; ea-hub) echo E20E-Tools/E20E-Hub ;; esac; }
 prefix_of() { case $1 in tech-radar) echo radar ;; ea-hub) echo hub ;; esac; }
 latest_tag() { # latest_tag REPO_OR_DIR
   git ls-remote --tags --refs "$1" | sed "s#.*refs/tags/##" | grep -E "^v?[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n 1

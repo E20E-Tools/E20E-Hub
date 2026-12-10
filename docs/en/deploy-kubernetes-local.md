@@ -1,6 +1,6 @@
-# Deploying EA-Hub on local Kubernetes (Docker Desktop, kind, minikube, k3s)
+# Deploying E20E-Hub on local Kubernetes (Docker Desktop, kind, minikube, k3s)
 
-Use this guide to run the real Helm chart on your own computer, to learn it, test changes, or demo EA-Hub, without a cloud account. For production, follow [deploy-kubernetes.md](deploy-kubernetes.md). The steps are the same, with a real domain and HTTPS.
+Use this guide to run the real Helm chart on your own computer, to learn it, test changes, or demo E20E-Hub, without a cloud account. For production, follow [deploy-kubernetes.md](deploy-kubernetes.md). The steps are the same, with a real domain and HTTPS.
 
 ## 1. Requirements
 
@@ -29,7 +29,7 @@ Use this guide to run the real Helm chart on your own computer, to learn it, tes
 | **minikube** | many add-ons (ingress, dashboard) | `winget install Kubernetes.minikube` · `brew install minikube` |
 | **k3s** | a Linux machine or VM, closest to a small production server | `curl -sfL https://get.k3s.io \| sh -` |
 
-All four include a default StorageClass, which EA-Hub needs for its volumes.
+All four include a default StorageClass, which E20E-Hub needs for its volumes.
 
 ## 2. Create or start the cluster
 
@@ -59,8 +59,8 @@ kubectl get storageclass    # one is marked (default)
 Building locally avoids needing access to the published image.
 
 ```bash
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
-cd ea-hub-selfhost
+git clone https://github.com/E20E-Tools/E20E-Hub.git
+cd E20E-Hub
 git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 docker build --build-arg WITH_LOCAL_MODEL=0 -t ea-hub-selfhost:local .
 ```

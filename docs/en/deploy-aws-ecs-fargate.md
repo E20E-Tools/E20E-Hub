@@ -1,8 +1,8 @@
-# Deploying EA-Hub on AWS (ECS on Fargate)
+# Deploying E20E-Hub on AWS (ECS on Fargate)
 
-Amazon ECS with the Fargate launch type runs the EA-Hub container without servers to manage. The full setup on AWS:
+Amazon ECS with the Fargate launch type runs the E20E-Hub container without servers to manage. The full setup on AWS:
 
-| EA-Hub part | AWS service |
+| E20E-Hub part | AWS service |
 |---|---|
 | Web app | **ECS service on Fargate** |
 | HTTPS entry point | **Application Load Balancer** + **ACM** certificate |
@@ -83,7 +83,7 @@ Console: **RDS → Create database → PostgreSQL 16 → Templates: Free tier/De
 - `db.t4g.small`, 20 GB gp3, the private subnets, security group `ea-hub-data`, **Public access: No**
 - **Initial database name: `eahub`**
 
-The RDS master user is not a superuser. EA-Hub detects this and runs in **owner mode**: the app connects as `eahubadmin`, the owner of all tables. RDS enforces TLS, so set `DB_SSLMODE=require`.
+The RDS master user is not a superuser. E20E-Hub detects this and runs in **owner mode**: the app connects as `eahubadmin`, the owner of all tables. RDS enforces TLS, so set `DB_SSLMODE=require`.
 
 ## 6. File storage (EFS with an access point)
 

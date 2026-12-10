@@ -1,10 +1,10 @@
 # One-command installer
 
-`deploy/install.sh` (Linux, macOS, cloud shells) and `deploy/install.ps1` (Windows) install EA-Hub with one command on every supported platform. Each run has four phases:
+`deploy/install.sh` (Linux, macOS, cloud shells) and `deploy/install.ps1` (Windows) install E20E-Hub with one command on every supported platform. Each run has four phases:
 
 1. **Requirements.** The installer checks what the platform needs and installs what is missing. Every download is a pinned version from the vendor, verified by checksum where the vendor publishes one.
 2. **Questions.** It asks only what that platform needs. With `--yes`, it uses the defaults and the options you give instead.
-3. **Install.** It installs EA-Hub, starts it and prints the link and one-time code for the first admin account.
+3. **Install.** It installs E20E-Hub, starts it and prints the link and one-time code for the first admin account.
 4. **Later runs.** Run the same command again and it finds the installation and **updates** it. A backup is taken first, and your settings and secrets are kept. When the installation is already on the newest version, it does nothing.
 
 The installer always installs a published **release**, not the development branch.
@@ -13,15 +13,15 @@ The installer always installs a published **release**, not the development branc
 
 | Where | Command | What it checks and installs | What it asks |
 |---|---|---|---|
-| Your own Linux server | `curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh \| sudo bash` | everything `prepare-server.sh` does: Docker, firewall, swap, security updates, HTTPS checks | the site address |
+| Your own Linux server | `curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh \| sudo bash` | everything `prepare-server.sh` does: Docker, firewall, swap, security updates, HTTPS checks | the site address |
 | Kubernetes (also Rancher clusters) | `… \| bash -s -- --target kubernetes` | kubectl and helm (into `~/.local/bin`, no root); the cluster connection, ingress controller, cert-manager issuers, default StorageClass | namespace, address, certificate issuer |
 | OpenShift / OKD | `… \| bash -s -- --target openshift` | as Kubernetes; OpenShift is detected | the Route's address (suggested) |
 | AWS (ECS on Fargate) | `… \| bash -s -- --target aws` | the AWS CLI; that you are signed in | admin e-mail (optional), Free-plan sizing |
 | Azure (Container Apps) | `… \| bash -s -- --target azure` | the Azure CLI; that you are signed in | resource group, region, admin e-mail |
 | Google Cloud (Cloud Run) | `… \| bash -s -- --target gcp` | gcloud and Terraform; that you are signed in | project, region, admin e-mail |
-| Windows (Docker Desktop) | `irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1 \| iex` | Docker Desktop (offers to install it with winget) | the site address |
+| Windows (Docker Desktop) | `irm https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.ps1 \| iex` | Docker Desktop (offers to install it with winget) | the site address |
 
-Without `--target`, the installer asks where EA-Hub should run. It suggests Kubernetes when kubectl can reach a cluster, and this server otherwise.
+Without `--target`, the installer asks where E20E-Hub should run. It suggests Kubernetes when kubectl can reach a cluster, and this server otherwise.
 
 ### Cloud services
 
@@ -45,8 +45,8 @@ Without `--target`, the installer asks where EA-Hub should run. It suggests Kube
 | `--no-firewall` | | own server: leave the firewall as it is |
 | `--yes` | `-Yes` | no questions |
 | `--check` | `-Check` | show what would happen, change nothing |
-| `--uninstall` | `-Uninstall` | remove EA-Hub and keep its data |
-| `--uninstall --purge` | `-Uninstall -Purge` | remove EA-Hub and its data |
+| `--uninstall` | `-Uninstall` | remove E20E-Hub and keep its data |
+| `--uninstall --purge` | `-Uninstall -Purge` | remove E20E-Hub and its data |
 
 Every option is also an environment variable (`EA_HUB_TARGET`, `EA_HUB_ADDRESS`, `EA_HUB_YES=1`, …). Cloud installs with `--yes` also need `EA_HUB_ADMIN_EMAIL`.
 
@@ -54,9 +54,9 @@ To pass options when the script is piped:
 - Linux: `curl … | bash -s -- --yes --address hub.example.com`
 - Windows: `& ([scriptblock]::Create((irm …/deploy/install.ps1))) -Yes -Address hub.example.com`
 
-## Removing EA-Hub
+## Removing E20E-Hub
 
-`--uninstall` removes EA-Hub and **keeps its data**. Run the installer again later and it comes back with the same data and settings.
+`--uninstall` removes E20E-Hub and **keeps its data**. Run the installer again later and it comes back with the same data and settings.
 
 `--uninstall --purge` deletes the data as well. Without `--yes`, it asks you to type `delete`.
 
@@ -68,7 +68,7 @@ To pass options when the script is piped:
 | Azure | the app, its jobs and environment; the PostgreSQL server (still billed) and the storage account stay | the whole resource group |
 | Google Cloud | the Cloud Run service and scheduled jobs; Cloud SQL (still billed), the bucket and the secrets stay | everything Terraform created |
 
-An installation managed by the EA-Hub operator, Argo CD or Rancher Fleet is not changed by the installer: update or remove it there.
+An installation managed by the E20E-Hub operator, Argo CD or Rancher Fleet is not changed by the installer: update or remove it there.
 
 ## Without internet (offline bundle)
 

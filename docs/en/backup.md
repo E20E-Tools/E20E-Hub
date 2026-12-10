@@ -27,7 +27,7 @@ The backups are also listed in the admin panel (**Settings → Application healt
 - **Restore a backup:** choose it, type its name and your password to confirm. A backup of the current data is taken first (so you can go back), and the site shows a maintenance page for a few minutes, then comes back by itself.
 - **Upload a backup from another server:** a `database.dump` file (and optionally `storage.tar.gz`). The files are checked, then listed as a new backup.
   - An uploaded backup is restored as **rows only**, into this site's own tables. Nothing else in the file runs: no table definitions, functions or constraints, which pg_restore would run with full database rights. All rows come back, or none (the restore stops and nothing changes).
-  - So it must come from the **same EA-Hub version** as this server, and hold only this site's tables.
+  - So it must come from the **same E20E-Hub version** as this server, and hold only this site's tables.
   - To restore one from another version, and only if you trust where the file comes from, restore it in full on the server. It asks you to type the backup's name, backs up the data as it is now first, and then tells you to run `docker compose up -d`, which brings the database up to this version:
     ```bash
     docker compose exec backup sh /backup/backup.sh restore-upload 2026-12-01_0100
@@ -107,7 +107,7 @@ Every backup can be encrypted with a public key, so only whoever holds the priva
    - **Docker Compose:** put `BACKUP_PUBLIC_KEY=…` in `.env`, then `docker compose up -d`.
    - **Helm:** set `backup.encryption.publicKey`: an encryption step runs after the backup and before the off-server copy.
 
-**To restore from the admin panel (Docker Compose):** choose the backup under **Restore a backup** and, when asked, paste the private key. It is used for that restore only and is not stored; the backup stays encrypted. The backup must be of the same EA-Hub version as the server.
+**To restore from the admin panel (Docker Compose):** choose the backup under **Restore a backup** and, when asked, paste the private key. It is used for that restore only and is not stored; the backup stays encrypted. The backup must be of the same E20E-Hub version as the server.
 
 **To restore from the command line:** decrypt the backup first, then restore it as usual. A decrypted backup is left as it is for a day, then the plain files are removed again.
 
@@ -133,7 +133,7 @@ Backups kept on the server itself are lost with the server. Every backup can be 
 | WebDAV | URL, user, password, folder | Nextcloud and ownCloud: `https://<server>/remote.php/dav/files/<user>`, preferably with an app password |
 | Folder on the server (NFS or a second disk) | A folder inside the mounted folder (optional) | Mount it once on the server (below). A folder on the backups' own disk is refused, so a copy never counts as off-server while it sits next to the original |
 
-**Mount NFS (or a second disk) once**, from the EA-Hub folder on the server:
+**Mount NFS (or a second disk) once**, from the E20E-Hub folder on the server:
 
 ```bash
 sudo ./selfhost/scripts/mount-offsite.sh nfs 10.0.0.5:/exports/backups   # an NFS share

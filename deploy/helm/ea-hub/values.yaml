@@ -1,4 +1,4 @@
-# EA-Hub Helm values. Every key is optional unless marked REQUIRED.
+# E20E-Hub Helm values. Every key is optional unless marked REQUIRED.
 # Quick start (all secrets are generated for you and kept across upgrades):
 #
 #   helm upgrade --install ea-hub ./deploy/helm/ea-hub -n ea-hub --create-namespace \
@@ -88,7 +88,7 @@ sso:
     clientSecret: ""
     scopes: "openid email profile"
     buttonLabel: "Sign in with your organisation account"
-    # -- E-mails that become EA-Hub admins when they sign in (comma-separated).
+    # -- E-mails that become E20E-Hub admins when they sign in (comma-separated).
     adminEmails: ""
     # -- Group names/IDs (from groupsClaim) whose members become admins (comma-separated).
     adminGroups: ""
@@ -353,7 +353,7 @@ dbPassword:
 selfUpdate:
   enabled: false
   # -- Helm repository the newer versions come from (a mirror for air-gapped clusters).
-  repository: "https://e20e-tools.github.io/ea-hub-selfhost"
+  repository: "https://e20e-tools.github.io/E20E-Hub"
   chart: ea-hub
   # -- helm upgrade --timeout
   timeout: "30m"

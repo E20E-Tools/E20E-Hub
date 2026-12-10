@@ -1,8 +1,8 @@
-# EA-Hub self-hosted — deployment guides (English)
+# E20E-Hub self-hosted — deployment guides (English)
 
-EA-Hub runs anywhere that can run a Linux container and a PostgreSQL 16 database. Pick the guide that matches where you want to run it. **Each guide is self-contained**, from requirements to a signed-in admin.
+E20E-Hub runs anywhere that can run a Linux container and a PostgreSQL 16 database. Pick the guide that matches where you want to run it. **Each guide is self-contained**, from requirements to a signed-in admin.
 
-**All guides in one document:** [PDF](EA-Hub-Deployment-Guide.pdf) · [Word](EA-Hub-Deployment-Guide.docx)
+**All guides in one document:** [PDF](E20E-Hub-Deployment-Guide.pdf) · [Word](E20E-Hub-Deployment-Guide.docx)
 
 | Where you want to run it | Best for | Guide |
 |---|---|---|
@@ -35,7 +35,7 @@ A restore keeps the log whole: the entries since the backup are put back, and th
 
 **Verify a release:**
 - The image is signed with cosign.
-- It has SLSA build provenance: `gh attestation verify oci://ghcr.io/e20e-tools/ea-hub-selfhost:<version> --repo E20E-Tools/ea-hub-selfhost`.
+- It has SLSA build provenance: `gh attestation verify oci://ghcr.io/e20e-tools/ea-hub-selfhost:<version> --repo E20E-Tools/E20E-Hub`.
 - An SPDX SBOM is attached to every GitHub Release.
 
 **Single sign-on** (Microsoft Entra ID, Keycloak, Okta, Google…) works on every platform: see [single-sign-on.md](single-sign-on.md).

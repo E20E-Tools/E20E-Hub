@@ -1,6 +1,6 @@
-# EA-Hub self-host
+# E20E-Hub self-host
 
-Run EA-Hub on your own servers: Docker Compose, Kubernetes (Helm), OpenShift, Rancher, or a cloud container service. No Vercel and no Supabase are needed.
+Run E20E-Hub on your own servers: Docker Compose, Kubernetes (Helm), OpenShift, Rancher, or a cloud container service. No Vercel and no Supabase are needed.
 
 ## Choose where to run it
 
@@ -22,7 +22,7 @@ What each platform asks for and manages itself: [Platforms](en/platforms.md). On
 **Docker Compose** (a new Linux server):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/prepare-server.sh | sudo bash
 # then, in /opt/ea-hub:
 ./setup.sh
 ```
@@ -45,4 +45,4 @@ Then create the admin account in the browser at `/setup`, with the setup code fr
 - [Troubleshooting](en/troubleshooting.md)
 - [Architecture](en/architecture.md)
 
-The full guide is also available as [PDF](en/EA-Hub-Deployment-Guide.pdf) and [Word](en/EA-Hub-Deployment-Guide.docx).
+The full guide is also available as [PDF](en/E20E-Hub-Deployment-Guide.pdf) and [Word](en/E20E-Hub-Deployment-Guide.docx).

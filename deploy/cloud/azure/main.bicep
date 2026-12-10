@@ -1,4 +1,4 @@
-// EA-Hub on Azure Container Apps: one deployment creates everything in a resource group.
+// E20E-Hub on Azure Container Apps: one deployment creates everything in a resource group.
 //
 //   az group create -n ea-hub-rg -l westeurope
 //   az deployment group create -g ea-hub-rg -f deploy/cloud/azure/main.bicep \
@@ -6,7 +6,7 @@
 //        encryptionKey="$(openssl rand -hex 32)" cronSecret="$(openssl rand -hex 24)"
 //
 // Resources: Log Analytics, Container Apps environment, PostgreSQL Flexible Server 16,
-// storage account + Azure Files share (uploads), the EA-Hub container app and 3 scheduled jobs.
+// storage account + Azure Files share (uploads), the E20E-Hub container app and 3 scheduled jobs.
 // The app prepares the database on start (MIGRATE_ON_START) and creates the first admin.
 
 @description('Location for all resources.')
@@ -16,7 +16,7 @@ param location string = resourceGroup().location
 @maxLength(12)
 param name string = 'eahub'
 
-@description('Container image of EA-Hub.')
+@description('Container image of E20E-Hub.')
 param image string = 'ghcr.io/e20e-tools/ea-hub-selfhost:1.6.31'
 
 @description('E-mail of the first admin account.')

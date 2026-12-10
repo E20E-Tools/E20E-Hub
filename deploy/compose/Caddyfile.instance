@@ -1,4 +1,4 @@
-# EA-Hub front web server (Caddy) of ONE of several sites on this server (deploy/compose/instance.yml).
+# E20E-Hub front web server (Caddy) of ONE of several sites on this server (deploy/compose/instance.yml).
 # The same as deploy/compose/Caddyfile, except:
 #   - connections come from the shared gateway, which starts each one with a PROXY protocol header
 #     naming the visitor's address (only from private Docker addresses; nothing else reaches
@@ -44,10 +44,10 @@
 		respond <<HTML
 			<!doctype html><html lang="en"><head><meta charset="utf-8">
 			<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="15">
-			<title>EA-Hub</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;
+			<title>E20E-Hub</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;
 			min-height:100vh;margin:0;background:#f6f7f9;color:#222}main{max-width:32rem;padding:2rem;text-align:center}
 			p{line-height:1.6}</style></head><body><main>
-			<h1>EA-Hub</h1>
+			<h1>E20E-Hub</h1>
 			<p>The site is being updated and will be back in a minute or two. This page reloads by itself.</p>
 			<p dir="rtl" lang="ar">يجري تحديث الموقع، ويعود خلال دقيقة أو دقيقتين. تُحمَّل هذه الصفحة من جديد تلقائياً.</p>
 			</main></body></html>

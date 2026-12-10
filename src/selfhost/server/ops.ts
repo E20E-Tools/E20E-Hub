@@ -55,7 +55,7 @@ export function releaseChanges(body: unknown): string[] {
 }
 
 const REPO = () =>
-  process.env["UPDATE_REPO"]?.trim() || "E20E-Tools/ea-hub-selfhost";
+  process.env["UPDATE_REPO"]?.trim() || "E20E-Tools/E20E-Hub";
 let releaseCache:
   { at: number; ttl: number; value: Release | null } | undefined;
 

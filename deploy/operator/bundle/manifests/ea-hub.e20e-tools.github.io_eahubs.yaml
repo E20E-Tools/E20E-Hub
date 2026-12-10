@@ -30,7 +30,7 @@ spec:
       schema:
         openAPIV3Schema:
           type: object
-          description: An EA-Hub installation. The spec holds the values of the ea-hub Helm chart.
+          description: An E20E-Hub installation. The spec holds the values of the ea-hub Helm chart.
           properties:
             apiVersion:
               type: string

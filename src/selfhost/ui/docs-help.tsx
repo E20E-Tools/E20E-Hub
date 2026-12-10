@@ -4,7 +4,7 @@ import { BookOpen, CircleHelp } from "lucide-react";
  * Links from the admin panel to the self-host guides (the published docs site, built from docs/
  * by mkdocs). Arabic pages where a translation exists, else the English one.
  */
-export const DOCS_BASE = "https://e20e-tools.github.io/ea-hub-selfhost/docs";
+export const DOCS_BASE = "https://e20e-tools.github.io/E20E-Hub/docs";
 
 /** Pages translated in docs/ar (keep in step with mkdocs.yml). */
 const ARABIC = new Set([

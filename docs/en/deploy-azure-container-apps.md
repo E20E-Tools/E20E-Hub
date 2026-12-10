@@ -1,8 +1,8 @@
-# Deploying EA-Hub on Azure Container Apps
+# Deploying E20E-Hub on Azure Container Apps
 
-Container Apps runs the EA-Hub container without servers or Kubernetes to manage. You combine it with three other Azure services:
+Container Apps runs the E20E-Hub container without servers or Kubernetes to manage. You combine it with three other Azure services:
 
-| EA-Hub part | Azure service |
+| E20E-Hub part | Azure service |
 |---|---|
 | Web app (HTTPS, scaling) | **Azure Container Apps** |
 | Database | **Azure Database for PostgreSQL – Flexible Server** (version 16) |
@@ -64,7 +64,7 @@ az postgres flexible-server create -g $RG -n $PG -l $LOC \
 az postgres flexible-server db create -g $RG -s $PG -d eahub
 ```
 
-The admin account of a managed server is not a superuser. EA-Hub detects this and runs in **owner mode**, where the app connects with the admin account that owns the tables, so nothing else is needed.
+The admin account of a managed server is not a superuser. E20E-Hub detects this and runs in **owner mode**, where the app connects with the admin account that owns the tables, so nothing else is needed.
 
 ## 4. Create the file share for uploads
 

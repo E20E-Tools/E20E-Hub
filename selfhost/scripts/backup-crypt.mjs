@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Public-key encryption for EA-Hub backups (runs in the app image: no extra tools needed).
+// Public-key encryption for E20E-Hub backups (runs in the app image: no extra tools needed).
 //
 //   node selfhost/scripts/backup-crypt.mjs keygen
 //        prints a key pair: keep the PRIVATE key offline; configure only the PUBLIC key
@@ -181,7 +181,7 @@ export async function decryptFile(input, output, privateKeyText) {
   };
   const iterator = data[Symbol.asyncIterator]();
   if (!(await need(44)) || !buf.subarray(0, 8).equals(MAGIC))
-    throw new Error("not an EA-Hub encrypted backup");
+    throw new Error("not an E20E-Hub encrypted backup");
   const ephRaw = buf.subarray(8, 40);
   const prefix = Buffer.from(buf.subarray(40, 44));
   buf = buf.subarray(44);

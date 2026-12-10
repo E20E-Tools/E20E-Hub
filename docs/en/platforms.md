@@ -1,6 +1,6 @@
-# Where to run EA-Hub: what each platform asks and needs
+# Where to run E20E-Hub: what each platform asks and needs
 
-Each way of running EA-Hub has its own questions and requirements. Some platforms manage the address, the HTTPS certificate and backups themselves, so the app does not ask for them. The admin panel knows where it runs (`EA_HUB_PLATFORM`, set by each deployment path) and shows only what applies.
+Each way of running E20E-Hub has its own questions and requirements. Some platforms manage the address, the HTTPS certificate and backups themselves, so the app does not ask for them. The admin panel knows where it runs (`EA_HUB_PLATFORM`, set by each deployment path) and shows only what applies.
 
 | | Own server (Docker Compose) | Kubernetes / Rancher | OpenShift | Cloud container services (Cloud Run, ECS, Container Apps) |
 |---|---|---|---|---|

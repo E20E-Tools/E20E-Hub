@@ -1,5 +1,5 @@
 ---
-# EA-Hub operator bundle. On a release, the publish workflow sets version, name, containerImage
+# E20E-Hub operator bundle. On a release, the publish workflow sets version, name, containerImage
 # and the manager image to the released version.
 apiVersion: operators.coreos.com/v1alpha1
 kind: ClusterServiceVersion
@@ -30,8 +30,8 @@ metadata:
     categories: Developer Tools,Application Runtime
     containerImage: ghcr.io/e20e-tools/ea-hub-operator:1.3.0
     createdAt: '2026-11-28T00:00:00Z'
-    description: Self-hosted EA-Hub (enterprise architecture hub) with its own PostgreSQL, backups and monitoring.
-    repository: https://github.com/E20E-Tools/ea-hub-selfhost
+    description: Self-hosted E20E-Hub (enterprise architecture hub) with its own PostgreSQL, backups and monitoring.
+    repository: https://github.com/E20E-Tools/E20E-Hub
     support: E20E-Tools
     operators.operatorframework.io/builder: operator-sdk-v1.42.3
     operators.operatorframework.io/project_layout: helm.sdk.operatorframework.io/v1
@@ -46,17 +46,17 @@ metadata:
     features.operators.openshift.io/cni: 'false'
     features.operators.openshift.io/csi: 'false'
 spec:
-  displayName: EA-Hub
+  displayName: E20E-Hub
   description: |
-    EA-Hub is an enterprise architecture hub that runs entirely on your cluster with its own
+    E20E-Hub is an enterprise architecture hub that runs entirely on your cluster with its own
     PostgreSQL: no external services are needed.
 
-    The operator installs and keeps up to date the official EA-Hub Helm chart. Each `EAHub` resource is
+    The operator installs and keeps up to date the official E20E-Hub Helm chart. Each `EAHub` resource is
     one installation; its `spec` holds the chart values
-    ([values reference](https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/helm/ea-hub/values.yaml)).
+    ([values reference](https://github.com/E20E-Tools/E20E-Hub/blob/main/deploy/helm/ea-hub/values.yaml)).
 
     ### What gets deployed
-    * the EA-Hub web app (database changes are applied automatically on start)
+    * the E20E-Hub web app (database changes are applied automatically on start)
     * PostgreSQL 16 (or CloudNativePG with `postgres.mode: cloudnativepg`, or an external database)
     * daily backups with optional encryption and off-site copy, scheduled jobs, metrics and alerts
     * on OpenShift (`openshift.enabled: true`): random UIDs and a Route with edge TLS
@@ -83,7 +83,7 @@ spec:
       (`openshift.enabled: true`)
     * optional: the Prometheus Operator for `metrics.serviceMonitor`, CloudNativePG for `postgres.mode: cloudnativepg`
 
-    Documentation: https://e20e-tools.github.io/ea-hub-selfhost/docs/
+    Documentation: https://e20e-tools.github.io/E20E-Hub/docs/
   version: 1.3.0
   minKubeVersion: 1.25.0
   maturity: stable
@@ -95,9 +95,9 @@ spec:
     email: 334293529+e20etools@users.noreply.github.com
   links:
   - name: Source
-    url: https://github.com/E20E-Tools/ea-hub-selfhost
+    url: https://github.com/E20E-Tools/E20E-Hub
   - name: Documentation
-    url: https://e20e-tools.github.io/ea-hub-selfhost/docs/
+    url: https://e20e-tools.github.io/E20E-Hub/docs/
   keywords:
   - ea-hub
   - enterprise architecture
@@ -121,8 +121,8 @@ spec:
     - name: eahubs.ea-hub.e20e-tools.github.io
       version: v1alpha1
       kind: EAHub
-      displayName: EA-Hub
-      description: An EA-Hub installation (the spec holds the Helm chart values).
+      displayName: E20E-Hub
+      description: An E20E-Hub installation (the spec holds the Helm chart values).
       resources:
       - kind: Deployment
         name: ''
@@ -156,7 +156,7 @@ spec:
   install:
     strategy: deployment
     spec:
-      # Cluster-wide only what lives outside a namespace, read-only. Everything EA-Hub creates
+      # Cluster-wide only what lives outside a namespace, read-only. Everything E20E-Hub creates
       # is in "permissions": OLM grants those in each namespace the OperatorGroup targets (one
       # namespace for OwnNamespace/SingleNamespace), cluster-wide only for AllNamespaces.
       clusterPermissions:

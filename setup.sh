@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# EA-Hub self-host setup — asks a few questions, writes .env (Docker Compose) or
+# E20E-Hub self-host setup — asks a few questions, writes .env (Docker Compose) or
 # ea-hub-values.yaml (Helm), and can start everything for you.
-# EA-Hub setup wizard: asks a few questions, writes the settings file and starts the site.
+# E20E-Hub setup wizard: asks a few questions, writes the settings file and starts the site.
 #
 #   ./setup.sh                         interactive
 #   ./setup.sh --helm                  write Helm values instead of .env
@@ -80,7 +80,7 @@ if [ -n "$ADDRESS" ]; then
 fi
 
 echo
-bold "EA-Hub setup"
+bold "E20E-Hub setup"
 info "Press Enter to accept the value in [brackets]."
 echo
 
@@ -94,7 +94,7 @@ fi
 
 # ---------- 1. address ----------
 bold "1) Site address"
-info "Type a domain name (like hub.example.com) or an IP address, or leave it empty to try EA-Hub on this computer."
+info "Type a domain name (like hub.example.com) or an IP address, or leave it empty to try E20E-Hub on this computer."
 info "Domain (hub.example.com), an IP address, or empty to try it on this computer."
 default_host=$(old APP_URL "http://localhost" | sed -E 's#^https?://##; s#:[0-9]+$##')
 [ "$default_host" = "localhost" ] && default_host=""
@@ -110,14 +110,14 @@ if [ -z "$default_host" ] && command -v ip >/dev/null 2>&1; then
        info "This server's address $server_ip is a private one: type the server's public IP address or a domain name."
        info "This server's address $server_ip is private: type its public IP or a domain name." ;;
     *) default_host=$server_ip
-       info "This server's address is $server_ip (press Enter to use it, or type localhost to try EA-Hub on this computer only)."
+       info "This server's address is $server_ip (press Enter to use it, or type localhost to try E20E-Hub on this computer only)."
        info "This server's address is $server_ip (Enter to use it, or type localhost to try it on this computer only)." ;;
   esac
 fi
 [ -n "$ADDRESS" ] && default_host=${ADDRESS%%:*}
 [ -z "$ADDRESS" ] && [ -n "$NEW_ADDRESS" ] && default_host=${NEW_ADDRESS%%:*}
 if [ -n "$NONINTERACTIVE" ] && [ -z "$default_host" ]; then
-  warn "No address given (--address) and no public IP found: EA-Hub answers on this computer only (http://localhost)."
+  warn "No address given (--address) and no public IP found: E20E-Hub answers on this computer only (http://localhost)."
 fi
 ask HOST "Address" "$default_host"
 HOST=$(printf '%s' "$HOST" | sed -E 's#^https?://##; s#/.*$##')
@@ -331,7 +331,7 @@ if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 o
       "" | ea-hub) ;;
       host:*) fail "Ports $HTTP_PORT/$HTTPS_PORT are used by ${holder#host:}, outside Docker: stop it (e.g. sudo systemctl disable --now nginx), then run ./setup.sh again" ;;
       *)
-        bold "Ports $HTTP_PORT/$HTTPS_PORT are used by $holder: EA-Hub joins the shared gateway of this server."
+        bold "Ports $HTTP_PORT/$HTTPS_PORT are used by $holder: E20E-Hub joins the shared gateway of this server."
         if [ "$holder" != "$SG_PROJECT" ]; then sg_move_other "$holder" || exit 1; fi
         joined=$(sg_join_address "$APP_URL" hub)
         [ "$joined" = "$APP_URL" ] || info "Site address: $joined (the apps of this server share its IP address)"
@@ -346,7 +346,7 @@ if [ "${SETUP_NO_START:-0}" != 1 ]; then # starts right away (SETUP_NO_START=1 o
     sleep 4
   done
   echo
-  bold "✓ EA-Hub is running: $APP_URL"
+  bold "✓ E20E-Hub is running: $APP_URL"
   has_admin=$(docker compose exec -T db psql -U postgres -d "$(old POSTGRES_DB eahub)" -tAc \
     "select exists (select 1 from public.user_roles where role = 'admin')" 2>/dev/null | tr -d '[:space:]' || true)
   if [ -n "$ADMIN_EMAIL" ] || [ "$has_admin" = t ]; then

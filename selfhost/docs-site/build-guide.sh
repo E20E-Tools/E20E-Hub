@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds docs/en/EA-Hub-Deployment-Guide.pdf and .docx from the English guides, in the docs
+# Builds docs/en/E20E-Hub-Deployment-Guide.pdf and .docx from the English guides, in the docs
 # site's order. Rebuilds only when the guides changed (their checksum is kept next to them),
 # so the binary files never change for nothing. CI runs it on main and opens a pull request
 # with the result (.github/workflows/docs.yml).
@@ -38,11 +38,11 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 common=(--from gfm --toc --toc-depth=2 --resource-path=docs/en
-  --metadata "title=EA-Hub self-host: deployment guide"
+  --metadata "title=E20E-Hub self-host: deployment guide"
   --metadata "subtitle=Docker, Kubernetes, OpenShift, Rancher, AWS, Azure and Google Cloud")
-pandoc "${common[@]}" -o docs/en/EA-Hub-Deployment-Guide.docx "${files[@]}"
+pandoc "${common[@]}" -o docs/en/E20E-Hub-Deployment-Guide.docx "${files[@]}"
 pandoc "${common[@]}" --standalone --embed-resources --css selfhost/docs-site/guide.css \
   -o "$work/guide.html" "${files[@]}"
-weasyprint "$work/guide.html" docs/en/EA-Hub-Deployment-Guide.pdf
+weasyprint "$work/guide.html" docs/en/E20E-Hub-Deployment-Guide.pdf
 echo "$sum" > docs/en/.guide-source
-ls -l docs/en/EA-Hub-Deployment-Guide.*
+ls -l docs/en/E20E-Hub-Deployment-Guide.*

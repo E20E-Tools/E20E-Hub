@@ -242,12 +242,12 @@ function apply(stored: Record<string, string>): void {
   void syncBackupKeyFile();
 }
 
-/** SMTP_FROM, else "EA-Hub <user>" when the SMTP user is an e-mail address. */
+/** SMTP_FROM, else "E20E-Hub <user>" when the SMTP user is an e-mail address. */
 function senderAddress(): string {
   const from = process.env["SMTP_FROM"]?.trim();
   if (from) return from;
   const user = process.env["SMTP_USER"]?.trim() ?? "";
-  return user.includes("@") ? `EA-Hub <${user}>` : "";
+  return user.includes("@") ? `E20E-Hub <${user}>` : "";
 }
 
 let loading: Promise<void> | undefined;

@@ -1,8 +1,8 @@
-# Rancher Fleet bundle: EA-Hub production. Point a GitRepo at this folder (in your config repo).
+# Rancher Fleet bundle: E20E-Hub production. Point a GitRepo at this folder (in your config repo).
 defaultNamespace: ea-hub-production
 helm:
   releaseName: ea-hub
-  repo: https://e20e-tools.github.io/ea-hub-selfhost
+  repo: https://e20e-tools.github.io/E20E-Hub
   chart: ea-hub
   version: 1.2.0
   valuesFiles:

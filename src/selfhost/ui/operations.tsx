@@ -142,7 +142,7 @@ export function VersionNotice({
       icon={Rocket}
       title={t(
         `الإصدار ${latest.version} متاح (هذا الخادم ${current})`,
-        `EA-Hub ${latest.version} is available (this server runs ${current})`,
+        `E20E-Hub ${latest.version} is available (this server runs ${current})`,
       )}
     >
       {t(

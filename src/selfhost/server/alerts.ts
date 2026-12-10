@@ -2,7 +2,7 @@
  * E-mail alerts to the administrators, once mail is set (admin panel → Mail and keys, or .env):
  *   backups  no finished backup in the last 26 hours        (again every day while it lasts)
  *   disk     less than 10% free on the uploads or backups volume   (again every day)
- *   version  a newer EA-Hub release is published             (once per version)
+ *   version  a newer E20E-Hub release is published             (once per version)
  *   update   an update started with "Update now" finished or failed   (once per update)
  *   certificate  the site's HTTPS certificate ends within 14 days, not renewed (every day)
  * Checked one minute after start and then every hour. With several replicas only one sends:
@@ -61,7 +61,7 @@ export async function currentAlerts(now = Date.now()): Promise<Alert[]> {
         kind: "backups",
         detail: last ? `last ${last.name}` : "none",
         repeatHours: 24,
-        subject: "EA-Hub: no recent backup / لا توجد نسخة احتياطية حديثة",
+        subject: "E20E-Hub: no recent backup / لا توجد نسخة احتياطية حديثة",
         text:
           (last
             ? `The latest backup is from ${last.name.replace("_", " ")} UTC, more than ${BACKUP_MAX_AGE_HOURS} hours ago.`
@@ -81,7 +81,7 @@ export async function currentAlerts(now = Date.now()): Promise<Alert[]> {
       detail: test.name,
       repeatHours: 24,
       subject:
-        "EA-Hub: a backup could not be restored / تعذّرت استعادة نسخة احتياطية",
+        "E20E-Hub: a backup could not be restored / تعذّرت استعادة نسخة احتياطية",
       text:
         `The weekly restore test of backup ${test.name} failed: ${test.verifyDetail ?? ""}
 ` +
@@ -102,7 +102,7 @@ ${link}
       detail: failedCopy.name,
       repeatHours: 24,
       subject:
-        "EA-Hub: off-server backup copy failed / فشل نسخ الاحتياطي خارج الخادم",
+        "E20E-Hub: off-server backup copy failed / فشل نسخ الاحتياطي خارج الخادم",
       text:
         `Copying backup ${failedCopy.name} off the server failed: ${failedCopy.offsiteDetail}
 ` +
@@ -122,7 +122,7 @@ ${link}
         kind: d.label === "storage" ? "disk:storage" : "disk:backups",
         detail: "low",
         repeatHours: 24,
-        subject: "EA-Hub: disk almost full / المساحة على وشك النفاد",
+        subject: "E20E-Hub: disk almost full / المساحة على وشك النفاد",
         text:
           `Only ${pct}% is free on the ${d.label === "storage" ? "uploaded files" : "backups"} volume ` +
           `(${(d.free / 1e9).toFixed(1)} GB of ${(d.total / 1e9).toFixed(1)} GB).\n${link}\n\n` +
@@ -151,8 +151,8 @@ ${link}
       detail: `task ${update.id}`,
       repeatHours: null,
       subject: ok
-        ? `EA-Hub updated to ${version} / تم التحديث`
-        : "EA-Hub: the update failed / فشل التحديث",
+        ? `E20E-Hub updated to ${version} / تم التحديث`
+        : "E20E-Hub: the update failed / فشل التحديث",
       text: ok
         ? `The update started in the admin panel by ${update.requestedBy ?? "an admin"} is done: this server runs ${version}.
 ` +
@@ -212,8 +212,8 @@ async function certificateAlert(
     detail: `${host} ${certificate.validTo}`,
     repeatHours: 24,
     subject: expired
-      ? "EA-Hub: the HTTPS certificate has expired / انتهت شهادة HTTPS"
-      : "EA-Hub: the HTTPS certificate expires soon / شهادة HTTPS على وشك الانتهاء",
+      ? "E20E-Hub: the HTTPS certificate has expired / انتهت شهادة HTTPS"
+      : "E20E-Hub: the HTTPS certificate expires soon / شهادة HTTPS على وشك الانتهاء",
     text:
       (expired
         ? `The HTTPS certificate of ${host} expired on ${date} UTC: browsers now warn visitors.`
@@ -234,15 +234,15 @@ export function releaseMail(
   version: string,
 ): { subject: string; text: string } {
   return {
-    subject: `EA-Hub ${latest.version} is available / إصدار جديد متاح`,
+    subject: `E20E-Hub ${latest.version} is available / إصدار جديد متاح`,
     text:
-      `EA-Hub ${latest.version} is published (this server runs ${version}).\n` +
+      `E20E-Hub ${latest.version} is published (this server runs ${version}).\n` +
       (latest.changes?.length
         ? `What changed / ما الجديد:\n${latest.changes.map((c) => `- ${c}`).join("\n")}\n`
         : "") +
       // The command for this platform (Compose, Helm, OpenShift, cloud), as in the panel.
       `To update: ${updateHint(latest.version)}\n${latest.url}\n\n` +
-      `صدر EA-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
+      `صدر E20E-Hub ${latest.version} (هذا الخادم يعمل بالإصدار ${version}).\n` +
       `للتحديث: ${updateHint(latest.version)}`,
   };
 }

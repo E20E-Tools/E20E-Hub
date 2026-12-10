@@ -116,7 +116,7 @@ export function BackupEncryption({
     if (!pair) return;
     const blob = new Blob(
       [
-        `# EA-Hub backup encryption: the PRIVATE key. Keep it offline (password manager, safe).\n` +
+        `# E20E-Hub backup encryption: the PRIVATE key. Keep it offline (password manager, safe).\n` +
           `# Needed to restore an encrypted backup:\n` +
           `#   BACKUP_PRIVATE_KEY=<this key> node selfhost/scripts/backup-crypt.mjs decrypt-dir <backup-folder>\n` +
           `BACKUP_PRIVATE_KEY=${pair.privateKey}\n` +

@@ -1,8 +1,8 @@
 # Several sites on one server
 
-One server can run several EA-Hub sites, each fully separate from the others. Each site has its own address, database, design, content, admins, backups and updates. The command `selfhost/scripts/instances.sh` creates and manages them.
+One server can run several E20E-Hub sites, each fully separate from the others. Each site has its own address, database, design, content, admins, backups and updates. The command `selfhost/scripts/instances.sh` creates and manages them.
 
-- **Separate:** each site is its own Docker Compose project in `instances/<name>/`. It has its own copy of the EA-Hub files, its own `.env`, database, uploaded files, backups and HTTPS certificates. Sites share no database or volume.
+- **Separate:** each site is its own Docker Compose project in `instances/<name>/`. It has its own copy of the E20E-Hub files, its own `.env`, database, uploaded files, backups and HTTPS certificates. Sites share no database or volume.
 - **Isolated:** each site has its own private Docker network. One site cannot reach another site's database, app or web server, and cannot resolve its names. The CI tests this on every change.
 - **Independent:** stopping, updating, restoring or removing one site does not touch the others. A site that crashes or fails an update does not affect them either.
 - **Limited:** each site has CPU and memory limits, so one busy site cannot slow down the others.
@@ -41,7 +41,7 @@ The admin panel of each site works as on a single installation: **Site address**
 - **Disk:** 10 GB plus each site's data and backups.
 - **One DNS name per site**, pointing to this server (an A record). Ports 80 and 443 must be open, as for one site.
 
-Run the commands from the EA-Hub folder (`/opt/ea-hub` after `prepare-server.sh`), as root or as a user in the `docker` group.
+Run the commands from the E20E-Hub folder (`/opt/ea-hub` after `prepare-server.sh`), as root or as a user in the `docker` group.
 
 ## Create a site
 
@@ -50,7 +50,7 @@ cd /opt/ea-hub
 sudo selfhost/scripts/instances.sh create shop --address shop.example.com
 ```
 
-It copies the EA-Hub files of this folder's release to `instances/shop/`, writes the site's `.env` with new secrets, connects the site to the gateway (and starts the gateway the first time), and starts the site. No account questions are asked. At the end it prints the link and the **one-time setup code** of the first admin, as the setup wizard does:
+It copies the E20E-Hub files of this folder's release to `instances/shop/`, writes the site's `.env` with new secrets, connects the site to the gateway (and starts the gateway the first time), and starts the site. No account questions are asked. At the end it prints the link and the **one-time setup code** of the first admin, as the setup wizard does:
 
 ```text
 Create the admin account: open https://shop.example.com/setup
@@ -152,25 +152,25 @@ selfhost/scripts/instances.sh gateway logs
 selfhost/scripts/instances.sh gateway restart    # every site is unreachable for a second or two
 ```
 
-- It runs the EA-Hub image (its Node.js) with only one file, `router.mjs`. It runs read-only, without privileges, limited to 1 CPU and 256 MB. No extra image is needed, and it works offline.
+- It runs the E20E-Hub image (its Node.js) with only one file, `router.mjs`. It runs read-only, without privileges, limited to 1 CPU and 256 MB. No extra image is needed, and it works offline.
 - It is shared with the other self-hosted apps of the server (see [Several apps on one server](#several-apps-on-one-server)). Its folder is `/opt/selfhost-gateway` (or `~/.selfhost-gateway` for a user who cannot write to `/opt`; `SELFHOST_GATEWAY_DIR` chooses another). Other ports, for example behind another proxy: set `HTTP_PORT`/`HTTPS_PORT` in its `gateway.env`, the same values in each site's `.env`, then `gateway restart`.
 - Creating, starting or removing a site only connects or disconnects the gateway from that site's network: the other sites are not interrupted.
-- Up to 1.6.23 the gateway was EA-Hub's own (Compose project `ea-hub-gateway`, `instances/gateway/`). The next `instances.sh` command that changes the gateway replaces it with the shared one and keeps its ports.
+- Up to 1.6.23 the gateway was E20E-Hub's own (Compose project `ea-hub-gateway`, `instances/gateway/`). The next `instances.sh` command that changes the gateway replaces it with the shared one and keeps its ports.
 - A name stays with its first site while that site approves it. To give a name to another site, first set another address in the first site's admin panel. Its old address still redirects to the new one, so it is still approved: remove the old site, or wait until it no longer lists that name. Then set the name in the other site.
 
 ## Several apps on one server
 
 The gateway is shared with the other self-hosted apps built the same way (Tech Radar, and later ones). Each app ships the same `deploy/gateway/selfhost-gateway.sh` and `router.mjs`. Each app's sites keep their own Caddy, certificates, data and backups.
 
-Nothing extra is needed: install EA-Hub as usual (`./setup.sh`). When setup finds ports 80/443 taken by another app, it does not fail:
+Nothing extra is needed: install E20E-Hub as usual (`./setup.sh`). When setup finds ports 80/443 taken by another app, it does not fail:
 
 1. The other app is moved behind the shared gateway by its own `instances.sh` (a backup first, same data, same address). That app needs a release that knows the shared gateway (Tech Radar 1.0.15 or newer): update it first.
-2. EA-Hub becomes site `main` behind the same gateway, and prints the link and setup code of its first admin.
-3. If both would use the server's bare IP address (`https://203-0-113-7.sslip.io`), EA-Hub gets its own name under it: `https://hub.203-0-113-7.sslip.io`. A domain name is kept as given: point it at the server.
+2. E20E-Hub becomes site `main` behind the same gateway, and prints the link and setup code of its first admin.
+3. If both would use the server's bare IP address (`https://203-0-113-7.sslip.io`), E20E-Hub gets its own name under it: `https://hub.203-0-113-7.sslip.io`. A domain name is kept as given: point it at the server.
 
 A program outside Docker on ports 80/443 (nginx, Apache) is not moved: setup stops and says so.
 
-**A server where EA-Hub could not start its Caddy** because another app held the ports (`Bind for 0.0.0.0:80 failed: port is already allocated`): update that app first, then get this release and run setup again:
+**A server where E20E-Hub could not start its Caddy** because another app held the ports (`Bind for 0.0.0.0:80 failed: port is already allocated`): update that app first, then get this release and run setup again:
 
 ```bash
 cd /opt/ea-hub
@@ -208,7 +208,7 @@ sudo ./setup.sh
 | Path | What |
 |---|---|
 | `selfhost/scripts/instances.sh` | the command |
-| `instances/<name>/` | a site: its own copy of the EA-Hub files, `.env`, `backups/` |
+| `instances/<name>/` | a site: its own copy of the E20E-Hub files, `.env`, `backups/` |
 | `/opt/selfhost-gateway/` | the shared gateway: `sites.d/` (one file per site of every app), generated `config/sites` and `compose.yml`, `gateway.env` (ports) |
 | `instances/.removed/` | final backups and `.env` of removed sites |
 | `deploy/gateway/` | the shared gateway (`selfhost-gateway.sh`, `router.mjs`): the same files in every self-hosted app |

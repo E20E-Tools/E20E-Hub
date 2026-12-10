@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# EA-Hub self-hosted image: standalone Node server (TanStack Start / Nitro `node-server`)
+# E20E-Hub self-hosted image: standalone Node server (TanStack Start / Nitro `node-server`)
 # with a plain PostgreSQL backend (no Supabase, no Vercel). See README.md.
 #
 # The same image runs three things:
@@ -58,8 +58,8 @@ FROM gcr.io/distroless/nodejs${NODE_VERSION}-debian13:nonroot AS runtime
 WORKDIR /app
 ARG WITH_LOCAL_MODEL=1
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="EA-Hub (self-hosted)" \
-      org.opencontainers.image.description="EA-Hub with plain PostgreSQL — Docker Compose, Helm or Kubernetes" \
+LABEL org.opencontainers.image.title="E20E-Hub (self-hosted)" \
+      org.opencontainers.image.description="E20E-Hub with plain PostgreSQL — Docker Compose, Helm or Kubernetes" \
       org.opencontainers.image.version="${VERSION}"
 ENV PATH=/nodejs/bin:/usr/local/bin:/usr/bin:/bin \
     HOME=/tmp \

@@ -2,7 +2,7 @@
 
 ## The idea
 
-The original EA-Hub is built on Supabase (Auth, PostgREST, Storage, Realtime) and Vercel (hosting, Cron). This version replaces both without rewriting the app's code:
+The original E20E-Hub is built on Supabase (Auth, PostgREST, Storage, Realtime) and Vercel (hosting, Cron). This version replaces both without rewriting the app's code:
 
 - **`@supabase/supabase-js` is no longer shipped.** `vite.config.ts` aliases the package to [`src/selfhost/supabase-js`](../../src/selfhost/supabase-js), a small replacement that implements, with the same interface, only the part the app uses: `from().select().eq()…`, `rpc`, `auth`, `storage` and `channel`. The imports in the original code stay as they are. The real package is installed only for its types (devDependency) and is not part of the build.
 - **On the server**, [`src/selfhost/server`](../../src/selfhost/server) runs the requests directly on PostgreSQL, inside a transaction that takes on the request's role, as PostgREST does:
@@ -46,7 +46,7 @@ Three files, with a few lines marked `Self-host`:
 
 ## Known limits
 
-- The compiler supports what EA-Hub uses from PostgREST: the basic filters, nested `or()`, many-to-one and one-to-many embedding with `!inner`, `count`, `range`, `single`. If upstream needs a new feature, a clear error is returned and the tests fail, so it gets added.
+- The compiler supports what E20E-Hub uses from PostgREST: the basic filters, nested `or()`, many-to-one and one-to-many embedding with `!inner`, `count`, `range`, `single`. If upstream needs a new feature, a clear error is returned and the tests fail, so it gets added.
 - Realtime supports `postgres_changes` with a simple filter (`col=eq.value`), which the live chat panel uses.
 - Several app replicas need uploads in S3 (`STORAGE_BACKEND=s3`) or a shared (RWX) volume.
 - The original's old local mode (`npm start` with Tinbase) belongs to upstream. To develop here, use a real PostgreSQL as in the README.

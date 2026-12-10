@@ -1,4 +1,4 @@
-# Keeps this self-host repository up to date with the original EA-Hub (the "upstream").
+# Keeps this self-host repository up to date with the original E20E-Hub (the "upstream").
 # Every day it merges upstream/main into a branch and opens (or updates) a pull request.
 # Nothing is merged automatically: review the PR, let CI pass, then merge it.
 #

@@ -1,5 +1,5 @@
 # Weekly update PRs for the self-host layer only. The app's npm dependencies come from the
-# upstream EA-Hub repository through the daily upstream sync, so they are not managed here.
+# upstream E20E-Hub repository through the daily upstream sync, so they are not managed here.
 version: 2
 updates:
   - package-ecosystem: github-actions

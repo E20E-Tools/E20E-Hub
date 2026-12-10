@@ -289,7 +289,7 @@ jobs:
           cp new/*.tgz pages/charts/
           cp src/deploy/helm/artifacthub-repo.yml pages/artifacthub-repo.yml
           touch pages/.nojekyll
-          printf '# EA-Hub Helm repository\n\n    helm repo add ea-hub %s\n    helm install ea-hub ea-hub/ea-hub -n ea-hub --create-namespace --set appUrl=https://hub.example.com --set admin.email=you@example.com\n' "$url" > pages/README.md
+          printf '# E20E-Hub Helm repository\n\n    helm repo add ea-hub %s\n    helm install ea-hub ea-hub/ea-hub -n ea-hub --create-namespace --set appUrl=https://hub.example.com --set admin.email=you@example.com\n' "$url" > pages/README.md
           if [ -f pages/index.yaml ]; then merge="--merge pages/index.yaml"; else merge=""; fi
           helm repo index pages --url "$url" $merge
           cd pages
@@ -427,6 +427,6 @@ jobs:
             echo "- SBOM (SPDX): \`ea-hub-selfhost.spdx.json\`. Offline install: \`ea-hub-airgap-${version}-<arch>.tar.gz\` (see selfhost/airgap/README.md)."
           } > notes.md
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "EA-Hub self-hosted ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes \
+            --title "E20E-Hub self-hosted ${GITHUB_REF_NAME}" --notes-file notes.md --generate-notes \
             ea-hub-*.tgz ea-hub-selfhost.spdx.json airgap/* ea-hub-operator-bundle-*.tar.gz \
             ea-hub-selfhost-*.zip ea-hub-selfhost-*.zip.sha256

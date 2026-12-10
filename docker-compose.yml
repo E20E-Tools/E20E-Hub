@@ -1,4 +1,4 @@
-# EA-Hub — self-hosted with Docker Compose.
+# E20E-Hub — self-hosted with Docker Compose.
 #
 #   1) ./setup.sh            (Windows: .\setup.ps1)   asks a few questions and writes .env
 #   2) docker compose up -d                          starts everything
@@ -6,7 +6,7 @@
 # Services:
 #   db       PostgreSQL 16 (data in the `db-data` volume)
 #   migrate  prepares the database and the first admin, then exits
-#   app      the EA-Hub web app (uploads in the `storage-data` volume)
+#   app      the E20E-Hub web app (uploads in the `storage-data` volume)
 #   caddy    web server in front: automatic HTTPS for a real domain, plain HTTP otherwise
 #   cron     runs the daily jobs (newsletter, cleanup, search index) — replaces Vercel Cron
 #   backup   daily database + uploads backup into ./backups (keeps BACKUP_KEEP_DAYS days)

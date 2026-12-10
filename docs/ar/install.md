@@ -1,6 +1,6 @@
 <div dir="rtl" markdown="1">
 
-# تثبيت EA-Hub على خادمك
+# تثبيت E20E-Hub على خادمك
 
 > المرجع هو [الدليل الإنجليزي](../en/install.md). هذه الصفحة تلخّصه بالعربية، والأوامر فيها مطابقة له حرفاً بحرف. بعد التثبيت: [التشغيل بـ Docker Compose](deploy-docker.md) و[حل المشكلات](troubleshooting.md).
 
@@ -20,17 +20,17 @@
 على خادم Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | sudo bash
 ```
 
-يفحص المثبّت الخادم ويثبّت ما ينقص (Docker، الجدار الناري، الذاكرة الإضافية، تحديثات الأمان)، ثم يسأل عن عنوان الموقع، ويشغّل EA-Hub، ويطبع **رابط الإعداد** و**رمز الإعداد** لحساب المدير الأول.
+يفحص المثبّت الخادم ويثبّت ما ينقص (Docker، الجدار الناري، الذاكرة الإضافية، تحديثات الأمان)، ثم يسأل عن عنوان الموقع، ويشغّل E20E-Hub، ويطبع **رابط الإعداد** و**رمز الإعداد** لحساب المدير الأول.
 
 | أين | الأمر |
 |---|---|
 | خادمك (Linux) | الأمر أعلاه |
 | Kubernetes أو Rancher | `… \| bash -s -- --target kubernetes` |
 | OpenShift | `… \| bash -s -- --target openshift` |
-| Windows (Docker Desktop) | `irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1 \| iex` |
+| Windows (Docker Desktop) | `irm https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.ps1 \| iex` |
 
 خيارات مفيدة: `--address hub.example.com` (العنوان دون سؤال)، `--yes` (بلا أسئلة)، `--check` (يعرض ما سيفعله ولا يغيّر شيئاً). لتمريرها: `curl … | sudo bash -s -- --yes --address hub.example.com`.
 
@@ -83,7 +83,7 @@ cd /opt/ea-hub && sudo ./update.sh
 ## الإزالة
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | sudo bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | sudo bash -s -- --uninstall
 ```
 
 `--uninstall` يُبقي البيانات والنسخ الاحتياطية، فإعادة التثبيت تجدها. `--uninstall --purge` يحذف البيانات أيضاً بعد أخذ نسخة أخيرة ونسخ كل النسخ إلى مجلد جانبي.

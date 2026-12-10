@@ -28,7 +28,7 @@ jobs:
           name: docs-site
           path: site
 
-  # The PDF and Word deployment guide (docs/en/EA-Hub-Deployment-Guide.*), rebuilt when the
+  # The PDF and Word deployment guide (docs/en/E20E-Hub-Deployment-Guide.*), rebuilt when the
   # English guides change: checked on pull requests, delivered on main as a pull request.
   guide:
     runs-on: ubuntu-latest
@@ -44,15 +44,15 @@ jobs:
           pandoc --version | head -n 1
           bash selfhost/docs-site/build-guide.sh
           # A real document, not an empty one.
-          test "$(stat -c %s docs/en/EA-Hub-Deployment-Guide.pdf)" -gt 200000
-          test "$(stat -c %s docs/en/EA-Hub-Deployment-Guide.docx)" -gt 20000
+          test "$(stat -c %s docs/en/E20E-Hub-Deployment-Guide.pdf)" -gt 200000
+          test "$(stat -c %s docs/en/E20E-Hub-Deployment-Guide.docx)" -gt 20000
       - name: Pull request with the rebuilt guide (main only)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
           BOT_PR_AUTOMERGE: "1"
         run: |
-          bash selfhost/ci/bot-pr.sh bot/deployment-guide "docs: rebuild the PDF and Word deployment guide" docs/en/EA-Hub-Deployment-Guide.pdf docs/en/EA-Hub-Deployment-Guide.docx docs/en/.guide-source
+          bash selfhost/ci/bot-pr.sh bot/deployment-guide "docs: rebuild the PDF and Word deployment guide" docs/en/E20E-Hub-Deployment-Guide.pdf docs/en/E20E-Hub-Deployment-Guide.docx docs/en/.guide-source
 
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -79,10 +79,10 @@ jobs:
           # The site root is also the Helm repository (index.yaml): a browser opening it lands on the docs.
           cat > pages/index.html <<'HTML'
           <!doctype html>
-          <html lang="en"><head><meta charset="utf-8"><title>EA-Hub self-host</title>
+          <html lang="en"><head><meta charset="utf-8"><title>E20E-Hub self-host</title>
           <meta http-equiv="refresh" content="0; url=docs/"><link rel="canonical" href="docs/"></head>
-          <body><p><a href="docs/">EA-Hub self-host: installation guide</a></p>
-          <p>Helm: <code>helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost</code></p></body></html>
+          <body><p><a href="docs/">E20E-Hub self-host: installation guide</a></p>
+          <p>Helm: <code>helm repo add ea-hub https://e20e-tools.github.io/E20E-Hub</code></p></body></html>
           HTML
           sed -i 's/^          //' pages/index.html
           cd pages

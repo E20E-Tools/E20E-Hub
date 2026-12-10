@@ -1,10 +1,10 @@
-# EA-Hub offline (air-gapped) bundle
+# E20E-Hub offline (air-gapped) bundle
 
-Each release has two bundles, `ea-hub-airgap-<version>-amd64.tar.gz` and `ea-hub-airgap-<version>-arm64.tar.gz`, attached to its [GitHub Release](https://github.com/E20E-Tools/ea-hub-selfhost/releases). Each one contains everything needed to install on a network with no internet access:
+Each release has two bundles, `ea-hub-airgap-<version>-amd64.tar.gz` and `ea-hub-airgap-<version>-arm64.tar.gz`, attached to its [GitHub Release](https://github.com/E20E-Tools/E20E-Hub/releases). Each one contains everything needed to install on a network with no internet access:
 
 | In the bundle | |
 |---|---|
-| `images/images.tar.gz` | The EA-Hub app, PostgreSQL 16 (Alpine and Debian), Caddy and rclone images |
+| `images/images.tar.gz` | The E20E-Hub app, PostgreSQL 16 (Alpine and Debian), Caddy and rclone images |
 | `ea-hub-<version>.tgz` | The Helm chart |
 | `docker-compose.yml`, `.env.example`, `setup.sh`, `setup.ps1`, `deploy/compose`, `selfhost/` | The Docker Compose installation |
 | `load.sh` | Imports the images, and can push them to an internal registry |
@@ -18,7 +18,7 @@ tar xzf ea-hub-airgap-<version>-amd64.tar.gz && cd ea-hub-airgap-<version>-amd64
 
 ## One command
 
-In the unpacked bundle, `install.sh` loads the images and installs EA-Hub from them, without the internet:
+In the unpacked bundle, `install.sh` loads the images and installs E20E-Hub from them, without the internet:
 
 ```bash
 sudo ./install.sh                                   # a server: Docker must be installed already
@@ -56,6 +56,6 @@ The images are signed with cosign (keyless). Signature checks need the Sigstore 
 
 ```bash
 cosign verify ghcr.io/e20e-tools/ea-hub-selfhost:<version> \
-  --certificate-identity-regexp 'https://github.com/E20E-Tools/ea-hub-selfhost/' \
+  --certificate-identity-regexp 'https://github.com/E20E-Tools/(ea-hub-selfhost|E20E-Hub)/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

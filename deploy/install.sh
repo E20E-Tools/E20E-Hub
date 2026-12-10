@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# EA-Hub installer: one command for every place EA-Hub runs. It checks (and installs) what is
-# needed, asks only what that platform needs, installs EA-Hub, and on a later run finds the
+# E20E-Hub installer: one command for every place E20E-Hub runs. It checks (and installs) what is
+# needed, asks only what that platform needs, installs E20E-Hub, and on a later run finds the
 # installation and updates it instead.
 #
-#   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | sudo bash
-#   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
-#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target openshift
+#   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | sudo bash
+#   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target kubernetes
+#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target openshift
 #
 # Options:
 #   --target T        docker | kubernetes | rancher | openshift | aws | azure | gcp (asked when
@@ -25,7 +25,7 @@
 #   --tunnel, --no-tunnel  Kubernetes/Rancher with no --address: publish the site at a random
 #                     public https://<words>.trycloudflare.com link (a Cloudflare quick tunnel,
 #                     for trials), or not (kubectl port-forward). Asked; --yes alone means no.
-#   --uninstall       remove EA-Hub; its data stays (database, uploads, backups), so installing
+#   --uninstall       remove E20E-Hub; its data stays (database, uploads, backups), so installing
 #                     again picks it up. Cloud: what keeps costing money is removed.
 #   --purge           with --uninstall: delete the data too (Docker: the backups are copied out
 #                     first). Cannot be undone.
@@ -37,7 +37,7 @@
 # EA_HUB_NAMESPACE, EA_HUB_RELEASE, EA_HUB_VERSION, EA_HUB_DIR, EA_HUB_TUNNEL=1|0, EA_HUB_YES=1.
 set -euo pipefail
 
-REPO=E20E-Tools/ea-hub-selfhost
+REPO=E20E-Tools/E20E-Hub
 CHART=oci://ghcr.io/e20e-tools/charts/ea-hub
 HELM_VERSION=v3.22.2    # installed into ~/.local/bin when helm is missing
 KUBECTL_VERSION=v1.37.3 # same for kubectl
@@ -119,7 +119,7 @@ confirm() { # confirm "question" (default yes)
   case "$a" in [nN]*) return 1 ;; *) return 0 ;; esac
 }
 confirm_removal() { # confirm_removal "what goes" — --purge asks to type "delete"
-  bold "Remove EA-Hub"
+  bold "Remove E20E-Hub"
   local line
   while IFS= read -r line; do info "- $line"; done <<<"$1"
   [ "$CHECK" = 1 ] && return 0
@@ -134,7 +134,7 @@ run() { # run a command, or only show it with --check
 }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-printf '\033[1mEA-Hub installer\033[0m\n'
+printf '\033[1mE20E-Hub installer\033[0m\n'
 [ "$CHECK" = 1 ] && info "Check mode: nothing will be changed."
 have curl || fail "curl is needed: install it (apt install curl, dnf install curl), then run this again."
 
@@ -159,11 +159,11 @@ if [ -n "$FROM" ]; then
     # The offline bundle (selfhost/airgap): its images, chart and Compose files, no internet.
     BUNDLED=1
     VERSION=$(cut -d' ' -f1 "$FROM/BUNDLE")
-    info "EA-Hub $VERSION from the offline bundle $FROM"
+    info "E20E-Hub $VERSION from the offline bundle $FROM"
   else
-    [ -f "$FROM/deploy/helm/ea-hub/Chart.yaml" ] || fail "--from $FROM is not a copy of EA-Hub self-host."
+    [ -f "$FROM/deploy/helm/ea-hub/Chart.yaml" ] || fail "--from $FROM is not a copy of E20E-Hub self-host."
     VERSION=$(sed -n 's/^version: *//p' "$FROM/deploy/helm/ea-hub/Chart.yaml")
-    info "EA-Hub $VERSION from $FROM"
+    info "E20E-Hub $VERSION from $FROM"
   fi
 else
   if [ -z "$VERSION" ]; then
@@ -171,7 +171,7 @@ else
     [ -n "$VERSION" ] || fail "Could not read the newest release from GitHub: give one with --version 1.6.4."
   fi
   VERSION=${VERSION#v}
-  info "EA-Hub $VERSION"
+  info "E20E-Hub $VERSION"
 fi
 TAG=v$VERSION
 
@@ -182,7 +182,7 @@ if [ -z "$TARGET" ]; then
   if have kubectl && kubectl version --request-timeout=5s >/dev/null 2>&1; then guess=kubernetes; fi
   if [ "$YES" = 1 ]; then TARGET=$guess
   else
-    bold "Where should EA-Hub run?"
+    bold "Where should E20E-Hub run?"
     info "1) docker      this server (Docker Compose, HTTPS included)"
     info "2) kubernetes  the cluster kubectl points to (also Rancher clusters)"
     info "3) openshift   an OpenShift / OKD cluster"
@@ -207,14 +207,14 @@ case "$TARGET" in aws|azure|gcp) [ "$BUNDLED" = 0 ] || fail "The offline bundle 
 # ================================================================ offline bundle (Docker)
 # No internet: Docker must be there already (from your internal package mirror); the images come
 # from the bundle; the files are put in place without .env and the backups; then the bundle's
-# setup.sh (it uses the loaded image) starts EA-Hub.
+# setup.sh (it uses the loaded image) starts E20E-Hub.
 bundle_docker() {
   have docker && docker compose version >/dev/null 2>&1 ||
     fail "Docker with Compose v2 is needed and cannot be downloaded offline: install it from your internal package mirror, then run this again."
   local current=""
   [ -f "$DIR/.env" ] && current=$(sed -n "s#^EA_HUB_IMAGE='\{0,1\}ghcr.io/e20e-tools/ea-hub-selfhost:\([0-9.]*\)'\{0,1\}\$#\1#p" "$DIR/.env")
   if [ -f "$DIR/.env" ]; then
-    bold "EA-Hub ${current:-?} is installed in $DIR: updating it from the bundle"
+    bold "E20E-Hub ${current:-?} is installed in $DIR: updating it from the bundle"
     if [ "$current" = "$VERSION" ] && [ -n "$(cd "$DIR" && as_root docker compose ps -q 2>/dev/null)" ]; then
       ok "Already on $VERSION: nothing to do."; return
     fi
@@ -250,15 +250,15 @@ docker_target() {
     if [ ! -f "$DIR/.env" ] && ls "$DIR"/instances/*/.env >/dev/null 2>&1; then
       fail "Several sites run in $DIR: remove each with $DIR/selfhost/scripts/instances.sh remove <name>."
     fi
-    [ -f "$DIR/.env" ] || fail "No EA-Hub installation in $DIR (another folder: --dir)."
+    [ -f "$DIR/.env" ] || fail "No E20E-Hub installation in $DIR (another folder: --dir)."
     local keep
     keep="$DIR-backups-$(date +%Y%m%d-%H%M)"
     if [ "$PURGE" = 1 ]; then
-      confirm_removal "EA-Hub's containers and scheduled tasks in $DIR
+      confirm_removal "E20E-Hub's containers and scheduled tasks in $DIR
 Its data: the database, the uploaded files, the certificates and the folder $DIR
 A last backup is taken, and every backup is copied to $keep first"
     else
-      confirm_removal "EA-Hub's containers and scheduled tasks in $DIR
+      confirm_removal "E20E-Hub's containers and scheduled tasks in $DIR
 Kept: the data (Docker volumes) and $DIR with its backups; installing again picks them up"
     fi
     # The schedules this installation added (automatic updates, "Update now" agent).
@@ -269,16 +269,16 @@ Kept: the data (Docker volumes) and $DIR with its backups; installing again pick
       run as_root cp -a "$DIR/backups" "$keep"
       (cd "$DIR" && run as_root docker compose down -v --remove-orphans)
       run as_root rm -rf "$DIR"
-      [ "$CHECK" = 1 ] || ok "EA-Hub and its data are removed. The backups are in $keep."
+      [ "$CHECK" = 1 ] || ok "E20E-Hub and its data are removed. The backups are in $keep."
     else
       (cd "$DIR" && run as_root docker compose down --remove-orphans)
-      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; its data and backups stay in $DIR and the Docker volumes. Delete them too: --uninstall --purge"
+      [ "$CHECK" = 1 ] || ok "E20E-Hub is removed; its data and backups stay in $DIR and the Docker volumes. Delete them too: --uninstall --purge"
     fi
     return
   fi
   # Already installed: update it (backup first, back to the previous version if it fails).
   if [ -f "$DIR/.env" ] && [ -f "$DIR/update.sh" ]; then
-    bold "EA-Hub is installed in $DIR: updating it"
+    bold "E20E-Hub is installed in $DIR: updating it"
     if [ "$CHECK" = 1 ]; then
       [ -n "$FROM" ] || as_root bash "$DIR/update.sh" --check
       return
@@ -310,7 +310,7 @@ Kept: the data (Docker volumes) and $DIR with its backups; installing again pick
     done <<EOF
 $after
 EOF
-    if [ -n "$changes" ]; then ok "EA-Hub is running; changed:$changes"
+    if [ -n "$changes" ]; then ok "E20E-Hub is running; changed:$changes"
     else ok "Nothing new: no container changed."; fi
     return
   fi
@@ -324,7 +324,7 @@ EOF
     return
   fi
   # New installation: prepare the server (Docker, firewall, swap, …), download this release,
-  # then the setup wizard (address, database password) starts EA-Hub.
+  # then the setup wizard (address, database password) starts E20E-Hub.
   bold "New installation on this server"
   # The wizard reads these: no questions with --yes, and the address given here.
   export EA_HUB_YES=$YES EA_HUB_ADDRESS=$ADDRESS
@@ -393,7 +393,7 @@ install_tool() { # install_tool kubectl|helm — into $TOOLS, checked against th
   ok "$name installed ($TOOLS/$name)"
 }
 
-storage_class() { # EA-Hub's volumes (database, files, backups) need a StorageClass to be created
+storage_class() { # E20E-Hub's volumes (database, files, backups) need a StorageClass to be created
   local defaults all
   defaults=$(kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}{"\n"}{end}' 2>/dev/null || true)
   printf '%s\n' "$defaults" | grep -q true && return 0
@@ -403,7 +403,7 @@ storage_class() { # EA-Hub's volumes (database, files, backups) need a StorageCl
     return 0
   fi
   # A cluster with no storage at all, such as the "local" cluster inside Rancher's own container.
-  warn "This cluster has no StorageClass: EA-Hub's volumes (database, files, backups) would stay Pending and nothing would start."
+  warn "This cluster has no StorageClass: E20E-Hub's volumes (database, files, backups) would stay Pending and nothing would start."
   if [ "$BUNDLED" = 1 ]; then
     warn "Offline: install a storage provisioner from your internal mirror (for example rancher/local-path-provisioner), then run this again."
     return 0
@@ -482,7 +482,7 @@ kubernetes_target() {
   if [ "$UNINSTALL" = 1 ]; then
     helm status "$RELEASE" -n "$NAMESPACE" >/dev/null 2>&1 || fail "No release $RELEASE in the namespace $NAMESPACE."
     if kubectl get eahubs.ea-hub.e20e-tools.github.io -n "$NAMESPACE" -o name 2>/dev/null | grep -q .; then
-      fail "The EA-Hub operator manages this installation: delete its EAHub resource instead."
+      fail "The E20E-Hub operator manages this installation: delete its EAHub resource instead."
     fi
     if [ "$PURGE" = 1 ]; then
       confirm_removal "The Helm release $RELEASE in $NAMESPACE
@@ -490,23 +490,23 @@ Its volumes (database, uploads, backups) and its secrets (the keys): everything 
 app.kubernetes.io/instance=$RELEASE. Copy a backup out first if you may need it (docs/en/backup.md)"
       run helm uninstall "$RELEASE" -n "$NAMESPACE" --wait
       run kubectl -n "$NAMESPACE" delete pvc,secret -l "app.kubernetes.io/instance=$RELEASE" --wait=true
-      [ "$CHECK" = 1 ] || ok "EA-Hub and its data are removed (the namespace $NAMESPACE itself stays)."
+      [ "$CHECK" = 1 ] || ok "E20E-Hub and its data are removed (the namespace $NAMESPACE itself stays)."
     else
       confirm_removal "The Helm release $RELEASE in $NAMESPACE (the app, the jobs, the services)
 Kept: the volumes (database, uploads, backups) and the secret with the keys; installing again in
 $NAMESPACE picks them up"
       run helm uninstall "$RELEASE" -n "$NAMESPACE" --wait
-      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; its volumes and secrets stay in $NAMESPACE. Delete them too: --uninstall --purge"
+      [ "$CHECK" = 1 ] || ok "E20E-Hub is removed; its volumes and secrets stay in $NAMESPACE. Delete them too: --uninstall --purge"
     fi
     return
   fi
 
   # ------------------------------------------------ already installed: update it
   if helm status "$RELEASE" -n "$NAMESPACE" >/dev/null 2>&1; then
-    bold "3. EA-Hub is installed (release $RELEASE in $NAMESPACE): updating it"
+    bold "3. E20E-Hub is installed (release $RELEASE in $NAMESPACE): updating it"
     # Installs owned by the operator or by GitOps are updated there, not here.
     if kubectl get eahubs.ea-hub.e20e-tools.github.io -n "$NAMESPACE" -o name 2>/dev/null | grep -q .; then
-      fail "The EA-Hub operator manages this installation: update it in OperatorHub (or change the EAHub resource)."
+      fail "The E20E-Hub operator manages this installation: update it in OperatorHub (or change the EAHub resource)."
     fi
     local meta
     meta=$(kubectl -n "$NAMESPACE" get deploy "$full" -o jsonpath='{.metadata.labels}{.metadata.annotations}' 2>/dev/null || true)
@@ -521,7 +521,7 @@ $NAMESPACE picks them up"
     confirm "Update to $VERSION?" || fail "Stopped."
     run helm upgrade "$RELEASE" "${CHART_REF[@]}" -n "$NAMESPACE" \
       --reset-then-reuse-values ${EXTRA[@]+"${EXTRA[@]}"} --wait --timeout 20m
-    [ "$CHECK" = 1 ] || ok "EA-Hub $VERSION is running."
+    [ "$CHECK" = 1 ] || ok "E20E-Hub $VERSION is running."
     return
   fi
 
@@ -562,7 +562,7 @@ $NAMESPACE picks them up"
       if [ -z "$TUNNEL" ]; then
         if [ "$BUNDLED" = 1 ] || [ "$YES" = 1 ]; then TUNNEL=0
         else
-          info "No domain: EA-Hub can get a public link by itself, https://<words>.trycloudflare.com"
+          info "No domain: E20E-Hub can get a public link by itself, https://<words>.trycloudflare.com"
           info "(a Cloudflare quick tunnel, for trials: anyone with the link can open the site, and the"
           info "link changes when the tunnel pod restarts). No: open it on this computer with port-forward."
           if confirm "Publish a public link?"; then TUNNEL=1; else TUNNEL=0; fi
@@ -580,7 +580,7 @@ $NAMESPACE picks them up"
 
   bold "4. Install"
   info "Release $RELEASE, namespace $NAMESPACE, chart $VERSION, address $url"
-  confirm "Install EA-Hub now?" || fail "Stopped."
+  confirm "Install E20E-Hub now?" || fail "Stopped."
   run helm upgrade --install "$RELEASE" "${CHART_REF[@]}" -n "$NAMESPACE" --create-namespace \
     "${sets[@]}" ${EXTRA[@]+"${EXTRA[@]}"} --wait --timeout 20m
   [ "$CHECK" = 1 ] && return
@@ -595,14 +595,14 @@ $NAMESPACE picks them up"
     url=${link:-"(not known yet: kubectl -n $NAMESPACE logs deploy/$full-tunnel | grep trycloudflare)"}
     info "Public link (Cloudflare quick tunnel; it changes when the tunnel pod restarts):"
   fi
-  ok "EA-Hub is running: $url"
+  ok "E20E-Hub is running: $url"
   local code
   code=$(kubectl -n "$NAMESPACE" exec "deploy/$full" -c app -- node selfhost/scripts/setup-code.mjs 2>/dev/null || true)
   echo
   printf '\033[1mCreate the admin account: open %s/setup\033[0m\n' "$url"
   info "Setup code: ${code:-kubectl -n $NAMESPACE exec deploy/$full -c app -- node selfhost/scripts/setup-code.mjs}"
   [ -n "$ADDRESS" ] || [ "$TUNNEL" = 1 ] || info "Open it first with: kubectl -n $NAMESPACE port-forward svc/$full 8080:80"
-  info "Run this installer again later to update EA-Hub."
+  info "Run this installer again later to update E20E-Hub."
 }
 
 # ================================================================ cloud services
@@ -668,9 +668,9 @@ Kept by the template: a final snapshot of the database and the EFS file system $
         run aws rds delete-db-snapshot --db-snapshot-identifier "$snap" >/dev/null
       done
     fi
-    [ "$CHECK" = 1 ] || ok "EA-Hub and its data are removed from $AWS_REGION."
+    [ "$CHECK" = 1 ] || ok "E20E-Hub and its data are removed from $AWS_REGION."
   else
-    [ "$CHECK" = 1 ] || ok "EA-Hub is removed. Kept: the database snapshot (RDS → Snapshots) and the EFS file system $efs; delete them too: --uninstall --purge"
+    [ "$CHECK" = 1 ] || ok "E20E-Hub is removed. Kept: the database snapshot (RDS → Snapshots) and the EFS file system $efs; delete them too: --uninstall --purge"
   fi
 }
 
@@ -708,7 +708,7 @@ aws_target() {
     *_IN_PROGRESS) fail "The stack $stack is busy ($status): run this again when it is done." ;;
   esac
   if [ -n "$status" ]; then
-    bold "2. EA-Hub runs in the stack $stack ($region): updating it"
+    bold "2. E20E-Hub runs in the stack $stack ($region): updating it"
     # The release's template with the new image; every other parameter keeps its value, and the
     # secrets stay in Secrets Manager. The database is snapshotted by RDS before replacements.
     confirm "Update to $VERSION?" || fail "Stopped."
@@ -733,9 +733,9 @@ Region $region, stack $stack: 15 to 25 minutes"
   local url setup
   url=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='Url'].OutputValue" --output text)
   setup=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='SetupCode'].OutputValue" --output text)
-  ok "EA-Hub $VERSION is running: $url"
+  ok "E20E-Hub $VERSION is running: $url"
   [ -n "$setup" ] && [ "$setup" != None ] && info "Setup code for the first admin: $setup"
-  info "Run this installer again later to update EA-Hub."
+  info "Run this installer again later to update E20E-Hub."
 }
 
 # ------------------------------------------------ Azure (Container Apps)
@@ -764,7 +764,7 @@ azure_target() {
       confirm_removal "The resource group $rg and everything in it: the app, its jobs, the PostgreSQL
 server with the data, the storage account with the uploads"
       run az group delete -n "$rg" --yes
-      [ "$CHECK" = 1 ] || { rm -f "$STATE/azure-$rg.env"; ok "EA-Hub and its data are removed ($rg)."; }
+      [ "$CHECK" = 1 ] || { rm -f "$STATE/azure-$rg.env"; ok "E20E-Hub and its data are removed ($rg)."; }
     else
       confirm_removal "The app $name, its scheduled jobs and their environment $name-env
 Kept: the PostgreSQL server (still billed: az postgres flexible-server stop pauses it) and the
@@ -775,13 +775,13 @@ storage account with the uploads; installing again in $rg picks them up"
       done
       run az containerapp delete -n "$name" -g "$rg" --yes -o none
       run az containerapp env delete -n "$name-env" -g "$rg" --yes -o none
-      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; the database and the uploads stay in $rg. Delete them too: --uninstall --purge"
+      [ "$CHECK" = 1 ] || ok "E20E-Hub is removed; the database and the uploads stay in $rg. Delete them too: --uninstall --purge"
     fi
     return
   fi
 
   if az containerapp show -n "$name" -g "$rg" >/dev/null 2>&1; then
-    bold "2. EA-Hub runs in $rg: updating it"
+    bold "2. E20E-Hub runs in $rg: updating it"
     # Only the image of the app and of its scheduled jobs: the secrets and the database stay.
     confirm "Update to $VERSION?" || fail "Stopped."
     run az containerapp update -n "$name" -g "$rg" --image "$image" -o none
@@ -799,7 +799,7 @@ storage account with the uploads; installing again in $rg picks them up"
     [ -f "$STATE/azure-$rg.env" ] && was=$(sed -n 's/^ADMIN_EMAIL=//p' "$STATE/azure-$rg.env")
     ask admin "Admin e-mail (the first admin account)" "${EA_HUB_ADMIN_EMAIL:-$was}"
     [ -n "$admin" ] || fail "Azure needs the admin e-mail: give it, or EA_HUB_ADMIN_EMAIL with --yes."
-    [ "$CHECK" = 1 ] || billable "Container Apps environment, the EA-Hub app and 3 scheduled jobs
+    [ "$CHECK" = 1 ] || billable "Container Apps environment, the E20E-Hub app and 3 scheduled jobs
 Azure Database for PostgreSQL Flexible Server 16 (Burstable B1ms)
 A storage account with a file share (uploads), Log Analytics
 Resource group $rg in $location: about 10 minutes"
@@ -827,8 +827,8 @@ Resource group $rg in $location: about 10 minutes"
   [ "$CHECK" = 1 ] && return
   local url
   url=$(az deployment group show -g "$rg" -n main --query properties.outputs.url.value -o tsv 2>/dev/null || true)
-  ok "EA-Hub $VERSION is running${url:+: $url}"
-  info "Run this installer again later to update EA-Hub."
+  ok "E20E-Hub $VERSION is running${url:+: $url}"
+  info "Run this installer again later to update E20E-Hub."
 }
 
 # ------------------------------------------------ Google Cloud (Cloud Run, Terraform)
@@ -887,10 +887,10 @@ database with the data, the uploads bucket ($project-$name-uploads), the secrets
       run gcloud storage rm -r "gs://$project-$name-uploads/**" "${g[@]}" || true
       run terraform -chdir="$work" init -input=false >/dev/null
       run terraform -chdir="$work" destroy -input=false -auto-approve "${vars[@]}"
-      [ "$CHECK" = 1 ] || { rm -rf "$work"; ok "EA-Hub and its data are removed from $project."; }
+      [ "$CHECK" = 1 ] || { rm -rf "$work"; ok "E20E-Hub and its data are removed from $project."; }
     else
       gcloud run services describe "$name" --region "$region" --project "$project" >/dev/null 2>&1 ||
-        fail "EA-Hub does not run in $project ($region)."
+        fail "E20E-Hub does not run in $project ($region)."
       confirm_removal "The Cloud Run service $name and its scheduled jobs
 Kept: the Cloud SQL database (still billed), the uploads bucket and the secrets; installing again picks them up"
       local job
@@ -898,21 +898,21 @@ Kept: the Cloud SQL database (still billed), the uploads bucket and the secrets;
         run gcloud scheduler jobs delete "$job" --location "$region" "${g[@]}"
       done
       run gcloud run services delete "$name" --region "$region" "${g[@]}"
-      [ "$CHECK" = 1 ] || ok "EA-Hub is removed; the database and the uploads stay in $project. Delete them too: --uninstall --purge"
+      [ "$CHECK" = 1 ] || ok "E20E-Hub is removed; the database and the uploads stay in $project. Delete them too: --uninstall --purge"
     fi
     return
   fi
   if [ -f "$work/terraform.tfstate" ]; then
-    bold "2. EA-Hub runs in $project ($region): updating it"
+    bold "2. E20E-Hub runs in $project ($region): updating it"
     confirm "Update to $VERSION?" || fail "Stopped."
     # terraform.tfvars in that folder keeps the first run's answers (the admin e-mail).
   elif gcloud run services describe "$name" --region "$region" --project "$project" >/dev/null 2>&1; then
     # Installed from another computer (its Terraform folder is not here): only the image moves.
-    bold "2. EA-Hub runs in $project ($region), installed from elsewhere: updating its image"
+    bold "2. E20E-Hub runs in $project ($region), installed from elsewhere: updating its image"
     confirm "Update to $VERSION?" || fail "Stopped."
     local cur; cur=$(gcloud run services describe "$name" --region "$region" --project "$project" --format='value(spec.template.spec.containers[0].image)')
     run gcloud run services update "$name" --region "$region" --project "$project" --image "${cur%:*}:$VERSION" --quiet
-    [ "$CHECK" = 1 ] || ok "EA-Hub $VERSION is running. Keep updating from the computer that has $work, or from here."
+    [ "$CHECK" = 1 ] || ok "E20E-Hub $VERSION is running. Keep updating from the computer that has $work, or from here."
     return
   else
     bold "2. Settings"
@@ -927,9 +927,9 @@ Project $project, region $region: about 15 minutes"
   run terraform -chdir="$work" init -input=false -upgrade >/dev/null
   run terraform -chdir="$work" apply -input=false -auto-approve "${vars[@]}"
   [ "$CHECK" = 1 ] && return
-  ok "EA-Hub $VERSION is running: $(terraform -chdir="$work" output -raw url)"
+  ok "E20E-Hub $VERSION is running: $(terraform -chdir="$work" output -raw url)"
   info "First admin password: terraform -chdir=$work output -raw admin_password"
-  info "Keep $work: Terraform updates EA-Hub from it. Run this installer again later to update."
+  info "Keep $work: Terraform updates E20E-Hub from it. Run this installer again later to update."
 }
 
 case "$TARGET" in

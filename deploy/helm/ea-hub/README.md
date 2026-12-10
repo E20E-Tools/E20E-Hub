@@ -1,6 +1,6 @@
-# EA-Hub Helm chart
+# E20E-Hub Helm chart
 
-EA-Hub is an enterprise-architecture hub: application portfolio, technology radar, decisions,
+E20E-Hub is an enterprise-architecture hub: application portfolio, technology radar, decisions,
 capability maps and an admin console. This chart runs the **self-hosted** edition on any
 Kubernetes 1.25+ cluster, including OpenShift and Rancher. It has no Supabase or Vercel dependency.
 
@@ -29,7 +29,7 @@ On **OpenShift**, add `--set openshift.enabled=true`. Leave the ingress settings
 To install from the classic Helm repository instead of OCI:
 
 ```bash
-helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
+helm repo add ea-hub https://e20e-tools.github.io/E20E-Hub
 helm install ea-hub ea-hub/ea-hub -n ea-hub --create-namespace --set appUrl=… --set admin.email=…
 ```
 
@@ -57,7 +57,7 @@ helm install ea-hub ea-hub/ea-hub -n ea-hub --create-namespace --set appUrl=… 
 | `features.openaiApiKey`, `features.turnstileSiteKey` / `features.turnstileSecretKey` | empty | Optional features. Each one turns on only when its key is set. |
 | `secrets.*` | generated | Generated on first install and kept on upgrade. Don't change `appEncryptionKey` after install. |
 
-Every value is documented in [values.yaml](https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/deploy/helm/ea-hub/values.yaml) and checked by `values.schema.json`.
+Every value is documented in [values.yaml](https://github.com/E20E-Tools/E20E-Hub/blob/main/deploy/helm/ea-hub/values.yaml) and checked by `values.schema.json`.
 
 ## Check the installation
 
@@ -67,4 +67,4 @@ helm test ea-hub -n ea-hub      # calls /healthz through the Service
 
 ## Documentation
 
-Step-by-step guides for Docker, local Kubernetes, any cluster, OpenShift, Rancher, Azure, AWS and Google Cloud are in [docs/en](https://github.com/E20E-Tools/ea-hub-selfhost/tree/main/docs/en). They are also available as a [PDF](https://github.com/E20E-Tools/ea-hub-selfhost/raw/main/docs/en/EA-Hub-Deployment-Guide.pdf).
+Step-by-step guides for Docker, local Kubernetes, any cluster, OpenShift, Rancher, Azure, AWS and Google Cloud are in [docs/en](https://github.com/E20E-Tools/E20E-Hub/tree/main/docs/en). They are also available as a [PDF](https://github.com/E20E-Tools/E20E-Hub/raw/main/docs/en/E20E-Hub-Deployment-Guide.pdf).

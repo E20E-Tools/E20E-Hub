@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts Caddy (EA-Hub). First removes the stored certificate of each name an administrator asked
+# Starts Caddy (E20E-Hub). First removes the stored certificate of each name an administrator asked
 # to replace ("New SSL certificate" in the admin panel): the app writes the name to
 # /control/renew and restarts Caddy through its admin API; Caddy then requests a new certificate.
 # The app never reads Caddy's data (private keys stay here).

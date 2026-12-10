@@ -20,4 +20,4 @@ for f in deploy/cloud/azure/main.bicep deploy/cloud/azure/azuredeploy.json deplo
   sed -i.bak -E "s#ghcr.io/e20e-tools/ea-hub-selfhost:[0-9][0-9.]*#ghcr.io/e20e-tools/ea-hub-selfhost:$v#" "$f" && rm -f "$f.bak"
 done
 sed -i.bak -E '/variable "image_tag"/,/^}/ s/default = "[0-9][0-9.]*"/default = "'"$v"'"/' deploy/cloud/gcp/main.tf && rm -f deploy/cloud/gcp/main.tf.bak
-echo "version set to $v (commit, merge, then: git tag -a v$v -m 'EA-Hub self-host v$v' <merge commit>)"
+echo "version set to $v (commit, merge, then: git tag -a v$v -m 'E20E-Hub self-host v$v' <merge commit>)"

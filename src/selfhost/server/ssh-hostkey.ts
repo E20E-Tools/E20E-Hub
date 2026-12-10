@@ -135,7 +135,7 @@ export function fetchHostKey(
     );
     sock.on("error", (e) => done(new Error(`${host}:${port}: ${e.message}`)));
     sock.on("connect", () => {
-      sock.write("SSH-2.0-EA-Hub_hostkey\r\n");
+      sock.write("SSH-2.0-E20E-Hub_hostkey\r\n");
       sock.write(packet(kexinit()));
     });
     sock.on("data", (chunk) => {

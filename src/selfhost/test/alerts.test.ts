@@ -237,7 +237,7 @@ describe("e-mail alerts", () => {
       text: string;
     };
     expect(m.to).toEqual(["me@hub.test"]);
-    expect(m.subject).toMatch(/^\[Test \/ تجربة\] EA-Hub 1\.5\.0 is available/);
+    expect(m.subject).toMatch(/^\[Test \/ تجربة\] E20E-Hub 1\.5\.0 is available/);
     expect(m.text).toContain("- Faster backups");
     // It is a test: the real alert for that version still goes out later.
     expect(sent.has("version")).toBe(false);
@@ -299,7 +299,7 @@ describe("e-mail alerts", () => {
       {
         id: "7",
         status: "done",
-        detail: "EA-Hub v1.6.1 is running",
+        detail: "E20E-Hub v1.6.1 is running",
         requested_by: "a@hub.test",
       },
     ];

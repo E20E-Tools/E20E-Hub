@@ -25,7 +25,7 @@ const LABELS: Record<string, [string, string, string]> = {
   SMTP_PORT: ["المنفذ", "Port", "587"],
   SMTP_USER: ["اسم المستخدم", "User", "user@example.com"],
   SMTP_PASSWORD: ["كلمة المرور", "Password", ""],
-  SMTP_FROM: ["المرسل", "From", "EA-Hub <no-reply@example.com>"],
+  SMTP_FROM: ["المرسل", "From", "E20E-Hub <no-reply@example.com>"],
   OPENAI_API_KEY: [
     "مفتاح OpenAI (البحث الدلالي)",
     "OpenAI key (semantic search)",

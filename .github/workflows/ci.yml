@@ -667,7 +667,7 @@ jobs:
             echo "    environment:"
             echo "      OIDC_ALLOW_HTTP_ISSUER: \"true\""
           } > docker-compose.e2e.yml
-      - name: Start EA-Hub and Keycloak
+      - name: Start E20E-Hub and Keycloak
         run: |
           docker compose -f docker-compose.yml -f docker-compose.e2e.yml build
           # Every DNS lookup from now on (containers and browser): none may be for Supabase.
@@ -784,7 +784,7 @@ jobs:
           kubectl -n ea-hub logs ea-hub-pg-1 --tail=30 || true
           kubectl -n ea-hub logs deploy/ea-hub --tail=100 || true
 
-  # The OperatorHub operator (Helm-based): the bundle validates, the operator installs EA-Hub
+  # The OperatorHub operator (Helm-based): the bundle validates, the operator installs E20E-Hub
   # from an EAHub resource, and reconciles do not upgrade the release (or regenerate secrets)
   # when nothing changed.
   operator:
@@ -846,7 +846,7 @@ jobs:
               | .spec.template.spec.containers[0].image = "ea-hub-operator:ci"
               | .spec.template.spec.containers[0].imagePullPolicy = "Never"' "$CSV" | kubectl apply -f -
           kubectl -n ea-hub-operator rollout status deploy/ea-hub-operator --timeout=5m
-      - name: An EAHub resource installs EA-Hub
+      - name: An EAHub resource installs E20E-Hub
         run: |
           # Rancher's webhook may still be starting: retry until it admits the namespace.
           for i in $(seq 1 30); do kubectl create namespace ea-hub && break; sleep 10; done
@@ -920,7 +920,7 @@ jobs:
           kubectl -n ea-hub logs deploy/ea-hub -c migrate --tail=50 || true
 
   # prepare-server.sh on clean images of every supported distribution: installs the tools,
-  # Docker Engine and Compose v2 from Docker's repository, and downloads EA-Hub.
+  # Docker Engine and Compose v2 from Docker's repository, and downloads E20E-Hub.
   # (Containers have no systemd, so the Docker service itself is checked on the VM job below.)
   prepare-server:
     needs: changes
@@ -979,7 +979,7 @@ jobs:
           grep -q "Already installed" prep.log
           grep -q "Docker service is running" prep.log
           test -x /opt/ea-hub/setup.sh   # executable after a plain clone (README: ./setup.sh)
-      - name: EA-Hub starts from the prepared folder
+      - name: E20E-Hub starts from the prepared folder
         working-directory: /opt/ea-hub
         run: |
           {
@@ -1038,7 +1038,7 @@ jobs:
       - name: Second run updates instead
         run: |
           sudo bash deploy/install.sh --yes --target docker --check | tee second.log
-          grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
+          grep -q "E20E-Hub is installed in /opt/ea-hub: updating it" second.log
           sudo sha256sum -c env.sum   # no secret or setting changed
       - name: Remove (data kept), install again, remove with the data
         run: |
@@ -1106,7 +1106,7 @@ jobs:
         run: |
           env PATH="$HOME/.local/bin:/tmp/sysbin" bash deploy/install.sh --yes --target kubernetes --from "$PWD" | tee second.log
           grep -q "kubectl found" second.log
-          grep -q "EA-Hub is installed (release ea-hub in ea-hub): updating it" second.log
+          grep -q "E20E-Hub is installed (release ea-hub in ea-hub): updating it" second.log
           grep -q "Already on" second.log
       - name: Remove (data kept), install again, remove with the data
         run: |
@@ -1517,7 +1517,7 @@ jobs:
           docker run -d --name mailpit --network "$net" -p 8025:8025 axllent/mailpit:v1.21.0
           for _ in $(seq 1 30); do curl -fsS http://localhost:8025/api/v1/messages >/dev/null 2>&1 && break; sleep 1; done
           # Saved by the app's own database role (eahub_app), encrypted, in use right away.
-          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json'             -d '{"values":{"SMTP_HOST":"mailpit","SMTP_PORT":"1025","SMTP_FROM":"EA-Hub <hub@ci.test>","OPENAI_API_KEY":"sk-ci-panel-key-123"}}' "$U" | jq -e '.saved | length == 4'
+          curl -fsS -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json'             -d '{"values":{"SMTP_HOST":"mailpit","SMTP_PORT":"1025","SMTP_FROM":"E20E-Hub <hub@ci.test>","OPENAI_API_KEY":"sk-ci-panel-key-123"}}' "$U" | jq -e '.saved | length == 4'
           test "$(psql -d eahub -c "select count(*) from selfhost.settings where value like '%mailpit%' or value like '%sk-ci-panel%'")" = 0
           curl -fsS -H "authorization: Bearer $TOKEN" "$U" | tee states.json | jq -e '
             (.settings | map({(.key): .}) | add) as $s
@@ -2123,7 +2123,7 @@ jobs:
           docker compose up -d backup
           EA_HUB_DIR=/tmp/inst bash /tmp/update.sh --yes | tee update.txt
           test -x ./update.sh
-          grep -q 'EA-Hub v99.0.0 is running' update.txt
+          grep -q 'E20E-Hub v99.0.0 is running' update.txt
           test "$(git describe --tags --exact-match)" = v99.0.0
           grep -qx "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0'" .env
           test "$(docker compose exec -T db psql -U postgres -d eahub -tAc 'select v from public.ci_marker')" = kept
@@ -2238,7 +2238,7 @@ jobs:
           PREV=$(bash selfhost/ci/published-releases.sh)
           echo "version=$PREV" >> "$GITHUB_OUTPUT"
           # The classic repository is what Rancher and OpenShift use; the OCI copy must match it.
-          helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
+          helm repo add ea-hub https://e20e-tools.github.io/E20E-Hub
           # Right after a release is tagged, its chart takes a few minutes to be published:
           # wait for it (up to 15 minutes) instead of failing.
           for i in $(seq 1 30); do
@@ -2367,7 +2367,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Start EA-Hub (with an OpenTelemetry collector)
+      - name: Start E20E-Hub (with an OpenTelemetry collector)
         run: |
           {
             echo "APP_URL=http://localhost:8080"
@@ -2724,7 +2724,7 @@ jobs:
           kubectl -n ea-hub logs deploy/ea-hub --tail=200 || true
 
   # Installing from an existing Rancher, as users do: Apps -> Repositories (the chart
-  # repository) -> Charts -> EA-Hub -> Install, through Rancher's own API (the same call as
+  # repository) -> Charts -> E20E-Hub -> Install, through Rancher's own API (the same call as
   # the Install button: Rancher runs helm with --wait). The Rancher here is only the test
   # fixture: K3s with Rancher installed by Helm, as on a real Rancher server.
   rancher-apps:
@@ -2786,7 +2786,7 @@ jobs:
           done
           kubectl get clusterrepo ea-hub -o jsonpath='{.status}'; echo
           test -n "$(kubectl get clusterrepo ea-hub -o jsonpath='{.status.downloadTime}')"
-      - name: "Rancher: Apps -> Charts -> EA-Hub -> Install"
+      - name: "Rancher: Apps -> Charts -> E20E-Hub -> Install"
         run: |
           token=$(curl -fsk -X POST "https://$RANCHER/v3-public/localProviders/local?action=login" \
             -H 'content-type: application/json' \
@@ -3086,7 +3086,7 @@ jobs:
           docker tag ghcr.io/e20e-tools/ea-hub-selfhost:99.0.0 ghcr.io/e20e-tools/ea-hub-selfhost:99.0.1
           $S update alpha --check | grep -q 'update available: v99.0.1'
           $S update alpha --yes | tee update.txt
-          grep -q 'EA-Hub v99.0.1 is running' update.txt
+          grep -q 'E20E-Hub v99.0.1 is running' update.txt
           grep -q 'backup:' update.txt
           test "$(git -C instances/alpha describe --tags --exact-match)" = v99.0.1
           test "$(git -C instances/beta describe --tags --exact-match)" = v99.0.0
@@ -3255,7 +3255,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Tech Radar and the previous EA-Hub release, then update to this checkout
+      - name: Tech Radar and the previous E20E-Hub release, then update to this checkout
         run: sh selfhost/ci/two-apps.sh ea-hub upgrade
 
   all-checks:

@@ -113,7 +113,7 @@ await step(
     await keycloakLogin(page, "bob", "ci-bob-password");
     await page.waitForURL(/sso_error|\/admin/, { timeout: 30_000 });
     await page
-      .getByText(/no access to EA-Hub yet|لا يملك صلاحية/)
+      .getByText(/no access to E20E-Hub yet|لا يملك صلاحية/)
       .waitFor({ timeout: 30_000 });
   },
 );
@@ -124,7 +124,7 @@ await step(
     await page.goto(`${BASE}/admin`);
     await keycloakLogin(page, "eve", "ci-eve-password");
     await page
-      .getByText(/no access to EA-Hub yet|لا يملك صلاحية/)
+      .getByText(/no access to E20E-Hub yet|لا يملك صلاحية/)
       .waitFor({ timeout: 30_000 });
     if (await page.getByRole("button", { name: SIGN_OUT }).count())
       throw new Error("an outsider got a session");

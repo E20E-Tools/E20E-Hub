@@ -93,7 +93,7 @@ describe.skipIf(!endpoint)("S3 blob store against a real server", () => {
     expect([200, 409]).toContain(created.status);
 
     const store = s3Store(settings);
-    const data = Buffer.from("hello from the self-hosted EA-Hub ✓");
+    const data = Buffer.from("hello from the self-hosted E20E-Hub ✓");
     await store.put("public-assets", "logos/a b.txt", data, "text/plain");
     expect(
       (await store.get("public-assets", "logos/a b.txt"))?.toString(),

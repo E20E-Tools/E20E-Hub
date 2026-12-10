@@ -19,7 +19,7 @@ data:
   # Same file as selfhost/backup/backup.sh (CI checks they match).
   backup.sh: |
     #!/bin/sh
-    # EA-Hub backups (runs inside the postgres:16 image; PG* variables come from compose/Helm).
+    # E20E-Hub backups (runs inside the postgres:16 image; PG* variables come from compose/Helm).
     #
     #   backup.sh loop              daily backup at BACKUP_HOUR_UTC, keeps BACKUP_KEEP_DAYS days
     #   backup.sh now               one backup right now
@@ -30,7 +30,7 @@ data:
     #   backup.sh restore <name>    restore database (+ uploads if present) from /backups/<name>
     #   backup.sh restore-upload <name> [--yes]
     #                               restore a backup uploaded in the admin panel in full (another
-    #                               EA-Hub version), only for a file you trust; asks to confirm
+    #                               E20E-Hub version), only for a file you trust; asks to confirm
     #   backup.sh jobs              run the tasks the admin panel asked for (selfhost_ops.jobs):
     #                               back up now, restore test, restore, import an uploaded backup
     #                               (the loop does this every 10 seconds)
@@ -152,13 +152,13 @@ data:
         awk '/^COPY /{on=1; next} /^\\\.$/{on=0} on' | wc -l | tr -d ' '
     }
     live_migrations() { psql -qAt -c "select count(*) from drizzle.__drizzle_migrations" 2>/dev/null || echo 0; }
-    other_version() { # other_version FILE → a note when the backup is of another EA-Hub version, else nothing
+    other_version() { # other_version FILE → a note when the backup is of another E20E-Hub version, else nothing
       have=$(dump_migrations "$1") live=$(live_migrations)
       [ "$have" = "$live" ] && return 0
       if [ "$have" -lt "$live" ]; then
-        echo "it is from an older EA-Hub version ($have database updates, this server $live): an uploaded backup is restored as rows only, so it must be from the same version. Update the server it comes from and back it up again, or restore it from the command line (docs/en/backup.md)"
+        echo "it is from an older E20E-Hub version ($have database updates, this server $live): an uploaded backup is restored as rows only, so it must be from the same version. Update the server it comes from and back it up again, or restore it from the command line (docs/en/backup.md)"
       else
-        echo "it is from a newer EA-Hub version ($have database updates, this server $live): update this server first, then restore it"
+        echo "it is from a newer E20E-Hub version ($have database updates, this server $live): update this server first, then restore it"
       fi
     }
     
@@ -245,10 +245,10 @@ data:
       fi
       [ -f "$src/database.dump" ] || { echo "no such backup: $1"; return; }
       pg_restore -l "$src/database.dump" >/dev/null 2>&1 || { echo "backup $1 cannot be read"; return; }
-      # A backup from another EA-Hub version has another database layout than this app expects.
+      # A backup from another E20E-Hub version has another database layout than this app expects.
       have=$(dump_migrations "$src/database.dump"); want=$(live_migrations)
       if [ "$have" != "$want" ]; then
-        echo "backup $1 is from another EA-Hub version ($have database updates, this one has $want):" \
+        echo "backup $1 is from another E20E-Hub version ($have database updates, this one has $want):" \
           "restore it from the command line (docs/en/backup.md, another version), then: docker compose up -d"
       fi
     }
@@ -342,7 +342,7 @@ data:
     }
     
     # An uploaded backup restored in full (pg_restore), not as rows only: for one from another
-    # EA-Hub version, by an operator on the server who knows where the file comes from. The admin
+    # E20E-Hub version, by an operator on the server who knows where the file comes from. The admin
     # panel never does this. The data as it is now is backed up first.
     restore_upload() { # restore_upload NAME [--yes]
       # backup_now and restore_backup set $name: keep the target in its own variable.
@@ -378,7 +378,7 @@ data:
       if restore_backup "$target" "command line (uploaded backup, in full)"; then
         TRUSTED=; maintenance off
         echo "restored $target in full (the data before it is in backup $before)"
-        echo "Now bring the database up to this EA-Hub version and start the site:  docker compose up -d"
+        echo "Now bring the database up to this E20E-Hub version and start the site:  docker compose up -d"
         echo "الآن حدّث قاعدة البيانات إلى هذا الإصدار وشغّل الموقع:  docker compose up -d"
       else
         TRUSTED=; maintenance off

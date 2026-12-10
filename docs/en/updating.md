@@ -32,7 +32,7 @@ From then on, **A new version is available** has an **Update now** button. The a
 **Installations older than v1.4.1** (no `update.sh` yet): download it once and run it on the installation folder:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/update.sh -o /tmp/update.sh
 sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh
 ```
 
@@ -70,7 +70,7 @@ From then on, **A new version is available** has an **Update now** button, as on
 
 Before turning it on:
 
-- **It is powerful.** The updater's ServiceAccount may change everything in the release's namespace (Helm upgrades every object of the release), and nothing outside it. Keep EA-Hub in a namespace of its own.
+- **It is powerful.** The updater's ServiceAccount may change everything in the release's namespace (Helm upgrades every object of the release), and nothing outside it. Keep E20E-Hub in a namespace of its own.
 - **Not with GitOps or the operator.** Argo CD, Flux, Rancher Fleet or the OpenShift operator would put the old version back. Update through them instead.
 - **Air-gapped clusters:** set `selfUpdate.repository` to your mirror of the chart repository, and mirror `selfUpdate.helmImage` (`alpine/helm`, the image the helm binary is taken from).
 - It always installs the newest chart version of the repository, including a new major version: read the release notes before you press the button.
@@ -115,7 +115,7 @@ Nothing is merged automatically. Review the pull request, wait for CI (tests, Co
 
 **A release of your own changes, any time:** in GitHub, open **Actions > Release > Run workflow** (or run `gh workflow run release.yml`, adding `-f version=1.7.0` for a version other than the next patch). The same **Release vX.Y.Z** pull request opens, holding everything merged into `main` since the last release. Merge it once CI passes, and it is tagged and published as in step 3. The workflow refuses a version that is not newer than the current one, or that is released already.
 
-A release by hand still works: set the version with `selfhost/scripts/set-version.sh X.Y.Z`, merge, then tag the merge commit (`git tag -a vX.Y.Z -m 'EA-Hub self-host vX.Y.Z' <commit> && git push origin vX.Y.Z`). Images, the chart and the release files are published only for tags.
+A release by hand still works: set the version with `selfhost/scripts/set-version.sh X.Y.Z`, merge, then tag the merge commit (`git tag -a vX.Y.Z -m 'E20E-Hub self-host vX.Y.Z' <commit> && git push origin vX.Y.Z`). Images, the chart and the release files are published only for tags.
 
 ### One-time setup: read access to the original repository
 

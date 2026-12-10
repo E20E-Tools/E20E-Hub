@@ -1,10 +1,10 @@
-# EA-Hub installer for Windows (Docker Desktop): checks and installs what is needed, asks only
-# the site address, installs EA-Hub, and on a later run finds the installation and updates it.
+# E20E-Hub installer for Windows (Docker Desktop): checks and installs what is needed, asks only
+# the site address, installs E20E-Hub, and on a later run finds the installation and updates it.
 #
-#   irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.ps1 | iex
 #
 # With options (in PowerShell):
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1))) -Yes
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.ps1))) -Yes
 #
 #   -Dir D        the installation folder (default: $HOME\ea-hub)
 #   -Address A    the site address (empty: this computer only, http://localhost)
@@ -12,12 +12,12 @@
 #   -From F       install from a downloaded copy of this repository instead of downloading it
 #   -Yes          no questions
 #   -Check        show what would happen, change nothing
-#   -Uninstall    remove EA-Hub; its data stays, so installing again picks it up
+#   -Uninstall    remove E20E-Hub; its data stays, so installing again picks it up
 #   -Purge        with -Uninstall: delete the data too (the backups are copied out first)
 #
 # The same answers as environment variables: EA_HUB_DIR, EA_HUB_ADDRESS, EA_HUB_VERSION,
 # EA_HUB_FROM, EA_HUB_YES=1 (for irm | iex, which takes no options). EA_HUB_RELEASES: a mirror of
-# the releases' files (laid out like https://github.com/E20E-Tools/ea-hub-selfhost/releases/download).
+# the releases' files (laid out like https://github.com/E20E-Tools/E20E-Hub/releases/download).
 param(
   [string]$Dir = $(if ($env:EA_HUB_DIR) { $env:EA_HUB_DIR } else { Join-Path $HOME 'ea-hub' }),
   [string]$Address = $env:EA_HUB_ADDRESS,
@@ -31,7 +31,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # Invoke-WebRequest is much faster without the bar
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
-$Repo = 'E20E-Tools/ea-hub-selfhost'
+$Repo = 'E20E-Tools/E20E-Hub'
 
 function Title([string]$t) { Write-Host ""; Write-Host "== $t" -ForegroundColor Cyan }
 function Say([string]$t) { Write-Host "  $t" }
@@ -53,22 +53,22 @@ function Run([scriptblock]$b, [string]$what) {
 function Compose { docker compose @args; if ($LASTEXITCODE -ne 0) { Fail "docker compose $args failed" } }
 
 if ($Purge -and -not $Uninstall) { Fail "-Purge goes with -Uninstall." }
-Write-Host "EA-Hub installer (Windows)" -ForegroundColor Green
+Write-Host "E20E-Hub installer (Windows)" -ForegroundColor Green
 if ($Check) { Say "Check mode: nothing will be changed." }
 
 # ---------------------------------------------------------------- the release
 if ($From) {
   $From = (Resolve-Path $From).Path
-  if (-not (Test-Path (Join-Path $From 'deploy/helm/ea-hub/Chart.yaml'))) { Fail "-From $From is not a copy of EA-Hub self-host." }
+  if (-not (Test-Path (Join-Path $From 'deploy/helm/ea-hub/Chart.yaml'))) { Fail "-From $From is not a copy of E20E-Hub self-host." }
   $Version = ((Select-String -Path (Join-Path $From 'deploy/helm/ea-hub/Chart.yaml') -Pattern '^version:\s*(.+)$').Matches[0].Groups[1].Value).Trim()
-  Say "EA-Hub $Version from $From"
+  Say "E20E-Hub $Version from $From"
 } else {
   if (-not $Version) {
     try { $Version = (Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -TimeoutSec 20).tag_name }
     catch { Fail "Could not read the newest release from GitHub: give one with -Version 1.6.5." }
   }
   $Version = $Version -replace '^v', ''
-  Say "EA-Hub $Version"
+  Say "E20E-Hub $Version"
 }
 
 # ---------------------------------------------------------------- 1. Docker Desktop
@@ -101,8 +101,8 @@ $installed = Test-Path $envFile
 
 # ---------------------------------------------------------------- remove
 if ($Uninstall) {
-  if (-not $installed) { Fail "No EA-Hub installation in $Dir (another folder: -Dir)." }
-  Title "Remove EA-Hub"
+  if (-not $installed) { Fail "No E20E-Hub installation in $Dir (another folder: -Dir)." }
+  Title "Remove E20E-Hub"
   $keep = "$Dir-backups-$(Get-Date -Format 'yyyyMMdd-HHmm')"
   if ($Purge) {
     Say "- the containers, and the data: database, uploaded files, the folder $Dir"
@@ -126,8 +126,8 @@ if ($Uninstall) {
   } finally { Pop-Location }
   if ($Purge) {
     Run { Remove-Item -Recurse -Force $Dir } "delete $Dir"
-    if (-not $Check) { Ok "EA-Hub and its data are removed. The backups are in $keep." }
-  } elseif (-not $Check) { Ok "EA-Hub is removed; its data stays (run this again to install it with the same data)." }
+    if (-not $Check) { Ok "E20E-Hub and its data are removed. The backups are in $keep." }
+  } elseif (-not $Check) { Ok "E20E-Hub is removed; its data stays (run this again to install it with the same data)." }
   exit 0
 }
 
@@ -151,10 +151,10 @@ function Get-Release([string]$into) {
       $got = (Get-FileHash $zip -Algorithm SHA256).Hash
       if (-not $want -or $got -ne $want.Trim().ToUpperInvariant()) {
         Remove-Item -Force $zip
-        Fail "The download of EA-Hub $Version does not match its checksum: nothing was changed."
+        Fail "The download of E20E-Hub $Version does not match its checksum: nothing was changed."
       }
     } else {
-      Warn "EA-Hub $Version is older than 1.6.18: its files come without a checksum (GitHub's source archive)."
+      Warn "E20E-Hub $Version is older than 1.6.18: its files come without a checksum (GitHub's source archive)."
       Invoke-WebRequest "https://github.com/$Repo/archive/refs/tags/v$Version.zip" -OutFile $zip -UseBasicParsing
     }
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
@@ -185,7 +185,7 @@ if ($installed) {
   $current = ''
   $line = Select-String -Path $envFile -Pattern "^EA_HUB_IMAGE='?ghcr\.io/e20e-tools/ea-hub-selfhost:([0-9.]+)'?$" | Select-Object -First 1
   if ($line) { $current = $line.Matches[0].Groups[1].Value }
-  Title "2. EA-Hub is installed in ${Dir}: updating it"
+  Title "2. E20E-Hub is installed in ${Dir}: updating it"
   if ($current -eq $Version) {
     # Same release: bring the running installation in line with it, and change only what differs.
     #  - a newer image under the same tag (a security rebuild, postgres:16-alpine...) is downloaded;
@@ -193,7 +193,7 @@ if ($installed) {
     #  - containers that were stopped or removed (Docker Desktop, -Uninstall keeps .env and the
     #    data) are started again with their data.
     if ($Check) { Say "would: download newer images of $Version if there are any, then start or recreate only the containers whose image or settings changed"; exit 0 }
-    Say "EA-Hub $Version is installed: looking for newer images and changed settings"
+    Say "E20E-Hub $Version is installed: looking for newer images and changed settings"
     $state = { # service -> "id state" of every container of this installation
       $m = @{}
       Native { docker compose ps -a --format '{{.Service}} {{.ID}} {{.State}}' 2>$null } | ForEach-Object {
@@ -226,7 +226,7 @@ if ($installed) {
     } finally { Pop-Location }
     $url = Select-String -Path $envFile -Pattern "^APP_URL='?([^']*)'?$" | Select-Object -First 1
     $at = $(if ($url) { ': ' + $url.Matches[0].Groups[1].Value } else { '' })
-    if ($changes) { Ok "EA-Hub $Version is running$at"; Say "changed: $($changes -join ', ')" }
+    if ($changes) { Ok "E20E-Hub $Version is running$at"; Say "changed: $($changes -join ', ')" }
     else { Ok "Already on ${Version} and nothing new: no container changed$at" }
     exit 0
   }
@@ -236,12 +236,12 @@ if ($installed) {
   Push-Location $Dir
   try {
     Native { docker compose exec -T backup sh /backup/backup.sh now }
-    if ($LASTEXITCODE -ne 0) { if (-not (Confirm "No backup could be taken (is EA-Hub stopped? its data stays in the Docker volumes). Update anyway?")) { Fail "Stopped." } }
+    if ($LASTEXITCODE -ne 0) { if (-not (Confirm "No backup could be taken (is E20E-Hub stopped? its data stays in the Docker volumes). Update anyway?")) { Fail "Stopped." } }
   } finally { Pop-Location }
   # The new files over the old ones; .env (the secrets) and backups\ stay as they are.
   Get-Release $Dir
   Start-Setup
-  Ok "EA-Hub $Version is running."
+  Ok "E20E-Hub $Version is running."
   exit 0
 }
 
@@ -252,9 +252,9 @@ if (-not $Address -and -not $Yes) {
   Say "The site's address: a domain name pointing to this computer, or empty to use it on this computer only."
   $Address = Read-Host "  Address []"
 }
-if ($Check) { Say "would: download EA-Hub $Version to $Dir, run its setup and start it"; exit 0 }
+if ($Check) { Say "would: download E20E-Hub $Version to $Dir, run its setup and start it"; exit 0 }
 New-Item -ItemType Directory -Force $Dir | Out-Null
-Say "Downloading EA-Hub $Version to $Dir"
+Say "Downloading E20E-Hub $Version to $Dir"
 Get-Release $Dir
 Start-Setup
-Say "Run this installer again later to update EA-Hub."
+Say "Run this installer again later to update E20E-Hub."

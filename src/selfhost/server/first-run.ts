@@ -102,7 +102,7 @@ const esc = (s: string) =>
 
 function page(body: string, status = 200): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>EA-Hub setup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>E20E-Hub setup</title>
 <style>body{font-family:system-ui,sans-serif;background:#f6f7f9;color:#1f2328;margin:0;display:grid;place-items:center;min-height:100vh}
 main{background:#fff;border:1px solid #d8dee4;border-radius:12px;max-width:26rem;width:calc(100% - 2rem);padding:1.75rem;box-sizing:border-box}
 h1{font-size:1.35rem;margin:0 0 .25rem}p{color:#57606a;line-height:1.5;margin:.25rem 0 1rem}

@@ -1,6 +1,6 @@
-# Deploying EA-Hub on Kubernetes — a step-by-step guide
+# Deploying E20E-Hub on Kubernetes — a step-by-step guide
 
-This guide is for someone **new to EA-Hub** who wants to run it on their own Kubernetes cluster, using either the **Helm chart** (recommended) or the **plain YAML file** (no Helm). It starts with what you need to have, then walks through every step until you are signed in to the admin console.
+This guide is for someone **new to E20E-Hub** who wants to run it on their own Kubernetes cluster, using either the **Helm chart** (recommended) or the **plain YAML file** (no Helm). It starts with what you need to have, then walks through every step until you are signed in to the admin console.
 
 > Other platforms (Docker, local Kubernetes, OpenShift, Rancher, Azure, AWS, Google Cloud): see the [guide index](README.md).
 
@@ -36,7 +36,7 @@ This guide is for someone **new to EA-Hub** who wants to run it on their own Kub
 | **PVC `ea-hub-backups`** | Daily backups. |
 | **CronJobs** | `newsletter` (06:00 UTC), `daily-cleanup` (02:30), `semantic-index` (03:15), `architecture-snapshot` (03:00 on the 1st of each month), `backup` (01:00). |
 
-EA-Hub needs **no external services** to run: no Supabase, no Vercel, no cloud database. Everything lives in your cluster.
+E20E-Hub needs **no external services** to run: no Supabase, no Vercel, no cloud database. Everything lives in your cluster.
 
 ---
 
@@ -91,7 +91,7 @@ Managed clusters (AKS, EKS, GKE, DigitalOcean, OpenShift…) work too.
 
 | What | Why | Required? |
 |---|---|---|
-| **Access to the app image** | The repository is private, so its image on `ghcr.io` is private too. You need a GitHub account with access to `E20E-Tools/ea-hub-selfhost` and a **personal access token with `read:packages`**, *or* you build the image yourself (Step 3). | yes |
+| **Access to the app image** | The repository is private, so its image on `ghcr.io` is private too. You need a GitHub account with access to `E20E-Tools/E20E-Hub` and a **personal access token with `read:packages`**, *or* you build the image yourself (Step 3). | yes |
 | **An e-mail address for the first admin** | It is the sign-in name of the first administrator. | yes |
 | **A domain name** (e.g. `hub.example.com`) with access to its DNS | To reach the site by name with HTTPS. Without it you can still use port-forwarding or a NodePort. | optional |
 | **SMTP account** (host, port, user, password) | "Forgot password" e-mails, notifications, newsletter. | optional |
@@ -144,8 +144,8 @@ local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsu
 ## Step 2 — Get the code
 
 ```bash
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
-cd ea-hub-selfhost
+git clone https://github.com/E20E-Tools/E20E-Hub.git
+cd E20E-Hub
 git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 ```
 
@@ -173,7 +173,7 @@ Images are published for each release tag, e.g. `ghcr.io/e20e-tools/ea-hub-selfh
 >
 > The end of the install shows a one-time **setup code**: open `https://hub.example.com/setup` and enter it with your e-mail and a password to create the first admin. With no domain, leave out the three `--set` options to get an automatic `trycloudflare.com` link (Step 4).
 >
-> The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost`. The chart is also listed on [Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=ea-hub).
+> The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/E20E-Hub`. The chart is also listed on [Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=ea-hub).
 
 If your organisation mirrors the image into a private registry, create a pull secret so Kubernetes can download it:
 
@@ -294,7 +294,7 @@ smtp:
   port: 587
   user: mailer@example.com
   password: <smtp-password>
-  from: "EA-Hub <mailer@example.com>"
+  from: "E20E-Hub <mailer@example.com>"
 features:
   openaiApiKey: ""
   turnstileSiteKey: ""
@@ -329,7 +329,7 @@ NAMESPACE: ea-hub
 STATUS: deployed
 REVISION: 1
 NOTES:
-EA-Hub is being installed in namespace "ea-hub".
+E20E-Hub is being installed in namespace "ea-hub".
 …
 1) Wait until it is ready / … (first start runs the database setup, 1–3 minutes):
    kubectl -n ea-hub rollout status deploy/ea-hub --timeout=10m
@@ -516,7 +516,7 @@ helm upgrade ea-hub deploy/helm/ea-hub -n ea-hub -f my-values.yaml --set image.t
 
 Database changes are applied automatically by the init container before the new version starts. Your data and files are kept.
 
-**Pod Security "restricted".** Since 1.6.17 every EA-Hub pod meets the Kubernetes Pod Security level `restricted`, so EA-Hub also runs in namespaces or clusters that enforce it, such as Rancher's hardened profiles. The backup now runs as the web app's user (1000) instead of root. Two effects after an upgrade:
+**Pod Security "restricted".** Since 1.6.17 every E20E-Hub pod meets the Kubernetes Pod Security level `restricted`, so E20E-Hub also runs in namespaces or clusters that enforce it, such as Rancher's hardened profiles. The backup now runs as the web app's user (1000) instead of root. Two effects after an upgrade:
 - Backups taken before the upgrade may belong to root on volumes that ignore `fsGroup`, such as local-path or k3s. They stay readable and restorable, but the daily clean-up cannot delete them after `backup.keepDays`. Delete them once by hand when you no longer need them.
 - If a backup fails with "Permission denied" on the backups volume (a volume type that ignores `fsGroup`, such as some NFS shares), set `--set backup.runAsRoot=true` to run it as root as before. That pod then does not meet `restricted`.
 

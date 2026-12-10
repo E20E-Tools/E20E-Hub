@@ -1,4 +1,4 @@
-// Compares an EA-Hub installation with a reference site page by page, as a visitor sees them:
+// Compares an E20E-Hub installation with a reference site page by page, as a visitor sees them:
 // page title, headings, menu, visible text, images and links, in Arabic and English, plus a
 // screenshot of each side. Writes a report (Markdown) and exits 1 when pages differ.
 //

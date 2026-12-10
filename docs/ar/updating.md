@@ -50,7 +50,7 @@ cd /opt/ea-hub && sudo ./update.sh --panel on      # off again: sudo ./update.sh
 **تثبيتات أقدم من v1.4.1** (لا يوجد فيها `update.sh`): نزّله مرة وشغّله على مجلد التثبيت:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/update.sh -o /tmp/update.sh
 sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh
 ```
 
@@ -96,7 +96,7 @@ helm upgrade ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub --version <installed 
 
 قبل التفعيل:
 
-- **صلاحياته واسعة:** حساب الخدمة (ServiceAccount) للمحدِّث يستطيع تغيير كل شيء في مساحة الأسماء (namespace) الخاصة بالإصدار، ولا شيء خارجها. أبقِ EA-Hub في مساحة أسماء خاصة به.
+- **صلاحياته واسعة:** حساب الخدمة (ServiceAccount) للمحدِّث يستطيع تغيير كل شيء في مساحة الأسماء (namespace) الخاصة بالإصدار، ولا شيء خارجها. أبقِ E20E-Hub في مساحة أسماء خاصة به.
 - **لا يصلح مع GitOps أو الـ operator:** سيعيد Argo CD أو Flux أو Fleet أو operator الخاص بـ OpenShift الإصدار القديم. حدّث من خلالها بدلاً من الزر.
 - **العناقيد المعزولة عن الإنترنت:** اضبط `selfUpdate.repository` على نسختك من مستودع الـ chart، وانسخ صورة `selfUpdate.helmImage` (`alpine/helm`) إلى سجلّك.
 - يثبّت دائماً أحدث إصدار، حتى لو كان إصداراً رئيسياً جديداً: اقرأ ملاحظات الإصدار قبل الضغط على الزر.

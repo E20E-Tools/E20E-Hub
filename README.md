@@ -1,8 +1,8 @@
-# EA-Hub — self-hosted
+# E20E-Hub — self-hosted
 
-> Documentation site: https://e20e-tools.github.io/ea-hub-selfhost/docs/
+> Documentation site: https://e20e-tools.github.io/E20E-Hub/docs/
 
-**EA-Hub** on any server you own, inside your organization's network or on the internet, **without Vercel and without Supabase**. All you need is Docker, or a Kubernetes cluster if you have one.
+**E20E-Hub** on any server you own, inside your organization's network or on the internet, **without Vercel and without Supabase**. All you need is Docker, or a Kubernetes cluster if you have one.
 
 - **Two core containers:** the app (Node.js) and the official PostgreSQL 16 database.
 - **Every platform:** Docker Compose (the simplest), Helm on any Kubernetes, OpenShift, Rancher, plain Kubernetes YAML, Azure Container Apps, AWS ECS Fargate and Google Cloud Run.
@@ -21,28 +21,28 @@
 
 ## One command
 
-The installer checks what the platform needs and installs what is missing (Docker on a new server; kubectl and helm for a cluster). It asks only that platform's questions, installs EA-Hub, and prints the admin setup link. Run it again later and it finds the installation and updates it: your settings are kept and a backup is taken first.
+The installer checks what the platform needs and installs what is missing (Docker on a new server; kubectl and helm for a cluster). It asks only that platform's questions, installs E20E-Hub, and prints the admin setup link. Run it again later and it finds the installation and updates it: your settings are kept and a backup is taken first.
 
 ```bash
 # Your own Linux server (Docker, HTTPS included)
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | sudo bash
 
 # The Kubernetes cluster kubectl points to (also Rancher clusters)
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target kubernetes
 
 # OpenShift / OKD
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target openshift
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target openshift
 
 # AWS (ECS on Fargate), Azure (Container Apps), Google Cloud (Cloud Run): best in the provider's Cloud Shell
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target aws
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target azure
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.sh | bash -s -- --target gcp
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target aws
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target azure
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.sh | bash -s -- --target gcp
 ```
 
 **Windows** (Docker Desktop, in PowerShell; it offers to install Docker Desktop when it is missing):
 
 ```powershell
-irm https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/deploy/install.ps1 | iex
+irm https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/deploy/install.ps1 | iex
 ```
 
 With options such as `-Yes`, `-Address`, `-Uninstall` or `-Purge`, run it as `& ([scriptblock]::Create((irm …/deploy/install.ps1))) -Yes`.
@@ -52,7 +52,7 @@ With options such as `-Yes`, `-Address`, `-Uninstall` or `-Purge`, run it as `& 
 - Before it creates anything, it lists the billable resources and asks.
 - Azure keeps the generated secrets in `~/.ea-hub/azure-<group>.env`, and Google Cloud keeps its Terraform state in `~/.ea-hub/gcp-<project>`. Keep those folders.
 
-Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. To remove EA-Hub: `--uninstall` (its data stays, so installing again picks it up) or `--uninstall --purge` (the data too). All options: `deploy/install.sh --help`, or the [installer guide](docs/en/install.md). The sections below are the same steps by hand.
+Without questions: add `--yes --address hub.example.com` (cloud: `EA_HUB_ADMIN_EMAIL=you@example.com`). To see what it would do: add `--check`. To remove E20E-Hub: `--uninstall` (its data stays, so installing again picks it up) or `--uninstall --purge` (the data too). All options: `deploy/install.sh --help`, or the [installer guide](docs/en/install.md). The sections below are the same steps by hand.
 
 ## Choose your platform
 
@@ -72,7 +72,7 @@ Each platform has its own questions and needs, and some manage the address, the 
 | [Google Cloud Run](#9-google-cloud-run) | Serverless containers on Google Cloud | [deploy-google-cloud-run.md](docs/en/deploy-google-cloud-run.md) |
 | Several environments with GitOps | Argo CD or Rancher Fleet for staging and production | [deploy/gitops](deploy/gitops/README.md) |
 
-All guides in one document: [PDF](docs/en/EA-Hub-Deployment-Guide.pdf) · [Word](docs/en/EA-Hub-Deployment-Guide.docx)
+All guides in one document: [PDF](docs/en/E20E-Hub-Deployment-Guide.pdf) · [Word](docs/en/E20E-Hub-Deployment-Guide.docx)
 
 ---
 
@@ -80,16 +80,16 @@ All guides in one document: [PDF](docs/en/EA-Hub-Deployment-Guide.pdf) · [Word]
 
 **Requirements:** a Linux server (or a Windows/macOS computer with Docker Desktop), 2 vCPU, 4 GB RAM, 20 GB disk. For a public site: ports 80 and 443 open, and a domain name pointing to the server (optional: an IP address works too).
 
-**Step 1 — Prepare the server (new Linux server, optional).** Installs Docker and everything the features need (firewall, NFS client, clock, swap, security updates), checks the HTTPS requirements, downloads EA-Hub to `/opt/ea-hub` and offers to start the wizard:
+**Step 1 — Prepare the server (new Linux server, optional).** Installs Docker and everything the features need (firewall, NFS client, clock, swap, security updates), checks the HTTPS requirements, downloads E20E-Hub to `/opt/ea-hub` and offers to start the wizard:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/prepare-server.sh | sudo bash
 ```
 
 **Step 2 — Get the code** (skip it if Step 1 downloaded it):
 
 ```bash
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git /opt/ea-hub
+git clone https://github.com/E20E-Tools/E20E-Hub.git /opt/ea-hub
 cd /opt/ea-hub
 git checkout "$(git describe --tags --abbrev=0)"   # the newest release, not the development branch
 ```
@@ -120,7 +120,7 @@ Full guide: [deploy-docker.md](docs/en/deploy-docker.md).
 
 ### Several sites on one server
 
-Run several separate EA-Hub sites on one server: each has its own address, database, design, content, admins, backups, updates and CPU/memory limits, and none can reach another. A small shared gateway owns ports 80 and 443 and sends each visitor to its site; every site keeps its own HTTPS certificates and its admin panel. After Step 1 (or Step 2):
+Run several separate E20E-Hub sites on one server: each has its own address, database, design, content, admins, backups, updates and CPU/memory limits, and none can reach another. A small shared gateway owns ports 80 and 443 and sends each visitor to its site; every site keeps its own HTTPS certificates and its admin panel. After Step 1 (or Step 2):
 
 ```bash
 cd /opt/ea-hub
@@ -147,7 +147,7 @@ kubectl -n ea-hub rollout status deploy/ea-hub
 - For automated installs, `admin.email` (and `admin.password`, generated when empty) still create the admin during the install.
 - Secrets you do not set (`secrets.*`) are generated on the first install and **kept** on every upgrade.
 - Prefer a values file? `./setup.sh --helm` (Windows: `.\setup.ps1 -Helm`) asks the questions and writes `ea-hub-values.yaml`, then: `helm upgrade --install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub --create-namespace -f ea-hub-values.yaml`.
-- The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost`.
+- The classic repository works too: `helm repo add ea-hub https://e20e-tools.github.io/E20E-Hub`.
 - On Kubernetes, the Ingress and cert-manager handle the address and certificate, and a CronJob takes the daily backups (`backup.offsite` copies them off the cluster).
 
 Full guide (values, external database, S3 uploads, several replicas, CloudNativePG, monitoring): [deploy-kubernetes.md](docs/en/deploy-kubernetes.md).
@@ -167,16 +167,16 @@ helm install ea-hub oci://ghcr.io/e20e-tools/charts/ea-hub -n ea-hub \
 oc -n ea-hub rollout status deploy/ea-hub --timeout=10m
 ```
 
-`openshift.enabled=true` runs under OpenShift's random user IDs (the default `restricted-v2` SCC), and the Route publishes the site with the router's HTTPS certificate. Find your cluster's apps domain with `oc get ingresses.config cluster -o jsonpath='{.spec.domain}'`. You can also install from the **Developer Catalog** (add the Helm repository as a `HelmChartRepository`) or with the **EA-Hub operator**.
+`openshift.enabled=true` runs under OpenShift's random user IDs (the default `restricted-v2` SCC), and the Route publishes the site with the router's HTTPS certificate. Find your cluster's apps domain with `oc get ingresses.config cluster -o jsonpath='{.spec.domain}'`. You can also install from the **Developer Catalog** (add the Helm repository as a `HelmChartRepository`) or with the **E20E-Hub operator**.
 
 Full guide: [deploy-openshift.md](docs/en/deploy-openshift.md).
 
 ## 4. Rancher
 
-For a Rancher you already run. EA-Hub goes on one of its clusters that has a default StorageClass and an Ingress controller: a downstream cluster (RKE2, K3s, AKS, EKS, GKE…), or the `local` cluster of a Rancher installed with Helm. Not the built-in cluster of a Rancher started with `docker run`: it has no storage or Ingress controller.
+For a Rancher you already run. E20E-Hub goes on one of its clusters that has a default StorageClass and an Ingress controller: a downstream cluster (RKE2, K3s, AKS, EKS, GKE…), or the `local` cluster of a Rancher installed with Helm. Not the built-in cluster of a Rancher started with `docker run`: it has no storage or Ingress controller.
 
-1. **Add the chart repository once:** cluster → **Apps → Repositories → Create**. Choose *Target: http(s) URL to an index generated by Helm*, enter Index URL `https://e20e-tools.github.io/ea-hub-selfhost`, then **Create**.
-2. **Install:** **Apps → Charts → EA-Hub → Install**. Choose a namespace (e.g. `ea-hub`), then fill in the form:
+1. **Add the chart repository once:** cluster → **Apps → Repositories → Create**. Choose *Target: http(s) URL to an index generated by Helm*, enter Index URL `https://e20e-tools.github.io/E20E-Hub`, then **Create**.
+2. **Install:** **Apps → Charts → E20E-Hub → Install**. Choose a namespace (e.g. `ea-hub`), then fill in the form:
    - the site address;
    - the Ingress host and class (`traefik` on K3s, `nginx` on RKE2) and HTTPS.
 

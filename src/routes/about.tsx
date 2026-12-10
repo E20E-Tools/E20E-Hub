@@ -196,7 +196,7 @@ function About() {
             {dictionaries[ar ? "ar" : "en"].aboutHowCanArchyHelp}
           </h2>
           <p>{dictionaries[ar ? "ar" : "en"].aboutExploreToolGuidanceWork}</p>
-          <a className="underline" href="/guide/EA-Hub-AI-Services-AR.pdf">
+          <a className="underline" href="/guide/E20E-Hub-AI-Services-AR.pdf">
             {dictionaries[ar ? "ar" : "en"].aboutAiServicesReportPdf}
           </a>
         </section>

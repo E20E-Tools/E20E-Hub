@@ -106,6 +106,6 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then echo "v$v exists already"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$v" -m "EA-Hub self-host v$v" "$GITHUB_SHA"
+          git tag -a "v$v" -m "E20E-Hub self-host v$v" "$GITHUB_SHA"
           git push origin "refs/tags/v$v"
           echo "::notice::Tagged v$v: the publish workflow releases it."

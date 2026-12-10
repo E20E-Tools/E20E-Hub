@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rotates EA-Hub secrets of a Docker Compose installation without data loss.
+# Rotates E20E-Hub secrets of a Docker Compose installation without data loss.
 #
 #   selfhost/scripts/rotate-secrets.sh app-db      the app's database password (eahub_app)
 #   selfhost/scripts/rotate-secrets.sh postgres    the PostgreSQL superuser password
@@ -13,7 +13,7 @@ set -euo pipefail
 # Every file this writes (.env, its copies) is for root only: .env holds every secret.
 umask 077
 cd "$(dirname "$0")/../.."
-[ -f .env ] || { echo ".env not found: run this from the EA-Hub folder"; exit 1; }
+[ -f .env ] || { echo ".env not found: run this from the E20E-Hub folder"; exit 1; }
 WHAT=${1:?usage: rotate-secrets.sh app-db|postgres|cron|metrics|all}
 log() { echo "[rotate] $*"; }
 

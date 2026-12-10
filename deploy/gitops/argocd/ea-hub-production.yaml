@@ -1,4 +1,4 @@
-# Argo CD Application: EA-Hub production from the published chart, values from your Git repo.
+# Argo CD Application: E20E-Hub production from the published chart, values from your Git repo.
 # Copy deploy/gitops/values/production.yaml into your config repository first.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

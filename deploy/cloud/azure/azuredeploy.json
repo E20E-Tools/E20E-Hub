@@ -28,7 +28,7 @@
       "type": "string",
       "defaultValue": "ghcr.io/e20e-tools/ea-hub-selfhost:1.6.31",
       "metadata": {
-        "description": "Container image of EA-Hub."
+        "description": "Container image of E20E-Hub."
       }
     },
     "adminEmail": {

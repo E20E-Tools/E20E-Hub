@@ -1,4 +1,4 @@
-# Minimal EA-Hub. The spec holds the Helm chart values (deploy/helm/ea-hub/values.yaml).
+# Minimal E20E-Hub. The spec holds the Helm chart values (deploy/helm/ea-hub/values.yaml).
 # Do not put passwords here: they are generated into the Secret "<name>" (read the first admin
 # password with: kubectl get secret ea-hub -o jsonpath='{.data.admin-password}' | base64 -d),
 # or use secrets.create=false with secrets.existingSecret for a Secret you manage yourself.

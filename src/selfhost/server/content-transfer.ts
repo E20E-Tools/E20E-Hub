@@ -212,7 +212,7 @@ export function checkContentFile(pkg: unknown): string | null {
     !p.tables ||
     typeof p.tables !== "object"
   )
-    return "not an EA-Hub content file (format 1)";
+    return "not an E20E-Hub content file (format 1)";
   for (const [table, rows] of Object.entries(p.tables)) {
     if (!(table in CONTENT_COLUMNS)) continue;
     if (
