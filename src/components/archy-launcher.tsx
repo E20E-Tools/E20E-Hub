@@ -276,11 +276,24 @@ export function ArchyLauncher({
 
   useEffect(() => {
     if (!greetingVisible) return;
-    const timer = setTimeout(() => {
+    const dismissGreeting = () => {
       setGreetingVisible(false);
       setAnimation("Idle");
-    }, ARCHY_GREETING_VISIBLE_MS);
-    return () => clearTimeout(timer);
+    };
+    const greetingScrollY = window.scrollY;
+    const dismissOnScroll = () => {
+      if (
+        window.innerWidth <= 640 &&
+        Math.abs(window.scrollY - greetingScrollY) > 80
+      )
+        dismissGreeting();
+    };
+    const timer = setTimeout(dismissGreeting, ARCHY_GREETING_VISIBLE_MS);
+    window.addEventListener("scroll", dismissOnScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", dismissOnScroll);
+    };
   }, [greetingVisible, greetingRun]);
 
   useEffect(() => {

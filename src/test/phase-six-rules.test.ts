@@ -108,7 +108,7 @@ it("searches English and Arabic keywords to existing specific controls", () => {
     expect.objectContaining({ tab: "contact", control: "c-email" }),
   ]);
   expect(searchSettings("إشعارات")).toContainEqual(
-    expect.objectContaining({ tab: "notifications", control: "n-email" }),
+    expect.objectContaining({ tab: "contact", control: "n-email" }),
   );
   expect(searchSettings("api key")).toContainEqual(
     expect.objectContaining({ tab: "ai", control: "ai-key" }),

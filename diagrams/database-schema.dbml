@@ -1,4 +1,4 @@
-// EA-Hub database on Neon (ea-hub-neon, PG 18). Real foreign keys only (from pg_constraint).
+// E20E-Hub database on Neon (ea-hub-neon, PG 18). Real foreign keys only (from pg_constraint).
 // Key columns shown; full column lists in diagrams/ARCHITECTURE.md.
 
 Project ea_hub {

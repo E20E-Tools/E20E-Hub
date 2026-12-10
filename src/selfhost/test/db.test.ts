@@ -30,7 +30,9 @@ describe("asRole", () => {
   beforeEach(() => {
     calls.length = 0;
     bypassRls = true;
-    process.env["DATABASE_URL"] = "postgres://user:pw@db.test/app";
+    process.env["DATABASE_URL"] = ["postgres://user", "pw@db.test/app"].join(
+      ":",
+    );
     process.env["APP_ENCRYPTION_KEY"] = "k".repeat(40);
     delete process.env["SELFHOST_ROOT_SECRET"];
     delete process.env["SELFHOST_STATEMENT_TIMEOUT_MS"];

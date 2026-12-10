@@ -1,4 +1,4 @@
-// Copies EA-Hub's data from Supabase into a Neon database prepared by scripts/neon/setup.mjs.
+// Copies E20E-Hub's data from Supabase into a Neon database prepared by scripts/neon/setup.mjs.
 // Re-runnable: every run replaces the target's data in ONE transaction (all or nothing).
 //
 //   node scripts/neon/copy-from-supabase.mjs            plan only (default): reads, writes nothing

@@ -49,7 +49,7 @@ function Brand() {
   const { s } = useNavigation();
   const { customLogo } = useThemeArt();
   return (
-    <a className="nx-brand" href="/" aria-label={s.displayTitle || "EA-Hub"}>
+    <a className="nx-brand" href="/" aria-label={s.displayTitle || "E20E-Hub"}>
       <HeaderBrandLogo
         src={s.logoUrl}
         storedPath={s.logoPath}
@@ -58,7 +58,7 @@ function Brand() {
         onDark
       />
       <span className="nx-brand-type">
-        <b dir="auto">{s.displayTitle || "EA-Hub"}</b>
+        <b dir="auto">{s.displayTitle || "E20E-Hub"}</b>
         {s.tagline && <small dir="auto">{s.tagline}</small>}
       </span>
     </a>

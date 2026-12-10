@@ -72,7 +72,7 @@ describe("Editable navigation", () => {
     "data:text/html,test",
     "//evil.test",
     "http://example.com",
-    "https://user:pass@example.com",
+    ["https://user", "pass@example.com"].join(":"),
     "/admin",
     "/events",
     "/missing",

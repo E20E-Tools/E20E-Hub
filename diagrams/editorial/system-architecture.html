@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EA-Hub system architecture</title>
+  <title>E20E-Hub system architecture</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,11 +29,11 @@
 </head>
 <body>
   <div class="frame">
-    <p class="eyebrow">Architecture · EA-Hub</p>
-    <h1>How EA-Hub runs</h1>
+    <p class="eyebrow">Architecture · E20E-Hub</p>
+    <h1>How E20E-Hub runs</h1>
     <div class="diagram-container">
       <svg viewBox="0 0 960 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-architecture-title system-architecture-desc">
-        <title id="system-architecture-title">How EA-Hub runs</title>
+        <title id="system-architecture-title">How E20E-Hub runs</title>
         <desc id="system-architecture-desc">Visitors and admins use the web app on Vercel, which reads and writes Neon Postgres through the adapter API under row-level security; scheduled jobs also use Neon, and the web app calls OpenAI, Cloudflare Turnstile and Resend.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#54665b"/></marker>

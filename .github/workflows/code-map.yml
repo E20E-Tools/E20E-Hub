@@ -40,7 +40,7 @@ jobs:
   analyze:
     # Only in ea-hub-v2: a fork (ea-hub-selfhost) gets the map with the upstream sync.
     if: github.repository == 'E20E-Tools/ea-hub-v2'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 20
     permissions:
       contents: read

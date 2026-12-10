@@ -1,17 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
-  AudioLines,
-  Bell,
   Bot,
   ChartNoAxesCombined,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
   Contact,
   FileText,
-  Fingerprint,
   History,
   LayoutGrid,
   MessageSquareQuote,
@@ -21,12 +17,10 @@ import {
   PanelsTopLeft,
   Search,
   Settings2,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
   Waypoints,
-  Workflow,
   X,
 } from "lucide-react";
 import "./settings-workspace.css";
@@ -51,7 +45,6 @@ import { ContactSettings } from "./settings-contact";
 import { CustomizeSettings } from "./settings-customize";
 import { TermsSettings } from "./settings-terms";
 import { FeatureSettings } from "./settings-features";
-import { FeatureStatus } from "./settings-feature-status";
 import { SelfhostStatus } from "@/selfhost/ui/selfhost-status";
 import { GeneralSettings } from "./settings-general";
 import { NavigationSettings } from "./settings-navigation";
@@ -65,17 +58,9 @@ const ArchitectureOverview = lazy(async () => ({
 const CodeMapOverview = lazy(async () => ({
   default: (await import("./settings-code-map")).CodeMapOverview,
 }));
-import {
-  CommandConsole,
-  ControlCenter,
-  LayoutSwitcher,
-  useSettingsLayout,
-} from "./settings-layouts";
-
 const DESCRIPTIONS: Partial<Record<AdminTab, AdminCopyKey>> = {
   general: "tabGeneralDesc",
-  terms: "termsHint",
-  notifications: "notificationsDesc",
+  terms: "settingsTermsSummary",
   health: "opsHealthHint",
   history: "opsHistoryHint",
   retention: "opsRetentionHint",
@@ -87,29 +72,20 @@ const DESCRIPTIONS: Partial<Record<AdminTab, AdminCopyKey>> = {
   testimonials: "tabTestimonialsDesc",
   navigation: "tabNavigationDesc",
   features: "tabFeaturesDesc",
-  status: "tabFeatureStatusDesc",
-  contact: "settingsPublicInfo",
+  contact: "tabContactDesc",
   ai: "tabAiDesc",
   archy: "tabArchyDesc",
 };
 
-const groupIcons = [
-  Fingerprint,
-  PanelsTopLeft,
-  AudioLines,
-  MonitorCog,
-] as const;
 const icons = {
-  general: Fingerprint,
+  general: PanelsTopLeft,
   appearance: Palette,
   customize: SlidersHorizontal,
   navigation: Compass,
   testimonials: MessageSquareQuote,
   features: Settings2,
-  status: ShieldCheck,
   terms: FileText,
   contact: Contact,
-  notifications: Bell,
   ai: Sparkles,
   archy: Bot,
   health: MonitorCog,
@@ -132,33 +108,35 @@ export function SettingsSection({
 }) {
   const { t, dir, language } = useAdminCopy();
   const navigate = useNavigate();
-  const search = useSearch({ strict: false }) as { focus?: string };
+  const search = useSearch({ strict: false }) as {
+    focus?: string;
+    tab?: string;
+  };
+  const field =
+    search.focus ??
+    (search.tab === "notifications" ? "settings-notifications" : undefined);
   const [query, setQuery] = useState("");
   const body = useRef<HTMLDivElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [customizeTheme, setCustomizeTheme] = useState<DesignThemeId>();
-  const layout = useSettingsLayout();
   const current =
     tab && Object.hasOwn(icons, tab) ? (tab as WorkspaceTab) : "overview";
-  const group = SETTINGS_GROUPS.find((g) =>
-    (g.tabs as readonly string[]).includes(current),
-  );
   const matches = searchSettings(query);
   const Next = dir === "rtl" ? ChevronLeft : ChevronRight;
   const searching = Boolean(query.trim());
 
   useEffect(() => {
     setQuery("");
-  }, [current, search.focus]);
+  }, [current, field]);
 
   useEffect(() => {
     const container = body.current;
-    const target = search.focus;
-    if (!container || !target || searching) return;
+    if (!container || !field || searching) return;
+    const target = field;
     let highlighted: HTMLElement | undefined;
     function focusField() {
-      const node = document.getElementById(target!);
+      const node = document.getElementById(target);
       if (!node || !container?.contains(node)) return false;
       node.focus({ preventScroll: true });
       node.scrollIntoView({ block: "center", behavior: "instant" });
@@ -175,22 +153,9 @@ export function SettingsSection({
       observer.disconnect();
       highlighted?.classList.remove("settings-field-focus");
     };
-  }, [current, search.focus, searching]);
-  useEffect(() => {
-    if (current === "contact" && search.focus?.startsWith("n-")) {
-      void navigate({
-        replace: true,
-        to: "/admin",
-        search: {
-          section: "settings",
-          tab: "notifications",
-          focus: search.focus,
-        },
-      });
-    }
-  }, [current, navigate, search.focus]);
+  }, [current, field, searching]);
   const open = (id: AdminTab, focus?: string) => {
-    if (current === id && (search.focus === focus || !focus)) {
+    if (current === id && (field === focus || !focus)) {
       setQuery("");
       requestAnimationFrame(
         () => focus && document.getElementById(focus)?.focus(),
@@ -208,7 +173,6 @@ export function SettingsSection({
     setCustomizeTheme(theme);
     open("customize");
   };
-  const Icon = current === "overview" ? LayoutGrid : icons[current];
   const formBody = (
     <div className="settings-form-body" ref={body}>
       {current === "general" ? <GeneralSettings catalog={catalog} /> : null}
@@ -219,27 +183,17 @@ export function SettingsSection({
         <CustomizeSettings catalog={catalog} initialTheme={customizeTheme} />
       )}
       {current === "terms" && <TermsSettings catalog={catalog} />}
-      {current === "notifications" && (
-        <ContactSettings
-          key="notifications"
-          catalog={catalog}
-          mode="notifications"
-        />
-      )}
       {current === "testimonials" ? <TestimonialsSettings /> : null}
       {current === "navigation" ? (
         <NavigationSettings catalog={catalog} />
       ) : null}
-      {current === "features" ? <FeatureSettings catalog={catalog} /> : null}
-      {current === "status" ? (
-        <FeatureStatus
+      {current === "features" && (
+        <FeatureSettings
           catalog={catalog}
-          onManage={(key) => open("features", "feature-" + key)}
+          focus={searching ? undefined : field}
         />
-      ) : null}
-      {current === "contact" ? (
-        <ContactSettings key="public" catalog={catalog} mode="public" />
-      ) : null}
+      )}
+      {current === "contact" && <ContactSettings catalog={catalog} />}
       {current === "ai" ? <AiSettings /> : null}
       {current === "archy" ? <ArchySettings catalog={catalog} /> : null}
       {current === "health" ? <ApplicationHealth /> : null}
@@ -262,20 +216,6 @@ export function SettingsSection({
   return (
     <div className="settings-workspace">
       <header className="settings-head">
-        <div className="settings-path">
-          <LayoutGrid size={16} aria-hidden="true" />
-          {current === "overview" ? (
-            <span>{t("settingsDirectory")}</span>
-          ) : (
-            <>
-              <button type="button" onClick={() => open("overview")}>
-                {t("settingsBack")}
-              </button>
-              <Next size={14} />
-              <span>{group && t(group.label)}</span>
-            </>
-          )}
-        </div>
         <div className="settings-heading-row">
           <div>
             <h1>
@@ -328,7 +268,6 @@ export function SettingsSection({
             )}
           </div>
         </div>
-        <LayoutSwitcher state={layout} />
       </header>
       {searching && (
         <section
@@ -369,120 +308,85 @@ export function SettingsSection({
           {!matches.length && <p role="status">{t("opsSearchEmpty")}</p>}
         </section>
       )}
-      {current === "overview" && !searching && layout.active === "classic" && (
-        <section
-          className="settings-quick"
-          aria-labelledby="settings-quick-title"
+      {current === "overview" ? (
+        <nav
+          className="settings-directory"
+          aria-label={t("settingsNav")}
+          hidden={searching}
         >
-          <h2 id="settings-quick-title">{t("quickSettingsTitle")}</h2>
-          <div>
-            <button type="button" onClick={() => open("navigation")}>
-              {t("quickSettingsMenu")}
-              <Next size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => open("ai", "archy-test-input")}
-            >
-              {t("quickSettingsChat")}
-              <Next size={16} />
-            </button>
-            <button type="button" onClick={() => open("contact", "c-email")}>
-              {t("quickSettingsEmail")}
-              <Next size={16} />
-            </button>
-          </div>
-        </section>
-      )}
-      {layout.active === "command" && !searching ? (
-        <CommandConsole
-          catalog={catalog}
-          current={current}
-          icons={icons}
-          open={open}
-          editor={formBody}
-        />
-      ) : current === "overview" && layout.active === "control" ? (
-        <div hidden={searching}>
-          <ControlCenter
-            catalog={catalog}
-            icons={icons}
-            descriptions={DESCRIPTIONS}
-            open={open}
-          />
-        </div>
-      ) : current === "overview" ? (
-        <div className="settings-directory" hidden={searching}>
-          {SETTINGS_GROUPS.map((g, i) => {
-            const GroupIcon = groupIcons[i] ?? Workflow;
-            return (
-              <section key={g.label} className="settings-domain">
-                <header>
-                  <span>
-                    <GroupIcon size={23} strokeWidth={1.7} />
-                  </span>
-                  <h2>{t(g.label)}</h2>
-                </header>
-                <ul>
-                  {g.tabs.map((id) => {
-                    const TileIcon = icons[id];
-                    return (
-                      <li key={id}>
-                        <button type="button" onClick={() => open(id)}>
-                          <TileIcon size={16} />
-                          <span>
-                            {t(TAB_LABELS[id])}
-                            {DESCRIPTIONS[id] && (
-                              <small>{t(DESCRIPTIONS[id]!)}</small>
-                            )}
-                          </span>
-                          <Next size={16} />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+          {SETTINGS_GROUPS.map((group) => (
+            <section key={group.label} className="settings-domain">
+              <h2>{t(group.label)}</h2>
+              <ul>
+                {group.tabs.map((id) => {
+                  const Icon = icons[id];
+                  return (
+                    <li key={id}>
+                      <button type="button" onClick={() => open(id)}>
+                        <Icon size={19} aria-hidden="true" />
+                        <span>
+                          {t(TAB_LABELS[id])}
+                          <small>{t(DESCRIPTIONS[id]!)}</small>
+                        </span>
+                        <Next size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </nav>
       ) : (
         <div className="settings-editor" hidden={searching}>
-          <nav className="settings-neighbors" aria-label={t("settingsNav")}>
-            <span className="settings-nav-icon">
-              <Icon size={18} />
-            </span>
-            <div>
-              {group?.tabs.map((id) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-current={id === current ? "page" : undefined}
-                  onClick={() => open(id)}
-                >
-                  {t(TAB_LABELS[id])}
-                </button>
-              ))}
-            </div>
-            <label className="settings-jump">
-              <select
-                value={current}
-                aria-label={t("settingsNav")}
-                onChange={(e) => open(e.target.value as WorkspaceTab)}
-              >
-                {SETTINGS_GROUPS.map((g) => (
-                  <optgroup label={t(g.label)} key={g.label}>
-                    {g.tabs.map((id) => (
-                      <option value={id} key={id}>
+          <nav className="settings-sidebar" aria-label={t("settingsNav")}>
+            <button
+              type="button"
+              className="settings-overview-link"
+              onClick={() => open("overview")}
+            >
+              <LayoutGrid size={16} aria-hidden="true" />
+              {t("settingsBack")}
+            </button>
+            {SETTINGS_GROUPS.map((group) => (
+              <section key={group.label}>
+                <h2>{t(group.label)}</h2>
+                <ul>
+                  {group.tabs.map((id) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-current={id === current ? "page" : undefined}
+                        onClick={() => open(id)}
+                      >
                         {t(TAB_LABELS[id])}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <ChevronDown size={14} />
-            </label>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </nav>
+          <label className="settings-jump">
+            <span>{t("settingsNav")}</span>
+            <select
+              value={current}
+              onChange={(event) =>
+                open(event.target.value as WorkspaceTab | "overview")
+              }
+            >
+              <option value="overview">{t("settingsBack")}</option>
+              {SETTINGS_GROUPS.map((group) => (
+                <optgroup key={group.label} label={t(group.label)}>
+                  {group.tabs.map((id) => (
+                    <option key={id} value={id}>
+                      {t(TAB_LABELS[id])}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
           {formBody}
         </div>
       )}

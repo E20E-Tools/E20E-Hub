@@ -151,13 +151,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "EA-Hub | E20E Tools" },
+        { title: "E20E-Hub" },
         {
           name: "description",
           content:
             "مكتبة منتجات البنية المؤسسية وإدارة التقنيات. Enterprise architecture and technology management product library.",
         },
-        { property: "og:title", content: "EA-Hub | E20E Tools" },
+        { property: "og:title", content: "E20E-Hub" },
         {
           property: "og:description",
           content: "مكتبة منتجات البنية المؤسسية وإدارة التقنيات.",

@@ -2,7 +2,7 @@
 skinparam defaultFontName "Segoe UI"
 skinparam shadowing false
 skinparam ArrowFontSize 11
-title EA-Hub — how one data request reaches Neon (adapter path)
+title E20E-Hub — how one data request reaches Neon (adapter path)
 autonumber
 actor "Browser" as B
 participant "supabase-js adapter\n(src/selfhost/supabase-js)" as S

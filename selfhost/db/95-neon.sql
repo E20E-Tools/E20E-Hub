@@ -1,4 +1,4 @@
--- EA-Hub Neon backend (Vercel serverless): runs after 90-post-migrate.sql (scripts/neon/setup.mjs).
+-- E20E-Hub Neon backend (Vercel serverless): runs after 90-post-migrate.sql (scripts/neon/setup.mjs).
 -- Idempotent. Only what differs from the self-hosted server: no disk, no long-lived LISTEN.
 
 -- The app logs in as the database owner (Neon's neondb_owner, not a superuser) and switches to

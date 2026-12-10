@@ -1,7 +1,7 @@
 /**
  * Drop-in replacement for the `@supabase/supabase-js` runtime in the self-hosted build.
  *
- * vite.config.ts aliases the package name to this file, so upstream EA-Hub code keeps its
+ * vite.config.ts aliases the package name to this file, so upstream E20E-Hub code keeps its
  * `import { createClient } from "@supabase/supabase-js"` lines unchanged while every call
  * goes to the app's own PostgreSQL instead of Supabase:
  *   - on the server: straight to Postgres (src/selfhost/server), with the same API roles,
