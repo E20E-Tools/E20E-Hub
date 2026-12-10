@@ -1,6 +1,6 @@
-# Deploying EA-Hub with Docker (one machine)
+# Deploying E20E-Hub with Docker (one machine)
 
-The simplest way to run EA-Hub, on a laptop to try it out, on an office server for internal use, or on a cloud virtual machine for the internet. A setup wizard asks a few questions and starts everything with one command.
+The simplest way to run E20E-Hub, on a laptop to try it out, on an office server for internal use, or on a cloud virtual machine for the internet. A setup wizard asks a few questions and starts everything with one command.
 
 ## What runs
 
@@ -8,7 +8,7 @@ The simplest way to run EA-Hub, on a laptop to try it out, on an office server f
 |---|---|
 | `db` | PostgreSQL 16. Data is kept in the Docker volume `db-data` |
 | `migrate` | Prepares the database and the first admin, then **exits**. That is normal |
-| `app` | The EA-Hub web app. Uploads are kept in the volume `storage-data` |
+| `app` | The E20E-Hub web app. Uploads are kept in the volume `storage-data` |
 | `caddy` | Front web server, with automatic free HTTPS when you use a domain name |
 | `cron` | Daily jobs: newsletter, cleanup, search index |
 | `backup` | Daily backup of the database and uploads into `./backups` |
@@ -26,10 +26,10 @@ The simplest way to run EA-Hub, on a laptop to try it out, on an office server f
 
 ### Software
 
-> **New to servers? (optional)** On a fresh Linux server, one command installs everything below, prepares the server and downloads EA-Hub:
+> **New to servers? (optional)** On a fresh Linux server, one command installs everything below, prepares the server and downloads E20E-Hub:
 >
 > ```bash
-> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+> curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/prepare-server.sh | sudo bash
 > ```
 >
 > It checks the machine (system, CPU, memory, disk), installs curl, git and **Docker Engine + Compose v2** from Docker's official repository, limits Docker's log size, turns on clock synchronisation, adds swap on servers with less than 4 GB, opens ports 22/80/443 if a firewall is active, downloads the latest release to `/opt/ea-hub` and offers to start the setup wizard (step 3). Running it again is safe. Ubuntu 22.04+, Debian 11+, RHEL/Rocky/AlmaLinux/CentOS Stream 8+, Fedora and Amazon Linux 2023; amd64 or arm64.
@@ -56,8 +56,8 @@ docker compose version  # Docker Compose version v2.x
 ## 2. Get the code
 
 ```bash
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
-cd ea-hub-selfhost
+git clone https://github.com/E20E-Tools/E20E-Hub.git
+cd E20E-Hub
 git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 ```
 
@@ -81,7 +81,7 @@ The wizard asks:
 | Site address | `hub.example.com` or `192.168.1.10` | Suggests this server's IP; always HTTPS (an IP gets its temporary `…sslip.io` name) |
 | Postgres password | Enter | Generated (recommended) |
 
-That is all. It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords, then starts EA-Hub right away with the E20E design and content, and prints a **setup code** for the admin account.
+That is all. It writes everything to `.env`, including random `APP_ENCRYPTION_KEY`, `CRON_SECRET` and database passwords, then starts E20E-Hub right away with the E20E design and content, and prints a **setup code** for the admin account.
 
 The first admin account is not asked during the deployment: it is created in the browser, on the first visit, at `/setup`, with a one-time **setup code** that only whoever deployed can read. The page closes for good once the account exists.
 
@@ -168,7 +168,7 @@ Limits to know:
 |---|---|
 | Status | `docker compose ps` |
 | Live app log | `docker compose logs -f app` |
-| Update to the newest version | `./update.sh`: backup, files and image of the newest release, restart, health check, and the previous version started again if the new one does not become healthy (`--check` only tells whether there is one; `--version v1.4.1` for a given release). An installation older than v1.4.1 has no `update.sh`: `curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/update.sh -o /tmp/update.sh && sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh` |
+| Update to the newest version | `./update.sh`: backup, files and image of the newest release, restart, health check, and the previous version started again if the new one does not become healthy (`--check` only tells whether there is one; `--version v1.4.1` for a given release). An installation older than v1.4.1 has no `update.sh`: `curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/update.sh -o /tmp/update.sh && sudo EA_HUB_DIR=/opt/ea-hub bash /tmp/update.sh` |
 | Backup now | `docker compose exec backup sh /backup/backup.sh now` |
 | List backups | `docker compose exec backup sh /backup/backup.sh list` |
 | Restore | `docker compose stop app cron` → `docker compose exec backup sh /backup/backup.sh restore <name>` → `docker compose start app cron` |

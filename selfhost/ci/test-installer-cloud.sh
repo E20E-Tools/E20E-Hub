@@ -89,7 +89,7 @@ check "cloudformation deploy --stack-name ea-hub .*--parameter-overrides Image=$
 grep -q "This creates billable resources" "$t/out"
 : >"$log"
 run aws >"$t/out" 2>&1 || { cat "$t/out"; exit 1; }
-grep -q "EA-Hub runs in the stack ea-hub" "$t/out"
+grep -q "E20E-Hub runs in the stack ea-hub" "$t/out"
 check "cloudformation deploy --stack-name ea-hub .*--no-fail-on-empty-changeset --parameter-overrides Image=$image\$"
 ! grep -q "billable" "$t/out"
 
@@ -102,7 +102,7 @@ if [ "$(uname -s)" = Linux ] && [ "$(stat -c %a "$keep")" != 600 ]; then echo "F
 sum=$(sha256sum "$keep")
 : >"$log"
 run azure >"$t/out" 2>&1 || { cat "$t/out"; exit 1; }
-grep -q "EA-Hub runs in ea-hub-rg: updating it" "$t/out"
+grep -q "E20E-Hub runs in ea-hub-rg: updating it" "$t/out"
 check "containerapp update -n eahub -g ea-hub-rg --image $image"
 check "containerapp job update -n eahub-newsletter -g ea-hub-rg --image $image"
 ! grep -q "deployment group create" "$log"
@@ -115,7 +115,7 @@ check "terraform -chdir=.*gcp-my-project apply -input=false -auto-approve -var p
 grep -q 'admin_email = "admin@example.com"' "$t/home/.ea-hub/gcp-my-project/terraform.tfvars"
 : >"$log"
 run gcp >"$t/out" 2>&1 || { cat "$t/out"; exit 1; }
-grep -q "EA-Hub runs in my-project (europe-west1): updating it" "$t/out"
+grep -q "E20E-Hub runs in my-project (europe-west1): updating it" "$t/out"
 check "apply -input=false -auto-approve -var project=my-project -var region=europe-west1 -var image_tag=$version"
 
 echo "== Remove: keep the data, then delete it too"

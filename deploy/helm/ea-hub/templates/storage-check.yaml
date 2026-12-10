@@ -32,9 +32,9 @@ admin panel's self-update (a Role limited to its namespace) cannot read StorageC
 {{- end }}
 {{- if not $default }}
 {{- if $names }}
-{{- fail (printf "storageCheck: this cluster has no default StorageClass, so EA-Hub's volumes would stay Pending. Make one of these the default (%s), or set %s to one of them." (join ", " $names) (join ", " $unset)) }}
+{{- fail (printf "storageCheck: this cluster has no default StorageClass, so E20E-Hub's volumes would stay Pending. Make one of these the default (%s), or set %s to one of them." (join ", " $names) (join ", " $unset)) }}
 {{- else }}
-{{- fail "storageCheck: this cluster has no StorageClass, so EA-Hub's volumes would stay Pending. Install one first (one node: rancher/local-path-provisioner, see the chart's readme), then install EA-Hub." }}
+{{- fail "storageCheck: this cluster has no StorageClass, so E20E-Hub's volumes would stay Pending. Install one first (one node: rancher/local-path-provisioner, see the chart's readme), then install E20E-Hub." }}
 {{- end }}
 {{- end }}
 {{- end }}

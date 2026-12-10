@@ -1,4 +1,4 @@
-# EA-Hub on Google Cloud Run with Cloud SQL for PostgreSQL 16, a Cloud Storage bucket for
+# E20E-Hub on Google Cloud Run with Cloud SQL for PostgreSQL 16, a Cloud Storage bucket for
 # uploads, Secret Manager and Cloud Scheduler.
 #
 #   cd deploy/cloud/gcp
@@ -157,7 +157,7 @@ resource "google_storage_bucket" "uploads" {
 # ---------- identity and secrets ----------
 resource "google_service_account" "run" {
   account_id   = "${var.name}-run"
-  display_name = "EA-Hub Cloud Run"
+  display_name = "E20E-Hub Cloud Run"
 }
 
 resource "google_storage_bucket_iam_member" "uploads" {

@@ -1,6 +1,6 @@
 <div dir="rtl" markdown="1">
 
-# تشغيل EA-Hub على Kubernetes
+# تشغيل E20E-Hub على Kubernetes
 
 > المرجع هو [الدليل الإنجليزي](../en/deploy-kubernetes.md)، وفيه كل الإعدادات والحالات الخاصة (قاعدة بيانات خارجية، الملفات في S3، عدة نسخ، CloudNativePG، المراقبة). هذه الصفحة تلخّص الطريق الأساسي بالعربية، والأوامر فيها مطابقة له حرفاً بحرف. لـ Rancher وOpenShift انظر أيضاً [deploy-rancher.md](../en/deploy-rancher.md) و[deploy-openshift.md](../en/deploy-openshift.md).
 
@@ -15,7 +15,7 @@
 | **PVC `ea-hub-storage` و`ea-hub-backups`** | الملفات المرفوعة، والنسخ الاحتياطية اليومية. |
 | **CronJobs** | النشرة البريدية، والتنظيف اليومي، وفهرسة البحث، ولقطة شهرية، والنسخ الاحتياطي (01:00 UTC). |
 
-لا يحتاج EA-Hub إلى أي خدمة خارجية: كل شيء داخل العنقود.
+لا يحتاج E20E-Hub إلى أي خدمة خارجية: كل شيء داخل العنقود.
 
 ## المتطلبات
 
@@ -94,7 +94,7 @@ smtp:
   port: 587
   user: mailer@example.com
   password: <smtp-password>
-  from: "EA-Hub <mailer@example.com>"
+  from: "E20E-Hub <mailer@example.com>"
 ```
 
 لا تحتاج إلى اختراع كلمات مرور لقاعدة البيانات أو مفاتيح تشفير: يولّدها الـ chart عند أول تثبيت ويحتفظ بها. ثم:

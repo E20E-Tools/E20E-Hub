@@ -26,7 +26,7 @@ describe("admin dictionary", () => {
   });
 
   it("names the self-hosted server's actions in both languages", () => {
-    // Written by ea-hub-selfhost (audit.ts, the user_roles trigger, backup.sh).
+    // Written by E20E-Hub (audit.ts, the user_roles trigger, backup.sh).
     const actions = [
       "server.mail-and-keys",
       "server.site-address",

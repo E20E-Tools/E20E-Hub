@@ -1,12 +1,12 @@
-# EA-Hub architecture (www.e20e.tools)
+# E20E-Hub architecture (www.e20e.tools)
 
-State on 2026-12-03, after the move from Supabase to Neon. Sources: the code on `main` (9e1abc4 and later), the Vercel project `ea-hub-v2`, and the live Neon catalog (`pg_constraint`, `pg_attribute`).
+State on 2026-12-03, after the move from Supabase to Neon. Sources: the code on `main` (9e1abc4 and later), the Vercel project `e20e-hub-main`, and the live Neon catalog (`pg_constraint`, `pg_attribute`).
 
 ## 🧭 Files in this folder
 
 | File | What it is | Made with |
 | --- | --- | --- |
-| `editorial/system-architecture.html` / `.svg` / `.png` | Hand-drawn system architecture in the EA-Hub style (shown in the admin Architecture tab) | diagram-design skill |
+| `editorial/system-architecture.html` / `.svg` / `.png` | Hand-drawn system architecture in the E20E-Hub style (shown in the admin Architecture tab) | diagram-design skill |
 | `editorial/request-flow.html` / `.svg` / `.png` | Hand-drawn sequence of one data request | diagram-design skill |
 | `editorial/database-overview.html` / `.svg` / `.png` | Hand-drawn database overview: main tables in eight areas | diagram-design skill |
 | `system-architecture.png` / `.svg` / `.puml` | Containers and connections (C4) | diagrams skill, Kroki c4plantuml |
@@ -25,13 +25,13 @@ The three `editorial/` diagrams are drawn by hand: the `.html` file is the sourc
 
 ```mermaid
 flowchart TB
-    accTitle: EA-Hub components and connections
+    accTitle: E20E-Hub components and connections
     accDescr: Visitors and admins use the TanStack Start app on Vercel. Data calls go through the supabase-js adapter to the /api/selfhost API, which runs SQL on Neon under the caller's role. Server functions also call OpenAI, Turnstile and Resend. Vercel Cron triggers three jobs.
 
     visitor["👤 Visitor"]
     admin["🔐 Admin (2)"]
 
-    subgraph vercel["Vercel project ea-hub-v2 (functions in iad1)"]
+    subgraph vercel["Vercel project e20e-hub-main (functions in iad1)"]
         web["🌐 Web app<br/>TanStack Start + React, 31 routes"]
         fns["⚙️ Server functions<br/>27 modules, createServerFn"]
         shim["🔌 supabase-js adapter<br/>EAHUB_BACKEND=neon"]
@@ -107,11 +107,11 @@ Realtime (live chat) uses triggers that write `selfhost.realtime_changes`. The b
 
 Neon project `ea-hub-neon` (PostgreSQL 18, aws-us-east-1). Schemas: `public` (38 tables), `ea_trials` (2), `auth`, `storage`, `selfhost` (5). Only real foreign keys are drawn; most tables stand alone (settings, logs, counters).
 
-![EA-Hub database by area](./editorial/database-overview.svg)
+![E20E-Hub database by area](./editorial/database-overview.svg)
 
 ```mermaid
 erDiagram
-    accTitle: EA-Hub tables with foreign keys
+    accTitle: E20E-Hub tables with foreign keys
     accDescr: Tables that have real foreign keys in the Neon database, grouped by requests and chat, newsletter and catalog, identity and files, and trials.
 
     AUTH_USERS ||--o{ USER_ROLES : "has role"

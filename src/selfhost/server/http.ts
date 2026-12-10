@@ -109,7 +109,7 @@ export function clientIp(request: Request): string {
 
 /**
  * Behind Caddy/Traefik/ingress-nginx the client address arrives in X-Forwarded-For. Upstream
- * EA-Hub reads the client IP from `cf-connecting-ip` (Cloudflare) only, so translate the
+ * E20E-Hub reads the client IP from `cf-connecting-ip` (Cloudflare) only, so translate the
  * trusted hop into that header and drop any value the client sent itself.
  */
 export function withClientIp(request: Request): Request {

@@ -253,7 +253,7 @@
   position: absolute;
   inset: 0;
   opacity: calc(var(--night) * 0.9);
-  background:
+  background-image:
     radial-gradient(1px 1px at 10% 12%, #fff 99%, transparent),
     radial-gradient(1px 1px at 22% 30%, #fff 99%, transparent),
     radial-gradient(1.4px 1.4px at 35% 8%, #fff 99%, transparent),

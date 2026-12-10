@@ -1,4 +1,4 @@
-# Argo CD Application: EA-Hub staging from the published chart, values from your Git repo.
+# Argo CD Application: E20E-Hub staging from the published chart, values from your Git repo.
 # Copy deploy/gitops/values/staging.yaml into your config repository first.
 apiVersion: argoproj.io/v1alpha1
 kind: Application

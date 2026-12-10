@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Prepares a fresh Linux server for EA-Hub (optional: for people who have never set up a server).
-# Prepares a new Linux server to run EA-Hub (optional, for anyone new to setting up servers).
+# Prepares a fresh Linux server for E20E-Hub (optional: for people who have never set up a server).
+# Prepares a new Linux server to run E20E-Hub (optional, for anyone new to setting up servers).
 #
-#   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/ea-hub-selfhost/main/prepare-server.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/E20E-Hub/main/prepare-server.sh | sudo bash
 #   sudo ./prepare-server.sh [options]
 #
 # What it does (each step is skipped when already done, so running it again is safe):
@@ -17,16 +17,16 @@
 #   7. turns on automatic security updates of the operating system
 #   8. checks what HTTPS needs: ports 80/443 free, Let's Encrypt and sslip.io reachable, and
 #      whether the server is behind NAT (then its public IP is typed in the wizard)
-#   9. downloads EA-Hub (latest release) to /opt/ea-hub and offers to start the setup wizard
+#   9. downloads E20E-Hub (latest release) to /opt/ea-hub and offers to start the setup wizard
 #
 # Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / AlmaLinux / CentOS Stream 8+, Fedora,
 # Amazon Linux 2023. amd64 (x86-64) or arm64.
 #
 # Options:
 #   --yes            do not ask questions (accept the defaults)
-#   --dir DIR        where to put EA-Hub (default /opt/ea-hub)
-#   --version vX.Y.Z EA-Hub version to download (default: latest release)
-#   --no-clone       prepare the server only, do not download EA-Hub
+#   --dir DIR        where to put E20E-Hub (default /opt/ea-hub)
+#   --version vX.Y.Z E20E-Hub version to download (default: latest release)
+#   --no-clone       prepare the server only, do not download E20E-Hub
 #   --no-firewall    do not change firewall rules
 #   --no-swap        do not create swap
 #   --no-os-updates  do not turn on automatic security updates of the operating system
@@ -34,7 +34,7 @@
 #   --check          only check the server and show what would be done; change nothing
 set -euo pipefail
 
-REPO_URL="https://github.com/E20E-Tools/ea-hub-selfhost.git"
+REPO_URL="https://github.com/E20E-Tools/E20E-Hub.git"
 DIR=/opt/ea-hub
 EA_VERSION=""
 YES=0 CLONE=1 FIREWALL=1 SWAP=1 RUN_SETUP=0 CHECK=0 OS_UPDATES=1
@@ -87,7 +87,7 @@ TARGET_USER=${SUDO_USER:-}
 in_container() { [ -f /.dockerenv ] || [ -f /run/.containerenv ] || grep -qa container= /proc/1/environ 2>/dev/null; }
 has_systemd() { [ -d /run/systemd/system ]; }
 
-printf '\033[1mEA-Hub — server preparation\033[0m\n'
+printf '\033[1mE20E-Hub — server preparation\033[0m\n'
 [ "$CHECK" = 1 ] && info "Check mode: nothing will be changed."
 
 # ---------------------------------------------------------------- 1. the server
@@ -116,7 +116,7 @@ if [ "$OS_ID" = amzn ] && [ "${OS_MAJOR:-0}" -lt 2023 ] 2>/dev/null; then fail "
 case "$(uname -m)" in
   x86_64|amd64) ARCH=amd64 ;;
   aarch64|arm64) ARCH=arm64 ;;
-  *) fail "Unsupported CPU architecture $(uname -m): EA-Hub images are built for amd64 and arm64." ;;
+  *) fail "Unsupported CPU architecture $(uname -m): E20E-Hub images are built for amd64 and arm64." ;;
 esac
 ok "CPU: $ARCH, $(nproc 2>/dev/null || echo '?') core(s)"
 [ "$(nproc 2>/dev/null || echo 2)" -ge 2 ] || warn "One CPU core: it works, but 2 or more are recommended."
@@ -371,7 +371,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 8. HTTPS checks
-# EA-Hub serves HTTPS only (Caddy gets a free Let's Encrypt certificate). Check what that needs.
+# E20E-Hub serves HTTPS only (Caddy gets a free Let's Encrypt certificate). Check what that needs.
 bold "8. HTTPS checks"
 BUSY=""
 if command -v ss >/dev/null 2>&1; then
@@ -380,7 +380,7 @@ if command -v ss >/dev/null 2>&1; then
     if [ -n "$owner" ] && [ "$owner" != docker-proxy ]; then BUSY="$BUSY $port($owner)"; fi
   done
 fi
-if [ -n "$BUSY" ]; then warn "Ports in use by another program:$BUSY. Stop it (e.g. sudo systemctl disable --now nginx apache2 httpd) or EA-Hub cannot get HTTPS."
+if [ -n "$BUSY" ]; then warn "Ports in use by another program:$BUSY. Stop it (e.g. sudo systemctl disable --now nginx apache2 httpd) or E20E-Hub cannot get HTTPS."
 else ok "Ports 80 and 443 are free"; fi
 if curl -fsS -m 10 -o /dev/null https://acme-v02.api.letsencrypt.org/directory; then ok "Let's Encrypt is reachable (free HTTPS certificates)"
 else warn "Let's Encrypt is not reachable from this server: public certificates will fail (closed network: TLS_ISSUER=internal, see docs)."; fi
@@ -395,8 +395,8 @@ case "$LOCAL_IP" in
   *) ok "Public address: $LOCAL_IP (the wizard suggests it; HTTPS at ${LOCAL_IP//./-}.sslip.io until a domain is set)" ;;
 esac
 
-# ---------------------------------------------------------------- 9. EA-Hub
-bold "9. EA-Hub"
+# ---------------------------------------------------------------- 9. E20E-Hub
+bold "9. E20E-Hub"
 if [ "$CLONE" = 0 ]; then info "Skipped (--no-clone)"
 else
   if [ -z "$EA_VERSION" ]; then
@@ -408,21 +408,21 @@ else
   elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
     fail "$DIR exists and is not empty: choose another folder with --dir."
   else
-    info "Downloading EA-Hub $EA_VERSION to $DIR"
+    info "Downloading E20E-Hub $EA_VERSION to $DIR"
     run git -c advice.detachedHead=false clone -q --depth 1 --branch "$EA_VERSION" "$REPO_URL" "$DIR"
     # Releases up to 1.3.2 stored setup.sh without the executable bit.
     if [ "$CHECK" = 0 ]; then chmod +x "$DIR"/setup.sh "$DIR"/prepare-server.sh 2>/dev/null || true; fi
     if [ -n "$TARGET_USER" ]; then run chown -R "$TARGET_USER": "$DIR"; fi
-    ok "EA-Hub $EA_VERSION is in $DIR"
+    ok "E20E-Hub $EA_VERSION is in $DIR"
   fi
 fi
 
 # ---------------------------------------------------------------- done
 bold "Done"
 if [ "$CHECK" = 1 ]; then info "Check finished: run again without --check to apply."; exit 0; fi
-info "The server is ready for EA-Hub."
+info "The server is ready for E20E-Hub."
 if [ "$CLONE" = 1 ] && [ -f "$DIR/setup.sh" ]; then
-  info "Next: the setup wizard asks for the site address and the admin account, then starts EA-Hub:"
+  info "Next: the setup wizard asks for the site address and the admin account, then starts E20E-Hub:"
   info "    cd $DIR && sudo bash setup.sh"
   info "Several separate sites on this server instead: docs/en/multiple-sites.md"
   info "    cd $DIR && sudo selfhost/scripts/instances.sh create <name> --address <domain>"

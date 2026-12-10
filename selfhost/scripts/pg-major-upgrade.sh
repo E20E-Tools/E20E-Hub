@@ -25,7 +25,7 @@ OLD_IMAGE=$(current_image); OLD_IMAGE=${OLD_IMAGE:-postgres:16-alpine}
 OLD=$(echo "$OLD_IMAGE" | sed -E 's/^postgres:([0-9]+).*/\1/')
 log() { echo "[pg-upgrade] $*"; }
 
-[ -f .env ] || { echo ".env not found: run this from the EA-Hub folder after setup"; exit 1; }
+[ -f .env ] || { echo ".env not found: run this from the E20E-Hub folder after setup"; exit 1; }
 if [ "$NEW" -le "$OLD" ]; then echo "PostgreSQL $OLD is already >= $NEW"; exit 1; fi
 SAVED="${VOLUME}-pg${OLD}"
 if docker volume inspect "$SAVED" >/dev/null 2>&1; then

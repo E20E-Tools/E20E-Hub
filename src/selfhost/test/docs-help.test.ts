@@ -5,13 +5,13 @@ import { docUrl, platformPage } from "../ui/docs-help";
 describe("links to the guides", () => {
   it("uses the Arabic page where there is one, else the English one", () => {
     expect(docUrl("backup", true)).toBe(
-      "https://e20e-tools.github.io/ea-hub-selfhost/docs/ar/backup/",
+      "https://e20e-tools.github.io/E20E-Hub/docs/ar/backup/",
     );
     expect(docUrl("backup", false)).toBe(
-      "https://e20e-tools.github.io/ea-hub-selfhost/docs/en/backup/",
+      "https://e20e-tools.github.io/E20E-Hub/docs/en/backup/",
     );
     expect(docUrl("single-sign-on", true)).toBe(
-      "https://e20e-tools.github.io/ea-hub-selfhost/docs/en/single-sign-on/",
+      "https://e20e-tools.github.io/E20E-Hub/docs/en/single-sign-on/",
     );
     expect(docUrl("backup", true, "encryption")).toMatch(
       /\/ar\/backup\/#encryption$/,

@@ -156,7 +156,7 @@ export function runRclone(
       reject(
         (e as NodeJS.ErrnoException).code === "ENOENT"
           ? new OffsiteSetupError(
-              "rclone is not in this image (update EA-Hub to 1.4.9 or later)",
+              "rclone is not in this image (update E20E-Hub to 1.4.9 or later)",
             )
           : e,
       );

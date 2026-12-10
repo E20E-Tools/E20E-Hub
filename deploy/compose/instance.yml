@@ -1,4 +1,4 @@
-# One of several EA-Hub sites on this server (docs/en/multiple-sites.md). Added to
+# One of several E20E-Hub sites on this server (docs/en/multiple-sites.md). Added to
 # docker-compose.yml by COMPOSE_FILE in this site's .env, written by
 # selfhost/scripts/instances.sh, so a plain `docker compose …` (and update.sh) in this folder
 # uses it. Requires Docker Compose 2.24.4 or newer (`!reset`).

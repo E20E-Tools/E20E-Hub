@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EA-Hub self-host (Docker Compose): update to the newest release in one command.
+# E20E-Hub self-host (Docker Compose): update to the newest release in one command.
 #
 #   ./update.sh                    newest release
 #   ./update.sh --version v1.4.1   a given release
@@ -71,7 +71,7 @@ auto_schedule() {
   [ -d /etc/cron.d ] || die "cron is not installed (apt install cron / dnf install cronie)"
   [ -f "$dir/.env" ] || die "no .env here: run ./setup.sh first"
   cat > "$CRON_FILE" <<CRON
-# EA-Hub: automatic updates ($when). Turn off: sudo $dir/update.sh --auto off
+# E20E-Hub: automatic updates ($when). Turn off: sudo $dir/update.sh --auto off
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 $spec root cd $dir && ./update.sh --yes >> $LOG 2>&1
@@ -116,7 +116,7 @@ panel_schedule() {
   [ -d /etc/cron.d ] || die "cron is not installed (apt install cron / dnf install cronie)"
   [ -f "$dir/.env" ] || die "no .env here: run ./setup.sh first"
   cat > "$PANEL_CRON" <<CRON
-# EA-Hub: "Update now" in the admin panel. Turn off: sudo $dir/update.sh --panel off
+# E20E-Hub: "Update now" in the admin panel. Turn off: sudo $dir/update.sh --panel off
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 * * * * * root cd $dir && ./update.sh --panel-run >> $LOG 2>&1
@@ -239,7 +239,7 @@ main() {
     take_lock || die "another update is running (by hand, scheduled or from the admin panel)"
   fi
 
-  bold "EA-Hub update"
+  bold "E20E-Hub update"
   git fetch --tags -q origin || die "cannot reach the repository (offline? see selfhost/airgap/README.md)"
   local current target
   current=$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)
@@ -325,14 +325,14 @@ main() {
       docker compose restart backup >/dev/null 2>&1 || warn "restart the backup service: docker compose restart backup"
     fi
     echo
-    bold "✓ EA-Hub $target is running"
+    bold "✓ E20E-Hub $target is running"
     [ -n "$backup" ] && info "backup from before the update: ./backups/$backup"
     exit 0
   fi
 
   # 4. Not healthy: start the previous version again.
   echo
-  warn "EA-Hub $target did not become healthy. Last log lines:"
+  warn "E20E-Hub $target did not become healthy. Last log lines:"
   docker compose logs --tail 40 migrate app 2>/dev/null || true
   warn "going back to $current…"
   # Stop the failed release before checking whether its migrations committed.

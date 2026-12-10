@@ -9,7 +9,7 @@
 # Logs can still hold e-mail addresses and visitors' IP addresses: read the file before sending.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[ -f .env ] || { echo "no .env here: run it from the EA-Hub folder (e.g. /opt/ea-hub)" >&2; exit 1; }
+[ -f .env ] || { echo "no .env here: run it from the E20E-Hub folder (e.g. /opt/ea-hub)" >&2; exit 1; }
 
 out="ea-hub-diagnostics-$(date -u +%Y%m%d-%H%M).txt"
 raw=$(mktemp)
@@ -29,7 +29,7 @@ awk '
 
 section() { printf '\n===== %s =====\n' "$1"; }
 {
-  section "EA-Hub"
+  section "E20E-Hub"
   echo "generated: $(date -u '+%F %T') UTC"
   echo "release: $(git describe --tags 2>/dev/null || echo unknown)"
   grep -E '^EA_HUB_IMAGE=' .env || true

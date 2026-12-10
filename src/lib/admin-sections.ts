@@ -20,14 +20,12 @@ export const ADMIN_SECTION_TABS = {
   settings: [
     "overview",
     "terms",
-    "notifications",
     "general",
     "appearance",
     "customize",
     "testimonials",
     "navigation",
     "features",
-    "status",
     "contact",
     "ai",
     "archy",
@@ -48,7 +46,7 @@ export type AdminLocation = {
   tab: AdminTab | undefined;
 };
 
-/** Presentation groups only: keep existing tab IDs and save ownership unchanged. */
+/** Each editable settings page appears in exactly one group. */
 export const SETTINGS_GROUPS = [
   {
     label: "settingsIdentity",
@@ -56,11 +54,15 @@ export const SETTINGS_GROUPS = [
   },
   {
     label: "settingsServices",
-    tabs: ["features", "status", "testimonials", "terms"],
+    tabs: ["features", "testimonials", "terms"],
   },
   {
     label: "settingsChannels",
-    tabs: ["contact", "notifications", "archy", "ai"],
+    tabs: ["contact"],
+  },
+  {
+    label: "settingsAssistant",
+    tabs: ["archy", "ai"],
   },
   {
     label: "settingsOps",
@@ -137,14 +139,12 @@ export const TAB_LABELS: Record<AdminTab, AdminCopyKey> = {
   media: "tabMedia",
   overview: "settingsDirectory",
   terms: "termsTitle",
-  notifications: "notifications",
   general: "tabGeneral",
   appearance: "tabAppearance",
   customize: "tabCustomize",
   testimonials: "tabTestimonials",
   navigation: "tabNavigation",
   features: "tabFeatures",
-  status: "tabFeatureStatus",
   contact: "tabContact",
   ai: "tabAi",
   archy: "tabArchy",
@@ -186,7 +186,7 @@ export const SECTION_ALIASES: Record<
   "design-theme": { section: "settings", tab: "appearance" },
   "site-features": { section: "settings", tab: "features" },
   features: { section: "settings", tab: "features" },
-  "feature-status": { section: "settings", tab: "status" },
+  "feature-status": { section: "settings", tab: "features" },
   contact: { section: "settings", tab: "contact" },
   ai: { section: "settings", tab: "ai" },
   testimonials: { section: "settings", tab: "testimonials" },
@@ -211,6 +211,10 @@ export function resolveAdminLocation(
   section: unknown,
   tab?: unknown,
 ): AdminLocation {
+  if (section === "settings") {
+    if (tab === "status") tab = "features";
+    if (tab === "notifications") tab = "contact";
+  }
   if (isSection(section)) {
     const tabs = ADMIN_SECTION_TABS[section] as readonly string[];
     const valid = typeof tab === "string" && tabs.includes(tab);

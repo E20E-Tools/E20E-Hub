@@ -1,4 +1,4 @@
-# EA-Hub operator (OperatorHub / OLM)
+# E20E-Hub operator (OperatorHub / OLM)
 
 A Helm-based operator ([operator-sdk](https://sdk.operatorframework.io/) `helm-operator`) that installs
 the chart in [`deploy/helm/ea-hub`](../helm/ea-hub). Each `EAHub` resource

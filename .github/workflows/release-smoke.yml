@@ -95,7 +95,7 @@ jobs:
           sudo sha256sum /opt/ea-hub/.env > env.sum
           # Again: the installation is found and only updated (already on this version).
           curl -fsSL "$url" | sudo bash -s -- --yes --version "$v" | tee second.log
-          grep -q "EA-Hub is installed in /opt/ea-hub: updating it" second.log
+          grep -q "E20E-Hub is installed in /opt/ea-hub: updating it" second.log
           sudo sha256sum -c env.sum
           echo "Installer: $TAG installs and updates with one command"
       - name: Logs on failure
@@ -123,7 +123,7 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           v=${TAG#v}
-          bash selfhost/ci/retry.sh helm repo add ea-hub https://e20e-tools.github.io/ea-hub-selfhost
+          bash selfhost/ci/retry.sh helm repo add ea-hub https://e20e-tools.github.io/E20E-Hub
           helm repo update ea-hub
           helm search repo ea-hub/ea-hub --version "$v" | grep -q "$v"
           helm show chart oci://ghcr.io/e20e-tools/charts/ea-hub --version "$v" | grep -qx "version: $v"

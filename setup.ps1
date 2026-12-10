@@ -1,5 +1,5 @@
-﻿# EA-Hub self-host setup for Windows (PowerShell 5.1+).
-# EA-Hub setup wizard for Windows: asks a few questions, writes the settings file and starts the site.
+﻿# E20E-Hub self-host setup for Windows (PowerShell 5.1+).
+# E20E-Hub setup wizard for Windows: asks a few questions, writes the settings file and starts the site.
 #
 #   .\setup.ps1          Docker Compose (.env)
 #   .\setup.ps1 -Helm    Helm values (ea-hub-values.yaml)
@@ -71,7 +71,7 @@ function Yes([string]$q, [bool]$def = $true) {
 function Q([string]$v) { return "'" + $v + "'" }
 
 Write-Host ""
-Write-Host "EA-Hub setup" -ForegroundColor Green
+Write-Host "E20E-Hub setup" -ForegroundColor Green
 Say "Press Enter to accept the value in [brackets]."
 
 if (-not $Helm) {
@@ -96,7 +96,7 @@ if ($Address) {
 
 # ---------- 1. address ----------
 Title "1) Site address"
-Say "Type a domain name (like hub.example.com) or an IP address, or leave it empty to try EA-Hub on this computer."
+Say "Type a domain name (like hub.example.com) or an IP address, or leave it empty to try E20E-Hub on this computer."
 Say "Domain (hub.example.com), an IP address, or empty to try it on this computer."
 $defHost = (Old 'APP_URL' 'http://localhost') -replace '^https?://', '' -replace ':\d+$', ''
 if ($defHost -eq 'localhost') { $defHost = '' }
@@ -292,7 +292,7 @@ if ($env:SETUP_NO_START -ne '1') { # starts right away (SETUP_NO_START=1 only wr
     Start-Sleep -Seconds 4
   }
   Write-Host ""
-  Write-Host "✓ EA-Hub is running: $appUrl" -ForegroundColor Green
+  Write-Host "✓ E20E-Hub is running: $appUrl" -ForegroundColor Green
   $db = Old 'POSTGRES_DB' 'eahub'
   $hasAdmin = (Native { docker compose exec -T db psql -U postgres -d $db -tAc "select exists (select 1 from public.user_roles where role = 'admin')" 2>$null } | Out-String).Trim()
   if ($adminEmail -or $hasAdmin -eq 't') {

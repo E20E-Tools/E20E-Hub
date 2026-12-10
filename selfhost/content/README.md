@@ -1,6 +1,6 @@
 # Built-in design and content
 
-A new EA-Hub installation starts looking like [www.e20e.tools](https://www.e20e.tools): the same
+A new E20E-Hub installation starts looking like [www.e20e.tools](https://www.e20e.tools): the same
 theme, menu, logo, colours, fonts, texts, footer, terms, products and partner pages. On the first
 setup of a **new** database, `selfhost/scripts/migrate.mjs` loads this package into PostgreSQL
 (`selfhost/scripts/seed-content.mjs`). Nothing here talks to Supabase or any other service.

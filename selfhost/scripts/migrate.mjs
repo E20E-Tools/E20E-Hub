@@ -1,4 +1,4 @@
-// EA-Hub self-host: prepares the database. Safe to run on every start (compose `migrate`
+// E20E-Hub self-host: prepares the database. Safe to run on every start (compose `migrate`
 // service, Helm pre-install/pre-upgrade Job, or by hand):
 //
 //   node selfhost/scripts/migrate.mjs

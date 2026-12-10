@@ -1,4 +1,4 @@
-// k6 load test for an EA-Hub site: public pages, the admin sign-in page, health and static
+// k6 load test for an E20E-Hub site: public pages, the admin sign-in page, health and static
 // assets, ramping to 25 virtual users. Run:
 //   docker run --rm -i --network host -e BASE_URL=http://localhost:8080 grafana/k6 run - < selfhost/loadtest/k6.js
 import http from "k6/http";

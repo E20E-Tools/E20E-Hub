@@ -219,7 +219,7 @@ describe("architecture snapshot builder", () => {
       GITHUB_DIAGRAMS_REF: "main",
     });
     expect(request?.url).toBe(
-      "https://api.github.com/repos/E20E-Tools/ea-hub-v2/actions/workflows/architecture-diagrams.yml/dispatches",
+      "https://api.github.com/repos/E20E-Tools/E20E-Hub-Main/actions/workflows/architecture-diagrams.yml/dispatches",
     );
     expect(request?.init.body).toBe(JSON.stringify({ ref: "main" }));
   });
@@ -326,7 +326,7 @@ describe("Architecture & diagrams tab", () => {
     expect(graph).toHaveAttribute("rel", "noopener noreferrer");
     expect(graph).toHaveAttribute(
       "href",
-      "https://github.com/E20E-Tools/ea-hub-v2/blob/main/diagrams/code-graph.html",
+      "https://github.com/E20E-Tools/E20E-Hub-Main/blob/main/diagrams/code-graph.html",
     );
     expect(screen.getByText("State on 2026-12-03")).toBeInTheDocument();
     expect(screen.getByText("code-graph:code-graph")).toBeInTheDocument();
@@ -334,7 +334,7 @@ describe("Architecture & diagrams tab", () => {
       screen.getByRole("link", { name: /ARCHITECTURE\.md/ }),
     ).toHaveAttribute(
       "href",
-      "https://github.com/E20E-Tools/ea-hub-v2/blob/main/diagrams/ARCHITECTURE.md",
+      "https://github.com/E20E-Tools/E20E-Hub-Main/blob/main/diagrams/ARCHITECTURE.md",
     );
     // Live snapshot
     expect(
@@ -453,7 +453,7 @@ describe("Architecture & diagrams tab", () => {
       }),
     ).toHaveAttribute(
       "href",
-      "https://github.com/E20E-Tools/ea-hub-v2/settings/actions",
+      "https://github.com/E20E-Tools/E20E-Hub-Main/settings/actions",
     );
   });
 

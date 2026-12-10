@@ -95,4 +95,4 @@ jobs:
             "https://x-access-token:${GH_TOKEN}@github.com/$fork.git" "HEAD:refs/heads/$branch"
           gh pr create --repo "$CATALOG" --head "$me:$branch" --base main \
             --title "operator ea-hub ($VERSION)" \
-            --body "EA-Hub operator $VERSION, replacing $previous. Bundle from https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION (opened by its catalogs workflow)."
+            --body "E20E-Hub operator $VERSION, replacing $previous. Bundle from https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION (opened by its catalogs workflow)."

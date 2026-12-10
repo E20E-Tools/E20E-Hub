@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Imports the images of an EA-Hub offline bundle.
+# Imports the images of an E20E-Hub offline bundle.
 #   ./load.sh                       load into the local Docker (then: docker compose up -d)
 #   ./load.sh registry.internal:5000/ea-hub
 #                                   also re-tag and push every image to an internal registry

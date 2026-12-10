@@ -1,6 +1,6 @@
 # Single sign-on (OpenID Connect)
 
-EA-Hub can let people sign in with their organisation account through any OpenID Connect provider: Microsoft Entra ID (Azure AD), Keycloak, Okta, Auth0, Google Workspace, Authentik, Ping and others. Password sign-in keeps working next to it.
+E20E-Hub can let people sign in with their organisation account through any OpenID Connect provider: Microsoft Entra ID (Azure AD), Keycloak, Okta, Auth0, Google Workspace, Authentik, Ping and others. Password sign-in keeps working next to it.
 
 When single sign-on is configured, the admin sign-in page shows a **Sign in with your organisation account** button.
 
@@ -10,29 +10,29 @@ When single sign-on is configured, the admin sign-in page shows a **Sign in with
 |---|---|
 | E-mail domain not in `OIDC_ALLOWED_DOMAINS` (when that list is set) | Refused |
 | Verified e-mail listed in `OIDC_ADMIN_EMAILS`, or member of a group in `OIDC_ADMIN_GROUPS` | Signed in. The account is created if needed and gets the **admin** role |
-| Already has an EA-Hub account with the same verified e-mail | Signed in to that account. Roles are unchanged |
+| Already has an E20E-Hub account with the same verified e-mail | Signed in to that account. Roles are unchanged |
 | Anyone else | Refused, unless `OIDC_AUTO_CREATE=true` **and** `OIDC_ALLOWED_DOMAINS` is set. Then an account without roles is created |
 
 Other rules:
 
-- **Verified e-mail only:** EA-Hub uses an e-mail address to find or create an account only when the provider confirms that address. It accepts either of two claims:
+- **Verified e-mail only:** E20E-Hub uses an e-mail address to find or create an account only when the provider confirms that address. It accepts either of two claims:
   - `email_verified` set to `true`.
   - Microsoft Entra ID's `xms_edov` set to `true`, meaning the e-mail's domain is verified in your tenant.
 - **Unverified e-mails:** if your provider confirms neither, you can set `OIDC_REQUIRE_VERIFIED_EMAIL=false`, but only together with `OIDC_ALLOWED_DOMAINS`. Unverified addresses are then never linked to an existing account and never match `OIDC_ADMIN_EMAILS`: only `OIDC_ADMIN_GROUPS` can make someone an admin.
 - **Limit the domains:** always set `OIDC_ALLOWED_DOMAINS` to your own domains. This matters most with shared issuers such as Google (`https://accounts.google.com`), which signs in **any** Google account.
-- **Admin rights are only added:** they are never removed automatically. To take admin rights away, remove the role in EA-Hub.
-- **Offboarding:** disabling someone at the provider stops new sign-ins at once, but an open EA-Hub session lasts until its refresh token expires (up to 30 days). To end it immediately, block the user in EA-Hub or remove the account.
+- **Admin rights are only added:** they are never removed automatically. To take admin rights away, remove the role in E20E-Hub.
+- **Offboarding:** disabling someone at the provider stops new sign-ins at once, but an open E20E-Hub session lasts until its refresh token expires (up to 30 days). To end it immediately, block the user in E20E-Hub or remove the account.
 - **Security checks:**
   - The sign-in uses the authorization code flow with PKCE, `state` and `nonce`.
   - The ID token signature is checked against the provider's published keys, along with the issuer, audience and expiry.
   - The redirect URI is fixed to your `APP_URL`.
 
-## 1. Register EA-Hub at your provider
+## 1. Register E20E-Hub at your provider
 
 Each provider needs the same three things:
 
 - **Application type:** web application (confidential client), authorization code flow.
-- **Redirect URI:** `https://<your EA-Hub address>/api/selfhost/auth/oidc/callback`, for example `https://hub.example.com/api/selfhost/auth/oidc/callback`.
+- **Redirect URI:** `https://<your E20E-Hub address>/api/selfhost/auth/oidc/callback`, for example `https://hub.example.com/api/selfhost/auth/oidc/callback`.
 - **Scopes:** `openid email profile`, plus a groups claim if you use `OIDC_ADMIN_GROUPS`.
 
 Note the **issuer URL**, the **client ID** and the **client secret**.
@@ -45,7 +45,7 @@ Note the **issuer URL**, the **client ID** and the **client secret**.
 | Google Workspace | `https://accounts.google.com` | Create an **OAuth client ID** of type **Web application**. Google sends no groups claim, so use `OIDC_ADMIN_EMAILS` |
 | Authentik | `https://<authentik>/application/o/<app-slug>` | Create an **OAuth2/OpenID Provider** with client type **Confidential** |
 
-## 2. Configure EA-Hub
+## 2. Configure E20E-Hub
 
 **Docker Compose:** add to `.env`, then run `docker compose up -d`:
 
@@ -81,7 +81,7 @@ Open `https://<your address>/admin`, then click **Sign in with your organisation
 
 | Variable | Helm value | Default | Meaning |
 |---|---|---|---|
-| `OIDC_ISSUER` | `sso.oidc.issuer` | – | Provider issuer URL. EA-Hub reads `<issuer>/.well-known/openid-configuration` |
+| `OIDC_ISSUER` | `sso.oidc.issuer` | – | Provider issuer URL. E20E-Hub reads `<issuer>/.well-known/openid-configuration` |
 | `OIDC_CLIENT_ID` | `sso.oidc.clientId` | – | Client ID |
 | `OIDC_CLIENT_SECRET` | `sso.oidc.clientSecret` | – | Client secret. It is sent with HTTP Basic authentication to the token endpoint |
 | `OIDC_SCOPES` | `sso.oidc.scopes` | `openid email profile` | Requested scopes |
@@ -97,7 +97,7 @@ Open `https://<your address>/admin`, then click **Sign in with your organisation
 
 | Message on the sign-in page | Cause |
 |---|---|
-| *Your organisation account has no access to EA-Hub yet* | The person has no EA-Hub account and is not listed as an admin, or their e-mail domain is not in `OIDC_ALLOWED_DOMAINS`. Create the account in EA-Hub, or list them |
+| *Your organisation account has no access to E20E-Hub yet* | The person has no E20E-Hub account and is not listed as an admin, or their e-mail domain is not in `OIDC_ALLOWED_DOMAINS`. Create the account in E20E-Hub, or list them |
 | *Your organisation did not confirm your e-mail address* | The ID token has neither `email_verified=true` nor `xms_edov=true`. On Entra ID, add the `xms_edov` optional claim |
 | *Single sign-on did not complete* | Check the app logs for `[selfhost] SSO sign-in failed:`. Common causes are a redirect URI that differs from `APP_URL`, a wrong client secret, or a clock more than 2 minutes off |
-| *Single sign-on is unavailable* | EA-Hub could not reach `<issuer>/.well-known/openid-configuration`. Check the issuer URL and outbound network access |
+| *Single sign-on is unavailable* | E20E-Hub could not reach `<issuer>/.well-known/openid-configuration`. Check the issuer URL and outbound network access |

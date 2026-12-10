@@ -12,7 +12,7 @@ import type { Filter } from "../supabase-js/spec";
  *
  * The browser sends no cursor, so each stream starts by replaying the last REPLAY_SECONDS of
  * the log (covering the reconnect gap) and then delivers each log entry once. A row may
- * therefore arrive twice across two streams; EA-Hub's handlers are idempotent (they refetch,
+ * therefore arrive twice across two streams; E20E-Hub's handlers are idempotent (they refetch,
  * or skip a message id they already have).
  */
 

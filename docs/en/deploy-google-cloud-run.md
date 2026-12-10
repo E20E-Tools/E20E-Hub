@@ -1,8 +1,8 @@
-# Deploying EA-Hub on Google Cloud Run
+# Deploying E20E-Hub on Google Cloud Run
 
-Cloud Run runs the EA-Hub container with automatic HTTPS and no servers to manage. On Google Cloud:
+Cloud Run runs the E20E-Hub container with automatic HTTPS and no servers to manage. On Google Cloud:
 
-| EA-Hub part | Google Cloud service |
+| E20E-Hub part | Google Cloud service |
 |---|---|
 | Web app + HTTPS | **Cloud Run** service |
 | Database | **Cloud SQL for PostgreSQL 16**, reached over a private IP |
@@ -57,7 +57,7 @@ SA=ea-hub-run@$PROJECT.iam.gserviceaccount.com
 ## 3. Build the image into Artifact Registry
 
 ```bash
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git && cd ea-hub-selfhost
+git clone https://github.com/E20E-Tools/E20E-Hub.git && cd E20E-Hub
 gcloud artifacts repositories create ea-hub --repository-format=docker --location=$REGION
 gcloud builds submit --tag $AR/ea-hub-selfhost:1.0.0 --machine-type=e2-highcpu-8 --timeout=40m .
 ```
@@ -82,7 +82,7 @@ gcloud sql databases create eahub --instance=$SQL
 DB_IP=$(gcloud sql instances describe $SQL --format='value(ipAddresses[0].ipAddress)')
 ```
 
-Cloud SQL's `postgres` user is not a real superuser. EA-Hub detects this and runs in **owner mode**: the app connects as `postgres`, the owner of all its tables.
+Cloud SQL's `postgres` user is not a real superuser. E20E-Hub detects this and runs in **owner mode**: the app connects as `postgres`, the owner of all its tables.
 
 ## 6. Bucket for uploads
 

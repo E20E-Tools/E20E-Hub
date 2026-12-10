@@ -1,4 +1,4 @@
--- EA-Hub self-host: the small part of the Supabase platform that the upstream migrations
+-- E20E-Hub self-host: the small part of the Supabase platform that the upstream migrations
 -- expect to exist, recreated on a plain PostgreSQL server (16+).
 --
 -- Runs as the database owner (superuser) before `drizzle/migrations`, on every start.

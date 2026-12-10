@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 log() { echo "[offsite] $*"; }
 die() { echo "[offsite] $*" >&2; exit 1; }
-[ -f docker-compose.yml ] || die "run this from the EA-Hub folder"
+[ -f docker-compose.yml ] || die "run this from the E20E-Hub folder"
 
 DIR=$PWD/offsite-folder
 if [ -f .env ]; then

@@ -60,17 +60,17 @@ Set-Installed '1.0.0'
 Clear-Content $log
 $out = Run-Installer @()
 Must ($out -match "Installed: 1\.0\.0, new: ${version}") 'the older release found'
-Must ($out -match "EA-Hub ${version} is running\.") 'the update finished'
+Must ($out -match "E20E-Hub ${version} is running\.") 'the update finished'
 Must ((Get-Content $log -Raw) -match 'backup\.sh now') 'a backup before the update'
 Must ((Get-Content $log -Raw) -match 'image inspect') 'setup.ps1 ran again'
 Must ((Get-Content (Join-Path $dir '.env') -Raw) -match "EA_HUB_IMAGE='ghcr.io/e20e-tools/ea-hub-selfhost:$version'") 'the new release pinned'
 Must ((Select-String -Path (Join-Path $dir '.env') -Pattern '^APP_ENCRYPTION_KEY=').Line -eq $key) 'the key kept through the update'
 
-Write-Host "== update with EA-Hub stopped: no backup possible, the update still goes on"
+Write-Host "== update with E20E-Hub stopped: no backup possible, the update still goes on"
 Set-Installed '1.0.0'
 $env:BACKUP_FAILS = '1'
 try { $out = Run-Installer @() } finally { Remove-Item Env:BACKUP_FAILS }
-Must ($out -match "EA-Hub ${version} is running\.") 'the update finished without a backup'
+Must ($out -match "E20E-Hub ${version} is running\.") 'the update finished without a backup'
 Must ((Select-String -Path (Join-Path $dir '.env') -Pattern '^APP_ENCRYPTION_KEY=').Line -eq $key) 'the key kept'
 
 Write-Host "== -Uninstall keeps the data"
@@ -81,7 +81,7 @@ Must (-not ((Get-Content $log -Raw) -match 'down -v')) 'no volumes deleted'
 Must (Test-Path (Join-Path $dir '.env')) '.env kept'
 Must ((Select-String -Path (Join-Path $dir '.env') -Pattern '^APP_ENCRYPTION_KEY=').Line -eq $key) 'the key kept'
 
-Write-Host "== -Uninstall -Purge deletes it, the backups copied out (EA-Hub stopped: no last backup)"
+Write-Host "== -Uninstall -Purge deletes it, the backups copied out (E20E-Hub stopped: no last backup)"
 Clear-Content $log
 $env:BACKUP_FAILS = '1'
 try { $out = Run-Installer @('-Uninstall', '-Purge') } finally { Remove-Item Env:BACKUP_FAILS }

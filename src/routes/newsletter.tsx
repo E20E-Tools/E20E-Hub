@@ -70,7 +70,7 @@ function Newsletter() {
         ? action === "confirm"
           ? t("تأكيد الاشتراك", "Confirm subscription")
           : t("إلغاء الاشتراك", "Unsubscribe")
-        : t("نشرة EA-Hub الشهرية", "EA-Hub monthly newsletter");
+        : t("نشرة E20E-Hub الشهرية", "E20E-Hub monthly newsletter");
   return (
     <main className="bx-page" dir={ar ? "rtl" : "ltr"}>
       <section className="bx-panel newsletter-panel mx-auto grid max-w-xl gap-4">

@@ -22,4 +22,11 @@ describe("settings directory field search", () => {
   it("finds the main menu using the Arabic spelling without a hamza", () => {
     expect(searchSettings("ترتيب الازرار")[0]?.tab).toBe("navigation");
   });
+  it("finds notifications and service status in their combined editors", () => {
+    expect(searchSettings("sender domain")[0]).toMatchObject({
+      tab: "contact",
+      control: "n-email",
+    });
+    expect(searchSettings("service feature status")[0]?.tab).toBe("features");
+  });
 });

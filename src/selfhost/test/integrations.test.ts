@@ -135,7 +135,7 @@ describe("mail and keys from the admin panel", () => {
       SMTP_HOST: "smtp.panel.test",
       SMTP_USER: "hub@panel.test",
     });
-    expect(process.env["NOTIFY_FROM"]).toBe("EA-Hub <hub@panel.test>");
+    expect(process.env["NOTIFY_FROM"]).toBe("E20E-Hub <hub@panel.test>");
     expect(process.env["NEWSLETTER_FROM"]).toBe("news@deploy.test");
     await m.saveIntegrations({ SMTP_FROM: "Hub <from@panel.test>" });
     expect(process.env["NOTIFY_FROM"]).toBe("Hub <from@panel.test>");

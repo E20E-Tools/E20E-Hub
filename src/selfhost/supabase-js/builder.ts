@@ -13,7 +13,7 @@ function clean(values: Values): Values {
 }
 
 /**
- * A thenable query builder with the subset of the supabase-js / PostgREST API that EA-Hub
+ * A thenable query builder with the subset of the supabase-js / PostgREST API that E20E-Hub
  * uses. It only records a QuerySpec; `then` hands it to the executor.
  */
 export class QueryBuilder implements PromiseLike<QueryResult> {

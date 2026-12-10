@@ -1,6 +1,6 @@
 # One-command cloud deployments
 
-Ready-made templates that create **everything** EA-Hub needs on each cloud: the app, a managed PostgreSQL 16, storage for uploads, secrets, HTTPS and the daily jobs. They replace the step-by-step commands of the guides in [docs/en](../../docs/en/README.md).
+Ready-made templates that create **everything** E20E-Hub needs on each cloud: the app, a managed PostgreSQL 16, storage for uploads, secrets, HTTPS and the daily jobs. They replace the step-by-step commands of the guides in [docs/en](../../docs/en/README.md).
 
 | Cloud | Template | One click / one command |
 |---|---|---|

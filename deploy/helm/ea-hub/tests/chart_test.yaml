@@ -1,5 +1,5 @@
 # helm-unittest suite (https://github.com/helm-unittest/helm-unittest). Run: helm unittest deploy/helm/ea-hub
-suite: EA-Hub chart
+suite: E20E-Hub chart
 release:
   name: ea-hub
   namespace: ea-hub

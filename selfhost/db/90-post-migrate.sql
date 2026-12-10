@@ -1,4 +1,4 @@
--- EA-Hub self-host: runs after drizzle/migrations on every start (idempotent).
+-- E20E-Hub self-host: runs after drizzle/migrations on every start (idempotent).
 
 -- Storage buckets used by the app (on Supabase they were created in the dashboard).
 insert into storage.buckets (id, name, public) values

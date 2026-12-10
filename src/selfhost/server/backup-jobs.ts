@@ -159,7 +159,7 @@ export async function maintenancePage(
   if (!reason) return null;
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="10">
-<title>EA-Hub</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;
+<title>E20E-Hub</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;
 min-height:100vh;margin:0;background:#f6f7f9;color:#222}main{max-width:32rem;padding:2rem;text-align:center}
 p{color:#555}</style></head><body><main><h1>الموقع قيد الصيانة</h1>
 <p>نستعيد نسخة احتياطية. سيعود الموقع خلال دقائق، وتُحدَّث هذه الصفحة تلقائياً.</p>

@@ -61,7 +61,7 @@ import { QueryState, useAdminCopy } from "./ui";
 import "./settings-architecture.css";
 import "./settings-code-map.css";
 
-const REPO = "https://github.com/E20E-Tools/ea-hub-v2";
+const REPO = "https://github.com/E20E-Tools/E20E-Hub-Main";
 const WORKFLOW_URL = `${REPO}/actions/workflows/code-map.yml`;
 const MAP_URL = `${REPO}/blob/main/diagrams/code-map.json`;
 const CODEFLOW_URL = "https://github.com/braedonsaunders/codeflow";

@@ -129,7 +129,7 @@ export function SelfhostStatus() {
         {ar ? "حالة الخادم (استضافة ذاتية)" : "Server status (self-hosted)"}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground" dir="ltr">
-        EA-Hub {report.version} · Node {report.node} · {ar ? "يعمل منذ" : "up"}{" "}
+        E20E-Hub {report.version} · Node {report.node} · {ar ? "يعمل منذ" : "up"}{" "}
         {duration(report.uptimeSeconds)}
       </p>
       <p className="mt-1 text-sm">

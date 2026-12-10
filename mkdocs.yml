@@ -1,8 +1,8 @@
 # Documentation site (GitHub Pages, under /docs/ next to the Helm repository).
 # Local preview: pip install -r selfhost/docs-site/requirements.txt && mkdocs serve
-site_name: EA-Hub self-host
-site_url: https://e20e-tools.github.io/ea-hub-selfhost/docs/
-repo_url: https://github.com/E20E-Tools/ea-hub-selfhost
+site_name: E20E-Hub self-host
+site_url: https://e20e-tools.github.io/E20E-Hub/docs/
+repo_url: https://github.com/E20E-Tools/E20E-Hub
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site

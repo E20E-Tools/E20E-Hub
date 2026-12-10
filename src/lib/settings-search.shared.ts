@@ -77,7 +77,7 @@ export const SETTINGS_SEARCH_ENTRIES: {
     keywords: "public email contact site address بريد تواصل موقع عنوان",
   },
   {
-    tab: "notifications",
+    tab: "contact",
     label: "recipientEmail",
     control: "n-email",
     keywords: "mail email notifications sender domain بريد إشعارات نطاق إرسال",
@@ -105,8 +105,8 @@ export const SETTINGS_SEARCH_ENTRIES: {
     keywords: "terms policy legal conditions شروط خدمة سياسة أحكام",
   },
   {
-    tab: "status",
-    label: "tabFeatureStatus",
+    tab: "features",
+    label: "tabFeatures",
     keywords: "service feature status availability حالة الخدمة الميزات",
   },
   {

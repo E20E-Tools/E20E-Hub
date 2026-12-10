@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EA-Hub: several separate sites on one server (docs/en/multiple-sites.md).
+# E20E-Hub: several separate sites on one server (docs/en/multiple-sites.md).
 #
 # Each site is its own Docker Compose project in instances/<name>/ (its own copy of these files,
 # .env, database, uploads, backups, network and CPU/memory limits); one site stopping, failing
@@ -27,7 +27,7 @@
 #                                  the gateway is shared with the other self-hosted apps of this
 #                                  server (Tech Radar, ...): deploy/gateway/selfhost-gateway.sh
 #
-# Run it from the EA-Hub folder (e.g. /opt/ea-hub) as a user that can use Docker.
+# Run it from the E20E-Hub folder (e.g. /opt/ea-hub) as a user that can use Docker.
 # Needs Docker Compose 2.24.4 or newer.
 set -euo pipefail
 
@@ -86,7 +86,7 @@ need_docker() {
   printf '%s\n%s\n' 2.24.4 "$v" | sort -V -C ||
     die "Docker Compose $v is too old: 2.24.4 or newer is needed (sudo ./prepare-server.sh updates it)"
   command -v git >/dev/null 2>&1 || die "git is not installed"
-  [ -d "$ROOT/.git" ] || die "$ROOT is not a git clone of EA-Hub (see docs/en/multiple-sites.md)"
+  [ -d "$ROOT/.git" ] || die "$ROOT is not a git clone of E20E-Hub (see docs/en/multiple-sites.md)"
 }
 
 LOCKED=0
@@ -132,7 +132,7 @@ wait_healthy() { # wait_healthy NAME SECONDS
 
 # ---------------------------------------------------------------- gateway
 # The shared gateway of this server (deploy/gateway/selfhost-gateway.sh): it owns ports 80/443 for
-# the sites of every self-hosted app here (EA-Hub, Tech Radar, ...). Up to 1.6.23 the EA-Hub sites
+# the sites of every self-hosted app here (E20E-Hub, Tech Radar, ...). Up to 1.6.23 the E20E-Hub sites
 # had a gateway of their own (Compose project ea-hub-gateway, instances/gateway/).
 # shellcheck source=deploy/gateway/selfhost-gateway.sh
 . "$ROOT/deploy/gateway/selfhost-gateway.sh"
@@ -147,7 +147,7 @@ site_image() { local i; i=$(env_get "$(site_dir "$1")/.env" EA_HUB_IMAGE); print
 
 gw_init() { # gw_init [HTTP_PORT HTTPS_PORT]: the ports of a new gateway (kept when it exists)
   local hp=${1:-} sp=${2:-}
-  # Ports set for the older EA-Hub gateway carry over.
+  # Ports set for the older E20E-Hub gateway carry over.
   [ -n "$hp" ] || hp=$(env_get "$GW/gateway.env" HTTP_PORT)
   [ -n "$sp" ] || sp=$(env_get "$GW/gateway.env" HTTPS_PORT)
   sg_ports "${hp:-80}" "${sp:-443}"

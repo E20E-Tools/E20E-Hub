@@ -1,6 +1,6 @@
 # GitOps examples (Argo CD and Rancher Fleet)
 
-Run EA-Hub in several environments, such as staging and production, where every change goes through Git. The chart comes from the published repository, so you only keep **values files** in your own config repository.
+Run E20E-Hub in several environments, such as staging and production, where every change goes through Git. The chart comes from the published repository, so you only keep **values files** in your own config repository.
 
 ```
 deploy/gitops/

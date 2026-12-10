@@ -20,7 +20,7 @@ graphify-out
 *.log
 .vscode
 .idea
-Start-EA-Hub.cmd
+Start-E20E-Hub.cmd
 design-lab.html
 # Self-host: local secrets and data written by setup.sh / setup.ps1 and compose
 backups

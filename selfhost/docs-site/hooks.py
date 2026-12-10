@@ -2,7 +2,7 @@
 import posixpath
 import re
 
-REPO = "https://github.com/E20E-Tools/ea-hub-selfhost/blob/main/"
+REPO = "https://github.com/E20E-Tools/E20E-Hub/blob/main/"
 LINK = re.compile(r"\]\((?!https?:|#|mailto:)([^)\s]+)\)")
 
 

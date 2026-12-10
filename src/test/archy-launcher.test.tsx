@@ -107,6 +107,7 @@ const originalMatchMedia = window.matchMedia;
 afterEach(() => {
   window.matchMedia = originalMatchMedia;
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -131,6 +132,19 @@ it("automatically waves and speaks on arrival only once per session", async () =
     second.queryByText("Hello! I’m Archy, and I’m ready to help."),
   ).toBeNull();
   expect(speech.speak).toHaveBeenCalledTimes(1);
+});
+
+it("clears the mobile greeting when a visitor scrolls into the page", async () => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("scrollY", 0);
+  const view = mount();
+  await act(async () => undefined);
+  const text = "Hello! I’m Archy, and I’m ready to help.";
+  expect(view.getByText(text)).toBeVisible();
+  vi.stubGlobal("scrollY", 150);
+  fireEvent.scroll(window);
+  expect(view.queryByText(text)).toBeNull();
+  expect(view.container.querySelector("#assistant-launcher")).toBeVisible();
 });
 
 it("keeps Archy static with reduced motion", async () => {

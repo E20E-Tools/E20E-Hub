@@ -9,8 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
  */
 const MESSAGES: Record<string, { en: string; ar: string }> = {
   not_allowed: {
-    en: "Your organisation account has no access to EA-Hub yet. Ask an administrator.",
-    ar: "حساب مؤسستك لا يملك صلاحية دخول EA-Hub بعد. اطلب ذلك من المسؤول.",
+    en: "Your organisation account has no access to E20E-Hub yet. Ask an administrator.",
+    ar: "حساب مؤسستك لا يملك صلاحية دخول E20E-Hub بعد. اطلب ذلك من المسؤول.",
   },
   unverified_email: {
     en: "Your organisation did not confirm your e-mail address, so it cannot be used to sign in here. Ask an administrator.",

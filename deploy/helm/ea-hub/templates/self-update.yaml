@@ -132,7 +132,7 @@ spec:
                 - name: NAMESPACE
                   value: {{ .Release.Namespace | quote }}
                 - name: REPO_URL
-                  value: {{ dig "repository" "https://e20e-tools.github.io/ea-hub-selfhost" $su | quote }}
+                  value: {{ dig "repository" "https://e20e-tools.github.io/E20E-Hub" $su | quote }}
                 - name: CHART
                   value: {{ dig "chart" "ea-hub" $su | quote }}
                 - name: TIMEOUT

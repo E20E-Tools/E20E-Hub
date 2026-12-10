@@ -1,4 +1,4 @@
-# Deploying EA-Hub on Red Hat OpenShift (or OKD)
+# Deploying E20E-Hub on Red Hat OpenShift (or OKD)
 
 OpenShift runs every pod under a **random user ID** and publishes sites with **Routes**. The Helm chart has an OpenShift mode that handles both: set `openshift.enabled=true`.
 
@@ -37,8 +37,8 @@ oc new-project ea-hub
 ## 3. Get the code
 
 ```bash
-git clone https://github.com/E20E-Tools/ea-hub-selfhost.git
-cd ea-hub-selfhost
+git clone https://github.com/E20E-Tools/E20E-Hub.git
+cd E20E-Hub
 git checkout "$(git describe --tags --abbrev=0)"   # the latest release, not the development branch
 ```
 
@@ -107,12 +107,12 @@ image:
 
 # storage:
 #   storageClass: thin-csi   # only if there is no default StorageClass
-# smtp: { host: smtp.example.com, port: 587, user: …, password: …, from: "EA-Hub <…>" }
+# smtp: { host: smtp.example.com, port: 587, user: …, password: …, from: "E20E-Hub <…>" }
 ```
 
 What `openshift.enabled=true` changes in the rendered resources:
 
-- No `runAsUser`, `runAsGroup` or `fsGroup` is set, so the **restricted-v2** SCC assigns them. The EA-Hub image is built to run under any user ID in group 0.
+- No `runAsUser`, `runAsGroup` or `fsGroup` is set, so the **restricted-v2** SCC assigns them. The E20E-Hub image is built to run under any user ID in group 0.
 - PostgreSQL uses `postgres:16` (Debian), which supports random user IDs. The Alpine variant is only for plain Kubernetes.
 - A **Route** with edge TLS is created for the Service.
 
@@ -141,7 +141,7 @@ oc -n ea-hub logs deploy/ea-hub -c migrate -f
 
 ### Alternative: the web console (no Helm CLI)
 
-1. **Add the EA-Hub chart repository once.** For the whole cluster (cluster-admin):
+1. **Add the E20E-Hub chart repository once.** For the whole cluster (cluster-admin):
 
    ```bash
    cat <<'EOF' | oc apply -f -
@@ -150,14 +150,14 @@ oc -n ea-hub logs deploy/ea-hub -c migrate -f
    metadata:
      name: ea-hub
    spec:
-     name: EA-Hub
+     name: E20E-Hub
      connectionConfig:
-       url: https://e20e-tools.github.io/ea-hub-selfhost
+       url: https://e20e-tools.github.io/E20E-Hub
    EOF
    ```
 
    For one project only, without cluster-admin, use `kind: ProjectHelmChartRepository` with `metadata.namespace: ea-hub`.
-2. **Install it.** Open the **Developer** perspective, choose project `ea-hub`, then **+Add → Helm Chart** and select **EA-Hub** → **Create**. The form is built from the chart's schema. Set `appUrl`, `admin.email` and **`openshift.enabled: true`**. The chart page also has a **Test** action that runs `helm test` and calls `/healthz`.
+2. **Install it.** Open the **Developer** perspective, choose project `ea-hub`, then **+Add → Helm Chart** and select **E20E-Hub** → **Create**. The form is built from the chart's schema. Set `appUrl`, `admin.email` and **`openshift.enabled: true`**. The chart page also has a **Test** action that runs `helm test` and calls `/healthz`.
 3. Or **+Add → Import YAML** and paste the output of
    `helm template ea-hub deploy/helm/ea-hub -n ea-hub -f my-values.yaml`.
    This has no upgrade tracking; the Helm CLI is preferred.
@@ -185,9 +185,9 @@ Health check: `curl https://ea-hub.apps.cluster.example.com/healthz` returns `{"
 
 Your own certificate on the Route: install the cert-manager Operator plus the *openshift-routes* add-on, and set `openshift.route.annotations: {cert-manager.io/issuer-name: …}`. Or ask your cluster administrator for the router's wildcard certificate, which is used automatically.
 
-## Alternative: the EA-Hub operator
+## Alternative: the E20E-Hub operator
 
-Instead of Helm you can install the **EA-Hub operator** (Operator Lifecycle Manager). It runs the same chart: each `EAHub` resource is one installation and its `spec` holds the chart values from step 6.
+Instead of Helm you can install the **E20E-Hub operator** (Operator Lifecycle Manager). It runs the same chart: each `EAHub` resource is one installation and its `spec` holds the chart values from step 6.
 
 Until the operator is listed in OperatorHub, install it from the bundle image of a release (needs `operator-sdk`):
 

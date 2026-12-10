@@ -52,10 +52,10 @@ async function confirmation(id: string) {
     const ar = m.language === "ar";
     await mail(
       m.email,
-      ar ? "تأكيد اشتراكك في EA-Hub" : "Confirm your EA-Hub subscription",
+      ar ? "تأكيد اشتراكك في E20E-Hub" : "Confirm your E20E-Hub subscription",
       (ar
-        ? "لتصلك مستجدات EA-Hub شهريًا، أكّد اشتراكك خلال سبعة أيام."
-        : "Confirm within seven days to receive monthly EA-Hub updates.") +
+        ? "لتصلك مستجدات E20E-Hub شهريًا، أكّد اشتراكك خلال سبعة أيام."
+        : "Confirm within seven days to receive monthly E20E-Hub updates.") +
         "\n\n" +
         manageLink(m, "confirm"),
       "confirm-" + m.token,
@@ -91,8 +91,8 @@ export async function subscribe(
       await mail(
         member.email,
         member.language === "ar"
-          ? "تفضيلات اشتراك EA-Hub"
-          : "EA-Hub preferences",
+          ? "تفضيلات اشتراك E20E-Hub"
+          : "E20E-Hub preferences",
         manageLink(member, "preferences"),
         "prefs-" + member.id + "-" + new Date().toISOString().slice(0, 10),
       );
@@ -202,7 +202,9 @@ export async function sendPreview(
   if (!preview.ready || !preview[lang]) throw Error("Preview unavailable");
   await mail(
     email,
-    (lang === "ar" ? "معاينة · مستجدات EA-Hub" : "Preview · EA-Hub updates") +
+    (lang === "ar"
+      ? "معاينة · مستجدات E20E-Hub"
+      : "Preview · E20E-Hub updates") +
       " · " +
       month,
     preview[lang] +
@@ -324,7 +326,7 @@ export async function sendDue() {
         }
         await mail(
           m.email,
-          (ar ? "مستجدات EA-Hub" : "EA-Hub updates") +
+          (ar ? "مستجدات E20E-Hub" : "E20E-Hub updates") +
             " · " +
             m.month.slice(0, 7),
           body + footer(m),
