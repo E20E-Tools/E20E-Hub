@@ -40,8 +40,8 @@ export function ProductExercise({
             "Capability of the second application",
           ]
       : ar
-        ? ["القدرة", "العملية", "التطبيقات التي تعتمد عليها العملية"]
-        : ["Capability", "Process", "Applications the process depends on"];
+        ? ["النظام", "المكوّن", "ما يعتمد عليه المكوّن"]
+        : ["System", "Component", "What the component depends on"];
   const defaults = radar
     ? [
         "RabbitMQ",
