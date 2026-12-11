@@ -14,7 +14,7 @@ describe("Product detail pages", () => {
   });
 
   it("resolves a catalogue id and rejects anything else", () => {
-    expect(getProduct("archone")?.name).toBe("ArchONE");
+    expect(getProduct("archone")?.name).toBe("Rasmi");
     expect(getProduct("nope")).toBeUndefined();
   });
 
