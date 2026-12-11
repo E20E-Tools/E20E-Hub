@@ -1045,9 +1045,9 @@ const ar = {
   productExercisePurchasing: "نظام الشراء",
   productExercisePurchaseApproval: "اعتماد المشتريات",
   productExerciseSupplierPortal: "بوابة الموردين",
-  productExerciseOrderFulfilment: "تنفيذ الطلبات",
-  productExerciseInventoryValidation: "التحقق من المخزون",
-  productExerciseSalesInventory: "المبيعات، المخزون",
+  productExerciseOrderFulfilment: "نظام الطلبات",
+  productExerciseInventoryValidation: "خدمة التحقق",
+  productExerciseSalesInventory: "قاعدة بيانات المخزون",
   productExerciseNoSavedExerciseWas: "لم نجد التمرين المحفوظ على هذا الجهاز.",
   productExerciseDeviceStorageIsUnavailable:
     "تعذر الحفظ على الجهاز. يمكنك تنزيل النتيجة.",
@@ -1059,7 +1059,7 @@ const ar = {
   productExerciseChangeTheSecondApplication:
     "غيّر القدرة التي يدعمها التطبيق الثاني، ثم قارن النتيجة لمعرفة أين يوجد تداخل.",
   productExerciseChangeTheApplicationsSupporting:
-    "غيّر التطبيقات التي تدعم العملية، ثم أنشئ خريطة الاعتماديات.",
+    "غيّر ما يعتمد عليه المكوّن، ثم أنشئ خريطة الاعتماديات.",
   productExerciseFindingBothApplicationsSupport:
     "النتيجة: التطبيقان يدعمان القدرة نفسها. تحقّق من الاعتماديات قبل اقتراح الدمج.",
   productExerciseFindingTheTwoCapabilities:
@@ -2430,9 +2430,9 @@ const en: Copy = {
   productExercisePurchasing: "Purchasing",
   productExercisePurchaseApproval: "Purchase approval",
   productExerciseSupplierPortal: "Supplier portal",
-  productExerciseOrderFulfilment: "Order fulfilment",
-  productExerciseInventoryValidation: "Inventory validation",
-  productExerciseSalesInventory: "Sales, Inventory",
+  productExerciseOrderFulfilment: "Order system",
+  productExerciseInventoryValidation: "Validation service",
+  productExerciseSalesInventory: "Inventory database",
   productExerciseNoSavedExerciseWas:
     "No saved exercise was found on this device.",
   productExerciseDeviceStorageIsUnavailable:
@@ -2445,7 +2445,7 @@ const en: Copy = {
   productExerciseChangeTheSecondApplication:
     "Change the second application’s capability and generate the finding to see how overlap changes.",
   productExerciseChangeTheApplicationsSupporting:
-    "Change the applications supporting the process, then generate its dependency map.",
+    "Change what the component depends on, then generate its dependency map.",
   productExerciseFindingBothApplicationsSupport:
     "Finding: both applications support the same capability. Check dependencies before consolidation.",
   productExerciseFindingTheTwoCapabilities:

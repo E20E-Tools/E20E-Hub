@@ -9,20 +9,20 @@ type CaseStudy = {
 export const cases: Record<string, CaseStudy> = {
   archone: {
     question: [
-      "ما الأنظمة التي تعتمد عليها معالجة الطلبات؟",
-      "Which systems does order fulfilment depend on?",
+      "ما الذي يتأثر إذا غيّرنا قاعدة بيانات المخزون؟",
+      "What is affected if we change the inventory database?",
     ],
     input: [
-      "قدرة تنفيذ الطلبات، عملية التحقق، وتطبيقا المبيعات والمخزون.",
-      "The fulfilment capability, the validation process, and the sales and inventory applications.",
+      "مكوّنات نظام الطلبات: تطبيق المبيعات، خدمة التحقق، وقاعدة بيانات المخزون.",
+      "The order system's components: the sales application, the validation service and the inventory database.",
     ],
     result: [
-      "تكشف الخريطة أن التحقق يعتمد على المخزون. يُشرك الفريق مالك المخزون قبل تغيير العملية.",
-      "The map shows validation depends on inventory. The team involves its owner before changing the process.",
+      "يكشف تحليل الأثر أن خدمة التحقق تعتمد على قاعدة المخزون. يُشرك الفريق مالك الخدمة قبل التغيير.",
+      "Impact analysis shows the validation service depends on the inventory database. The team involves the service owner before the change.",
     ],
     subject: [
-      "خريطة القدرة والعملية والتطبيق",
-      "a capability-to-application map",
+      "مخطط المكوّنات والاعتماديات",
+      "a component and dependency diagram",
     ],
     follow: [
       "كيف أتحقق من علاقات الاعتماد؟",

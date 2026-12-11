@@ -5,8 +5,8 @@ import type { Language } from "@/lib/language-core";
 /** Sensible defaults by product id until the owner fills the product's "problem" field. */
 export const DEFAULT_PROBLEMS: Record<string, { ar: string; en: string }> = {
   archone: {
-    ar: "قدراتنا وعملياتنا غير موثّقة، ولا نعرف أي تطبيق يخدم كل قدرة",
-    en: "Our capabilities and processes aren't modelled, so we can't tell which app serves each one",
+    ar: "مخططات أنظمتنا متفرقة وغير متسقة، ولا نعرف أثر تغيير أي مكوّن",
+    en: "Our system diagrams are out of sync, so we can't see what a component change affects",
   },
   landscape: {
     ar: "لا نرى خريطة تطبيقاتنا وعلاقاتها، ولا نكتشف التكرار بين الأنظمة",

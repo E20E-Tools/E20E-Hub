@@ -7,14 +7,14 @@ export const productPractice: Record<string, Practice> = {
   archone: {
     ...architecture,
     en: [
-      "Choose one business capability, such as order fulfilment.",
-      "Trace one process to its supporting applications and technology.",
-      "The process owner can follow the map from the capability to its supporting applications.",
+      "Choose one system, such as order processing.",
+      "Add its main components and the dependencies between them.",
+      "Open a second diagram of the same system: a change to one component shows in both.",
     ],
     ar: [
-      "اختر قدرة مؤسسية واحدة مثل تنفيذ الطلبات.",
-      "تتبّع عملية واحدة وصولًا إلى التطبيقات والتقنيات التي تدعمها.",
-      "يستطيع مالك العملية تتبّع المسار من القدرة إلى التطبيقات الداعمة على الخريطة.",
+      "اختر نظامًا واحدًا مثل نظام الطلبات.",
+      "أضف مكوّناته الرئيسية والاعتماديات بينها.",
+      "افتح مخططًا ثانيًا للنظام نفسه: أي تغيير على مكوّن يظهر في المخططين.",
     ],
   },
   platform: {

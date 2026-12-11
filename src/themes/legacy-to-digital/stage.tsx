@@ -49,7 +49,7 @@ const DEMO_KEY = "e20e-l2d-demo";
 const REST = 0.4; // handle at 40% from the start = 60% digital
 
 const robots: Record<string, { name: string; en: string; ar: string }> = {
-  archone: { name: "Rasmi", en: "Architecture Diagrams", ar: "رسومات البنية" },
+  archone: { name: "Rasmi", en: "Architecture Diagrams", ar: "مخططات البنية" },
   landscape: {
     name: "Folvi",
     en: "Application Portfolio",
