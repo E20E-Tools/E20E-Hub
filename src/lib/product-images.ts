@@ -8,7 +8,7 @@ import radar from "@/assets/radar-product.jpg";
 export const productImages: Record<string, { src: string; alt: string }> = {
   archone: {
     src: archone,
-    alt: "تصور توضيحي لطبقات البنية المؤسسية في ArchONE",
+    alt: "تصور توضيحي لطبقات البنية التقنية في Rasmi",
   },
   innovation: {
     src: innovation,

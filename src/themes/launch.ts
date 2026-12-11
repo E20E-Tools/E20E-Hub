@@ -2,7 +2,7 @@ import { launchInstantFor } from "@/lib/archone-launch";
 import type { Product } from "@/lib/catalog";
 import type { Language } from "@/lib/language-core";
 
-/** Launch instant for a coming-soon product with a publication date (00:00 Riyadh, ArchONE 09:00). */
+/** Launch instant for a coming-soon product with a publication date (00:00 Riyadh, Rasmi 09:00). */
 export function launchInstant(
   product: Pick<Product, "id" | "publicationDate">,
 ): Date | null {

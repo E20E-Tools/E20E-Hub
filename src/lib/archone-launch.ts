@@ -2,7 +2,7 @@ import { isPublicationDate } from "./publication-date";
 
 /**
  * Launch moments come from each product's publication date (a calendar day, no time zone).
- * ArchONE opens at 09:00 Riyadh; other products at 00:00 Riyadh. Riyadh is UTC+3 all year.
+ * Rasmi (product id "archone") opens at 09:00 Riyadh; other products at 00:00 Riyadh. Riyadh is UTC+3 all year.
  */
 export const ARCHONE_ID = "archone";
 const RIYADH_OFFSET_MS = 3 * 3_600_000;
@@ -98,13 +98,13 @@ export function launchIcs(at: Date): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//E20E Tools//ArchONE//EN",
+    "PRODID:-//E20E Tools//Rasmi//EN",
     "BEGIN:VEVENT",
     "UID:archone-launch@e20e.tools",
     `DTSTAMP:${calendarStamp(at)}`,
     `DTSTART:${calendarStamp(at)}`,
     `DTEND:${calendarStamp(end)}`,
-    "SUMMARY:ArchONE launch",
+    "SUMMARY:Rasmi launch",
     `URL:${PAGE_URL}`,
     "END:VEVENT",
     "END:VCALENDAR",
@@ -116,12 +116,12 @@ export function launchGoogleCalendarHref(at: Date, ar: boolean): string {
   const end = new Date(at.getTime() + 3_600_000);
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: ar ? "إطلاق ArchONE" : "ArchONE launch",
+    text: ar ? "إطلاق Rasmi" : "Rasmi launch",
     dates: `${calendarStamp(at)}/${calendarStamp(end)}`,
     ctz: "Asia/Riyadh",
     details: ar
-      ? `موعد إطلاق ArchONE من E20E Tools.\n${PAGE_URL}`
-      : `ArchONE launch by E20E Tools.\n${PAGE_URL}`,
+      ? `موعد إطلاق Rasmi من E20E Tools.\n${PAGE_URL}`
+      : `Rasmi launch by E20E Tools.\n${PAGE_URL}`,
     location: PAGE_URL,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
