@@ -29,10 +29,13 @@ export const Route = createFileRoute("/archone-coming-soon")({
     const product = catalog.products.find((item) => item.id === ARCHONE_ID);
     const target = archoneSoonTarget(product, Date.now());
     // After launch the countdown would only show zeros, so visitors go to the tool page.
+    // Once the coming-soon flag is cleared the move is permanent (301), so search
+    // engines carry this page over to the product page.
     if (target === "product")
       throw redirect({
         to: "/product/$productId",
         params: { productId: ARCHONE_ID },
+        statusCode: product?.comingSoon ? 307 : 301,
       });
     if (target === "home") throw redirect({ to: "/" });
     return { date: product?.publicationDate ?? "" };

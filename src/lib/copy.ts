@@ -1203,7 +1203,6 @@ const ar = {
   aboutDuringTheLaunchReview:
     "عند مراجعة الإطلاق، كان رابط Rasmi يفتح لوحة المنتج، بينما ظل الدليل يعرض حالة «قريبًا». تحقّق الفريق من رابط التشغيل ثم حدّث سجل المنتج الذي تستخدمه صفحات الموقع. ويمكن الآن ضبط إتاحة التدريب والتنفيذ بصورة مستقلة عن حالة الإطلاق.",
   aboutViewTheCurrentProduct: "اطّلع على سجل المنتج الحالي",
-  aboutCheckTheFormerLaunch: "تحقق من مسار صفحة الإطلاق السابقة",
   archoneComingSoonDays: "يوم",
   archoneComingSoonHours: "ساعة",
   archoneComingSoonMinutes: "دقيقة",
@@ -2593,7 +2592,6 @@ const en: Copy = {
   aboutDuringTheLaunchReview:
     "During the launch review, Rasmi’s public URL opened its dashboard while the directory still showed Coming soon. The team verified the launch URL and updated the product record used by the site. Professional service availability can now be managed independently of the launch status.",
   aboutViewTheCurrentProduct: "View the current product record",
-  aboutCheckTheFormerLaunch: "Check the former launch-page route",
   archoneComingSoonDays: "Days",
   archoneComingSoonHours: "Hours",
   archoneComingSoonMinutes: "Minutes",
