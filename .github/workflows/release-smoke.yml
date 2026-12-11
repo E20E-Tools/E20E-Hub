@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   version:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     outputs:
       tag: ${{ steps.v.outputs.tag }}
@@ -37,7 +37,7 @@ jobs:
 
   compose:
     needs: version
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +77,7 @@ jobs:
 
   installer:
     needs: version
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     steps:
       - name: The one command from the README, no questions
@@ -105,7 +105,7 @@ jobs:
 
   helm:
     needs: version
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

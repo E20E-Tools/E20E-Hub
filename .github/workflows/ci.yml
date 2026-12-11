@@ -24,7 +24,7 @@ jobs:
   # Docs-only pull requests (docs/**, *.md at the root) skip the jobs below; "All checks"
   # still reports, so it can be a required check on main.
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     outputs:
       code: ${{ steps.files.outputs.code }}
@@ -50,7 +50,7 @@ jobs:
   test:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     services:
       postgres:
@@ -121,7 +121,7 @@ jobs:
   managed-db:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     services:
       postgres:
@@ -160,7 +160,7 @@ jobs:
   helm:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     permissions:
       contents: write # commits regenerated deploy/kubernetes on main
@@ -306,7 +306,7 @@ jobs:
   compose-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -628,7 +628,7 @@ jobs:
   browser-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -717,7 +717,7 @@ jobs:
   kind-cloudnativepg:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -790,7 +790,7 @@ jobs:
   operator:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     env:
       CSV: deploy/operator/bundle/manifests/ea-hub.clusterserviceversion.yaml
@@ -924,8 +924,8 @@ jobs:
   # (Containers have no systemd, so the Docker service itself is checked on the VM job below.)
   prepare-server:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    if: ${{ needs.changes.outputs.code == 'true' && (!matrix.runner || vars.ALLOW_EXTERNAL_FALLBACK == 'true') }}
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && (matrix.runner || 'ubuntu-latest') || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -969,7 +969,7 @@ jobs:
   prepare-server-vm:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1004,7 +1004,7 @@ jobs:
   installer-docker:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1069,7 +1069,7 @@ jobs:
   installer-kubernetes:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1132,7 +1132,7 @@ jobs:
   # run, -Uninstall and -Uninstall -Purge. The runner has no Linux containers.
   installer-windows:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ needs.changes.outputs.code == 'true' && vars.ALLOW_EXTERNAL_FALLBACK == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -1159,7 +1159,7 @@ jobs:
   installer-cloud:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1170,7 +1170,7 @@ jobs:
   setup-wizard:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1318,7 +1318,7 @@ jobs:
   kind-plain-yaml-and-openshift:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1416,7 +1416,7 @@ jobs:
   content-seed:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1945,7 +1945,7 @@ jobs:
   cloud-templates:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     permissions:
       contents: write # commits the regenerated azuredeploy.json on main
@@ -1986,7 +1986,7 @@ jobs:
   upgrade-compose:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2060,7 +2060,7 @@ jobs:
   update-script:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2210,7 +2210,7 @@ jobs:
   upgrade-helm:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2282,7 +2282,7 @@ jobs:
   airgap-bundle:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2317,7 +2317,7 @@ jobs:
   installer-offline:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2363,7 +2363,7 @@ jobs:
   zap-and-load:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2443,7 +2443,7 @@ jobs:
   image-full:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2472,7 +2472,7 @@ jobs:
   kind:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2735,7 +2735,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-22.04]
     name: rancher-apps (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && matrix.os || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 75
     env:
       RANCHER: rancher.127-0-0-1.sslip.io
@@ -2881,7 +2881,7 @@ jobs:
   multi-site:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3147,7 +3147,7 @@ jobs:
   multi-site-migrate:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3236,7 +3236,7 @@ jobs:
     name: Two apps on one server (Tech Radar first, this one joins the shared gateway)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3249,7 +3249,7 @@ jobs:
     name: Upgrade from the previous release with two apps (a newer gateway router keeps both)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3262,7 +3262,7 @@ jobs:
     name: All checks
     if: always()
     needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, two-apps, gateway-upgrade, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 15
     steps:
       - env:

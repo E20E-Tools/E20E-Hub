@@ -32,7 +32,7 @@ jobs:
             runner: ubuntu-latest
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && matrix.runner || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,6 +57,8 @@ jobs:
           # The app's version (EA_HUB_VERSION): 1.6.2 for the tag v1.6.2, else the branch name.
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           p="${{ matrix.platform }}"; echo "pair=${p//\//-}" >> "$GITHUB_OUTPUT"
+      - if: runner.arch == 'X64' && matrix.platform == 'linux/arm64'
+        uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -92,7 +94,7 @@ jobs:
 
   image:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -200,7 +202,7 @@ jobs:
   airgap:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [image, chart]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 60
     strategy:
       matrix:
@@ -219,7 +221,7 @@ jobs:
   chart:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: image
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -291,7 +293,7 @@ jobs:
   helm-repo:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: chart
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     permissions:
       contents: write
@@ -344,7 +346,7 @@ jobs:
   # a bundle image for `operator-sdk run bundle`).
   operator:
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -424,7 +426,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [chart, helm-repo, airgap, operator]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     permissions:
       contents: write
