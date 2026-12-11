@@ -1198,9 +1198,10 @@ const ar = {
   aboutExploreToolGuidanceWork:
     "اطّلع على خدمات المحادثة ومراجعة بطاقات العمل وتلخيص تجارب الفريق، وكيف تتحكم المنصة في مشاركة البيانات.",
   aboutAiServicesReportPdf: "تقرير خدمات الذكاء الاصطناعي (PDF بالعربية)",
-  aboutPlatformNotesUpdatingThe: "من سجل المنصة: تحديث حالة إطلاق ArchONE",
+  aboutPlatformNotesUpdatingThe:
+    "من سجل المنصة: تحديث حالة إطلاق Rasmi (ArchONE سابقًا)",
   aboutDuringTheLaunchReview:
-    "عند مراجعة الإطلاق، كان رابط ArchONE يفتح لوحة المنتج، بينما ظل الدليل يعرض حالة «قريبًا». تحقّق الفريق من رابط التشغيل ثم حدّث سجل المنتج الذي تستخدمه صفحات الموقع. ويمكن الآن ضبط إتاحة التدريب والتنفيذ بصورة مستقلة عن حالة الإطلاق.",
+    "عند مراجعة الإطلاق، كان رابط Rasmi يفتح لوحة المنتج، بينما ظل الدليل يعرض حالة «قريبًا». تحقّق الفريق من رابط التشغيل ثم حدّث سجل المنتج الذي تستخدمه صفحات الموقع. ويمكن الآن ضبط إتاحة التدريب والتنفيذ بصورة مستقلة عن حالة الإطلاق.",
   aboutViewTheCurrentProduct: "اطّلع على سجل المنتج الحالي",
   aboutCheckTheFormerLaunch: "تحقق من مسار صفحة الإطلاق السابقة",
   archoneComingSoonDays: "يوم",
@@ -1208,21 +1209,21 @@ const ar = {
   archoneComingSoonMinutes: "دقيقة",
   archoneComingSoonSeconds: "ثانية",
   archoneComingSoonTheNewEnterpriseArchitecture:
-    "منصة البنية المؤسسية الجديدة من E20E Tools. موعد الافتتاح الرسمي:",
+    "أداة مخططات البنية التقنية الجديدة من E20E Tools. موعد الافتتاح الرسمي:",
   archoneComingSoonToBeAnnounced: "يُعلن قريبًا",
   archoneComingSoonCalendar: "التقويم",
   archoneComingSoonAddToGoogleCalendar: "أضف إلى Google Calendar",
   archoneComingSoonCalendarFileOutlookApple: "ملف تقويم (Outlook / Apple)",
-  archoneComingSoonArchoneDetails: "تفاصيل ArchONE",
+  archoneComingSoonArchoneDetails: "تفاصيل Rasmi",
   compareReduceSystemDuplication: "تقليل ازدواجية الأنظمة",
   compareStartWithApmTo:
-    "ابدأ بـ APM لكشف التطبيقات التي تخدم القدرة نفسها. استخدم ArchONE لتتبّع أثر الدمج على العمليات.",
+    "ابدأ بـ APM لكشف التطبيقات التي تخدم القدرة نفسها. استخدم Rasmi لتتبّع أثر الدمج على العمليات.",
   compareTrialATechnology: "تجربة تقنية جديدة",
   compareStartWithRadarTo:
     "ابدأ بالرادار لتوثيق قرار التجربة، ثم راجع خريطة التطبيقات لمعرفة أين ستُستخدم التقنية.",
   compareAssessAProcessChange: "فهم أثر تغيير عملية",
   compareStartWithArchoneTo:
-    "ابدأ بـ ArchONE لتتبّع العملية إلى الأنظمة، ثم تحقّق من اعتماديات التطبيقات في APM.",
+    "ابدأ بـ Rasmi لتتبّع العملية إلى الأنظمة، ثم تحقّق من اعتماديات التطبيقات في APM.",
   compareChooseThisToMap:
     "اخترها لحصر التطبيقات القائمة وكشف التداخل بين القدرات التي تدعمها.",
   compareChooseThisToDecide:
@@ -2588,9 +2589,9 @@ const en: Copy = {
     "Explore tool guidance, work card reviews and team trial summaries, including how data sharing is controlled.",
   aboutAiServicesReportPdf: "AI services report (PDF in Arabic)",
   aboutPlatformNotesUpdatingThe:
-    "Platform notes: updating the ArchONE launch status",
+    "Platform notes: updating the Rasmi (formerly ArchONE) launch status",
   aboutDuringTheLaunchReview:
-    "During the launch review, ArchONE’s public URL opened its dashboard while the directory still showed Coming soon. The team verified the launch URL and updated the product record used by the site. Professional service availability can now be managed independently of the launch status.",
+    "During the launch review, Rasmi’s public URL opened its dashboard while the directory still showed Coming soon. The team verified the launch URL and updated the product record used by the site. Professional service availability can now be managed independently of the launch status.",
   aboutViewTheCurrentProduct: "View the current product record",
   aboutCheckTheFormerLaunch: "Check the former launch-page route",
   archoneComingSoonDays: "Days",
@@ -2598,21 +2599,21 @@ const en: Copy = {
   archoneComingSoonMinutes: "Minutes",
   archoneComingSoonSeconds: "Seconds",
   archoneComingSoonTheNewEnterpriseArchitecture:
-    "The new enterprise architecture platform from E20E Tools. Official launch:",
+    "The new IT architecture diagrams tool from E20E Tools. Official launch:",
   archoneComingSoonToBeAnnounced: "To be announced",
   archoneComingSoonCalendar: "Calendar",
   archoneComingSoonAddToGoogleCalendar: "Add to Google Calendar",
   archoneComingSoonCalendarFileOutlookApple: "Calendar file (Outlook / Apple)",
-  archoneComingSoonArchoneDetails: "ArchONE details",
+  archoneComingSoonArchoneDetails: "Rasmi details",
   compareReduceSystemDuplication: "Reduce system duplication",
   compareStartWithApmTo:
-    "Start with APM to find applications serving the same capability. Use ArchONE to trace the impact of consolidation on processes.",
+    "Start with APM to find applications serving the same capability. Use Rasmi to trace the impact of consolidation on processes.",
   compareTrialATechnology: "Trial a technology",
   compareStartWithRadarTo:
     "Start with Radar to record the trial decision, then consult the application landscape to identify where the technology would be used.",
   compareAssessAProcessChange: "Assess a process change",
   compareStartWithArchoneTo:
-    "Start with ArchONE to trace the process to systems, then verify their application dependencies in APM.",
+    "Start with Rasmi to trace the process to systems, then verify their application dependencies in APM.",
   compareChooseThisToMap:
     "Choose this to map existing applications and find overlapping capabilities.",
   compareChooseThisToDecide:

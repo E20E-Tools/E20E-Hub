@@ -51,21 +51,21 @@ export const Route = createFileRoute("/archone-coming-soon")({
       meta: [
         {
           title: en
-            ? `ArchONE — Coming soon ${en} | قريبًا`
-            : "ArchONE — Coming soon | قريبًا",
+            ? `Rasmi — Coming soon ${en} | قريبًا`
+            : "Rasmi — Coming soon | قريبًا",
         },
         {
           name: "description",
           content: en
-            ? `ArchONE launches on ${en} on E20E Tools. منصة ArchONE قريبًا.`
-            : "ArchONE is coming soon on E20E Tools. منصة ArchONE قريبًا.",
+            ? `Rasmi launches on ${en} on E20E Tools. أداة Rasmi قريبًا.`
+            : "Rasmi is coming soon on E20E Tools. أداة Rasmi قريبًا.",
         },
-        { property: "og:title", content: "ArchONE — Coming soon" },
+        { property: "og:title", content: "Rasmi — Coming soon" },
         {
           property: "og:description",
           content: en
-            ? `ArchONE launches on ${en} on E20E Tools.`
-            : "ArchONE is coming soon.",
+            ? `Rasmi launches on ${en} on E20E Tools.`
+            : "Rasmi is coming soon.",
         },
         { property: "og:url", content: pageUrl("/archone-coming-soon") },
         { property: "og:type", content: "website" },
@@ -133,7 +133,7 @@ function ArchOneSoon() {
         {dictionaries[ar ? "ar" : "en"].comingSoonBadge}
       </span>
       <h1 dir="ltr" className="mt-4 text-5xl font-bold text-foreground">
-        ArchONE
+        Rasmi
       </h1>
       <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
         {
