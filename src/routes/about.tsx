@@ -207,10 +207,6 @@ function About() {
           <p>{dictionaries[ar ? "ar" : "en"].aboutDuringTheLaunchReview}</p>
           <a className="underline" href="/product/archone">
             {dictionaries[ar ? "ar" : "en"].aboutViewTheCurrentProduct} ↗
-          </a>{" "}
-          ·{" "}
-          <a className="underline" href="/archone-coming-soon">
-            {dictionaries[ar ? "ar" : "en"].aboutCheckTheFormerLaunch} ↗
           </a>
         </details>
         <section className="about-cta" aria-labelledby="about-cta">
