@@ -8,6 +8,7 @@ const key = await readFile(
   "utf8",
 );
 const { serviceRoleKey } = await deriveApiKeys(key);
+// nosemgrep -- loopback address of the local Supabase stack on this machine; no TLS exists or is needed.
 const client = createClient("http://127.0.0.1:54365", serviceRoleKey, {
   auth: { persistSession: false },
 });
@@ -37,6 +38,7 @@ if (!id) {
   if (!session.data.user) throw error ?? session.error;
   id = session.data.user.id;
 }
+// nosemgrep -- loopback address of the local Supabase stack on this machine; no TLS exists or is needed.
 const admin = createClient("http://127.0.0.1:54365", serviceRoleKey, {
   auth: { persistSession: false },
 });

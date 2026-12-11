@@ -124,6 +124,7 @@ export function testimonialsForProduct(
     .map((s) => s.trim())
     .filter((s) => s.length >= 3);
   if (!terms.length) return [];
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- every term goes through escape() above and the pattern is a plain alternation of literals (no nested quantifiers), so there is neither injection nor backtracking blow-up.
   const pattern = new RegExp(
     `(^|[^\\p{L}\\p{N}])(${terms.map(escape).join("|")})(?=$|[^\\p{L}\\p{N}])`,
     "iu",
