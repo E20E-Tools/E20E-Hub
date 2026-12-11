@@ -35,7 +35,7 @@ jobs:
     # Never on the diagrams branch itself, and never for the bot's own commits. Only in
     # E20E-Hub-Main: a fork (E20E-Hub) gets the diagrams with the upstream sync.
     if: github.repository == 'E20E-Tools/E20E-Hub-Main' && github.actor != 'github-actions[bot]'
-    runs-on: [self-hosted, linux, e20e]
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
