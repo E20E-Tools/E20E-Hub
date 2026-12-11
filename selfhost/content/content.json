@@ -445,50 +445,48 @@
       "established"
      ],
      "audience": {
-      "ar": "معماريو المؤسسة ومكاتب البنية المؤسسية الذين ينمذجون القدرات والعمليات والتطبيقات ويوثّقونها وفق أطر مثل TOGAF.",
-      "en": "Enterprise architects and EA offices who model and document capabilities, processes and applications using frameworks such as TOGAF."
+      "ar": "معماريو الحلول والبنية التقنية وفرق تقنية المعلومات الذين يرسمون مكوّنات الأنظمة واعتمادياتها ويحتاجون مخططات متسقة فيما بينها.",
+      "en": "Solution and technical architects and IT teams who draw system components and their dependencies and need diagrams that stay consistent with each other."
      },
      "notFor": {
-      "ar": "من يحتاج أداة رسم عامة فقط، أو أتمتة تشغيل العمليات (BPM).",
-      "en": "Teams needing only a general drawing tool, or process execution automation (BPM)."
+      "ar": "من يحتاج أداة رسم حرّ عامة فقط، أو أتمتة تشغيل العمليات (BPM).",
+      "en": "Teams needing only a free-form drawing tool, or process execution automation (BPM)."
      },
      "prerequisites": {
       "ar": [
-       "إطار أو منهجية بنية مؤسسية معتمدة",
-       "خريطة قدرات أولية",
-       "فريق مسؤول عن النماذج"
+       "قائمة أولية بالأنظمة ومكوّناتها الرئيسية",
+       "معرفة أساسية برموز ArchiMate أو BPMN",
+       "مالك مسؤول عن النموذج"
       ],
       "en": [
-       "An adopted EA framework or method",
-       "An initial capability map",
-       "A team owning the models"
+       "An initial list of the main systems and their components",
+       "Basic familiarity with ArchiMate or BPMN notation",
+       "An owner responsible for the model"
       ]
      },
      "integrations": {
       "ar": [
-       "استيراد وتصدير Excel/CSV",
-       "ربط بمشهد التطبيقات ورادار التقنية",
-       "تصدير المخططات والتقارير"
+       "استيراد ملفات ArchiMate وBPMN",
+       "تصدير المخططات بختم تدقيق"
       ],
       "en": [
-       "Excel/CSV import and export",
-       "Link to the application landscape and Tech Radar",
-       "Export diagrams and reports"
+       "ArchiMate and BPMN file import",
+       "Diagram export with an audit stamp"
       ]
      },
      "limitations": {
       "ar": [
-       "قيد الإطلاق؛ بعض الميزات تُتاح تدريجيًا",
-       "يحتاج معرفة أساسية بالبنية المؤسسية"
+       "كل اقتراح من الذكاء الاصطناعي يحتاج مراجعة بشرية قبل حفظه",
+       "يحتاج معرفة أساسية بالبنية التقنية"
       ],
       "en": [
-       "Launching; some features roll out gradually",
-       "Needs basic enterprise-architecture knowledge"
+       "Every AI suggestion needs human review before it is saved",
+       "Needs basic technical-architecture knowledge"
       ]
      },
      "exampleOutput": {
-      "ar": "خريطة قدرات مؤسسية متعددة المستويات مربوطة بالعمليات والتطبيقات، مع تقييم نضج لكل قدرة.",
-      "en": "A multi-level business capability map linked to processes and applications, with a maturity rating per capability."
+      "ar": "مخطط بنية تقنية لنظام الطلبات يُظهر مكوّناته واعتمادياتها، وأي تعديل على مكوّن يظهر في كل المخططات التي تعرضه.",
+      "en": "A technical architecture diagram of the order system showing its components and dependencies, where a change to one component shows in every diagram that includes it."
      },
      "purchaseSteps": {
       "ar": [],
