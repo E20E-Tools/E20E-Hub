@@ -17,7 +17,7 @@ param location string = resourceGroup().location
 param name string = 'eahub'
 
 @description('Container image of E20E-Hub.')
-param image string = 'ghcr.io/e20e-tools/ea-hub-selfhost:1.6.32'
+param image string = 'ghcr.io/e20e-tools/ea-hub-selfhost:1.6.33'
 
 @description('E-mail of the first admin account.')
 param adminEmail string
