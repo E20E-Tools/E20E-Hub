@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,7 +31,7 @@ jobs:
   # The PDF and Word deployment guide (docs/en/E20E-Hub-Deployment-Guide.*), rebuilt when the
   # English guides change: checked on pull requests, delivered on main as a pull request.
   guide:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +57,7 @@ jobs:
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write

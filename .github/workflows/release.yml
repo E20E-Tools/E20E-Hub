@@ -33,7 +33,7 @@ jobs:
       startsWith(github.event.head_commit.message, 'Sync with upstream') ||
       (startsWith(github.event.head_commit.message, 'Merge pull request') &&
        contains(github.event.head_commit.message, '/upstream-sync'))
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,7 +90,7 @@ jobs:
 
   tag:
     if: startsWith(github.event.head_commit.message, 'Release v')
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,5 +1,5 @@
 # Compares an installation with the reference site page by page (selfhost/scripts/compare-sites.mjs)
-# and keeps the report and screenshots as an artifact. Run by hand: Actions → Compare sites.
+# and keeps the report and screenshots as an artifact. Run by hand: Actions â†’ Compare sites.
 name: Compare sites
 
 on:
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   compare:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

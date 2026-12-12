@@ -1,7 +1,7 @@
 # Keeps the built-in content package (selfhost/content) in step with the public pages of the
 # reference site: rebuilds it (selfhost/scripts/refresh-content.mjs) and, when it changed, opens
 # or updates the pull request "Refresh the built-in content package".
-# Needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# Needs Settings â†’ Actions â†’ General â†’ "Allow GitHub Actions to create and approve pull requests".
 # A pull request opened with GITHUB_TOKEN starts no CI run: close and reopen it to run CI.
 name: Refresh content package
 
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   refresh:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write

@@ -1,4 +1,4 @@
-# Regenerates the code diagrams in diagrams/ (admin Settings → Architecture & diagrams) and
+# Regenerates the code diagrams in diagrams/ (admin Settings â†’ Architecture & diagrams) and
 # proposes them in a pull request, which it merges once its checks pass (only when the
 # pull request changes nothing outside diagrams/); it never pushes to main directly.
 #  - push to main: a new deploy. Pushes that only touch diagrams/ are ignored, so merging the
@@ -35,7 +35,7 @@ jobs:
     # Never on the diagrams branch itself, and never for the bot's own commits. Only in
     # E20E-Hub-Main: a fork (E20E-Hub) gets the diagrams with the upstream sync.
     if: github.repository == 'E20E-Tools/E20E-Hub-Main' && github.actor != 'github-actions[bot]'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

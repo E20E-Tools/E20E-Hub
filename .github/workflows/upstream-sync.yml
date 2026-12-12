@@ -3,7 +3,7 @@
 # Nothing is merged automatically: review the PR, let CI pass, then merge it.
 #
 # The upstream repository is private, so this needs a token:
-#   Settings → Secrets and variables → Actions → New repository secret
+#   Settings â†’ Secrets and variables â†’ Actions â†’ New repository secret
 #   UPSTREAM_TOKEN = a fine-grained token with "Contents: read" on E20E-Tools/ea-hub-v2
 #                    and "Contents", "Pull requests", "Workflows: read and write" on this repo.
 # Without the secret the job is skipped with a notice. See docs/en/updating.md.
@@ -32,7 +32,7 @@ env:
 
 jobs:
   sync:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check token
@@ -97,11 +97,11 @@ jobs:
           GH_TOKEN: ${{ secrets.UPSTREAM_TOKEN }}
         run: |
           if [ "$CONFLICTS" = 1 ]; then
-            note="⛔ DO NOT MERGE THIS PR. It is the plain upstream snapshot: merging it would remove the self-host layer. Resolve the conflicts locally as described in docs/en/updating.md, then close this PR."
-            title="DO NOT MERGE – upstream ${UPSTREAM_SHA} has conflicts"
+            note="â›” DO NOT MERGE THIS PR. It is the plain upstream snapshot: merging it would remove the self-host layer. Resolve the conflicts locally as described in docs/en/updating.md, then close this PR."
+            title="DO NOT MERGE â€“ upstream ${UPSTREAM_SHA} has conflicts"
             draft="--draft"
           else
-            note="✅ Merged cleanly. Review the changes and wait for CI before merging."
+            note="âœ… Merged cleanly. Review the changes and wait for CI before merging."
             title="Sync with upstream ${UPSTREAM_SHA}"
             draft=""
           fi

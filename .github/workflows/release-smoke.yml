@@ -3,7 +3,7 @@
 # Catches a broken or missing image, chart or repository before a customer does.
 #   compose  the release's files, its image, then the first-visit setup page and the version
 #   helm     helm repo add + helm install of the release's chart on kind
-#   installer  the README's one command (curl … deploy/install.sh | sudo bash) with --yes on a
+#   installer  the README's one command (curl â€¦ deploy/install.sh | sudo bash) with --yes on a
 #              server, then again: the second run finds the installation and updates instead
 name: Release smoke test
 
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   version:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       tag: ${{ steps.v.outputs.tag }}
@@ -37,7 +37,7 @@ jobs:
 
   compose:
     needs: version
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +77,7 @@ jobs:
 
   installer:
     needs: version
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: The one command from the README, no questions
@@ -105,7 +105,7 @@ jobs:
 
   helm:
     needs: version
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

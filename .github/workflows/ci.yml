@@ -24,7 +24,7 @@ jobs:
   # Docs-only pull requests (docs/**, *.md at the root) skip the jobs below; "All checks"
   # still reports, so it can be a required check on main.
   changes:
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       code: ${{ steps.files.outputs.code }}
@@ -50,7 +50,7 @@ jobs:
   test:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
       postgres:
@@ -94,7 +94,7 @@ jobs:
             skip=(--exclude src/test/newsletter-delivery.test.ts --exclude '**/node_modules/**')
           fi
           npx vitest run "${skip[@]}"
-      - name: Uploads on S3 (test S3 server) — signer, blob store and the storage API
+      - name: Uploads on S3 (test S3 server) â€” signer, blob store and the storage API
         env:
           SELFHOST_TEST_DATABASE_URL: postgres://eahub_app:ci-app-password@localhost:5432/eahub
           SELFHOST_TEST_S3_ENDPOINT: http://localhost:9000
@@ -116,12 +116,12 @@ jobs:
           docker exec s3test mkdir -p /data/ea-hub-test
           npx vitest run src/selfhost/test/s3.test.ts src/selfhost/test/adapter.integration.test.ts
 
-  # Managed PostgreSQL (RDS, Azure, Cloud SQL…): the admin account is not a superuser and
+  # Managed PostgreSQL (RDS, Azure, Cloud SQLâ€¦): the admin account is not a superuser and
   # cannot grant BYPASSRLS. The setup must fall back to "owner mode" and still pass.
   managed-db:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
       postgres:
@@ -160,7 +160,7 @@ jobs:
   helm:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write # commits regenerated deploy/kubernetes on main
@@ -306,7 +306,7 @@ jobs:
   compose-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -358,7 +358,7 @@ jobs:
             -d '{"email":"e2e-admin@example.com","password":"nope-nope-nope"}' \
             'http://localhost:8080/api/selfhost/auth/token?grant_type=password')
           test "$code" = 400
-      - name: Realtime (LISTEN/NOTIFY → SSE) through Caddy
+      - name: Realtime (LISTEN/NOTIFY â†’ SSE) through Caddy
         run: |
           TOKEN=$(curl -fsS -X POST -H 'content-type: application/json' \
             -d '{"email":"e2e-admin@example.com","password":"e2e-admin-password"}' \
@@ -381,7 +381,7 @@ jobs:
           docker compose exec -T cron node selfhost/scripts/run-job.mjs daily-cleanup
           docker compose exec -T backup sh /backup/backup.sh now
           docker compose exec -T backup sh /backup/backup.sh list | grep -E '^20'
-      - name: Restore drill (backup → delete → restore → verify)
+      - name: Restore drill (backup â†’ delete â†’ restore â†’ verify)
         run: |
           psql() { docker compose exec -T db psql -U postgres -d eahub -tAc "$1"; }
           psql "create table if not exists public.ci_restore_marker (v text); insert into public.ci_restore_marker values ('before-backup');"
@@ -482,7 +482,7 @@ jobs:
           # Restored from the panel with the private key; the wrong key starts nothing.
           title=$(psql 'select display_title from public.site_settings')
           psql "update public.site_settings set display_title = 'Changed before the encrypted restore'"
-          restore() { # restore KEY → HTTP status, body in restore.json
+          restore() { # restore KEY â†’ HTTP status, body in restore.json
             curl -s -o restore.json -w '%{http_code}' -X POST -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
               -d "{\"kind\":\"restore\",\"name\":\"$NAME\",\"password\":\"e2e-admin-password\",\"privateKey\":\"$1\"}" "$A/backups/jobs"
           }
@@ -490,7 +490,7 @@ jobs:
           test "$(restore "$OTHER")" = 400
           jq -e '.message | test("does not open")' restore.json
           test "$(psql 'select count(*) from selfhost_ops.jobs')" = "$jobs_before"
-          # ("if …; then exit 1": set -e ignores a command negated with "!".)
+          # ("if â€¦; then exit 1": set -e ignores a command negated with "!".)
           if docker compose exec -T backup test -e "/incoming/decrypted-$NAME"; then exit 1; fi
           test "$(restore "$PRIV")" = 200
           id=$(jq -r .job.id restore.json)
@@ -540,7 +540,7 @@ jobs:
           # The app still reads them (group root): the admin panel lists and links them.
           docker compose exec -T app node -e "require('fs').accessSync(process.argv[1], require('fs').constants.R_OK)" "/backups/$NAME/database.dump"
           sudo chmod -R o+rX backups   # the steps below read them as the runner's user
-      - name: Offsite copy of the backups (rclone → a test S3 server)
+      - name: Offsite copy of the backups (rclone â†’ a test S3 server)
         run: |
           # A throwaway S3 server ("rclone serve s3") on the compose network, reachable as "s3test".
           bash "$GITHUB_WORKSPACE/selfhost/ci/retry.sh" docker pull -q rclone/rclone:1.76.0
@@ -628,7 +628,7 @@ jobs:
   browser-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -717,7 +717,7 @@ jobs:
   kind-cloudnativepg:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -790,7 +790,7 @@ jobs:
   operator:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       CSV: deploy/operator/bundle/manifests/ea-hub.clusterserviceversion.yaml
@@ -969,7 +969,7 @@ jobs:
   prepare-server-vm:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1004,7 +1004,7 @@ jobs:
   installer-docker:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1069,7 +1069,7 @@ jobs:
   installer-kubernetes:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1159,7 +1159,7 @@ jobs:
   installer-cloud:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1170,7 +1170,7 @@ jobs:
   setup-wizard:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1318,7 +1318,7 @@ jobs:
   kind-plain-yaml-and-openshift:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1416,7 +1416,7 @@ jobs:
   content-seed:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1774,7 +1774,7 @@ jobs:
             "$A/auth/token?grant_type=password" | jq -r .access_token)
           auth=(-H "authorization: Bearer $TOKEN")
           task() { curl -fsS -X POST "${auth[@]}" -H 'content-type: application/json' -d "$1" "$A/backups/jobs" | jq -r .job.id; }
-          wait_task() { # wait_task ID → prints its detail; fails when the task fails
+          wait_task() { # wait_task ID â†’ prints its detail; fails when the task fails
             for _ in $(seq 1 100); do
               row=$(curl -sS "${auth[@]}" "$A/backups/jobs" 2>/dev/null | jq -c --arg id "$1" '.jobs[]? | select(.id == $id)' || true)
               case "$(jq -r '.status // empty' <<<"$row")" in
@@ -1851,7 +1851,7 @@ jobs:
             docker compose exec -T db pg_dump -U postgres -Fc "$1" > "$1.dump"
             psql -d postgres -c "drop database $1"
           }
-          import_file() { # import_file FILE → the imported backup's name
+          import_file() { # import_file FILE â†’ the imported backup's name
             local up out
             up=$(curl -fsS -X POST "${auth[@]}" -H 'content-type: application/octet-stream' --data-binary "@$1" \
               "$A/backups/upload?file=database.dump" | jq -r .id)
@@ -1945,7 +1945,7 @@ jobs:
   cloud-templates:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write # commits the regenerated azuredeploy.json on main
@@ -1986,7 +1986,7 @@ jobs:
   upgrade-compose:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2060,7 +2060,7 @@ jobs:
   update-script:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2210,7 +2210,7 @@ jobs:
   upgrade-helm:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2243,7 +2243,7 @@ jobs:
           # wait for it (up to 15 minutes) instead of failing.
           for i in $(seq 1 30); do
             helm show chart oci://ghcr.io/e20e-tools/charts/ea-hub --version "$PREV" >/dev/null 2>&1               && helm repo update ea-hub >/dev/null && helm search repo ea-hub/ea-hub --version "$PREV" | grep -q "$PREV" && break
-            echo "chart $PREV not published yet, waiting…"; sleep 30
+            echo "chart $PREV not published yet, waitingâ€¦"; sleep 30
           done
           helm show chart oci://ghcr.io/e20e-tools/charts/ea-hub --version "$PREV" | grep -q "^version: $PREV$"
           helm install ea-hub ea-hub/ea-hub --version "$PREV" -n ea-hub --create-namespace \
@@ -2282,7 +2282,7 @@ jobs:
   airgap-bundle:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2317,7 +2317,7 @@ jobs:
   installer-offline:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2363,7 +2363,7 @@ jobs:
   zap-and-load:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2443,7 +2443,7 @@ jobs:
   image-full:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2472,7 +2472,7 @@ jobs:
   kind:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2848,7 +2848,7 @@ jobs:
           test "$(kubectl -n ea-hub get cronjob ea-hub-backup -o jsonpath='{.spec.timeZone}')" = UTC
           test "$(kubectl -n ea-hub get pod ea-hub-postgres-0 -o jsonpath='{.spec.securityContext.runAsUser}')" = 70
       # install.sh on a Rancher cluster: a Helm release it installs is listed in Rancher under
-      # Apps → Installed Apps, as the installer says.
+      # Apps â†’ Installed Apps, as the installer says.
       - name: install.sh on the Rancher cluster shows in Rancher's apps
         if: matrix.os == 'ubuntu-24.04'
         run: |
@@ -2881,7 +2881,7 @@ jobs:
   multi-site:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3147,7 +3147,7 @@ jobs:
   multi-site-migrate:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3236,7 +3236,7 @@ jobs:
     name: Two apps on one server (Tech Radar first, this one joins the shared gateway)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3249,7 +3249,7 @@ jobs:
     name: Upgrade from the previous release with two apps (a newer gateway router keeps both)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3262,7 +3262,7 @@ jobs:
     name: All checks
     if: always()
     needs: [changes, rancher-apps, test, managed-db, helm, compose-e2e, browser-e2e, kind-cloudnativepg, operator, prepare-server, prepare-server-vm, installer-docker, installer-kubernetes, installer-cloud, installer-windows, installer-offline, setup-wizard, kind-plain-yaml-and-openshift, content-seed, cloud-templates, upgrade-compose, update-script, multi-site, multi-site-migrate, two-apps, gateway-upgrade, upgrade-helm, airgap-bundle, zap-and-load, image-full, kind]
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - env:
