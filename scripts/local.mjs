@@ -11,7 +11,9 @@ import { createClient } from "@supabase/supabase-js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const local = path.join(root, ".local");
 const backendProject = path.join(root, "local-backend");
+// nosemgrep -- loopback address of the local dev server; no TLS exists or is needed.
 const origin = "http://127.0.0.1:4175";
+// nosemgrep -- loopback address of the local Supabase stack; no TLS exists or is needed.
 const api = "http://127.0.0.1:54365";
 const mode = process.argv[2] ?? "serve";
 if (!["serve", "dev", "build"].includes(mode))
