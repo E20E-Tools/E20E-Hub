@@ -33,7 +33,7 @@ Parameters:
     AllowedPattern: "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
   Image:
     Type: String
-    Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.6.37
+    Default: ghcr.io/e20e-tools/ea-hub-selfhost:1.6.38
   DesiredCount:
     Type: Number
     Default: 1
