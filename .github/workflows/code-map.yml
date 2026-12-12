@@ -40,7 +40,7 @@ jobs:
   analyze:
     # Only in E20E-Hub-Main: a fork (E20E-Hub) gets the map with the upstream sync.
     if: github.repository == 'E20E-Tools/E20E-Hub-Main'
-    runs-on: [self-hosted, linux, e20e]
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -96,7 +96,7 @@ jobs:
   publish:
     needs: analyze
     if: github.event_name != 'pull_request' && github.repository == 'E20E-Tools/E20E-Hub-Main'
-    runs-on: [self-hosted, linux, e20e]
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 40
     permissions:
       contents: write
