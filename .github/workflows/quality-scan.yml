@@ -55,7 +55,7 @@ jobs:
           fi
       - name: Dependency and configuration changes
         if: steps.plan.outputs.deps == 'true'
-        run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --no-progress .
+        run: trivy fs --offline-scan --scanners vuln,misconfig --severity HIGH,CRITICAL --no-progress .
       - name: Refresh vulnerability data and scan changed code
         if: env.MODE == 'deep'
         env:
