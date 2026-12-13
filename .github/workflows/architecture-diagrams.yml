@@ -57,6 +57,9 @@ jobs:
       - name: Generate diagrams
         run: bash scripts/diagrams/generate.sh
 
+      - name: Make sure gh is available
+        run: bash scripts/ci/ensure-gh.sh
+
       - name: Open or update the pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
