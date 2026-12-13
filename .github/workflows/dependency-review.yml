@@ -1,0 +1,21 @@
+name: Weekly dependency review
+on:
+  schedule:
+    - cron: "47 6 * * 5"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: renovate-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: [self-hosted, linux, ops-build, srv132]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Identify updates without committing or merging
+        run: |
+          docker run --rm --memory 2g --cpus 2 -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            renovate/renovate:latest --platform=local --dry-run=lookup --onboarding=false --require-config=optional
