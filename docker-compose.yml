@@ -266,6 +266,9 @@ services:
     user: "0:0" # the backup service writes ./backups as root
     network_mode: none
     command: ["node", "selfhost/scripts/backup-crypt.mjs", "watch", "/backups"]
+    # The image's health check asks the web server, which this container does not run.
+    healthcheck:
+      disable: true
     environment:
       BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:-}
       BACKUP_PUBLIC_KEY_FILE: /incoming/.backup-public-key
