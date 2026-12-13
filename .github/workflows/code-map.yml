@@ -117,6 +117,9 @@ jobs:
       - name: Take the new map
         run: cp "$RUNNER_TEMP/code-map/code-map.json" diagrams/code-map.json
 
+      - name: Make sure gh is available
+        run: bash scripts/ci/ensure-gh.sh
+
       - name: Open or update the pull request
         id: pr
         env:
