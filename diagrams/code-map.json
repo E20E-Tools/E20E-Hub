@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "source": {"commit":"ec2f89e","date":"2026-12-11","codeflow":"b70af01cfd1a1cec4b02075b124fdd1ec8cc33be","unconfirmedCalls":629},
+  "source": {"commit":"1b07fe3","date":"2026-12-12","codeflow":"b70af01cfd1a1cec4b02075b124fdd1ec8cc33be","unconfirmedCalls":629},
   "files": [
     {"path":"src/components/acquisition-guide.tsx","component":"components","lines":86,"kind":"component","packages":["@tanstack/react-router","lucide-react"]},
     {"path":"src/components/admin/archy-library.tsx","component":"admin","lines":252,"kind":"component","packages":["@tanstack/react-query","react","sonner"]},
@@ -235,7 +235,7 @@
     {"path":"src/lib/telemetry.server.ts","component":"server","lines":129,"kind":"server","tables":["admin_activity","application_telemetry","retention_policies"]},
     {"path":"src/lib/terms.ts","component":"lib","lines":117,"kind":"module","packages":["zod"]},
     {"path":"src/lib/testimonials.functions.ts","component":"serverFunctions","lines":153,"kind":"server-functions","serverFns":["deleteTestimonial","listAllTestimonials","listTestimonials","saveTestimonial"],"tables":["testimonials"],"packages":["@tanstack/react-query","@tanstack/react-start","zod"]},
-    {"path":"src/lib/testimonials.shared.ts","component":"lib","lines":135,"kind":"module","packages":["zod"]},
+    {"path":"src/lib/testimonials.shared.ts","component":"lib","lines":136,"kind":"module","packages":["zod"]},
     {"path":"src/lib/theme-customization.ts","component":"lib","lines":324,"kind":"module","packages":["zod"]},
     {"path":"src/lib/tracking.functions.ts","component":"serverFunctions","lines":316,"kind":"server-functions","serverFns":["clarifyRequest","getMyChatHistory","getMyJourney"],"tables":["admin_activity","live_chat_messages","live_chats","request_identities","request_replies","suggestion_requests"],"packages":["@tanstack/react-start","zod"]},
     {"path":"src/lib/trial-feedback.functions.ts","component":"serverFunctions","lines":37,"kind":"server-functions","serverFns":["trialFeedback"],"packages":["@tanstack/react-start","zod"]},
