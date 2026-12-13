@@ -155,7 +155,7 @@ jobs:
         run: |
           SEV="HIGH,CRITICAL"
           if [ "$SCAN_MODE" = "deep" ]; then SEV="MEDIUM,HIGH,CRITICAL"; fi
-          trivy fs --scanners vuln,misconfig,secret --severity "$SEV" --format json --output reports/trivy.json --no-progress .
+          trivy fs --offline-scan --scanners vuln,misconfig,secret --severity "$SEV" --format json --output reports/trivy.json --no-progress .
 
       - name: Dockerfile lint (Hadolint)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
@@ -195,7 +195,7 @@ jobs:
 
       - name: License compliance (Trivy License)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
-        run: trivy fs --scanners license --format json --output reports/trivy-license.json --no-progress . || true
+        run: trivy fs --offline-scan --scanners license --format json --output reports/trivy-license.json --no-progress . || true
 
       - name: SBOM & CVEs (Syft + Grype)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
