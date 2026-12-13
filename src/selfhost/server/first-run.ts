@@ -130,7 +130,7 @@ function form(error = "", email = ""): Response {
   return page(
     `<h1>Create the admin account</h1>
 <p>This site has no administrator yet. Choose the e-mail and password you will sign in with.</p>
-<p dir="rtl" lang="ar">Ø£Ù†Ø´Ø¦ Ø­Ø³Ø§Ø¨ Ø§Ù„Ù…Ø¯ÙŠØ±: Ø§Ø®ØªØ± Ø§Ù„Ø¨Ø±ÙŠØ¯ ÙˆÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø§Ù„Ù„Ø°ÙŠÙ† Ø³ØªØ¯Ø®Ù„ Ø¨Ù‡Ù…Ø§.</p>
+<p dir="rtl" lang="ar">أنشئ حساب المدير: اختر البريد وكلمة المرور اللذين ستدخل بهما.</p>
 ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
 <form method="post" action="/setup">
 <label for="code">Setup code</label>
