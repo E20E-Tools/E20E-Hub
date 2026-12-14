@@ -6,15 +6,15 @@ on:
     paths: ["**/auth/**", "**/security/**", "**/auth.*", "**/session.*", "**/permissions.*", "**/crypto.*", "**/middleware.*", "**/login/**", "**/rbac/**"]
   pull_request:
     branches: [main, master]
-    paths-ignore: ["**/*.md", "docs/**", "LICENSE*", "**/*.png", "**/*.jpg"]
   schedule:
-    - cron: "33 22 * * *"
+    - cron: "33 22 * * 1-6"
+    - cron: "33 22 * * 0"
   workflow_dispatch:
     inputs:
       mode:
         description: Scope (route-test checks availability only)
         type: choice
-        options: [quick, deep, route-test]
+        options: [quick, routine, deep, route-test]
         default: quick
   release:
     types: [published]
@@ -28,8 +28,9 @@ concurrency:
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/fleet.yml@main
+    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@6e42d09058f09462281a525466dd6352b61404b8
     with:
       mode: ${{ inputs.mode || 'quick' }}
+      sonar: true
     secrets:
       FLEET_ROUTE_READ: ${{ secrets.FLEET_ROUTE_READ }}

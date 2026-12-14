@@ -6,9 +6,15 @@ name: Tests
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    paths-ignore: ['docs/**', 'README.md', 'CHANGELOG.md', 'LICENSE']
   push:
     branches: [main]
   workflow_dispatch:
+
+env:
+  npm_config_audit: 'false'
+  npm_config_prefer_offline: 'true'
 
 permissions:
   contents: read
@@ -57,11 +63,13 @@ jobs:
         run: node node_modules/eslint/bin/eslint.js .
 
       - name: Prepare the Neon test database
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           TEST_DB: postgres://postgres:postgres@localhost:${{ job.services.postgres.ports['5432'] }}/eahub_test
         run: NEON_DATABASE_URL_UNPOOLED="$TEST_DB" node scripts/neon/setup.mjs
 
       - name: Tests
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           TEST_DB: postgres://postgres:postgres@localhost:${{ job.services.postgres.ports['5432'] }}/eahub_test
         run: NEON_TEST_DATABASE_URL="$TEST_DB" node node_modules/vitest/vitest.mjs run
