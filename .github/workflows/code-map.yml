@@ -9,7 +9,7 @@
 #    to main directly. The map has no timestamp of its own, so nothing is proposed on days
 #    when src/ did not change.
 #  - On a pull request that changes this workflow or the generator, only analyze runs (a
-#    dry run that uploads the map as an artifact).
+#    dry run that writes the comparison to the job summary).
 name: Code map
 
 on:
@@ -42,6 +42,9 @@ jobs:
     if: github.repository == 'E20E-Tools/E20E-Hub-Main'
     runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 20
+    outputs:
+      map: ${{ steps.pack.outputs.map }}
+      summary: ${{ steps.pack.outputs.summary }}
     permissions:
       contents: read
     steps:
@@ -85,13 +88,20 @@ jobs:
             --compare "$RUNNER_TEMP/main-code-map.json" --summary "$RUNNER_TEMP/out/summary.md"
           cat "$RUNNER_TEMP/out/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: code-map
-          path: |
-            ${{ runner.temp }}/out/code-map.json
-            ${{ runner.temp }}/out/summary.md
-          retention-days: 7
+      - name: Pass compressed maps to the publishing job
+        id: pack
+        if: github.event_name != 'pull_request'
+        run: |
+          set -eo pipefail
+          cd "$RUNNER_TEMP/out"
+          test -s code-map.json && test -s summary.md
+          {
+            printf 'map='
+            gzip -c code-map.json | base64 -w0
+            printf '\nsummary='
+            gzip -c summary.md | base64 -w0
+            printf '\n'
+          } >> "$GITHUB_OUTPUT"
 
   publish:
     needs: analyze
@@ -109,10 +119,16 @@ jobs:
         with:
           ref: main
 
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: code-map
-          path: ${{ runner.temp }}/code-map
+      - name: Restore the analyzed map and summary
+        env:
+          MAP_DATA: ${{ needs.analyze.outputs.map }}
+          SUMMARY_DATA: ${{ needs.analyze.outputs.summary }}
+        run: |
+          set -eo pipefail
+          mkdir -p "$RUNNER_TEMP/code-map"
+          printf '%s' "$MAP_DATA" | base64 -d | gzip -dc > "$RUNNER_TEMP/code-map/code-map.json"
+          printf '%s' "$SUMMARY_DATA" | base64 -d | gzip -dc > "$RUNNER_TEMP/code-map/summary.md"
+          jq -e 'type == "object"' "$RUNNER_TEMP/code-map/code-map.json" >/dev/null
 
       - name: Take the new map
         run: cp "$RUNNER_TEMP/code-map/code-map.json" diagrams/code-map.json
