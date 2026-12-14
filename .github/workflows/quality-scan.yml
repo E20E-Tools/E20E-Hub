@@ -22,13 +22,13 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: quality-v4-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.event.pull_request.base.sha || 'branch' }}
-  cancel-in-progress: false
+  group: quality-local-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@6e42d09058f09462281a525466dd6352b61404b8
+    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@bd073439921e9e8ef03656ff956d794ca1100a66
     with:
       mode: ${{ inputs.mode || 'quick' }}
       sonar: true
