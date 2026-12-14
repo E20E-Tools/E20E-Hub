@@ -3953,3 +3953,16 @@ input[type="checkbox"] {
 .assistant-chat:not([data-open="true"]){right:max(14px,env(safe-area-inset-right));left:auto}
 #assistant-launcher.archy-character{--archy-launcher-size:clamp(76px,7.5vw,112px)}
 #assistant-launcher :is(.atlas-portrait,.archy-poster){width:100%;height:100%;object-fit:contain}
+/* Keep the greeting on-screen above Archi in both writing directions. */
+.assistant-chat .archy-dock:not([data-archy-tour]) .archy-bubble {
+  right: 0;
+  left: auto;
+  bottom: calc(100% + 4px);
+}
+[dir="rtl"] .assistant-chat .archy-dock:not([data-archy-tour]) .archy-character {
+  margin-left: auto;
+  margin-right: 0;
+}
+.archy-dock:not([data-archy-tour]) .archy-toolbar {
+  margin-top: 0;
+}
