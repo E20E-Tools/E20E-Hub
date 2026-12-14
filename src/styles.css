@@ -3966,3 +3966,11 @@ input[type="checkbox"] {
 .archy-dock:not([data-archy-tour]) .archy-toolbar {
   margin-top: 0;
 }
+@media (min-width: 1000px) and (min-height: 650px) {
+  body:has(.ld-stage) .assistant-chat .archy-dock:not([data-archy-tour]) .archy-bubble {
+    right: calc(100% + 8px);
+    bottom: 0;
+    width: min(250px, 22vw);
+    border-radius: 1rem 1rem .25rem 1rem;
+  }
+}
