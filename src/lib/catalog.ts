@@ -417,7 +417,7 @@ export function filterCatalog(
 export const fallbackCatalog: Catalog = {
   products: products.map((product, index) => ({
     ...product,
-    image: productImages[product.id]?.src ?? "",
+    image: product.image || productImages[product.id]?.src || "",
     imageAlt: productImages[product.id]?.alt ?? `صورة ${product.name}`,
     imagePath: "",
     sortOrder: (index + 1) * 10,

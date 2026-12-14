@@ -43,9 +43,9 @@ export function contextForAnswer(ctx: ArchyPage, ar: boolean) {
   const name =
     (
       {
-        radar: "Tech Radar",
-        landscape: "APM & App Landscape",
-        archone: "Rasmi",
+        radar: "Marsadi",
+        landscape: "Marji",
+        archone: "Mimari",
       } as Record<string, string>
     )[ctx.tool] ?? "";
   return [

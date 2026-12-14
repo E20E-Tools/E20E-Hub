@@ -1,6 +1,6 @@
 import { Apple, BookOpen, Smartphone, Dumbbell } from "lucide-react";
 import type { ArchyAnimation } from "@/lib/archy-mascot";
-import archyPortrait from "@/assets/archy.webp";
+
 import "./atlas-puppet.css";
 
 const objects = {
@@ -14,7 +14,7 @@ export function AtlasPuppet({ action }: { action: ArchyAnimation }) {
   return (
     <span className="atlas-stage" aria-hidden="true">
       <img
-        src={archyPortrait}
+        src="/family/Archi-motion.webp"
         className="atlas-portrait"
         alt=""
         draggable={false}

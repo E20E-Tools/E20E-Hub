@@ -628,7 +628,7 @@ const ar = {
   // Assistant chat
   chatGreeting:
     "مرحبًا! أنا مرشد الأدوات. صف لي ما تحتاج إنجازه وسأقترح الأداة الأنسب لك.",
-  chatTitle: "Archy Robot Support",
+  chatTitle: "Archi Robot Support",
   chatNewChat: "محادثة جديدة",
   chatBackToConversation: "العودة إلى المحادثة",
   chatClose: "إغلاق",
@@ -680,7 +680,7 @@ const ar = {
   humanAsk: "تحدث مع مسؤول",
   chatSupportRequest: "طلب دعم",
   chatWhatsappSupport: "طلب دعم عبر WhatsApp",
-  chatWhatsappMessage: "مرحبًا، أحتاج إلى دعم من Archy Robot Support.",
+  chatWhatsappMessage: "مرحبًا، أحتاج إلى دعم من Archi Robot Support.",
   rqFromChat: "سيُربط هذا الطلب تلقائيًا بمحادثتك.",
   humanBack: "العودة إلى مرشد الأدوات",
   humanWaiting:
@@ -1165,7 +1165,7 @@ const ar = {
   stepHelpIncludeExerciseResult: "أرفق نتيجة التمرين",
   stepHelpShortenTheQuestionOr:
     "اختصر السؤال أو افتح طلب دعم لإرفاق النتيجة كاملة.",
-  stepHelpAskArchy: "اسأل Archy",
+  stepHelpAskArchy: "اسأل Archi",
   stepHelpOpenSupportRequest: "فتح طلب دعم",
   stepHelpCouldNotOpenThe: "تعذر فتح المسودة. انسخ سؤالك إلى صفحة الدعم.",
   teamTrialsTeamTrials: "تجارب الفريق",
@@ -1194,14 +1194,14 @@ const ar = {
   aboutExplore: "استكشف",
   aboutLaunchTool: "افتح الأداة",
   aboutHelpMeChooseA: "ساعدني في اختيار أداة",
-  aboutHowCanArchyHelp: "كيف يساعدك Archy؟",
+  aboutHowCanArchyHelp: "كيف يساعدك Archi؟",
   aboutExploreToolGuidanceWork:
     "اطّلع على خدمات المحادثة ومراجعة بطاقات العمل وتلخيص تجارب الفريق، وكيف تتحكم المنصة في مشاركة البيانات.",
   aboutAiServicesReportPdf: "تقرير خدمات الذكاء الاصطناعي (PDF بالعربية)",
   aboutPlatformNotesUpdatingThe:
-    "من سجل المنصة: تحديث حالة إطلاق Rasmi (ArchONE سابقًا)",
+    "من سجل المنصة: تحديث حالة إطلاق Mimari (ArchONE سابقًا)",
   aboutDuringTheLaunchReview:
-    "عند مراجعة الإطلاق، كان رابط Rasmi يفتح لوحة المنتج، بينما ظل الدليل يعرض حالة «قريبًا». تحقّق الفريق من رابط التشغيل ثم حدّث سجل المنتج الذي تستخدمه صفحات الموقع. ويمكن الآن ضبط إتاحة التدريب والتنفيذ بصورة مستقلة عن حالة الإطلاق.",
+    "عند مراجعة الإطلاق، كان رابط Mimari يفتح لوحة المنتج، بينما ظل الدليل يعرض حالة «قريبًا». تحقّق الفريق من رابط التشغيل ثم حدّث سجل المنتج الذي تستخدمه صفحات الموقع. ويمكن الآن ضبط إتاحة التدريب والتنفيذ بصورة مستقلة عن حالة الإطلاق.",
   aboutViewTheCurrentProduct: "اطّلع على سجل المنتج الحالي",
   archoneComingSoonDays: "يوم",
   archoneComingSoonHours: "ساعة",
@@ -1213,16 +1213,16 @@ const ar = {
   archoneComingSoonCalendar: "التقويم",
   archoneComingSoonAddToGoogleCalendar: "أضف إلى Google Calendar",
   archoneComingSoonCalendarFileOutlookApple: "ملف تقويم (Outlook / Apple)",
-  archoneComingSoonArchoneDetails: "تفاصيل Rasmi",
+  archoneComingSoonArchoneDetails: "تفاصيل Mimari",
   compareReduceSystemDuplication: "تقليل ازدواجية الأنظمة",
   compareStartWithApmTo:
-    "ابدأ بـ APM لكشف التطبيقات التي تخدم القدرة نفسها. استخدم Rasmi لتتبّع أثر الدمج على العمليات.",
+    "ابدأ بـ APM لكشف التطبيقات التي تخدم القدرة نفسها. استخدم Mimari لتتبّع أثر الدمج على العمليات.",
   compareTrialATechnology: "تجربة تقنية جديدة",
   compareStartWithRadarTo:
     "ابدأ بالرادار لتوثيق قرار التجربة، ثم راجع خريطة التطبيقات لمعرفة أين ستُستخدم التقنية.",
   compareAssessAProcessChange: "فهم أثر تغيير عملية",
   compareStartWithArchoneTo:
-    "ابدأ بـ Rasmi لتتبّع العملية إلى الأنظمة، ثم تحقّق من اعتماديات التطبيقات في APM.",
+    "ابدأ بـ Mimari لتتبّع العملية إلى الأنظمة، ثم تحقّق من اعتماديات التطبيقات في APM.",
   compareChooseThisToMap:
     "اخترها لحصر التطبيقات القائمة وكشف التداخل بين القدرات التي تدعمها.",
   compareChooseThisToDecide:
@@ -1232,7 +1232,7 @@ const ar = {
   compareAnd: " و",
   compareWhichDecisionAreYou: "ما القرار الذي تحاول اتخاذه؟",
   compareWhenShouldIChoose: "متى أختار كل أداة؟",
-  compareExplainTheDifferenceWith: "اشرح لي الفرق مع Archy",
+  compareExplainTheDifferenceWith: "اشرح لي الفرق مع Archi",
   contactChooseWhatYouNeed: "اختر سبب التواصل لنوصلك بالفريق المناسب.",
   contactReasonForContactingUs: "سبب التواصل",
   contactGeneralEnquiry: "استفسار عام",
@@ -1485,8 +1485,8 @@ const en: Copy = {
   bxTrackingLead:
     "Status, last update, next action, replies and receipt for all your requests and chats in one place.",
   bxTrackingNeedIdentity:
-    "Open Archy and complete name, email and arithmetic verification first. Typing an email never grants request access.",
-  bxTrackingOpenArchy: "Verify with Archy",
+    "Open Archi and complete name, email and arithmetic verification first. Typing an email never grants request access.",
+  bxTrackingOpenArchy: "Verify with Archi",
   bxTrackingEmpty: "No requests or chats are linked to this identity yet.",
   bxTrackingError:
     "Tracking could not load. Your data has not changed; try again.",
@@ -1543,14 +1543,14 @@ const en: Copy = {
   bxRateThanks:
     "Thank you; only an aggregate numeric rating was saved, with no text or identity.",
   bxRateLabel: "Rate the experience from 1 to 5",
-  bxLightMode: "Archy lightweight mode",
-  bxFull3d: "Animate Archy",
+  bxLightMode: "Archi lightweight mode",
+  bxFull3d: "Animate Archi",
   bxLightEnabled: "Lightweight mode is on; chat and tours remain available.",
   bxRequestStatus_new: "New",
   bxRequestStatus_in_progress: "In progress",
   bxRequestStatus_resolved: "Resolved",
   bxRequestStatus_rejected: "Closed without implementation",
-  bxChatStatus_ai: "With Archy",
+  bxChatStatus_ai: "With Archi",
   bxChatStatus_waiting: "Waiting for the team",
   bxChatStatus_active: "Active conversation",
   bxChatStatus_closed: "Closed",
@@ -1736,11 +1736,11 @@ const en: Copy = {
   ldConverting: "Converting…",
   ucCrt: "E20E.EXE (Not Responding)",
   ucCounter: "Transformed %s / %s",
-  ucFixAll: "Let Archy tidy everything",
+  ucFixAll: "Let Archi tidy everything",
   ucRunning: "System running",
   ucDiscover: "Discover tools",
   ucRequest: "Request a tool",
-  ucFileLabel: "Legacy file %s: press to let Archy turn it into %s",
+  ucFileLabel: "Legacy file %s: press to let Archi turn it into %s",
   ucToolLabel: "%s: open card",
   rlRevealAll: "Reveal all",
   rlReset: "Reset lens",
@@ -1993,7 +1993,7 @@ const en: Copy = {
   // Assistant chat
   chatGreeting:
     "Hi! I am the tool guide. Tell me what you need to get done and I will suggest the right tool for you.",
-  chatTitle: "Archy Robot Support",
+  chatTitle: "Archi Robot Support",
   chatNewChat: "New chat",
   chatBackToConversation: "Back to chat",
   chatClose: "Close",
@@ -2002,7 +2002,7 @@ const en: Copy = {
     "e.g. I need a tool to assess enterprise architecture maturity",
   chatSend: "Send",
   chatToggle: "Ask the tool guide",
-  archyGreeting: "Hello! I’m Archy, and I’m ready to help.",
+  archyGreeting: "Hello! I’m Archi, and I’m ready to help.",
   archyHelpChoose: "Help me choose a tool",
   archyHelpChoosePrompt:
     "Help me choose a suitable tool; ask about my goals, then explain reasons grounded in the catalog.",
@@ -2010,10 +2010,10 @@ const en: Copy = {
   archyTourIntro: "This is the legacy enterprise… let me transform it!",
   archyTourDone: "Welcome to the Connected Digital Enterprise!",
   archyReady: "Ready to help",
-  archyOpen: "Open chat with Archy",
+  archyOpen: "Open chat with Archi",
   archyHear: "Hear greeting",
-  archyMute: "Mute Archy",
-  archyUnmute: "Unmute Archy",
+  archyMute: "Mute Archi",
+  archyUnmute: "Unmute Archi",
   archyDismiss: "Dismiss greeting",
   archyGuideTitle: "How can I help today?",
   archyGuideHello: "Hi",
@@ -2029,7 +2029,7 @@ const en: Copy = {
   archyStatus_rejected: "Declined",
   archyGuideSuggested: "Suggested for you",
   archyGuideMore: "Or choose yourself",
-  archyGuideClose: "Close Archy menu",
+  archyGuideClose: "Close Archi menu",
   archyRouteTool: "Ask about this tool",
   archyRouteSupport: "Follow up support with the team",
   archyRouteRequest: "Help me pick a request type",
@@ -2047,7 +2047,7 @@ const en: Copy = {
   humanAsk: "Talk to a person",
   chatSupportRequest: "Support request",
   chatWhatsappSupport: "Support via WhatsApp",
-  chatWhatsappMessage: "Hello, I need support from Archy Robot Support.",
+  chatWhatsappMessage: "Hello, I need support from Archi Robot Support.",
   rqFromChat: "This request will be linked to your chat automatically.",
   humanBack: "Back to the tool guide",
   humanWaiting:
@@ -2553,7 +2553,7 @@ const en: Copy = {
   stepHelpIncludeExerciseResult: "Include exercise result",
   stepHelpShortenTheQuestionOr:
     "Shorten the question or open a support request to include the full result.",
-  stepHelpAskArchy: "Ask Archy",
+  stepHelpAskArchy: "Ask Archi",
   stepHelpOpenSupportRequest: "Open support request",
   stepHelpCouldNotOpenThe:
     "Could not open the draft. Copy your question to the support page.",
@@ -2583,14 +2583,14 @@ const en: Copy = {
   aboutExplore: "Explore",
   aboutLaunchTool: "Launch tool",
   aboutHelpMeChooseA: "Help me choose a tool",
-  aboutHowCanArchyHelp: "How can Archy help?",
+  aboutHowCanArchyHelp: "How can Archi help?",
   aboutExploreToolGuidanceWork:
     "Explore tool guidance, work card reviews and team trial summaries, including how data sharing is controlled.",
   aboutAiServicesReportPdf: "AI services report (PDF in Arabic)",
   aboutPlatformNotesUpdatingThe:
-    "Platform notes: updating the Rasmi (formerly ArchONE) launch status",
+    "Platform notes: updating the Mimari (formerly ArchONE) launch status",
   aboutDuringTheLaunchReview:
-    "During the launch review, Rasmi’s public URL opened its dashboard while the directory still showed Coming soon. The team verified the launch URL and updated the product record used by the site. Professional service availability can now be managed independently of the launch status.",
+    "During the launch review, Mimari’s public URL opened its dashboard while the directory still showed Coming soon. The team verified the launch URL and updated the product record used by the site. Professional service availability can now be managed independently of the launch status.",
   aboutViewTheCurrentProduct: "View the current product record",
   archoneComingSoonDays: "Days",
   archoneComingSoonHours: "Hours",
@@ -2602,16 +2602,16 @@ const en: Copy = {
   archoneComingSoonCalendar: "Calendar",
   archoneComingSoonAddToGoogleCalendar: "Add to Google Calendar",
   archoneComingSoonCalendarFileOutlookApple: "Calendar file (Outlook / Apple)",
-  archoneComingSoonArchoneDetails: "Rasmi details",
+  archoneComingSoonArchoneDetails: "Mimari details",
   compareReduceSystemDuplication: "Reduce system duplication",
   compareStartWithApmTo:
-    "Start with APM to find applications serving the same capability. Use Rasmi to trace the impact of consolidation on processes.",
+    "Start with APM to find applications serving the same capability. Use Mimari to trace the impact of consolidation on processes.",
   compareTrialATechnology: "Trial a technology",
   compareStartWithRadarTo:
     "Start with Radar to record the trial decision, then consult the application landscape to identify where the technology would be used.",
   compareAssessAProcessChange: "Assess a process change",
   compareStartWithArchoneTo:
-    "Start with Rasmi to trace the process to systems, then verify their application dependencies in APM.",
+    "Start with Mimari to trace the process to systems, then verify their application dependencies in APM.",
   compareChooseThisToMap:
     "Choose this to map existing applications and find overlapping capabilities.",
   compareChooseThisToDecide:
@@ -2621,7 +2621,7 @@ const en: Copy = {
   compareAnd: " and ",
   compareWhichDecisionAreYou: "Which decision are you making?",
   compareWhenShouldIChoose: "When should I choose each tool?",
-  compareExplainTheDifferenceWith: "Explain the difference with Archy",
+  compareExplainTheDifferenceWith: "Explain the difference with Archi",
   contactChooseWhatYouNeed:
     "Choose what you need and we’ll direct you to the right team.",
   contactReasonForContactingUs: "Reason for contacting us",

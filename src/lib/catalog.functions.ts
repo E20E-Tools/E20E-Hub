@@ -1,3 +1,4 @@
+import { products as family } from "./products";
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
@@ -145,7 +146,16 @@ async function buildCatalog(): Promise<{
     const complete = !productsResult.error && !settingsResult.error;
     if (productsResult.error)
       return { catalog: { ...fallbackCatalog, settings }, complete };
-    return { catalog: { products, settings }, complete };
+    // Resolve public names independently of saved routes, release flags and admin records.
+    const entries: Catalog["products"] = products.map(product => {
+      const brand = family.find(item => item.id === product.id);
+      return brand ? { ...product, name: brand.name, keywords: [product.keywords, product.name].join(" ") } : product;
+    });
+    const framework = family.find(item => item.id === "itari");
+    if (framework && !entries.some(p => ["itari","manhaji"].includes(p.id) || p.url?.includes("itari.e20e.tools"))) {
+      entries.push(framework);
+    }
+    return { catalog: { products: entries, settings }, complete };
   } catch {
     return { catalog: fallbackCatalog, complete: false };
   }

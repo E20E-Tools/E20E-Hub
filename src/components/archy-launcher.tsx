@@ -9,7 +9,7 @@ import {
 import { Gauge, Volume2, VolumeX, X, SmilePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AtlasPuppet, atlasActions } from "./atlas-puppet";
-import archyPoster from "@/assets/archy.webp";
+
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/lib/language";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
@@ -421,7 +421,7 @@ export function ArchyLauncher({
         {staticMode ? (
           <img
             className="archy-poster"
-            src={archyPoster}
+            src="/family/Archi.webp"
             alt=""
             aria-hidden="true"
           />

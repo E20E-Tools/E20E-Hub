@@ -43,31 +43,33 @@ import {
   tangle,
   type Pt,
 } from "./model";
-import { BrandLogo } from "@/components/brand-logo";
+
 
 const DEMO_KEY = "e20e-l2d-demo";
-const REST = 0.4; // handle at 40% from the start = 60% digital
+const REST = 0; // End the transformation on the full product family.
 
 const robots: Record<string, { name: string; en: string; ar: string }> = {
-  archone: { name: "Rasmi", en: "Architecture Diagrams", ar: "مخططات البنية" },
+  itari: { name: "Manhaji", en: "Architecture Frameworks", ar: "أطر البنية المؤسسية" },
+  manhaji: { name: "Manhaji", en: "Architecture Frameworks", ar: "أطر البنية المؤسسية" },
+  archone: { name: "Mimari", en: "Architecture Diagrams", ar: "مخططات البنية" },
   landscape: {
-    name: "Folvi",
+    name: "Marji",
     en: "Application Portfolio",
     ar: "محفظة التطبيقات",
   },
-  radar: { name: "Tayfi", en: "Technology Radar", ar: "رادار التقنيات" },
+  radar: { name: "Marsadi", en: "Technology Radar", ar: "رادار التقنيات" },
   platform: {
     name: "Nouri",
     en: "Enterprise Architecture",
     ar: "البنية المؤسسية",
   },
   innovation: {
-    name: "Fikri",
+    name: "Mulhimi",
     en: "Innovation Management",
     ar: "إدارة الابتكار",
   },
   itfm: {
-    name: "Wazni",
+    name: "Mizani",
     en: "IT Financial Management",
     ar: "الإدارة المالية للتقنية",
   },
@@ -324,8 +326,8 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
   const H = size.h;
   const toXY = (u: number, c: number): Pt =>
     vertical ? [c * W, u * H] : [(rtl ? 1 - u : u) * W, c * H];
-  const hub = toXY(hubU(vertical), vertical ? 0.5 : 0.53);
-  const busPos = vertical ? W / 2 : H * 0.53;
+  const hub = toXY(hubU(vertical), 0.5);
+  const busPos = vertical ? W / 2 : H * 0.5;
 
   const cables = items.map((it, i) => {
     const [x, y0] = toXY(it.u, it.c);
@@ -886,8 +888,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
               }
               tabIndex={m > 0.5 ? 0 : -1}
               aria-label={[
-                robot?.name,
-                product.name,
+                robot?.name || product.name,
                 product.label || specialty,
                 status,
               ]
@@ -900,18 +901,13 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
             >
               {robot ? (
                 <>
-                  <img
-                    className="ld-robot-art"
-                    src={`/robots/${robot.name.toLowerCase()}.webp`}
-                    alt=""
-                    width={246}
-                    height={268}
-                    draggable={false}
-                  />
+                  <picture className="ld-robot-frame">
+                    <source media="(prefers-reduced-motion: reduce)" srcSet={`/family/${robot.name}.webp`} />
+                    <img className="ld-robot-art" src={`/family/${robot.name}-motion.webp`} alt="" width={240} height={276} draggable={false} />
+                  </picture>
                   <span className="ld-robot-copy">
-                    <strong dir="ltr">{robot.name}</strong>
-                    <small dir="auto">{product.name}</small>
-                    <small>{product.label || specialty}</small>
+                    <img className="ld-name" alt={robot.name} src={`/family/${robot.name}.svg`} />
+                    <small>{specialty}</small>
                     <span className="ld-module-status">{status}</span>
                   </span>
                 </>
@@ -938,22 +934,11 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
         ref={hubRef}
         className="ld-hub"
         dir={dir}
-        style={pos(hubU(vertical), vertical ? 0.5 : 0.53)}
+        style={pos(hubU(vertical), 0.5)}
         data-legacy={morphAt(hubU(vertical), h) < 0.5 || undefined}
       >
         <div className="ld-hub-face">
-          {settings.logoUrl && (
-            <BrandLogo
-              src={settings.logoUrl}
-              className="ld-hub-emblem"
-              width={138}
-              height={40}
-            />
-          )}
-          <div className="ld-hub-copy">
-            <h1 dir="auto">{settings.displayTitle}</h1>
-            {settings.tagline && <p dir="auto">{settings.tagline}</p>}
-          </div>
+          <h1><img className="ld-company" src="/family/Company.svg" alt={settings.displayTitle || "E20E.Tools"} /></h1>
         </div>
       </header>
 

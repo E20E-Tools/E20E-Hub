@@ -14,7 +14,7 @@ describe("Product detail pages", () => {
   });
 
   it("resolves a catalogue id and rejects anything else", () => {
-    expect(getProduct("archone")?.name).toBe("Rasmi");
+    expect(getProduct("archone")?.name).toBe("Mimari");
     expect(getProduct("nope")).toBeUndefined();
   });
 
@@ -28,12 +28,14 @@ describe("Product detail pages", () => {
     expect(matches.at(-1)?.pathname).toBe("/product/archone");
   });
 
-  it("keeps EA Tool the only product whose page has no live system to open", () => {
+  it("keeps planned tools distinct from the four live applications", () => {
     expect(
       products
         .filter((product) => product.comingSoon)
         .map((product) => product.id),
-    ).toEqual(["platform"]);
+    ).toEqual(["platform", "innovation", "itfm"]);
+    expect(products).toHaveLength(7);
+    expect(getProduct("itari")?.url).toBe("https://itari.e20e.tools/");
     expect(getProduct("radar")?.comingSoon).toBeUndefined();
   });
 });

@@ -41,13 +41,13 @@ export type Product = {
 export const products: Product[] = [
   {
     id: "archone",
-    name: "Rasmi",
+    name: "Mimari",
     category: "architecture",
     label: "مخططات البنية",
     description:
       "مخططات البنية التقنية من نموذج واحد مشترك للمكوّنات والاعتماديات.",
     overview:
-      "Rasmi يحفظ مكوّنات بنيتك التقنية واعتمادياتها مرة واحدة، وكل مخطط عرضٌ لهذا النموذج، فيبقى أي تغيير متسقًا في كل المخططات. ويقترح الذكاء الاصطناعي نموذجًا أوليًا من وصف أو صورة، ويراجع شخصٌ كل اقتراح قبل حفظه.",
+      "Mimari يحفظ مكوّنات بنيتك التقنية واعتمادياتها مرة واحدة، وكل مخطط عرضٌ لهذا النموذج، فيبقى أي تغيير متسقًا في كل المخططات. ويقترح الذكاء الاصطناعي نموذجًا أوليًا من وصف أو صورة، ويراجع شخصٌ كل اقتراح قبل حفظه.",
     features: [
       "نموذج واحد للمكوّنات والاعتماديات، وكل مخطط عرضٌ له",
       "مسودة نموذج بالذكاء الاصطناعي من وصف أو صورة، بمراجعة بشرية قبل الحفظ",
@@ -58,11 +58,11 @@ export const products: Product[] = [
     ],
     url: "https://rasmi.e20e.tools/",
     keywords:
-      "مخططات البنية التقنية مكونات اعتماديات architecture diagrams ArchiMate BPMN Rasmi ArchONE",
+      "مخططات البنية التقنية مكونات اعتماديات architecture diagrams ArchiMate BPMN Mimari ArchONE",
   },
   {
     id: "landscape",
-    name: "APM & App Landscape",
+    name: "Marji",
     category: "technology",
     label: "خريطة التقنيات",
     description: "دليل التقنيات والتطبيقات ومعلوماتهم التفصيلية.",
@@ -81,7 +81,7 @@ export const products: Product[] = [
   },
   {
     id: "radar",
-    name: "Tech Radar",
+    name: "Marsadi",
     category: "technology",
     label: "تقييم التقنيات",
     description: "تقييم التقنيات وتصنيفها: تبنٍّ، تجربة، تقييم، إيقاف.",
@@ -100,7 +100,7 @@ export const products: Product[] = [
   },
   {
     id: "platform",
-    name: "EA Tool",
+    name: "Nouri",
     category: "platform",
     label: "منصة متكاملة",
     description: "منصة E20E المتكاملة لإدارة البنية المؤسسية.",
@@ -117,6 +117,36 @@ export const products: Product[] = [
     url: "https://platform.e20e.tools/",
     keywords: "منصة إدارة معمارية البنية المؤسسية enterprise platform e20e",
     comingSoon: true,
+  },
+  {
+    id: "innovation", name: "Mulhimi", category: "technology",
+    label: "إدارة الابتكار", labelEn: "Innovation management",
+    description: "اجمع الأفكار وحوّل المقترحات إلى مبادرات قابلة للمتابعة.",
+    descriptionEn: "Turn proposals into initiatives and track the first pilot.",
+    overview: "راجع الأفكار المقترحة مع فريقك واختر ما يستحق التجربة من خلال مبادرة محددة.", overviewEn: "Review ideas and select the next experiment.",
+    features: ["جمع الأفكار","تقييم الأفكار","اختيار التجارب","متابعة المبادرات"], featuresEn: ["Idea collection","Idea review","Pilot selection","Initiative tracking"],
+    url: "", comingSoon: true, keywords: "innovation ideas ابتكار",
+  },
+  {
+    id: "itfm", name: "Mizani", category: "technology",
+    label: "الإدارة المالية للتقنية", labelEn: "IT financial management",
+    description: "قارن الميزانية بالمصروفات الفعلية للتقنية.",
+    descriptionEn: "Compare the technology budget with actual spending.",
+    overview: "قارن بنود الإنفاق على التقنية بالمبالغ المخصصة لها واكتشف سبب الفرق بينهما.", overviewEn: "Review the difference between planned and actual costs.",
+    features: ["الميزانية","المصروفات","تكاليف الخدمات","مقارنة الإنفاق"], featuresEn: ["Budgets","Costs","Service allocations","Variance analysis"],
+    url: "", comingSoon: true, keywords: "finance budget تقنية",
+  },
+  {
+    id: "itari", name: "Manhaji", category: "architecture",
+    label: "أطر البنية المؤسسية", labelEn: "Architecture frameworks",
+    description: "مرجع تطبيقي للمنهجية الوطنية للبنية المؤسسية وأداة للتقييم الذاتي.",
+    descriptionEn: "Explore the national enterprise architecture framework and assess readiness.",
+    overview: "اربط متطلبات منهجية نورا بمراحل العمل والأدلة والوثائق المطلوبة.",
+    overviewEn: "Follow NORA requirements from the first assessment to supporting evidence and deliverables.",
+    features: ["المنهجية الوطنية","التقييم الذاتي","قوالب الأدلة","متابعة الجاهزية"],
+    featuresEn: ["NORA reference","Self-assessment","Evidence templates","Readiness tracking"],
+    url: "https://itari.e20e.tools/", keywords: "NORA frameworks Itari منهجية نورا",
+    image: "/family/Manhaji.webp", imageAlt: "Manhaji", servicesEnabled: false
   },
 ];
 

@@ -2,6 +2,7 @@
 
 /** Owner-editable joke filenames per product id. Unknown products fall back to `<Name>_FINAL_v2.xlsx`. */
 export const LEGACY_FILENAMES: Record<string, string> = {
+  itari: "NORA_checklist_v5.docx",
   landscape: "Apps_inventory_FINAL_v7.xlsx",
   radar: "Tech_review_notes_OLD.docx",
   archone: "EA_diagrams_2017.vsd",
@@ -156,13 +157,20 @@ export function morphAt(u: number, h: number, band = 0.07): number {
 
 /** Hub position along the split axis; on phones it sits inside the default digital share, clear of the handle. */
 export function hubU(vertical: boolean): number {
-  return vertical ? 0.6 : 0.5;
+  return vertical ? 0.51 : 0.5;
 }
 
 export type L2DItem = { u: number; c: number };
 /** Item positions along the split axis (u, from reading start/top) and the cross axis (c). Same for both worlds. */
 export function l2dLayout(count: number, vertical: boolean): L2DItem[] {
   const n = Math.max(0, Math.min(12, Math.floor(count)));
+  if (n === 7) {
+    // Four specialists above, three below. Leave a central lane for the company mark.
+    return Array.from({ length:n }, (_,i) => {
+      if (vertical) return { u: [0.153,0.153,0.312,0.312,0.70,0.70,0.867][i]!, c:i===6 ? 0.5 : i%2 ? 0.754 : 0.246 };
+      return { u: [0.155,0.385,0.615,0.845,0.23,0.50,0.77][i]!, c:i<4 ? 0.225 : 0.77 };
+    });
+  }
   if (vertical) {
     // Rows pack above and below the centred hub (never beside it), so cards don't cover the E20E box.
     const rows = Math.ceil(n / 2);
