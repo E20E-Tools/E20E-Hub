@@ -18,15 +18,32 @@ if [[ "$mode" == request ]]; then
 fi
 [[ "$mode" == wait ]]
 for ((poll=0; poll<105; poll++)); do
-  if response=$(gh api "$repo/commits/$GITHUB_SHA/statuses?per_page=100"); then
-    result=$(jq -r --arg context "e20e/image-gate/$suffix" --arg digest "$digest" '
-      first(.[] | select(.context==$context and .description==$digest and .creator.login=="e20etools") |
-        select(.state=="failure" or (.state=="success" and (.target_url|test("^https://github[.]com/E20E-Tools/fleet-ci/actions/runs/[0-9]+$")))) |
-        [.state,.target_url] | @tsv) // empty' <<<"$response")
-    if [[ -n "$result" ]]; then
-      IFS=$'\t' read -r state audit_url <<<"$result"
-      printf '%s %s · %s · %s\n' "$kind" "$digest" "$state" "$audit_url" >>"$GITHUB_STEP_SUMMARY"
-      if [[ "$state" == success ]]; then exit 0; fi
+  if envelope=$(curl -fsS --max-time 10 --get 'https://bani.e20e.tools/api/ingest/release-verdict' \
+    --data-urlencode "project=${GITHUB_REPOSITORY#*/}" --data-urlencode "kind=$kind" \
+    --data-urlencode "run=$GITHUB_RUN_ID" --data-urlencode "attempt=$GITHUB_RUN_ATTEMPT" \
+    --data-urlencode "sha=$GITHUB_SHA" --data-urlencode "digest=$digest" 2>/dev/null); then
+    verdict=$(E20E_ENVELOPE="$envelope" E20E_KIND="$kind" E20E_DIGEST="$digest" node <<'NODE'
+const {verify} = require('node:crypto');
+const key = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAUfDJqcOsrhmIqNDGb+1YkBovFJ1NR+t1gpBh/haGgQw=
+-----END PUBLIC KEY-----`;
+try {
+  const {payload, signature} = JSON.parse(process.env.E20E_ENVELOPE);
+  const message = Buffer.from(payload, 'base64url');
+  if (!verify(null, message, key, Buffer.from(signature, 'base64url'))) process.exit(0);
+  const row = JSON.parse(message);
+  const env = process.env;
+  const age = Date.now()/1000 - row.issued;
+  if (row.project === env.GITHUB_REPOSITORY.split('/')[1] && row.kind === env.E20E_KIND &&
+      row.run === env.GITHUB_RUN_ID && row.attempt === env.GITHUB_RUN_ATTEMPT && row.sha === env.GITHUB_SHA &&
+      row.digest === env.E20E_DIGEST && Number.isSafeInteger(row.issued) && age >= -60 && age < 2700 &&
+      ['passed','blocked'].includes(row.decision)) process.stdout.write(row.decision);
+} catch {}
+NODE
+)
+    if [[ "$verdict" == passed || "$verdict" == blocked ]]; then
+      printf '%s %s · signed local decision: %s\n' "$kind" "$digest" "$verdict" >>"$GITHUB_STEP_SUMMARY"
+      if [[ "$verdict" == passed ]]; then exit 0; fi
       echo "::error::Local image gate rejected $kind."
       exit 1
     fi
