@@ -14,7 +14,7 @@ on:
       mode:
         description: Scope (route-test checks availability only)
         type: choice
-        options: [quick, routine, deep, route-test]
+        options: [quick, routine, deep, route-test, inventory]
         default: quick
   release:
     types: [published]
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@bd073439921e9e8ef03656ff956d794ca1100a66
+    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@4efa22c5cdbcd83eab51c68c105f4e8eda474b4b
     with:
       mode: ${{ inputs.mode || 'quick' }}
       sonar: true
