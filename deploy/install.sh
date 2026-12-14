@@ -40,19 +40,19 @@ set -euo pipefail
 REPO=E20E-Tools/E20E-Hub
 CHART=oci://ghcr.io/e20e-tools/charts/ea-hub
 HELM_VERSION=v3.22.2    # installed into ~/.local/bin when helm is missing
-KUBECTL_VERSION=v1.37.3 # same for kubectl
-LOCAL_PATH_VERSION=v0.0.38 # rancher/local-path-provisioner, offered to a cluster without storage
+KUBECTL_VERSION=v1.37.4 # same for kubectl
+LOCAL_PATH_VERSION=v0.0.39 # rancher/local-path-provisioner, offered to a cluster without storage
 # What these downloads must be (SHA-256): their vendors publish no checksum next to them.
 # selfhost/ci/bump-tools.sh moves the versions and computes the sums; never edit them by hand.
-LOCAL_PATH_SHA256=85003e103b1582ec3e745ed89b3f6d9f92b669c8cab5324b9016014200d23fe8
-AWS_CLI_VERSION=2.43.3 # the AWS CLI, installed into ~/.local/aws-cli when aws is missing
-AWS_CLI_SHA256_x86_64=9308a3d27aa5f34985ed59ff79bfd29b5378d407eee9d507f86e8f8da5a17919
-AWS_CLI_SHA256_aarch64=e73c277e4e1f3e374092915ab9eaff6622578fae64ea4bb27dbdf073acf20ca7
-GCLOUD_VERSION=594.0.1 # the Google Cloud CLI, into ~/.local/google-cloud-sdk when gcloud is missing
-GCLOUD_SHA256_linux_x86_64=8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d
-GCLOUD_SHA256_linux_arm=ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6
-GCLOUD_SHA256_darwin_x86_64=2ff5c9cf457c0a7ec9edc830cf56a31c99dac8cda7ecaf77e9562fbb53f8ec22
-GCLOUD_SHA256_darwin_arm=2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1
+LOCAL_PATH_SHA256=6e588dc255fea9799e13e5d34336fbd84fe1d9a9700acf61c6dd6138cc754103
+AWS_CLI_VERSION=2.44.0 # the AWS CLI, installed into ~/.local/aws-cli when aws is missing
+AWS_CLI_SHA256_x86_64=69a1b056e16e7900df1995097187c658e3ecc4230f69592933537e4e027baade
+AWS_CLI_SHA256_aarch64=2fbfc895601ef6c136a4d21e36e866334103377251f773a3d3303b64e7024450
+GCLOUD_VERSION=595.0.0 # the Google Cloud CLI, into ~/.local/google-cloud-sdk when gcloud is missing
+GCLOUD_SHA256_linux_x86_64=74261a128caf8741c2b6aefff463cc452d2d39c0ece612b8d105a50526853134
+GCLOUD_SHA256_linux_arm=3b18e6179c79ec5b29b8adc4b8b4084f80c2d59cdd2d438bcc3cd0f960808895
+GCLOUD_SHA256_darwin_x86_64=9f296e89bf68ec81162b9a208a5cd8783d21c1332cae0745a04975650893e238
+GCLOUD_SHA256_darwin_arm=f78bca4bd1223f6ad86294f240e62c69744bf3ef6e81d445113d07d709b8f908
 
 TARGET=${EA_HUB_TARGET:-}
 ADDRESS=${EA_HUB_ADDRESS:-}
