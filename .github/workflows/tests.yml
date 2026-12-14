@@ -7,7 +7,6 @@ name: Tests
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths-ignore: ['docs/**', 'README.md', 'CHANGELOG.md', 'LICENSE']
   push:
     branches: [main]
   workflow_dispatch:
@@ -24,9 +23,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  impact:
+    uses: E20E-Tools/fleet-ci/.github/workflows/change-impact.yml@9fef91df95a00a5c0ffdcd8c5882a066f87bc9a0
+
   test:
+    needs: impact
     # Only in E20E-Hub-Main: the self-host fork (E20E-Hub) has its own CI (ci.yml).
-    if: github.repository == 'E20E-Tools/E20E-Hub-Main'
+    if: github.repository == 'E20E-Tools/E20E-Hub-Main' && needs.impact.outputs.app == 'true'
     runs-on: [self-hosted, linux, ops-standard]
     timeout-minutes: 30
     services:
