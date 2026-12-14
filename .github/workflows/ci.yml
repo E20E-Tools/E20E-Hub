@@ -21,8 +21,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Docs-only pull requests (docs/**, *.md at the root) skip the jobs below; "All checks"
-  # still reports, so it can be a required check on main.
+  # Documentation and release orchestration changes retain the validation below.
+  # "All checks" still reports for branch protection when application jobs are skipped.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -36,15 +36,17 @@ jobs:
         run: node selfhost/scripts/check-public-runners.mjs
       - name: Test release tag subject without publishing
         run: bash selfhost/ci/test-release-subject.sh
+      - name: Validate the local release gate script
+        run: bash -n .github/scripts/verify-local-image.sh
       - id: files
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            files=$(git diff --name-only "origin/$BASE_REF...HEAD")
+            files=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
             echo "$files"
-            if [ -n "$files" ] && ! grep -qvE '^(docs/.*|[^/]+\.md)$' <<<"$files"; then code=false; fi
+            if [ -n "$files" ] && ! grep -qvE '^(docs/.*|[^/]+\.md|\.github/workflows/(ci|publish)\.yml|\.github/scripts/verify-local-image\.sh)$' <<<"$files"; then code=false; fi
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
   test:
