@@ -1,4 +1,76 @@
 (() => {
+  const selector = "ea-companion[data-ea-3d-src]";
+  const load = (element) => {
+    if (!element.isConnected || customElements.get("ea-companion") || document.querySelector("script[data-ea-cast]")) return;
+    const src = element.getAttribute("data-ea-3d-src");
+    if (!src) return;
+    const url = new URL(src, location.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith("/robots-3d.js")) return;
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = true;
+    script.dataset.eaCast = "1";
+    script.addEventListener("error", () => script.remove(), { once: true });
+    script.addEventListener("load", () => {
+      if (!customElements.get("ea-companion")) return;
+      changes.disconnect();
+      intersection?.disconnect();
+      near.clear();
+    }, { once: true });
+    document.head.append(script);
+  };
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const near = new Set();
+  let queued = false;
+  const allowed = () => !reduced.matches && !navigator.connection?.saveData && !document.hidden &&
+    document.documentElement.dataset.e20eMotion !== "off";
+  function schedule() {
+    if (queued || !allowed() || !near.size || customElements.get("ea-companion")) return;
+    queued = true;
+    const next = () => {
+      queued = false;
+      if (!allowed()) return;
+      const candidate = [...near].find(element => element.isConnected && !element.hasAttribute("paused"));
+      if (candidate) load(candidate);
+    };
+    if ("requestIdleCallback" in window) window.requestIdleCallback(next, { timeout: 1800 });
+    else setTimeout(next, 300);
+  }
+  const intersection = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) near.add(entry.target);
+      else near.delete(entry.target);
+    }
+    schedule();
+  }, { rootMargin: "120px" }) : undefined;
+  function scan(root) {
+    if (!(root instanceof Element) && root !== document) return;
+    for (const element of root.querySelectorAll(selector)) intersection?.observe(element);
+    if (root instanceof Element && root.matches(selector)) intersection?.observe(root);
+  }
+  const changes = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "attributes") { schedule(); continue; }
+      for (const node of record.addedNodes) scan(node);
+      for (const element of near) if (!element.isConnected) { near.delete(element); intersection?.unobserve(element); }
+    }
+  });
+  changes.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["paused","data-e20e-motion"] });
+  scan(document);
+  document.addEventListener("visibilitychange", schedule);
+  reduced.addEventListener("change", schedule);
+  function request(event) {
+    const target = event.target instanceof Element ? event.target.closest(selector) : null;
+    if (!target) return;
+    if (event.type === "keydown" && !["ArrowLeft","ArrowRight","Home","Enter"].includes(event.key)) return;
+    if (!allowed() && !target.hasAttribute("rotate")) return;
+    load(target);
+  }
+  document.addEventListener("pointerdown", request, { passive:true });
+  document.addEventListener("keydown", request);
+})();
+
+(() => {
   "use strict";
   if (window.self !== window.top) return;
   const applications = [
@@ -159,6 +231,31 @@
     label.append(select);
     return label;
   }
+  function currentHelp() {
+    const route = location.pathname.toLowerCase();
+    const section = location.hash.split("/")[0].toLowerCase();
+    if (/\/(?:login|auth|sign-in)(?:\/|$)/.test(route)) {
+      return [t("Signing in", "تسجيل الدخول"), t("Use your account for this application. Once signed in, start from the navigation or use the app's own search.", "استخدم حسابك لهذا التطبيق. بعد الدخول، ابدأ من قائمة التنقل أو استخدم البحث داخل التطبيق.")];
+    }
+    if (route.includes("reports") || section === "#reports") {
+      return [t("Working with reports", "استخدام التقارير"), t("Choose the period and filters before printing or exporting. The exported rows reflect the report you selected.", "اختر الفترة وعوامل التصفية قبل الطباعة أو التصدير. يعكس الملف التقرير الذي اخترته.")];
+    }
+    if (/\/(?:settings|admin|manage)(?:\/|$)/.test(route)) {
+      return [t("Changing settings", "تعديل الإعدادات"), t("Review changes before saving. The settings available to you depend on your role here.", "راجع التغييرات قبل الحفظ. الإعدادات المتاحة تعتمد على دورك في هذا التطبيق.")];
+    }
+    const guidance = [
+      ["Choose a product by the work you need to do. Each product has its own account and help.", "اختر المنتج حسب المهمة المطلوبة. لكل منتج حساب وإرشادات خاصة به."],
+      ["Start with a capability or an initiative. Link the applications that support it once the platform is available.", "ابدأ بقدرة أو مبادرة. اربط التطبيقات الداعمة لها عند إتاحة المنصة."],
+      ["Start with the model when you need to find an object. Open a diagram to see its relationships.", "ابدأ بالنموذج للعثور على عنصر، وافتح المخطط لرؤية العلاقات."],
+      ["Filter the radar by ring and category. Open a technology to review its assessment.", "صفِّ المرصد حسب الحلقة والفئة. افتح التقنية لمراجعة تقييمها."],
+      ["Use the portfolio filters to narrow the application list. Open a record to review lifecycle and ownership.", "استخدم عوامل تصفية المحفظة لتضييق قائمة التطبيقات، ثم افتح السجل لمراجعة دورة الحياة والملكية."],
+      ["Prepare the costs and the period you want to compare. The upcoming product page explains the planned workflow.", "جهّز التكاليف والفترة التي تريد مقارنتها. صفحة المنتج القادم توضّح سير العمل المخطط."],
+      ["Write the problem and define how you would measure improvement before comparing ideas.", "سجّل المشكلة وحدّد كيف ستقيس التحسن قبل مقارنة الأفكار."],
+      ["Start with the relevant framework or assessment stage. Use the atlas search to find criteria and templates.", "ابدأ بالإطار أو مرحلة التقييم المناسبة. استخدم بحث الأطلس للعثور على المعايير والقوالب."],
+      ["Filter requests by project or status. Open an item to see its details and the next action.", "صفِّ الطلبات حسب المشروع أو الحالة. افتح العنصر لعرض التفاصيل والخطوة التالية."],
+    ];
+    return [t("On this screen", "في هذه الشاشة"), t(...(guidance[currentApp] || guidance[0]))];
+  }
   function renderContent() {
     content.replaceChildren();
     if (activeTab === "apps" || activeTab === "favorites") {
@@ -177,7 +274,10 @@
     }
     if (activeTab === "help") {
       const suggestion = journeys.find(([index]) => index === (state.stage || currentApp)) || journeys[1];
-      content.append(node("h2", "", "Archi"),
+      const [title, tip] = currentHelp();
+      const context = node("div", "ef-context");
+      context.append(node("h2", "", title), node("p", "", tip));
+      content.append(node("h2", "", "Archi"), context,
         node("p", "ef-intro", t("Open Ctrl+Shift+K or ⌘+Shift+K for the application directory. Pin frequent apps, then find them under Favorites.", "استخدم Ctrl+Shift+K أو ⌘+Shift+K لفتح دليل التطبيقات. ثبّت التطبيقات المتكررة لتجدها في المفضلة.")),
         row(suggestion[0], t(suggestion[1], suggestion[2])),
         anchor(t("Product videos and guides", "فيديوهات المنتجات والأدلة"), hub + "/", "ef-control ef-out"));

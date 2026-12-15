@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, type CSSProperties, type ReactNode } from "react";
+import { createElement, type CSSProperties, type ReactNode } from "react";
 
 type Props = {
   character?: string;
@@ -14,17 +14,8 @@ type Props = {
 
 /** Keep the original content available until WebGL has drawn the first frame. */
 export function Companion({ character = "Archi", pose, className, style, paused, rotateLabel, children }: Props) {
-  useEffect(() => {
-    if (customElements.get("ea-companion") || document.querySelector("script[data-ea-cast]")) return;
-    const script = document.createElement("script");
-    script.src = "/family/robots-3d.js";
-    script.async = true;
-    script.setAttribute("data-ea-cast", "1");
-    script.onerror = () => script.remove();
-    document.head.appendChild(script);
-  }, []);
-
   return createElement("ea-companion", {
+    "data-ea-3d-src": "/family/robots-3d.js",
     character, pose, className, style: { display: "block", ...style },
     paused: paused ? "yes" : undefined,
     rotate: rotateLabel ? "yes" : undefined,

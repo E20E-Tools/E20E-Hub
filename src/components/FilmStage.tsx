@@ -11,6 +11,7 @@ type WatchProps = { iconOnly?: boolean; name?: string; ar?: boolean; poster?: bo
 
 export function WatchFilm({ iconOnly = false, name = character, ar = false, poster = false }: WatchProps) {
  const modal = useRef<HTMLDialogElement>(null);
+ const trigger = useRef<HTMLButtonElement>(null);
  const [open, setOpen] = useState(false);
  const [failed, setFailed] = useState(false);
 
@@ -24,14 +25,14 @@ export function WatchFilm({ iconOnly = false, name = character, ar = false, post
  }, [open]);
 
  return <>
-  <button type="button" dir={ar?"rtl":"ltr"} aria-haspopup="dialog" aria-label={iconOnly ? play + title : undefined} title={iconOnly ? play + title : undefined} className={iconOnly ? "ea-film-icon" : poster ? "ea-film-thumb" : "ea-watch"} onClick={()=>{setFailed(false);setOpen(true)}}>
-    {poster && <img src={base+".jpg"} width={320} height={180} alt="" loading="lazy" />}
+  <button ref={trigger} type="button" aria-expanded={open} dir={ar?"rtl":"ltr"} aria-haspopup="dialog" aria-label={iconOnly ? play + title : undefined} title={iconOnly ? play + title : undefined} className={iconOnly ? "ea-film-icon" : poster ? "ea-film-thumb" : "ea-watch"} onClick={()=>{setFailed(false);setOpen(true)}}>
+    {poster && <img src={base+".jpg"} width={320} height={180} alt="" loading="lazy" decoding="async" />}
     <span className="ea-play" aria-hidden="true" />
     {!iconOnly && <><span>{!poster && play}<bdi>{title}</bdi></span>
     <time dir="ltr">{family ? "02:43" : name === "Nouri" ? "01:16" : "00:30"}</time></>}
   </button>
   {open && <dialog ref={modal} className="ea-cinema" aria-label={title} dir={ar?"rtl":"ltr"}
-    onClose={()=>setOpen(false)} onClick={e=>{if(e.target === e.currentTarget)modal.current?.close()}}>
+    onClose={()=>{setOpen(false);trigger.current?.focus()}} onClick={e=>{if(e.target === e.currentTarget)modal.current?.close()}}>
     <div className="ea-toolbar"><strong><bdi>{title}</bdi></strong><button type="button" aria-label={close} onClick={()=>modal.current?.close()}>×</button></div>
     <video src={base+".mp4"} aria-label={title} poster={base+".jpg"} autoPlay playsInline controls preload="metadata" onError={()=>setFailed(true)}>
      <track src={base+".en.vtt"} srcLang="en" kind="captions" label="English" default={!ar} />

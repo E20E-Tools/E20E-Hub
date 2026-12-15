@@ -197,3 +197,53 @@ body[data-family-workspace] .ef-panel { max-height: none; }
   }
   :where(main,[role="main"],.site-shell-main) :where(th) { background: #edf4f0; }
 }
+
+/* Readable native tables, forms, and report layouts. */
+:where(main,[role="main"],.site-shell-main) :where(thead th[scope="col"],[role="columnheader"]) {
+  font-weight: 700;
+  line-height: 1.4;
+}
+:where(main,[role="main"],.site-shell-main) :where(tbody tr:hover) > :where(td,th) {
+  background-image: linear-gradient(var(--e20e-table-tint), var(--e20e-table-tint));
+}
+:where(main,[role="main"],.site-shell-main) :where(td) {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+:where(main,[role="main"],.site-shell-main) :where(form) :where(input,select,textarea) {
+  scroll-margin-block: 5rem;
+  accent-color: var(--e20e-accent);
+}
+:where(main,[role="main"],.site-shell-main) :where([aria-invalid="true"]) {
+  border-color: #a13124;
+  box-shadow: 0 0 0 1px #a13124;
+}
+.e20e-inline-state {
+  padding: .85rem 1rem;
+  border: 1px solid currentColor;
+  border-inline-start-width: 3px;
+  border-radius: var(--e20e-field-radius);
+  overflow-wrap: anywhere;
+}
+:where(.ef-panel,.e20e-inline-state) :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.ef-panel .ef-context { padding: 10px; background: var(--ef-tint); border-radius: var(--e20e-radius); }
+.ef-panel .ef-context p { margin-block: 4px 0; }
+@media (forced-colors: active) {
+  .ef-panel [aria-pressed="true"], .ef-panel [aria-current="true"] { outline: 2px solid Highlight; }
+}
+@media print {
+  @page { margin: 14mm; }
+  :where(main, [role="main"], .site-shell-main) :where(.e20e-report) {
+    color: #152f30;
+    background: white;
+    max-width: none;
+    overflow: visible;
+  }
+  :where(.e20e-report) :where(h1,h2,h3,caption) { break-after: avoid; }
+  :where(.e20e-report) table { width: 100%; border-collapse: collapse; overflow: visible; }
+  :where(.e20e-report) th { text-align: start; }
+  :where(.e20e-report) :where(th,td) { padding: 6px 8px; }
+}
