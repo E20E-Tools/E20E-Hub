@@ -145,7 +145,7 @@ export const products: Product[] = [
     overviewEn: "Follow NORA requirements from the first assessment to supporting evidence and deliverables.",
     features: ["المنهجية الوطنية","التقييم الذاتي","قوالب الأدلة","متابعة الجاهزية"],
     featuresEn: ["NORA reference","Self-assessment","Evidence templates","Readiness tracking"],
-    url: "https://itari.e20e.tools/", keywords: "NORA frameworks Itari منهجية نورا",
+    url: "https://itari.e20e.tools/", keywords: "NORA frameworks Manhaji منهجية نورا",
     image: "/family/Manhaji.webp", imageAlt: "Manhaji", servicesEnabled: false
   },
 ];
