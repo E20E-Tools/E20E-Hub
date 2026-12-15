@@ -1,113 +1,113 @@
 WEBVTT
 
 1
-00:00:00.322 --> 00:00:02.764
+00:00:00.322 --> 00:00:02.764 line:0 position:46%
 I’m Nouri, the enterprise
 architecture platform at
 
 2
-00:00:02.764 --> 00:00:07.546
+00:00:02.764 --> 00:00:07.546 line:0 position:46%
 the heart of E20E.Tools. I
 map your entire organization,
 
 3
-00:00:07.546 --> 00:00:09.916
+00:00:07.546 --> 00:00:09.916 line:0 position:46%
 from strategy to the
 code that delivers it.
 
 4
-00:00:10.532 --> 00:00:13.240
+00:00:10.532 --> 00:00:13.240 line:0 position:46%
 Start with a strategic objective.
 
 5
-00:00:13.240 --> 00:00:16.330
+00:00:13.240 --> 00:00:16.330 line:0 position:46%
 I show which business
 capabilities it depends on,
 
 6
-00:00:16.330 --> 00:00:19.654
+00:00:16.330 --> 00:00:19.654 line:0 position:46%
 who owns them, and where
 performance falls short.
 
 7
-00:00:20.428 --> 00:00:24.993
+00:00:20.428 --> 00:00:24.993 line:0 position:46%
 Turn those gaps into business
 needs and clear requirements.
 
 8
-00:00:24.993 --> 00:00:27.728
+00:00:24.993 --> 00:00:27.728 line:0 position:46%
 I connect each requirement
 to the initiatives
 
 9
-00:00:27.728 --> 00:00:29.720
+00:00:27.728 --> 00:00:29.720 line:0 position:46%
 and projects that address it.
 
 10
-00:00:30.376 --> 00:00:34.197
+00:00:30.376 --> 00:00:34.197 line:0 position:46%
 Open a project to see which
 applications it changes.
 
 11
-00:00:34.197 --> 00:00:37.644
+00:00:34.197 --> 00:00:37.644 line:0 position:46%
 Explore their components,
 the services they provide,
 
 12
-00:00:37.644 --> 00:00:39.816
+00:00:37.644 --> 00:00:39.816 line:0 position:46%
 and the systems that depend on them.
 
 13
-00:00:40.411 --> 00:00:43.625
+00:00:40.411 --> 00:00:43.625 line:0 position:46%
 Go deeper. Trace a service
 to its source code.
 
 14
-00:00:43.625 --> 00:00:46.005
+00:00:43.625 --> 00:00:46.005 line:0 position:46%
 Follow the data it reads and writes,
 
 15
-00:00:46.005 --> 00:00:49.751
+00:00:46.005 --> 00:00:49.751 line:0 position:46%
 down to individual tables
 and fields in each database.
 
 16
-00:00:50.327 --> 00:00:52.628
+00:00:50.327 --> 00:00:52.628 line:0 position:46%
 Now trace that path in reverse.
 
 17
-00:00:52.628 --> 00:00:56.749
+00:00:52.628 --> 00:00:56.749 line:0 position:46%
 Before changing a database field,
 see every affected application,
 
 18
-00:00:56.749 --> 00:00:59.910
+00:00:56.749 --> 00:00:59.910 line:0 position:46%
 business process, team
 and strategic objective.
 
 19
-00:01:00.220 --> 00:01:02.258
+00:01:00.220 --> 00:01:02.258 line:0 position:46%
 One change to an address field could
 
 20
-00:01:02.258 --> 00:01:04.874
+00:01:02.258 --> 00:01:04.874 line:0 position:46%
 interrupt deliveries
 across three regions.
 
 21
-00:01:05.370 --> 00:01:07.910
+00:01:05.370 --> 00:01:07.910 line:0 position:46%
 I help you design the
 future architecture,
 
 22
-00:01:07.910 --> 00:01:10.150
+00:01:07.910 --> 00:01:10.150 line:0 position:46%
 compare it with what exists today,
 
 23
-00:01:10.150 --> 00:01:13.482
+00:01:10.150 --> 00:01:13.482 line:0 position:46%
 and sequence the projects
 that close each gap.
 
 24
-00:01:13.482 --> 00:01:15.614
+00:01:13.482 --> 00:01:15.614 line:0 position:46%
 Every change has a purpose.
