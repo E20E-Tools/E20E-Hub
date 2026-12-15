@@ -23,7 +23,7 @@ function install(root, output, entry, index, kind = "html") {
         ? '<script src="/e20e-family/family.js" defer />'
         : '<script src="/e20e-family/family.js" defer></script>';
   if (kind === "next") {
-    text = 'import Script from "next/script";\n' + text.replace(/(<html[^>]*>)/, "$1\n      <head>" + tags + "</head>");
+    text = 'import Script from "next/script";\n' + (text.includes("<head>") ? text.replace("<head>", "<head>\n        " + tags) : text.replace(/(<html[^>]*>)/, "$1\n      <head>" + tags + "</head>"));
   } else {
     if (!text.includes("</head>") || !text.includes("</body>")) throw Error("Missing document entry in " + file);
     text = text.replace("</head>", "  " + tags + "\n    </head>");
