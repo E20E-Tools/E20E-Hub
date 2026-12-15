@@ -28,6 +28,6 @@ concurrency:
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/Radari/.github/workflows/hosted-policy.yml@main
+    uses: E20E-Tools/Marsadi/.github/workflows/hosted-policy.yml@main
     with:
       mode: ${{ inputs.mode || 'quick' }}
