@@ -1,6 +1,6 @@
 /* Shared surfaces used by the visitor workspace, the operations console and the settings editor. */
 :root {
-  /* Shared E20E palette, aligned with Technology Radar (radar.e20e.tools, "hub" colour theme):
+  /* Shared E20E palette, aligned with Technology Radar (marsadi.e20e.tools, "hub" colour theme):
      one green hue (160) for surfaces, text and actions, amber as the only warm accent. */
   --ea-paper: oklch(95.5% 0.006 160);
   --ea-surface: oklch(98.5% 0.004 160);

@@ -56,7 +56,7 @@ export const products: Product[] = [
       "مساحات عمل مشتركة بالأدوار وتحرير مشترك",
       "سجل تدقيق وتصدير مختوم للمخططات",
     ],
-    url: "https://rasmi.e20e.tools/",
+    url: "https://mimari.e20e.tools/",
     keywords:
       "مخططات البنية التقنية مكونات اعتماديات architecture diagrams ArchiMate BPMN Mimari ArchONE",
   },
@@ -76,7 +76,7 @@ export const products: Product[] = [
       "بحث وتصفية سريعة حسب الطبقة",
       "تصدير الخريطة للاجتماعات والقرارات",
     ],
-    url: "https://apm.e20e.tools/",
+    url: "https://marji.e20e.tools/",
     keywords: "خريطة تطبيقات علاقات استكشاف technology map applications",
   },
   {
@@ -95,7 +95,7 @@ export const products: Product[] = [
       "توصيات مرتبطة بحالة التقنية",
       "تصدير الرادار للعروض",
     ],
-    url: "https://radar.e20e.tools/",
+    url: "https://marsadi.e20e.tools/",
     keywords: "رادار تقييم تبني تجربة تصنيف radar assessment",
   },
   {
@@ -145,7 +145,7 @@ export const products: Product[] = [
     overviewEn: "Follow NORA requirements from the first assessment to supporting evidence and deliverables.",
     features: ["المنهجية الوطنية","التقييم الذاتي","قوالب الأدلة","متابعة الجاهزية"],
     featuresEn: ["NORA reference","Self-assessment","Evidence templates","Readiness tracking"],
-    url: "https://itari.e20e.tools/", keywords: "NORA frameworks Manhaji منهجية نورا",
+    url: "https://manhaji.e20e.tools/", keywords: "NORA frameworks Manhaji منهجية نورا",
     image: "/family/Manhaji.webp", imageAlt: "Manhaji", servicesEnabled: false
   },
 ];

@@ -35,7 +35,7 @@ describe("Product detail pages", () => {
         .map((product) => product.id),
     ).toEqual(["platform", "innovation", "itfm"]);
     expect(products).toHaveLength(7);
-    expect(getProduct("itari")?.url).toBe("https://itari.e20e.tools/");
+    expect(getProduct("itari")?.url).toBe("https://manhaji.e20e.tools/");
     expect(getProduct("radar")?.comingSoon).toBeUndefined();
   });
 });

@@ -149,10 +149,20 @@ async function buildCatalog(): Promise<{
     // Resolve public names independently of saved routes, release flags and admin records.
     const entries: Catalog["products"] = products.map(product => {
       const brand = family.find(item => item.id === product.id);
-      return brand ? { ...product, name: brand.name, keywords: [product.keywords, product.name].join(" ") } : product;
+      const url = product.url?.replace(
+        /^https:\/\/(radar|apm|nizami|rasmi|archone|itari)\.e20e\.tools(?=\/|$)/i,
+        (_, host: string) => {
+          const names: Record<string, string> = {
+            radar: "marsadi", apm: "marji", nizami: "marji",
+            rasmi: "mimari", archone: "mimari", itari: "manhaji",
+          };
+          return `https://${names[host.toLowerCase()]}.e20e.tools`;
+        },
+      ) ?? product.url;
+      return brand ? { ...product, url, name: brand.name, keywords: [product.keywords, product.name].join(" ") } : product;
     });
     const framework = family.find(item => item.id === "itari");
-    if (framework && !entries.some(p => ["itari","manhaji"].includes(p.id) || p.url?.includes("itari.e20e.tools"))) {
+    if (framework && !entries.some(p => ["itari","manhaji"].includes(p.id) || p.url?.includes("manhaji.e20e.tools"))) {
       entries.push(framework);
     }
     return { catalog: { products: entries, settings }, complete };

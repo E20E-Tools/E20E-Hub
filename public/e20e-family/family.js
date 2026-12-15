@@ -76,12 +76,12 @@
   const applications = [
     ["E20E.Tools", "www.e20e.tools", "Product directory", "دليل المنتجات"],
     ["Nouri", "e20e-nouri.vercel.app", "Enterprise architecture", "البنية المؤسسية"],
-    ["Mimari", "rasmi.e20e.tools", "Modeling and diagrams", "النمذجة والمخططات"],
-    ["Marsadi", "radar.e20e.tools", "Technology radar", "رادار التقنية"],
-    ["Marji", "apm.e20e.tools", "Application portfolio", "محفظة التطبيقات"],
+    ["Mimari", "mimari.e20e.tools", "Modeling and diagrams", "النمذجة والمخططات"],
+    ["Marsadi", "marsadi.e20e.tools", "Technology radar", "رادار التقنية"],
+    ["Marji", "marji.e20e.tools", "Application portfolio", "محفظة التطبيقات"],
     ["Mizani", "e20e-mizani.vercel.app", "IT financial management", "الإدارة المالية للتقنية"],
     ["Mulhimi", "e20e-mulhimi.vercel.app", "Innovation management", "إدارة الابتكار"],
-    ["Manhaji", "itari.e20e.tools", "Frameworks and methods", "الأطر والمنهجيات"],
+    ["Manhaji", "manhaji.e20e.tools", "Frameworks and methods", "الأطر والمنهجيات"],
     ["Bani", "bani.e20e.tools", "Development tracking", "متابعة التطوير"],
   ];
   const hub = "https://www.e20e.tools";
