@@ -82,6 +82,10 @@ it.each([
     mobile ? "vertical" : "horizontal",
   );
   expect(slider).toHaveAttribute("aria-valuenow", "100");
+  fireEvent.click(screen.getByRole("button", { name: rtl ? "قبل" : "Before" }));
+  expect(slider).toHaveAttribute("aria-valuenow", "0");
+  fireEvent.click(screen.getByRole("button", { name: rtl ? "بعد" : "After" }));
+  expect(slider).toHaveAttribute("aria-valuenow", "100");
   const press = (key: string) => fireEvent.keyDown(slider, { key });
   press("Home");
   expect(slider).toHaveAttribute("aria-valuenow", "0");
@@ -124,7 +128,9 @@ it("renders all seven connected products immediately without individual stories"
   expect(container.querySelectorAll(".ld-module[data-robot]")).toHaveLength(7);
   expect(container.querySelector(".infinity-art")).not.toBeNull();
   expect(container.querySelectorAll("[data-link]")).toHaveLength(7);
-  expect(container.querySelectorAll("[data-soon] .ld-module-status svg")).toHaveLength(3);
+  expect(
+    container.querySelectorAll("[data-soon] .ld-module-status svg"),
+  ).toHaveLength(3);
   const first = container.querySelector(".ld-module")!;
   fireEvent.pointerEnter(first);
   expect(container.querySelectorAll("[data-highlight]")).toHaveLength(1);

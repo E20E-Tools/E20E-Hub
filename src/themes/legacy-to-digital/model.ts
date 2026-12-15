@@ -167,7 +167,7 @@ export function l2dLayout(count: number, vertical: boolean): L2DItem[] {
   if (n === 7) {
     // Four specialists above, three below. Leave a central lane for the company mark.
     return Array.from({ length:n }, (_,i) => {
-      if (vertical) return { u: [0.153,0.153,0.312,0.312,0.70,0.70,0.867][i]!, c:i===6 ? 0.5 : i%2 ? 0.754 : 0.246 };
+      if (vertical) return { u: [0.153,0.153,0.312,0.312,0.70,0.70,0.846][i]!, c:i===6 ? 0.5 : i%2 ? 0.754 : 0.246 };
       return { u: [0.155,0.385,0.615,0.845,0.23,0.50,0.77][i]!, c:i<4 ? 0.225 : 0.77 };
     });
   }

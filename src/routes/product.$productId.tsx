@@ -1,7 +1,9 @@
 import { ProductExperience } from "@/components/product-layouts/product-experience";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { shareImageMeta } from "@/lib/share";
-import { ArrowUpLeft, ArrowUpRight } from "lucide-react";
+import { Bell, ArrowUpLeft, ArrowUpRight } from "lucide-react";
+import { ProductWaitlist } from "@/components/product-waitlist";
+import { useFeature } from "@/lib/use-feature";
 import { Button } from "@/components/ui/button";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { localizedProduct } from "@/lib/catalog";
@@ -93,6 +95,7 @@ function ProductDetail() {
   const { product: stored, layout: saved } = Route.useLoaderData();
   const { layout: preview } = Route.useSearch();
   const { language, dir, t } = useLanguage();
+  const waitlist = useFeature("waitlist");
   const product = localizedProduct(stored, language);
   const External = dir === "rtl" ? ArrowUpLeft : ArrowUpRight;
   return (
@@ -104,6 +107,14 @@ function ProductDetail() {
         data-product-layout={preview ?? saved}
       >
         <ProductExperience product={product}>
+          {product.comingSoon && waitlist && (
+            <Button asChild className="detail-cta">
+              <a href="#launch-notice">
+                <span>{dictionaries[language].layoutsNotifyMeAtLaunch}</span>
+                <Bell size={18} aria-hidden="true" />
+              </a>
+            </Button>
+          )}
           {!product.comingSoon && product.url && (
             <Button asChild className="detail-cta">
               <a
@@ -118,6 +129,11 @@ function ProductDetail() {
             </Button>
           )}
         </ProductExperience>
+        <ProductWaitlist
+          product={product}
+          ar={language === "ar"}
+          className="detail-waitlist"
+        />
       </main>
     </>
   );

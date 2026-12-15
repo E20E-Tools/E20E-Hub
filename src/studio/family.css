@@ -26,7 +26,12 @@
     width: 46%;
     min-width: 68px;
     aspect-ratio: 1.35;
-    background: radial-gradient(ellipse, #13f6bc88, #13f6bc30 42%, transparent 71%);
+    background: radial-gradient(
+      ellipse,
+      #13f6bc88,
+      #13f6bc30 42%,
+      transparent 71%
+    );
     animation: brand-aura 6s ease-in-out infinite;
   }
   @supports (mask-image: linear-gradient(white, transparent)) {
@@ -34,8 +39,15 @@
       content: "";
       inset: 0;
       mask: var(--mark-mask) center / contain no-repeat;
-      background: linear-gradient(112deg, transparent 41%, #ffd67499 47%,
-        #fffde8 50%, #ffdb8480 53%, transparent 59%) 100% 50% / 280% 100% no-repeat;
+      background: linear-gradient(
+          112deg,
+          transparent 41%,
+          #ffd67499 47%,
+          #fffde8 50%,
+          #ffdb8480 53%,
+          transparent 59%
+        )
+        100% 50% / 280% 100% no-repeat;
       animation: brand-sheen 6s ease-in-out infinite;
     }
   }
@@ -44,13 +56,25 @@
   }
 }
 @keyframes brand-aura {
-  0%, 100% { opacity: .32; }
-  14% { opacity: .96; }
-  55% { opacity: .45; }
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  14% {
+    opacity: 0.96;
+  }
+  55% {
+    opacity: 0.45;
+  }
 }
 @keyframes brand-sheen {
-  0% { background-position: 100% 50%; }
-  38%, 100% { background-position: 0% 50%; }
+  0% {
+    background-position: 100% 50%;
+  }
+  38%,
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 /* The split, handle and hit track are owned by LegacyDigitalStage. */
@@ -792,4 +816,136 @@ body:has(.ld-card, .assistant-chat [role="dialog"], .ea-cinema[open])
     border-top: 1px solid #c4d8d0;
     padding-top: 16px;
   }
+}
+
+.catalog-tasks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-block: 0 24px;
+}
+.catalog-tasks > span {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.catalog-tasks > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.catalog-tasks button {
+  min-height: 42px;
+  padding: 5px 14px;
+  border: 1px solid #abc9bd;
+  border-radius: 999px;
+  background: #fafcf9;
+  color: #19483c;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.catalog-tasks button[aria-pressed="true"] {
+  background: #064137;
+  border-color: #064137;
+  color: #fff;
+}
+.catalog-tasks button:focus-visible,
+.ld-view-buttons button:focus-visible {
+  outline: 2px solid #08674f;
+  outline-offset: 2px;
+}
+.family-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: clamp(14px, 3vw, 36px);
+  margin: 0;
+  padding: clamp(16px, 3vw, 36px);
+  background: #edf5f1;
+  color: #092f2b;
+  border: 1px solid #cbded7;
+  border-radius: 16px;
+}
+.family-example h2 {
+  font-size: clamp(20px, 2.1vw, 32px);
+  margin: 0 0 6px;
+}
+.family-example p {
+  margin: 0 0 8px;
+  line-height: 1.65;
+}
+.family-example small {
+  color: #45655d;
+}
+.family-example img {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.detail-waitlist {
+  margin-block: 24px;
+  scroll-margin-top: 110px;
+}
+.ld-view-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  grid-column: 1 / -1;
+  pointer-events: auto;
+}
+.ld-view-buttons button {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding-inline: 8px;
+  border: 1px solid #b1cec2;
+  border-radius: 6px;
+  color: #093c32;
+  background: #f5fbf7;
+  white-space: nowrap;
+}
+.ld-view-buttons button[aria-pressed="true"] {
+  color: white;
+  background: #064137;
+  border-color: #064137;
+}
+@media (min-width: 640px) {
+  .s-home .ld-stage:not([data-vertical]) .ld-readout:has(.ld-view-buttons) {
+    grid-template-columns: auto auto auto;
+    min-inline-size: 230px;
+    gap: 3px 8px;
+  }
+  .ld-stage:not([data-vertical]) .ld-view-buttons {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 639px) {
+  .family-example {
+    grid-template-columns: 1fr;
+  }
+  .ld-view-buttons button {
+    min-height: 44px;
+  }
+  .ld-stage[data-vertical] .ld-readout:has(.ld-view-buttons) {
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 55%;
+    grid-template-columns: auto auto;
+    padding-block: 4px;
+  }
+  .ld-stage[data-vertical] .ld-readout:has(.ld-view-buttons) > :is(span, b, i) {
+    display: none;
+  }
+}
+
+.nx-card-details {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 3px;
+  color: #075645;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

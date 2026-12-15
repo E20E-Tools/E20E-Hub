@@ -949,10 +949,18 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
           </span>
         </div>
       </div>
-      <div className="ld-readout" dir={dir} aria-hidden="true">
-        <span>{t("ldProgress")}</span>
-        <b dir="ltr">{value}%</b>
-        <i style={{ "--v": value / 100 } as CSSProperties} />
+      <div className="ld-readout" dir={dir}>
+        <span aria-hidden="true">{t("ldProgress")}</span>
+        <b dir="ltr" aria-hidden="true">{value}%</b>
+        <i aria-hidden="true" style={{ "--v": value / 100 } as CSSProperties} />
+        <div className="ld-view-buttons" role="group" aria-label={t("ldSlider")}>
+          <button type="button" aria-pressed={h === 1} onClick={() => moveHandle(0)}>
+            {dir === "rtl" ? "قبل" : "Before"}
+          </button>
+          <button type="button" aria-pressed={h === 0} onClick={() => moveHandle(100)}>
+            {dir === "rtl" ? "بعد" : "After"}
+          </button>
+        </div>
       </div>
 
       {converting ? (

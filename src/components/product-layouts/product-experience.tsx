@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/language";
 import type { Product } from "@/lib/catalog";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { storyFor } from "@/themes/legacy-to-digital/family-stories";
+import { productGuide } from "@/lib/product-guide";
 import LegacyDigitalStage from "@/themes/legacy-to-digital/stage";
 
 export function ProductExperience({
@@ -23,6 +24,7 @@ export function ProductExperience({
   const hydrated = useHydrated();
   const ar = language === "ar";
   const story = storyFor(product.id);
+  const guide = productGuide(product.id, language);
   const summary = ar ? story?.ar : story?.en;
 
   return (
@@ -81,6 +83,25 @@ export function ProductExperience({
             <dd>{summary.benefit}</dd>
           </div>
         </dl>
+      )}
+      {guide && !compact && (
+        <figure className="family-example">
+          <figcaption>
+            <h2>{ar ? "مثال عملي" : "Example in practice"}</h2>
+            <p>{guide.example}</p>
+            <small>
+              {ar ? "لقطة من الفيديو التعريفي" : "Frame from the product film"}
+            </small>
+          </figcaption>
+          <img
+            src={guide.image}
+            width={960}
+            height={540}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
       )}
     </section>
   );

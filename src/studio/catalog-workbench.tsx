@@ -1,6 +1,19 @@
+import { useState } from "react";
+import { useFeature } from "@/lib/use-feature";
+import {
+  productGuide,
+  productTaskLabels,
+  type ProductTask,
+} from "@/lib/product-guide";
 import { ProductArt } from "./product-art";
 import { storyFor } from "@/themes/legacy-to-digital/family-stories";
-import { ArrowDownToLine, ArrowUpRight, Check, Clock3 } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpRight,
+  Bell,
+  Check,
+  Clock3,
+} from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import type { Product } from "@/lib/catalog";
 import { CompareTray, ProductToolsActions } from "@/components/product-tools";
@@ -38,6 +51,18 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
   const ar = language === "ar";
   const art = useThemeArt();
   const design = useDirection();
+  const waitlist = useFeature("waitlist");
+  const [task, setTask] = useState<ProductTask | "all">("all");
+  const entries = products.map((product) => ({
+    product,
+    guide: productGuide(product.id, language),
+  }));
+  const tasks = (Object.keys(productTaskLabels) as ProductTask[]).filter(
+    (key) => entries.some(({ guide }) => guide?.task === key),
+  );
+  const visible = entries.filter(
+    ({ guide }) => task === "all" || guide?.task === task,
+  );
   return (
     <section
       className="nx-catalog"
@@ -45,11 +70,49 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
       aria-label={dictionaries[ar ? "ar" : "en"].aboutOfferLibrary}
     >
       <CompareTray />
-      {products.length ? (
+      {tasks.length > 0 && (
+        <div
+          className="catalog-tasks"
+          role="group"
+          aria-label={ar ? "اختر حسب المهمة" : "Filter by task"}
+        >
+          <span>{ar ? "اختر حسب المهمة" : "Filter by task"}</span>
+          <div>
+            <button
+              type="button"
+              aria-pressed={task === "all"}
+              onClick={() => setTask("all")}
+            >
+              {ar ? "الكل" : "All"}
+            </button>
+            {tasks.map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={task === key}
+                onClick={() => setTask(key)}
+              >
+                {productTaskLabels[key][language]}
+              </button>
+            ))}
+          </div>
+          <p className="sr-only" role="status">
+            {visible.length} {ar ? "نتائج" : "results"}
+          </p>
+        </div>
+      )}
+      {visible.length ? (
         <div className="nx-card-grid" dir="ltr" data-layout={design}>
-          {products.map((product) => {
+          {visible.map(({ product, guide }) => {
             const story = storyFor(product.id);
             const url = "/product/" + encodeURIComponent(product.id);
+            const notify = product.comingSoon && waitlist;
+            const launch = !product.comingSoon && Boolean(product.url);
+            const action = notify
+              ? dictionaries[language].layoutsNotifyMeAtLaunch
+              : launch
+                ? t("openProduct")
+                : t("details");
             const fileLabel =
               dictionaries[ar ? "ar" : "en"].catalogWorkbenchDownloadBriefFor +
               product.name;
@@ -106,15 +169,39 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
                   <h2 id={"catalog-name-" + product.id}>
                     <bdi dir="auto">{product.name}</bdi>
                   </h2>
-                  <p className="nx-card-description">{product.description}</p>
+                  <p className="nx-card-description">
+                    {guide?.outcome || product.description}
+                  </p>
+                  {(launch || notify) && (
+                    <a
+                      className="nx-card-details"
+                      href={url}
+                      aria-label={t("details") + " · " + product.name}
+                    >
+                      {t("details")}
+                    </a>
+                  )}
                 </div>
                 <div className="nx-card-actions">
                   <a
                     className="nx-card-open"
-                    href={url}
-                    aria-label={t("details") + " · " + product.name}
+                    href={
+                      notify
+                        ? url + "#launch-notice"
+                        : launch
+                          ? product.url
+                          : url
+                    }
+                    target={launch ? "_blank" : undefined}
+                    rel={launch ? "noopener noreferrer" : undefined}
+                    aria-label={action + " · " + product.name}
                   >
-                    {t("details")} <ArrowUpRight size={16} aria-hidden="true" />
+                    {action}{" "}
+                    {notify ? (
+                      <Bell size={16} aria-hidden="true" />
+                    ) : (
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    )}
                   </a>
                   <div className="nx-card-tools">
                     <ProductToolsActions product={product} compact />
