@@ -21,6 +21,10 @@ it("confirms consent and sends a monthly digest only once, then unsubscribes", a
       db.transaction((tx) => fn(tag(tx))),
   });
   vi.stubEnv("POSTGRES_URL", "isolated");
+  // The deployed release check inherits production environment variables.
+  // This PGlite fixture must never read real mail settings or use SMTP.
+  vi.stubEnv("SUPABASE_URL", "");
+  vi.stubEnv("SMTP_HOST", "");
   vi.stubEnv("RESEND_API_KEY", "fixture");
   vi.stubEnv("NEWSLETTER_FROM", "sender@example.test");
   const out: string[] = [];
