@@ -41,6 +41,7 @@ type General = {
 
 export function GeneralSettings({ catalog }: { catalog: Catalog }) {
   const { t, language } = useAdminCopy();
+  const [previewLanguage, setPreviewLanguage] = useState(language);
   const s = catalog.settings;
   const form = useDraft<General>({
     displayTitle: s.displayTitle,
@@ -182,11 +183,36 @@ export function GeneralSettings({ catalog }: { catalog: Catalog }) {
             className="rounded-lg border bg-muted/30 px-4 py-3"
             aria-label={t("settingsPreview")}
           >
-            <small className="text-muted-foreground">
-              {t("settingsPreview")}
-            </small>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium">
+                {t("settingsPreview")}
+              </span>
+              <div className="flex gap-1" dir="ltr">
+                {(["en", "ar"] as const).map((lang) => (
+                  <Button
+                    type="button"
+                    key={lang}
+                    size="sm"
+                    aria-pressed={previewLanguage === lang}
+                    variant={previewLanguage === lang ? "default" : "outline"}
+                    onClick={() => setPreviewLanguage(lang)}
+                  >
+                    {lang === "en" ? "English" : "العربية"}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">
+              {language === "en"
+                ? "The English footer is shared across E20E apps. Saved changes appear on the next page load after the one-minute cache expires."
+                : "تستخدم تطبيقات E20E التذييل الإنجليزي المشترك. تظهر التعديلات بعد الحفظ عند إعادة تحميل الصفحة بعد انتهاء التخزين المؤقت لمدة دقيقة."}
+            </p>
             <FooterContent
-              text={pick(language, draft.footerText, draft.footerTextEn)}
+              text={
+                previewLanguage === "en"
+                  ? draft.footerTextEn
+                  : pick("ar", draft.footerText, draft.footerTextEn)
+              }
               links={draft.footerLinks.flatMap((link) =>
                 readFooterLinks([link]),
               )}

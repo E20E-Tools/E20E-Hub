@@ -3172,6 +3172,7 @@ footer.site-footer {
   margin: 0;
   text-wrap: balance;
 }
+.site-footer-bottom p:first-child { font-weight: 700; }
 .site-footer-bottom p + p {
   margin-top: 4px;
   font-size: 0.875rem;
@@ -3182,7 +3183,7 @@ footer.site-footer {
   width: 1em;
   height: 1em;
   margin-inline: 0.24em;
-  color: var(--ma-green, var(--primary));
+  color: #16a56a;
   fill: currentColor;
 }
 .site-footer-bottom a {
