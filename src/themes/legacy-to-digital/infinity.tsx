@@ -12,7 +12,7 @@ export function InfinityHub({ title }: { title: string }) {
       viewBox="0 0 300 154"
       role="img"
       aria-label={title}
-      dir="ltr"
+      direction="ltr"
     >
       <defs>
         <linearGradient id="infinity-metal" x2="1" y2=".3">

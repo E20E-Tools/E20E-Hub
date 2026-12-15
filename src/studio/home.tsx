@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CatalogWorkbench } from "./catalog-workbench";
+import { EnterpriseLab } from "./enterprise-lab";
 import { BoardFrame } from "./board-frame";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
@@ -73,6 +74,7 @@ export function StudioHome() {
       </a>
       <BoardFrame settings={s} products={products} />
       <CatalogWorkbench products={products} />
+      <EnterpriseLab products={products} />
     </main>
   );
 }
