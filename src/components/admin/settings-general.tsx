@@ -204,8 +204,8 @@ export function GeneralSettings({ catalog }: { catalog: Catalog }) {
             </div>
             <p className="mb-3 text-xs text-muted-foreground">
               {language === "en"
-                ? "The English footer is shared across E20E apps. Saved changes appear on the next page load after the one-minute cache expires."
-                : "تستخدم تطبيقات E20E التذييل الإنجليزي المشترك. تظهر التعديلات بعد الحفظ عند إعادة تحميل الصفحة بعد انتهاء التخزين المؤقت لمدة دقيقة."}
+                ? "These settings update the footer on this portal. Each application uses its own local credits."
+                : "تُحدّث هذه الإعدادات تذييل البوابة فقط. لكل تطبيق تذييل محلي مستقل."}
             </p>
             <FooterContent
               text={
