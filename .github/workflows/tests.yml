@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   impact:
-    uses: E20E-Tools/fleet-ci/.github/workflows/change-impact.yml@9fef91df95a00a5c0ffdcd8c5882a066f87bc9a0
+    uses: E20E-Tools/fleet-ci/.github/workflows/change-impact.yml@0091a500a349120e51497b48a10c1b675da3b9de
 
   test:
     needs: impact
