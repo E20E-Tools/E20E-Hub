@@ -28,7 +28,7 @@ concurrency:
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@4efa22c5cdbcd83eab51c68c105f4e8eda474b4b
+    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@1f6b302d169d5470c8af7875e2089b8e53f528d9
     with:
       mode: ${{ inputs.mode || 'quick' }}
       sonar: true
