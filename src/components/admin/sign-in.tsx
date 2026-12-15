@@ -1,3 +1,4 @@
+import { WelcomeScene } from "@/components/FilmStage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
@@ -7,7 +8,6 @@ import {
   Info,
   Languages,
   Loader2,
-  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,12 +39,7 @@ function Frame({
             )}
             <bdi>{siteTitle}</bdi>
           </div>
-          <div className="ea-auth-schematic" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <ShieldCheck strokeWidth={1.4} />
-          </div>
+          <WelcomeScene ar={language === "ar"} />
           <div className="ea-auth-name">{t("adminWorkspace")}</div>
         </aside>
         <section className="ea-auth-form">

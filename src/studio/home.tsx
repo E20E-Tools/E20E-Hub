@@ -1,3 +1,4 @@
+import { FamilyFilms, WatchFilm } from "@/components/FilmStage";
 import { useEffect } from "react";
 import { CatalogWorkbench } from "./catalog-workbench";
 import { BoardFrame } from "./board-frame";
@@ -88,15 +89,17 @@ export function StudioHome() {
   return (
     <main className="s-home home-page">
       <h1 className="sr-only">{s.displayTitle || "E20E Tools"}</h1>
-      <div className="s-section flex items-center justify-center py-3">
+      <div className="s-section flex flex-wrap items-center justify-center gap-3 py-3">
         <Button asChild>
           <a href="#catalog">
             {ar ? "استعرض الأدوات المتاحة" : "Browse available tools"}
             <ArrowDown aria-hidden="true" />
           </a>
         </Button>
+        <WatchFilm name="E20E.Tools" ar={ar} />
       </div>
       <BoardFrame settings={s} products={products} />
+      <FamilyFilms ar={ar} />
       <CatalogWorkbench products={products} />
       <section className="s-service-band">
         <div className="s-section">

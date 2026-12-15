@@ -1,0 +1,41 @@
+WEBVTT
+
+1
+00:00:00.196 --> 00:00:02.916
+What breaks if we replace
+this application?
+
+2
+00:00:03.321 --> 00:00:07.861
+I’m Nouri, the enterprise architecture
+platform behind E20E.Tools.
+
+3
+00:00:07.861 --> 00:00:10.568
+I map business capabilities
+to applications,
+
+4
+00:00:10.568 --> 00:00:12.917
+data and the technologies
+they depend on.
+
+5
+00:00:13.696 --> 00:00:17.827
+Follow one invoice. Billing
+has moved to the new system,
+
+6
+00:00:17.827 --> 00:00:21.859
+but Finance still relies on the
+old one to update the ledger.
+
+7
+00:00:23.198 --> 00:00:25.989
+Compare today’s architecture
+with your target.
+
+8
+00:00:25.989 --> 00:00:29.611
+That missing connection becomes
+the first step on your roadmap.
