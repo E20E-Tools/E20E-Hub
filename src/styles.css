@@ -1855,6 +1855,9 @@ html[data-design-theme="transformation-board"] .tb-readout {
 .assistant-chat[data-open="true"] .archy-dock {
   display: none;
 }
+body:has(.assistant-chat[data-open="true"]) > .ef-launch {
+  visibility: hidden;
+}
 .archy-dock {
   position: relative;
   display: flex;
