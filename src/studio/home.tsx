@@ -1,11 +1,9 @@
-import { FamilyFilms, WatchFilm } from "@/components/FilmStage";
 import { useEffect } from "react";
 import { CatalogWorkbench } from "./catalog-workbench";
 import { BoardFrame } from "./board-frame";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowDown, ArrowUpRight, Boxes, Compass, Map } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowUpRight, Boxes, Compass, Map } from "lucide-react";
 
 import { useLanguage } from "@/lib/language";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
@@ -89,17 +87,10 @@ export function StudioHome() {
   return (
     <main className="s-home home-page">
       <h1 className="sr-only">{s.displayTitle || "E20E Tools"}</h1>
-      <div className="s-section flex flex-wrap items-center justify-center gap-3 py-3">
-        <Button asChild>
-          <a href="#catalog">
-            {ar ? "استعرض الأدوات المتاحة" : "Browse available tools"}
-            <ArrowDown aria-hidden="true" />
-          </a>
-        </Button>
-        <WatchFilm name="E20E.Tools" ar={ar} />
-      </div>
+      <a className="skip-link" href="#catalog">
+        {ar ? "استعرض الأدوات المتاحة" : "Browse available tools"}
+      </a>
       <BoardFrame settings={s} products={products} />
-      <FamilyFilms ar={ar} />
       <CatalogWorkbench products={products} />
       <section className="s-service-band">
         <div className="s-section">

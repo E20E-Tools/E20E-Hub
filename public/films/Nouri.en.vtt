@@ -1,41 +1,88 @@
 WEBVTT
 
 1
-00:00:00.196 --> 00:00:02.916
-What breaks if we replace
-this application?
+00:00:00.322 --> 00:00:02.763
+I’m Nouri, the enterprise
+architecture platform at
 
 2
-00:00:03.321 --> 00:00:07.861
-I’m Nouri, the enterprise architecture
-platform behind E20E.Tools.
+00:00:02.763 --> 00:00:07.546
+the heart of E20E.Tools. I
+map your entire organization,
 
 3
-00:00:07.861 --> 00:00:10.568
-I map business capabilities
-to applications,
+00:00:07.546 --> 00:00:09.915
+from strategy to the
+code that delivers it.
 
 4
-00:00:10.568 --> 00:00:12.917
-data and the technologies
-they depend on.
+00:00:10.357 --> 00:00:13.391
+Suppose your strategy
+calls for faster payments.
 
 5
-00:00:13.696 --> 00:00:17.827
-Follow one invoice. Billing
-has moved to the new system,
+00:00:13.391 --> 00:00:16.773
+Which business capability
+needs to change? Billing.
 
 6
-00:00:17.827 --> 00:00:21.859
-but Finance still relies on the
-old one to update the ledger.
+00:00:16.773 --> 00:00:19.911
+Finance needs every invoice
+in the ledger by midnight.
 
 7
-00:00:23.198 --> 00:00:25.989
-Compare today’s architecture
-with your target.
+00:00:20.323 --> 00:00:23.846
+I trace that requirement to
+a modernization initiative,
 
 8
-00:00:25.989 --> 00:00:29.611
-That missing connection becomes
-the first step on your roadmap.
+00:00:23.846 --> 00:00:27.431
+then to the project replacing
+your billing application.
+
+9
+00:00:27.431 --> 00:00:29.909
+You can see who owns each decision.
+
+10
+00:00:30.322 --> 00:00:33.978
+Open the application.
+Explore its components.
+
+11
+00:00:33.978 --> 00:00:36.712
+Follow the invoice through
+the code that posts it,
+
+12
+00:00:36.712 --> 00:00:39.915
+right down to the table
+in your finance database.
+
+13
+00:00:40.388 --> 00:00:43.887
+Here’s the surprise. The
+new app creates invoices,
+
+14
+00:00:43.887 --> 00:00:47.115
+but the old system still
+sends them to the ledger.
+
+15
+00:00:47.115 --> 00:00:49.703
+Switch it off, and that transfer stops.
+
+16
+00:00:50.367 --> 00:00:52.633
+Zoom out. See every dependency,
+
+17
+00:00:52.633 --> 00:00:55.619
+who’s affected and which
+goals are at risk.
+
+18
+00:00:55.619 --> 00:00:59.611
+I help you design the future
+architecture and plan the transition.

@@ -1,3 +1,4 @@
+import { WatchFilm } from "@/components/FilmStage";
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -154,6 +155,7 @@ export function StudioHeader() {
           ))}
         </nav>
         <div className="nx-actions s-actions">
+          <WatchFilm name="E20E.Tools" ar={ar} iconOnly />
           {showSearch && (
             <SiteSearch
               pages={entries.filter(

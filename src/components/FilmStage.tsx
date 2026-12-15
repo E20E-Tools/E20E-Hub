@@ -7,9 +7,9 @@ import "./film-stage.css";
 
 const character = "Archi";
 
-type WatchProps = { name?: string; ar?: boolean; poster?: boolean };
+type WatchProps = { iconOnly?: boolean; name?: string; ar?: boolean; poster?: boolean };
 
-export function WatchFilm({ name = character, ar = false, poster = false }: WatchProps) {
+export function WatchFilm({ iconOnly = false, name = character, ar = false, poster = false }: WatchProps) {
  const modal = useRef<HTMLDialogElement>(null);
  const [open, setOpen] = useState(false);
  const [failed, setFailed] = useState(false);
@@ -24,11 +24,11 @@ export function WatchFilm({ name = character, ar = false, poster = false }: Watc
  }, [open]);
 
  return <>
-  <button type="button" dir={ar?"rtl":"ltr"} aria-haspopup="dialog" className={poster ? "ea-film-thumb" : "ea-watch"} onClick={()=>{setFailed(false);setOpen(true)}}>
+  <button type="button" dir={ar?"rtl":"ltr"} aria-haspopup="dialog" aria-label={iconOnly ? play + title : undefined} title={iconOnly ? play + title : undefined} className={iconOnly ? "ea-film-icon" : poster ? "ea-film-thumb" : "ea-watch"} onClick={()=>{setFailed(false);setOpen(true)}}>
     {poster && <img src={base+".jpg"} width={320} height={180} alt="" loading="lazy" />}
     <span className="ea-play" aria-hidden="true" />
-    <span>{!poster && play}<bdi>{title}</bdi></span>
-    <time dir="ltr">{family ? "03:00" : "00:30"}</time>
+    {!iconOnly && <><span>{!poster && play}<bdi>{title}</bdi></span>
+    <time dir="ltr">{family ? "03:52" : name === "Nouri" ? "01:00" : "00:30"}</time></>}
   </button>
   {open && <dialog ref={modal} className="ea-cinema" aria-label={title} dir={ar?"rtl":"ltr"}
     onClose={()=>setOpen(false)} onClick={e=>{if(e.target === e.currentTarget)modal.current?.close()}}>
@@ -69,22 +69,4 @@ export function WelcomeScene({ compact = false, ar = false }: { compact?: boolea
   <button type="button" className="ea-pause" onClick={()=>setPaused(!paused)}
     aria-label={ar?(paused?"تشغيل الحركة":"إيقاف الحركة"):(paused?"Resume animation":"Pause animation")}>{paused?"▶":"Ⅱ"}</button>
  </div>
-}
-
-
-export function FamilyFilms({ ar }: { ar: boolean }) {
- return <section dir={ar?"rtl":"ltr"} className="ea-reel s-section" id="family-films" aria-labelledby="ea-reel-heading">
- <div className="ea-feature">
-  <WatchFilm poster ar={ar} name="E20E.Tools" />
-  <div>
-   <h2 id="ea-reel-heading">{ar?"هل نوقف نظام الفوترة؟":"Can we switch off the old billing system?"}</h2>
-   <p>{ar?"مرّ تسعون يومًا دون تسجيل دخول. تتبّع مع نوري فاتورة واحدة واكتشف ما يحدث عند منتصف الليل.":"No one has signed in for 90 days. Follow one invoice with Nouri and see what still happens at midnight."}</p>
-   <WatchFilm ar={ar} name="E20E.Tools" />
-  </div>
- </div>
- <h3>{ar?"تعرّف على كل شخصية في ٣٠ ثانية":"Meet the team in 30 seconds each"}</h3>
- <div className="ea-grid">
- {["Nouri","Mimari","Marsadi","Marji","Mizani","Mulhimi","Manhaji","Archi"].map(name=><WatchFilm ar={ar} name={name} poster key={name} />)}
- </div>
- </section>
 }
