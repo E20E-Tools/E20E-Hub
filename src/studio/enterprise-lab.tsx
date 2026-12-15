@@ -174,6 +174,13 @@ export function EnterpriseLab({ products }: { products: Product[] }) {
         <ChevronDown aria-hidden />
       </summary>
       <div className="lab-body">
+        <a className="lab-deep" href="/lab">
+          <strong>{t("الدراسة المتقدمة", "Advanced study")} ↗</strong>
+          {t(
+            "قارن السيناريوهات واستورد محفظتك من Excel وحلّل المخاطر.",
+            "Compare scenarios, import your portfolio and assess risks.",
+          )}
+        </a>
         <div className="lab-row">
           <label>
             {t("السيناريو", "Scenario")}{" "}

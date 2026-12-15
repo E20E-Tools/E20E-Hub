@@ -23,6 +23,7 @@ import { Route as CoursesRouteImport } from './routes/courses'
 import { Route as DesignLabRouteImport } from './routes/design-lab'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as EnterpriseServicesRouteImport } from './routes/enterprise-services'
+import { Route as LabRouteImport } from './routes/lab'
 import { Route as MyRequestsRouteImport } from './routes/my-requests'
 import { Route as MyToolsRouteImport } from './routes/my-tools'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
@@ -116,6 +117,11 @@ const DiscoverRoute = DiscoverRouteImport.update({
 const EnterpriseServicesRoute = EnterpriseServicesRouteImport.update({
   id: '/enterprise-services',
   path: '/enterprise-services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyRequestsRoute = MyRequestsRouteImport.update({
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/design-lab': typeof DesignLabRoute
   '/discover': typeof DiscoverRoute
   '/enterprise-services': typeof EnterpriseServicesRoute
+  '/lab': typeof LabRoute
   '/my-requests': typeof MyRequestsRoute
   '/my-tools': typeof MyToolsRoute
   '/newsletter': typeof NewsletterRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/design-lab': typeof DesignLabRoute
   '/discover': typeof DiscoverRoute
   '/enterprise-services': typeof EnterpriseServicesRoute
+  '/lab': typeof LabRoute
   '/my-requests': typeof MyRequestsRoute
   '/my-tools': typeof MyToolsRoute
   '/newsletter': typeof NewsletterRoute
@@ -339,6 +347,7 @@ export interface FileRoutesById {
   '/design-lab': typeof DesignLabRoute
   '/discover': typeof DiscoverRoute
   '/enterprise-services': typeof EnterpriseServicesRoute
+  '/lab': typeof LabRoute
   '/my-requests': typeof MyRequestsRoute
   '/my-tools': typeof MyToolsRoute
   '/newsletter': typeof NewsletterRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/design-lab'
     | '/discover'
     | '/enterprise-services'
+    | '/lab'
     | '/my-requests'
     | '/my-tools'
     | '/newsletter'
@@ -421,6 +431,7 @@ export interface FileRouteTypes {
     | '/design-lab'
     | '/discover'
     | '/enterprise-services'
+    | '/lab'
     | '/my-requests'
     | '/my-tools'
     | '/newsletter'
@@ -461,6 +472,7 @@ export interface FileRouteTypes {
     | '/design-lab'
     | '/discover'
     | '/enterprise-services'
+    | '/lab'
     | '/my-requests'
     | '/my-tools'
     | '/newsletter'
@@ -502,6 +514,7 @@ export interface RootRouteChildren {
   DesignLabRoute: typeof DesignLabRoute
   DiscoverRoute: typeof DiscoverRoute
   EnterpriseServicesRoute: typeof EnterpriseServicesRoute
+  LabRoute: typeof LabRoute
   MyRequestsRoute: typeof MyRequestsRoute
   MyToolsRoute: typeof MyToolsRoute
   NewsletterRoute: typeof NewsletterRoute
@@ -626,6 +639,13 @@ declare module '@tanstack/react-router' {
       path: '/enterprise-services'
       fullPath: '/enterprise-services'
       preLoaderRoute: typeof EnterpriseServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-requests': {
@@ -814,6 +834,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignLabRoute: DesignLabRoute,
   DiscoverRoute: DiscoverRoute,
   EnterpriseServicesRoute: EnterpriseServicesRoute,
+  LabRoute: LabRoute,
   MyRequestsRoute: MyRequestsRoute,
   MyToolsRoute: MyToolsRoute,
   NewsletterRoute: NewsletterRoute,

@@ -137,6 +137,20 @@
   background: #006452;
   color: white;
 }
+.ea-lab a.lab-deep {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: #e6f6ef;
+  padding: 12px 18px;
+  border-radius: 12px;
+  text-decoration: none;
+  margin-bottom: 16px;
+}
+.ea-lab .lab-deep strong {
+  text-decoration: underline;
+}
 .ea-lab .lab-print-name {
   display: none;
 }
@@ -221,6 +235,9 @@
   }
 }
 @media print {
+  .ea-lab a.lab-deep {
+    display: none;
+  }
   .ea-lab[open] .lab-own {
     display: none;
   }
@@ -304,16 +321,16 @@
   .ea-lab[open] .lab-body {
     padding: 0 3mm;
   }
-  .ea-lab[open] .lab-body > .lab-row:first-child {
+  .ea-lab[open] .lab-body > .lab-row:first-of-type {
     border-bottom: 1pt solid #9ebcb5;
     font-size: 12pt;
   }
-  .ea-lab[open] .lab-body > .lab-row:first-child::after {
+  .ea-lab[open] .lab-body > .lab-row:first-of-type::after {
     content: "Simulation report";
     color: #006452;
     font-weight: 700;
   }
-  .ea-lab[open][dir="rtl"] .lab-body > .lab-row:first-child::after {
+  .ea-lab[open][dir="rtl"] .lab-body > .lab-row:first-of-type::after {
     content: "تقرير المحاكاة";
   }
   .ea-lab[open] select {
