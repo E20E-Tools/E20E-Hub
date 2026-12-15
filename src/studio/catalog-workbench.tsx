@@ -46,7 +46,7 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
     >
       <CompareTray />
       {products.length ? (
-        <div className="nx-card-grid" data-layout={design}>
+        <div className="nx-card-grid" dir="ltr" data-layout={design}>
           {products.map((product) => {
             const story = storyFor(product.id);
             const url = "/product/" + encodeURIComponent(product.id);
@@ -61,6 +61,7 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
             return (
               <article
                 className="nx-product-card"
+                dir={ar ? "rtl" : "ltr"}
                 key={product.id}
                 id={"catalog-" + product.id}
                 aria-labelledby={"catalog-name-" + product.id}

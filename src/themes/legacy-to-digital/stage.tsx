@@ -1,3 +1,4 @@
+import { InfinityHub, infinityLink } from "./infinity";
 import { ProductScene } from "./mimari-scene";
 import { storyFor } from "./family-stories";
 import { featureEnabled } from "@/lib/site-features";
@@ -17,6 +18,7 @@ import {
   Boxes,
   ChartNoAxesCombined,
   CircuitBoard,
+  Clock3,
   Layers3,
   Lightbulb,
   Network,
@@ -35,7 +37,7 @@ import {
 } from "../product-inspector";
 import {
   cubicPath,
-  hubLink,
+
   hubU,
   l2dLayout,
   LEGACY_DESKTOP_FILES,
@@ -213,8 +215,8 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
   const vertical = mobile;
   const list = products.slice(0, 12);
   const items = useMemo(
-    () => l2dLayout(list.length, vertical),
-    [list.length, vertical],
+    () => l2dLayout(list.length, vertical).map(it => rtl && !vertical ? { ...it, u: 1 - it.u } : it),
+    [list.length, vertical, rtl],
   );
   const inspector = useProductInspector();
   const product = individual ? list[0] : undefined;
@@ -246,18 +248,15 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
     return () => ro.disconnect();
   }, []);
 
-  // Measured hub box so digital links end exactly on its border (offsetWidth ignores the centring transform).
-  const hubRef = useRef<HTMLElement>(null);
-  const [hubSize, setHubSize] = useState({ w: 200, h: 140 });
-  useEffect(() => {
-    const el = hubRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() =>
-      setHubSize({ w: el.offsetWidth, h: el.offsetHeight }),
-    );
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [story]);
+  const [active, setActive] = useState<string | null>(null);
+  const [cardHeight, setCardHeight] = useState(120);
+  useLayoutEffect(() => {
+    const card = root.current?.querySelector<HTMLElement>(".ld-module");
+    if (!card) return;
+    const observer = new ResizeObserver(() => setCardHeight(card.offsetHeight));
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [story, list.length]);
 
   // Auto-demo once per session.
   useEffect(() => {
@@ -341,6 +340,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
   const toXY = (u: number, c: number): Pt =>
     vertical ? [c * W, u * H] : [(rtl ? 1 - u : u) * W, c * H];
   const hub = toXY(hubU(vertical), 0.5);
+  const hubWidth = vertical ? Math.min(W * .57, H * .45, 246) : Math.min(W * .285, H * .49, 360);
   const busPos = vertical ? W / 2 : H * 0.5;
 
   const cables = items.map((it, i) => {
@@ -351,17 +351,10 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
     const y = vertical ? y0 : y0 + (y0 < busPos ? edge : -edge);
     const xs = vertical ? x0Edge(x, busPos, edge) : x;
     const span = vertical ? W : H;
-    let straight: Pt[];
     let messy: Pt[];
-    const hubBox = {
-      x: hub[0],
-      y: hub[1],
-      halfW: hubSize.w / 2,
-      halfH: hubSize.h / 2,
-    };
+    const straight = infinityLink([x, y0 + Math.sign(hub[1]-y0) * cardHeight/2], hub, hubWidth, vertical);
     if (vertical) {
       const bx = busPos;
-      straight = hubLink([x, y0], hubBox, true);
       messy = [
         [xs, y],
         [xs + r[0]! * span * 0.6, y + r[1]! * 140],
@@ -370,7 +363,6 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
       ];
     } else {
       const by = busPos;
-      straight = hubLink([x, y0], hubBox, false);
       messy = [
         [x, y],
         [x + r[0]! * 260, y + r[1]! * span * 0.5],
@@ -465,6 +457,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
       data-story={story?.name}
       className="ld-stage"
       data-vertical={vertical ? "" : undefined}
+      data-still={!motion.running || !!openProduct || undefined}
       data-static={motion.animate ? undefined : ""}
     >
       {story && product ? (
@@ -775,62 +768,18 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
         <p className="ld-world-label ld-world-digital" dir={dir}>
           {t("ldDigital")}
         </p>
-        <svg className="ld-bus" width={W} height={H} aria-hidden="true">
-          <defs>
-            <linearGradient
-              id="ld-bus-grad"
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              y1="0"
-              x2={vertical ? 0 : W}
-              y2={vertical ? H : 0}
-            >
-              <stop offset="0" stopColor="var(--ld-etched)" />
-              <stop offset="0.5" stopColor="var(--ld-trace)" />
-              <stop offset="1" stopColor="var(--ld-etched)" />
-            </linearGradient>
-            <linearGradient id="ld-grad" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="var(--ld-etched)" />
-              <stop offset="1" stopColor="var(--ld-trace)" />
-            </linearGradient>
-          </defs>
-          {vertical ? (
-            <path
-              d={`M${busPos} ${H * 0.08}V${H * 0.97}`}
-              className="ld-bus-line"
-            />
-          ) : (
-            <path
-              d={`M${W * 0.03} ${busPos}H${W * 0.97}`}
-              className="ld-bus-line"
-            />
-          )}
-          {vertical ? (
-            <path
-              d={`M${busPos} ${H * 0.08}V${H * 0.97}`}
-              className="ld-packets"
-            />
-          ) : (
-            <path
-              d={`M${W * 0.03} ${busPos}H${W * 0.97}`}
-              className="ld-packets"
-              style={rtl ? { animationDirection: "reverse" } : undefined}
-            />
-          )}
-        </svg>
-        <svg className="ld-cables" width={W} height={H} aria-hidden="true">
-          {cables.map((c, i) => (
-            <g key={i} style={{ opacity: c.m }}>
-              <path d={c.d} className="ld-cable-track" />
-              <path d={c.d} className="ld-cable-new" />
-              <circle
-                cx={c.end[0]}
-                cy={c.end[1]}
-                r={4}
-                className="ld-cable-port"
-              />
+        <svg className="ld-cables infinity-paths" width={W} height={H} aria-hidden="true">
+          {cables.map((c, i) => {
+            const item = list[i]!;
+            const selected = active === item.id;
+            return <g key={item.id} data-link={item.id} data-highlight={selected || undefined}
+              style={{opacity: c.m * (active && !selected ? .22 : 1), color: item.comingSoon ? "#f4ce79" : "#64f2cf"}}>
+              <path d={c.d} strokeWidth="8" opacity=".08"/>
+              <path d={c.d} strokeWidth={selected ? 2.8 : 1.6} opacity=".77" />
+              <path d={c.d} className="infinity-pulse" pathLength="100" strokeWidth="3" strokeDasharray="6 94" style={{animationDelay: -i*.59+"s"}}/>
+              <circle cx={c.end[0]} cy={c.end[1]} r={4} fill="#073c32" strokeWidth="2"/>
             </g>
-          ))}
+          })}
         </svg>
         <svg
           className="ld-decor ld-db"
@@ -899,6 +848,10 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
               key={product.id}
               type="button"
               className="ld-item ld-module"
+              onPointerEnter={() => setActive(product.id)}
+              onPointerLeave={() => setActive(null)}
+              onFocus={() => setActive(product.id)}
+              onBlur={() => setActive(null)}
               data-robot={robot?.name}
               data-soon={product.comingSoon ? "" : undefined}
               data-port={port}
@@ -935,7 +888,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
                   <span className="ld-robot-copy">
                     <img className="ld-name" alt={robot.name} src={`/family/${robot.name}.svg`} />
                     <small>{specialty}</small>
-                    <span className="ld-module-status">{status}</span>
+                    <span className="ld-module-status">{product.comingSoon && <Clock3 size={12} aria-hidden="true"/>}{status}</span>
                   </span>
                 </>
               ) : (
@@ -958,15 +911,12 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
       </div>
 
       <header
-        ref={hubRef}
-        className="ld-hub"
+        className="ld-hub infinity-hub"
         dir={dir}
-        style={pos(hubU(vertical), 0.5)}
+        style={{...pos(hubU(vertical), 0.5),width:hubWidth}}
         data-legacy={morphAt(hubU(vertical), h) < 0.5 || undefined}
       >
-        <div className="ld-hub-face">
-          <h1><img className="ld-company" src="/family/Company.svg" alt={settings.displayTitle || "E20E.Tools"} /></h1>
-        </div>
+        <InfinityHub title={settings.displayTitle || "E20E.Tools"} />
       </header>
       </>}
 

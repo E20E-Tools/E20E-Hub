@@ -1,0 +1,78 @@
+.ld-stage .infinity-hub.ld-hub {
+  height: auto;
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.ld-stage .infinity-art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px #2ae3ce40);
+  transition: filter 0.45s;
+}
+.ld-stage .infinity-hub[data-legacy] .infinity-art {
+  filter: sepia(0.93) saturate(0.7) drop-shadow(0 2px 4px #251e1377);
+}
+.infinity-paths g {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: opacity 0.23s;
+}
+.infinity-paths g[data-highlight] {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.infinity-pulse {
+  animation: family-flow 3.75s ease-in-out infinite;
+  stroke: #fffde5;
+}
+.infinity-paths [data-highlight] .infinity-pulse {
+  animation-duration: 1.65s;
+}
+.infinity-light {
+  animation: family-flow 7s linear infinite reverse;
+}
+@keyframes family-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+.ld-stage:is([data-static], [data-still])
+  :is(.infinity-light, .infinity-pulse) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .infinity-light,
+  .infinity-pulse {
+    animation: none;
+  }
+}
+.ld-digital .ld-module[data-robot][data-soon] .ld-module-status {
+  justify-self: start;
+  width: fit-content;
+  padding: 2px 8px;
+  background: #ffedbc;
+  color: #694209;
+  border: 1px solid #ebc264;
+  border-radius: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ld-digital .ld-module[data-soon] .ld-module-status::before {
+  display: none;
+}
+@media (max-width: 920px) {
+  .ld-digital .ld-module[data-robot][data-soon] .ld-module-status {
+    padding: 2px 4px;
+    gap: 2px;
+    font-size: 10px;
+  }
+}

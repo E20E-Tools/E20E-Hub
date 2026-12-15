@@ -16,6 +16,22 @@ import { archyTour } from "@/lib/archy-tour";
 // Read the home route through its id so this module never imports the route file (which imports it).
 const Route = getRouteApi("/");
 
+// Physical reading order of the family board, independent of availability.
+const familyOrder = [
+  "platform",
+  "archone",
+  "radar",
+  "landscape",
+  "innovation",
+  "itfm",
+  "itari",
+  "manhaji",
+];
+function familyRank(id: string) {
+  const rank = familyOrder.indexOf(id);
+  return rank < 0 ? familyOrder.length : rank;
+}
+
 export function StudioHome() {
   const { data } = useSuspenseQuery(catalogQueryOptions);
   const { language } = useLanguage();
@@ -23,7 +39,7 @@ export function StudioHome() {
   const s = localizedSettings(data.settings, language);
   const products = data.products
     .map((p) => localizedProduct(p, language))
-    .sort((a, b) => Number(a.comingSoon) - Number(b.comingSoon));
+    .sort((a, b) => familyRank(a.id) - familyRank(b.id));
   const { q = "", cat = "all", archyTour: forced } = Route.useSearch();
   const navigate = Route.useNavigate();
 

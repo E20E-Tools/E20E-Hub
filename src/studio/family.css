@@ -1,3 +1,58 @@
+/* Keep the light on the supplied artwork, including the compact mobile mark. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .nx-brand picture.nx-brand-mark {
+    --mark-mask: url("../assets/brand/Archy-on-dark.svg");
+    --mark-center: 17%;
+    position: relative;
+    isolation: isolate;
+  }
+  @media (max-width: 399px) {
+    :root:not([data-motion="off"]) .nx-brand picture.nx-brand-mark {
+      --mark-mask: url("../assets/brand/Archy-icon.svg");
+      --mark-center: 50%;
+    }
+  }
+  .nx-brand picture.nx-brand-mark::before,
+  .nx-brand picture.nx-brand-mark::after {
+    position: absolute;
+    pointer-events: none;
+  }
+  :root:not([data-motion="off"]) .nx-brand picture.nx-brand-mark::before {
+    content: "";
+    z-index: -1;
+    left: var(--mark-center);
+    top: 50%;
+    translate: -50% -50%;
+    width: 46%;
+    min-width: 68px;
+    aspect-ratio: 1.35;
+    background: radial-gradient(ellipse, #13f6bc88, #13f6bc30 42%, transparent 71%);
+    animation: brand-aura 6s ease-in-out infinite;
+  }
+  @supports (mask-image: linear-gradient(white, transparent)) {
+    :root:not([data-motion="off"]) .nx-brand picture.nx-brand-mark::after {
+      content: "";
+      inset: 0;
+      mask: var(--mark-mask) center / contain no-repeat;
+      background: linear-gradient(112deg, transparent 41%, #ffd67499 47%,
+        #fffde8 50%, #ffdb8480 53%, transparent 59%) 100% 50% / 280% 100% no-repeat;
+      animation: brand-sheen 6s ease-in-out infinite;
+    }
+  }
+  .nx-brand:is(:hover, :focus-visible) picture.nx-brand-mark img {
+    filter: drop-shadow(0 0 5px #62e6c772);
+  }
+}
+@keyframes brand-aura {
+  0%, 100% { opacity: .32; }
+  14% { opacity: .96; }
+  55% { opacity: .45; }
+}
+@keyframes brand-sheen {
+  0% { background-position: 100% 50%; }
+  38%, 100% { background-position: 0% 50%; }
+}
+
 /* The split, handle and hit track are owned by LegacyDigitalStage. */
 :root:has(.s-home, .family-experience) {
   --ma-ink: #092f2b;
@@ -149,16 +204,6 @@ body:has(.ea-cinema[open]) {
     radial-gradient(ellipse at 50% 48%, #0c5a50, transparent 62%),
     linear-gradient(130deg, #062f2e, #064137 62%, #062d29);
 }
-.s-home .ld-digital .ld-bus-line {
-  stroke: #76e5c595;
-  stroke-width: 2;
-}
-.s-home .ld-digital .ld-cable-track {
-  stroke-width: 1.7;
-}
-.s-home .ld-digital .ld-cable-port {
-  fill: #85efc5;
-}
 .s-home .ld-digital .ld-module[data-robot] {
   background: linear-gradient(
     119deg,
@@ -236,13 +281,6 @@ body:has(.ea-cinema[open]) {
 }
 .s-home .ld-digital .ld-module[data-robot] .ld-name {
   height: clamp(28px, 3.1cqw, 55px);
-}
-.s-home .ld-stage .ld-hub {
-  background: linear-gradient(120deg, #90f6da, #eaba69, #50caba);
-  box-shadow: 0 0 34px #71e2c126;
-}
-.s-home .ld-stage .ld-hub .ld-hub-face {
-  background: #052f2c;
 }
 .s-home .ld-digital .ld-decor {
   display: none;
@@ -699,8 +737,16 @@ body:has(.ld-card, .assistant-chat [role="dialog"], .ea-cinema[open])
     font-size: 11px;
   }
   .s-home .ld-stage[data-vertical] .ld-readout {
-    left: 6px;
-    bottom: 8px;
+    left: 8px;
+    bottom: 6px;
+    line-height: 1.1;
+    padding: 5px 10px;
+    grid-template-columns: auto auto;
+    max-inline-size: none;
+    gap: 2px 8px;
+  }
+  .s-home .ld-stage[data-vertical] .ld-readout b {
+    font-size: 14px;
   }
 }
 

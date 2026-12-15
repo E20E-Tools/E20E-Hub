@@ -122,6 +122,14 @@ const products = Object.entries(familyStories).map(([id, story]) => ({
 it("renders all seven connected products immediately without individual stories", () => {
   const { container } = render(<Stage {...props} products={products} />);
   expect(container.querySelectorAll(".ld-module[data-robot]")).toHaveLength(7);
+  expect(container.querySelector(".infinity-art")).not.toBeNull();
+  expect(container.querySelectorAll("[data-link]")).toHaveLength(7);
+  expect(container.querySelectorAll("[data-soon] .ld-module-status svg")).toHaveLength(3);
+  const first = container.querySelector(".ld-module")!;
+  fireEvent.pointerEnter(first);
+  expect(container.querySelectorAll("[data-highlight]")).toHaveLength(1);
+  fireEvent.pointerLeave(first);
+  expect(container.querySelector("[data-highlight]")).toBeNull();
   expect(container.querySelectorAll(".ld-file")).toHaveLength(7);
   expect(
     container.querySelectorAll(".ld-portrait ea-companion img[width='492']"),
