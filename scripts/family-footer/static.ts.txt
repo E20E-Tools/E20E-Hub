@@ -1,0 +1,25 @@
+const host = document.querySelector(".e20e-credits");
+if (!host) return;
+function render(lines: Lines) {
+  const container = document.querySelector<HTMLElement>(".e20e-credits");
+  if (!container) return;
+  container.hidden = !lines.length;
+  container.replaceChildren(...lines.map(line => {
+    const p = document.createElement("p");
+    for (const part of line) {
+      if (!part.url) p.append(part.text);
+      else {
+        const link = document.createElement("a");
+        link.href = part.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = part.text;
+        p.append(link);
+      }
+    }
+    return p;
+  }));
+}
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 5000);
+readFooter(controller.signal).then(render).catch(() => {}).finally(() => clearTimeout(timer));

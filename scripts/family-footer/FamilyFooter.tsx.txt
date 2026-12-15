@@ -1,0 +1,74 @@
+"use client";
+import { useEffect, useState } from "react";
+import "./e20e-credits.css";
+
+type Part = { text: string; url?: string };
+type Lines = Part[][];
+
+const fallback: Lines = [
+  [{ text: "Build with 💚 By " }, { text: "TAQNIA.ME", url: "https://taqnia.me/" },
+   { text: " & " }, { text: "DT.Guide", url: "https://dt.guide/" }],
+  [{ text: "Free for everyone under the " },
+   { text: "MIT", url: "https://opensource.org/license/mit" }, { text: " License." }],
+];
+
+function readLines(data: unknown): Lines {
+  if (!data || typeof data !== "object" || !("lines" in data) || !Array.isArray(data.lines)) return fallback;
+  let remaining = 200;
+  const lines: Lines = [];
+  if (data.lines.length > 100) return fallback;
+  for (const row of data.lines) {
+    if (!Array.isArray(row) || !row.length) return fallback;
+    const parts: Part[] = [];
+    for (const part of row) {
+      if (!part || typeof part.text !== "string" || !part.text.length) return fallback;
+      remaining -= part.text.length;
+      if (remaining < 0) return fallback;
+      const text = part.text.replace(/♥\uFE0F?/g, "💚");
+      if (part.url !== undefined) {
+        if (typeof part.url !== "string" || part.url.length > 500 || !/^https:\/\//i.test(part.url)) return fallback;
+        let href: URL;
+        try { href = new URL(part.url); } catch { return fallback; }
+        if (href.protocol !== "https:" || href.username || href.password) return fallback;
+        parts.push({ text, url: href.href });
+      } else {
+        parts.push({ text });
+      }
+    }
+    lines.push(parts);
+  }
+  return lines;
+}
+
+async function readFooter(signal: AbortSignal): Promise<Lines> {
+  const response = await fetch("/e20e-credits.json", {
+    signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+  });
+  if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return fallback;
+  return readLines(await response.json());
+}
+
+
+export function FamilyFooter({ className = "" }: { className?: string }) {
+  const [lines, setLines] = useState<Lines>(fallback);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    void readFooter(controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setLines(items); })
+      .catch(() => { /* Keep the local credits when offline. */ })
+      .finally(() => clearTimeout(timer));
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, []);
+
+  if (!lines.length) return null;
+  return (
+    <footer dir="ltr" lang="en" className={"e20e-credits " + className}>
+      {lines.map((line, i) => (
+        <p key={i}>{line.map((part, j) => part.url ? (
+          <a key={j} href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>
+        ) : part.text)}</p>
+      ))}
+    </footer>
+  );
+}

@@ -270,6 +270,12 @@ export function mapProduct(
   };
 }
 
+// Upgrade only the original English seed. Keep custom copy and intentional blanks.
+export function englishFooter(value: string): string {
+  const legacy = "Built with ♥ by TAQNIA.ME & DT.Guide\nFree for everyone under the MIT License.";
+  return value === legacy ? defaultSettings.footerTextEn : value;
+}
+
 export function mapSettings(
   row: SettingsRow | null,
   resolvedLogo = "",
@@ -297,7 +303,7 @@ export function mapSettings(
     footerTextEn:
       row.footer_text == null && row.footer_text_en == null
         ? defaultSettings.footerTextEn
-        : text(row.footer_text_en),
+        : englishFooter(text(row.footer_text_en)),
     tagline: row.tagline == null ? defaultSettings.tagline : text(row.tagline),
     taglineEn: text(row.tagline_en),
     navStyle: text(row.nav_style) || defaultSettings.navStyle,

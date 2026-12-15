@@ -37,3 +37,8 @@ it("distinguishes a hidden footer from an unavailable configuration", async () =
   result.mockResolvedValueOnce({ error: new Error("offline") });
   expect((await get()).status).toBe(503);
 });
+it("upgrades only the old seed without replacing custom copy", async () => {
+  const { englishFooter } = await import("@/lib/catalog");
+  expect(englishFooter("Built with ♥ by TAQNIA.ME & DT.Guide\nFree for everyone under the MIT License.")).toMatch(/^Build with ♥ By /);
+  expect(englishFooter("Built with ♥ by our team")).toBe("Built with ♥ by our team");
+});

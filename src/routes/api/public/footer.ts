@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { publishableClient } from "@/lib/catalog.functions";
 import { readFooterLinks, linkedFooterParts } from "@/lib/footer-links";
-import { defaultSettings } from "@/lib/catalog";
+import { defaultSettings, englishFooter } from "@/lib/catalog";
 
 // Only public copy and the links actually used in the English footer leave the portal.
 export const Route = createFileRoute("/api/public/footer")({
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/footer")({
             .eq("id", true)
             .maybeSingle();
           if (error) throw error;
-          const text = data?.footer_text_en ?? defaultSettings.footerTextEn;
+          const text = englishFooter(data?.footer_text_en ?? defaultSettings.footerTextEn);
           const links = readFooterLinks(data?.footer_links ?? defaultSettings.footerLinks);
           const lines = text.split(/\r?\n/).filter(line => line.trim()).map(line => linkedFooterParts(line, links));
           return Response.json({ lines }, { headers });
