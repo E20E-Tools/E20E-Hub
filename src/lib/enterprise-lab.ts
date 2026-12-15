@@ -22,6 +22,18 @@ export const scenarios = [
   },
 ] as const;
 
+export function readAmount(raw: string, count = false) {
+  const value = raw
+    .trim()
+    .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 15))
+    .replace(/٬/g, ",")
+    .replace(/٫/g, ".");
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value)) return null;
+  const n = Number(value.replace(/,/g, ""));
+  if (count) return !value.includes(".") && n >= 1 && n <= 999999999 ? n : null;
+  return n < 1e13 ? n : null;
+}
+
 export function outlook(
   apps: number,
   cost: number,
@@ -29,12 +41,12 @@ export function outlook(
   percent: number,
 ) {
   const retired = Math.floor((apps * percent) / 100);
-  const annual = retired * cost;
+  const annual = Math.round(retired * cost * 100) / 100;
   return {
     retired,
     remaining: apps - retired,
     annual,
-    net: retired ? annual - migration : 0,
+    net: retired ? Math.round((annual - migration) * 100) / 100 : 0,
   };
 }
 

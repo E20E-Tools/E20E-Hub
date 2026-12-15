@@ -137,7 +137,77 @@
   background: #006452;
   color: white;
 }
+.ea-lab .lab-print-name {
+  display: none;
+}
+.ea-lab .lab-own-start {
+  margin-inline-start: auto;
+  background: #006452;
+  color: white;
+}
+.ea-lab .lab-own {
+  min-width: 0;
+  background: #f4faf7;
+  border: 1px solid #bddbd0;
+  border-radius: 16px;
+  margin: 18px 0;
+  padding: 0 20px 18px;
+}
+.lab-own legend {
+  font-weight: 750;
+  font-size: 1.1rem;
+  padding: 0 8px;
+}
+.lab-own p,
+.lab-own small {
+  color: #38605a;
+}
+.lab-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.ea-lab .lab-fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-content: stretch;
+  gap: 6px;
+  margin: 0;
+}
+.ea-lab .lab-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 8px 12px;
+  background: white;
+  color: #073d36;
+  font: inherit;
+  border: 1px solid #85afa3;
+  border-radius: 9px;
+}
+.ea-lab .lab-fields :is(input, select):focus-visible {
+  outline: 2px solid #006452;
+  outline-offset: 2px;
+}
+.ea-lab .lab-fields input[aria-invalid="true"] {
+  border-color: #ad3027;
+}
+.lab-fields small {
+  color: #92251b;
+}
+.lab-incomplete {
+  border-inline-start: 3px solid #cfa658;
+  padding-inline: 12px;
+}
+.ea-lab .lab-finance bdi {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 800px) {
+  .ea-lab .lab-own-start {
+    margin-inline-start: 0;
+  }
   .lab-grid,
   .ea-lab ol {
     grid-template-columns: 1fr;
@@ -151,6 +221,15 @@
   }
 }
 @media print {
+  .ea-lab[open] .lab-own {
+    display: none;
+  }
+  .ea-lab[open] .lab-print-name {
+    display: block;
+    font-weight: 750;
+    max-width: 45%;
+    overflow-wrap: anywhere;
+  }
   body:has(.ea-lab[open]) :is(header, footer, aside, button, iframe),
   body:has(.ea-lab[open]) *:has(> .ea-lab[open]) > :not(.ea-lab),
   body:has(.ea-lab[open])
