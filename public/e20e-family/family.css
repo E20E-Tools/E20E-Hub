@@ -150,3 +150,50 @@ body[data-family-workspace] .ef-panel { max-height: none; }
 .ef-panel,.ef-launch { --ef-action: var(--e20e-accent); }
 .e20e-credits { font-family: var(--e20e-body-font); }
 .e20e-credits > p:first-child { font-family: var(--e20e-title-font); }
+
+/* Shared design for application text, data entry, and print. */
+:root {
+  --e20e-table-line: color-mix(in srgb, currentColor 17%, transparent);
+  --e20e-table-tint: color-mix(in srgb, currentColor 5%, transparent);
+  --e20e-field-radius: 8px;
+}
+:where(main,[role="main"],.site-shell-main) :where(h1,h2,.report-title) {
+  font-family: var(--e20e-title-font);
+  text-wrap: balance;
+}
+:where(main,[role="main"],.site-shell-main) :where(table,[role="table"],form) {
+  font-family: var(--e20e-body-font);
+}
+:where(main,[role="main"],.site-shell-main) :where(table) :where(th) {
+  background-color: var(--e20e-table-tint);
+  border-block-end: 1px solid var(--e20e-table-line);
+  text-align: start;
+}
+:where(main,[role="main"],.site-shell-main) :where(table) :where(td) {
+  font-variant-numeric: tabular-nums;
+}
+:where(main,[role="main"],.site-shell-main) :where(form) :where(
+  input:not([type="checkbox"],[type="radio"],[type="hidden"],[type="range"],[type="color"]),select,textarea
+) { border-radius: var(--e20e-field-radius); }
+:where(main,[role="main"],.site-shell-main) :where(a,button,input,select,textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+:where(main,[role="main"],.site-shell-main) :where([aria-invalid="true"]) { outline-color: #b44830; }
+:root[data-e20e-density="compact"] :where(main,[role="main"],.site-shell-main) table :where(th,td) {
+  padding-block: 5px;
+}
+.ef-panel .ef-handoff { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 6px; }
+.ef-panel .ef-handoff .ef-out { margin-top: 0; }
+.ef-panel .ef-workflow { display: grid; gap: 6px; }
+@media print {
+  :where(main,[role="main"],.site-shell-main) :where(h1,h2,h3) { break-after: avoid; }
+  :where(main,[role="main"],.site-shell-main) :where(table) { border-collapse: collapse; }
+  :where(main,[role="main"],.site-shell-main) :where(thead) { display: table-header-group; }
+  :where(main,[role="main"],.site-shell-main) :where(tr) { break-inside: avoid; }
+  :where(main,[role="main"],.site-shell-main) :where(th,td) {
+    border-block-end: 1px solid #ccd9d5;
+    color: #193334;
+  }
+  :where(main,[role="main"],.site-shell-main) :where(th) { background: #edf4f0; }
+}
