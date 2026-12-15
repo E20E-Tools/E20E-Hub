@@ -5,7 +5,7 @@ mode=${1:?request or wait required}
 kind=${2:?image kind required}
 digest=${3:?image digest required}
 
-case "$GITHUB_REPOSITORY" in E20E-Tools/Radari|E20E-Tools/E20E-Hub) ;; *) exit 2 ;; esac
+case "$GITHUB_REPOSITORY" in E20E-Tools/Marsadi|E20E-Tools/E20E-Hub) ;; *) exit 2 ;; esac
 case "$kind" in app|operator|bundle) ;; *) exit 2 ;; esac
 [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ && "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
 suffix="$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT/$kind"
