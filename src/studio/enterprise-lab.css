@@ -182,4 +182,139 @@
   .ea-lab summary {
     padding: 6px;
   }
+  html:has(.ea-lab[open]),
+  body:has(.ea-lab[open]),
+  body *:has(.ea-lab[open]) {
+    background: white !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .ea-lab[open] {
+    print-color-adjust: exact;
+    overflow: visible;
+    border-radius: 0;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+  .ea-lab[open] * {
+    color: #173935 !important;
+  }
+  .ea-lab[open] summary {
+    background: #073d36 !important;
+    padding: 6mm;
+    border-bottom: 3pt solid #cfa658;
+    justify-content: space-between;
+  }
+  .ea-lab[open] summary span {
+    font-size: 0;
+    background: transparent !important;
+  }
+  .ea-lab[open] summary strong {
+    background: transparent !important;
+    font-size: 18pt;
+    color: white !important;
+  }
+  .ea-lab[open] summary::after {
+    content: "E20E.Tools";
+    direction: ltr;
+    font-size: 15pt;
+    font-weight: 800;
+    color: #8bf0d3;
+  }
+  .ea-lab[open] .lab-body {
+    padding: 0 3mm;
+  }
+  .ea-lab[open] .lab-body > .lab-row:first-child {
+    border-bottom: 1pt solid #9ebcb5;
+    font-size: 12pt;
+  }
+  .ea-lab[open] .lab-body > .lab-row:first-child::after {
+    content: "Simulation report";
+    color: #006452;
+    font-weight: 700;
+  }
+  .ea-lab[open][dir="rtl"] .lab-body > .lab-row:first-child::after {
+    content: "تقرير المحاكاة";
+  }
+  .ea-lab[open] select {
+    appearance: none;
+    padding: 0;
+    border: none;
+    text-align: end;
+    color: #006452 !important;
+    font-weight: 800;
+  }
+  .ea-lab[open] .lab-grid {
+    gap: 6mm;
+    margin: 5mm 0 7mm;
+  }
+  .ea-lab[open] h3 {
+    font-size: 14pt;
+    color: #006452 !important;
+    margin: 0 0 3mm;
+  }
+  .ea-lab[open] .lab-grid section:first-child p {
+    font-size: 0;
+  }
+  .ea-lab[open] .lab-grid section:first-child p::after {
+    content: "Each question carries equal weight in this estimate.";
+    font-size: 10pt;
+  }
+  .ea-lab[open][dir="rtl"] .lab-grid section:first-child p::after {
+    content: "لكل سؤال الوزن نفسه في حساب النتيجة التقديرية.";
+  }
+  .ea-lab[open] .lab-grid section:first-child label {
+    border-bottom: 1px solid #c1d8d0;
+    padding: 3mm 0;
+    margin: 0;
+    flex-wrap: nowrap;
+  }
+  .ea-lab[open] .lab-finance {
+    padding: 0 0 0 0;
+    border-radius: 0;
+  }
+  .ea-lab[open] .lab-finance .lab-row {
+    padding: 1mm 0;
+    gap: 2px;
+  }
+  .ea-lab[open] .lab-finance .lab-row:last-child {
+    background: #e3f6ef !important;
+    padding: 2mm;
+  }
+  .ea-lab[open] .lab-finance bdi {
+    background: transparent !important;
+  }
+  .ea-lab[open] ol {
+    display: block;
+    margin: 0 0 4mm;
+  }
+  .ea-lab[open] li {
+    display: grid;
+    grid-template-columns: 25mm 1fr;
+    gap: 4mm;
+    border-top: 1px solid #b6d4cc;
+    padding: 3mm 0;
+    break-inside: avoid;
+  }
+  .ea-lab[open] li b {
+    color: #006452 !important;
+  }
+  .ea-lab[open] .lab-body > .lab-links::before {
+    content: "Suggested tools";
+    font-weight: 750;
+  }
+  .ea-lab[open][dir="rtl"] .lab-body > .lab-links::before {
+    content: "الأدوات المقترحة";
+  }
+  .ea-lab[open] .lab-body > .lab-row:last-child {
+    border-top: 2pt solid #006452;
+    padding: 0;
+    font-size: 9pt;
+  }
+  .ea-lab[open] .lab-body > .lab-row:last-child::after {
+    content: "www.e20e.tools";
+    direction: ltr;
+    font-weight: 700;
+  }
 }
