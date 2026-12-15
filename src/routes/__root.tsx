@@ -234,9 +234,11 @@ function RootShell({ children }: { children: ReactNode }) {
         ) : null}
         <meta name={SITE_ORIGIN_META} content={siteOrigin()} />
         <HeadContent />
-      </head>
+        <meta name="e20e-application" content="0" /><link rel="stylesheet" href="/e20e-family/family.css" />
+    </head>
       <body>
         {children}
+        <script nonce={nonce} src="/e20e-family/family.js" defer />
         <Scripts />
       </body>
     </html>

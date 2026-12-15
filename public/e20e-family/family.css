@@ -1,0 +1,152 @@
+@font-face {
+  font-family: "E20E Quicksand"; src: url("./heading.woff") format("woff");
+  font-weight: 700; font-display: swap;
+}
+@font-face {
+  font-family: "E20E Plex"; src: url("./body.woff2") format("woff2");
+  font-weight: 400; font-display: swap;
+}
+:root {
+  --e20e-accent: #006650;
+  --e20e-radius: 12px;
+  --e20e-title-font: "E20E Quicksand", "E20E Plex", system-ui, sans-serif;
+  --e20e-body-font: "E20E Plex", system-ui, sans-serif;
+}
+html[data-e20e-density="compact"] { --ef-padding: 6px; }
+.ef-panel, .ef-launch {
+  --ef-bg: #ffffff;
+  --ef-fg: #0e3030;
+  --ef-muted: #475f60;
+  --ef-line: #cedbd7;
+  --ef-tint: #eef6f3;
+  --ef-action: #006650;
+  color-scheme: light;
+}
+:root[data-e20e-mode="dark"] :is(.ef-panel,.ef-launch),
+:root[data-e20e-mode="executive"] :is(.ef-panel,.ef-launch) {
+  --ef-bg: #11282d;
+  --ef-fg: #f1fcf8;
+  --ef-muted: #b6c9c5;
+  --ef-line: #466368;
+  --ef-tint: #1c373c;
+  --ef-action: #8ff0c9;
+  color-scheme: dark;
+}
+:root[data-e20e-mode="executive"] :is(.ef-panel,.ef-launch) {
+  --ef-bg: #0e2821;
+  --ef-line: #706748;
+  --ef-action: #ffdc8a;
+}
+:root[data-e20e-mode="contrast"] :is(.ef-panel,.ef-launch) {
+  --ef-bg: #000;
+  --ef-fg: #fff;
+  --ef-muted: #fff;
+  --ef-line: #fff;
+  --ef-tint: #121212;
+  --ef-action: #fcf37b;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-e20e-mode="system"] :is(.ef-panel,.ef-launch) {
+    --ef-bg: #11282d;
+    --ef-fg: #f1fcf8;
+    --ef-muted: #b6c9c5;
+    --ef-line: #466368;
+    --ef-tint: #1c373c;
+    --ef-action: #8ff0c9;
+    color-scheme: dark;
+  }
+}
+.ef-launch {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--ef-line);
+  border-radius: 999px;
+  background: var(--ef-bg);
+  color: var(--ef-action);
+  box-shadow: 0 4px 16px #0b222638;
+  font: 700 13px var(--e20e-title-font);
+  cursor: pointer;
+}
+.ef-launch .ef-icon { font: 700 24px/1 system-ui, sans-serif; }
+.ef-panel {
+  box-sizing: border-box;
+  width: min(94vw, 660px);
+  max-height: min(86dvh, 820px);
+  padding: 18px;
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ef-line);
+  border-radius: 20px;
+  background: var(--ef-bg);
+  color: var(--ef-fg);
+  box-shadow: 0 18px 65px #061e2642;
+  font: 400 15px/1.5 var(--e20e-body-font);
+  text-align: start;
+}
+.ef-panel::backdrop { background: #041c25a6; backdrop-filter: blur(4px); }
+.ef-panel *, .ef-launch * { box-sizing: border-box; }
+.ef-panel :is(h1,h2,p) { margin: 0; }
+.ef-panel h1 { font: 700 24px var(--e20e-title-font); color: var(--ef-action); }
+.ef-panel h2 { font-size: 18px; padding-bottom: 3px; }
+.ef-header,.ef-tabs,.ef-row,.ef-link,.ef-setting { display: flex; align-items: center; gap: 9px; }
+.ef-panel .ef-header { justify-content: space-between; margin-bottom: 14px; padding: 0; background: transparent; width: 100%; }
+.ef-panel .ef-tabs { flex-wrap: wrap; margin-bottom: 12px; width: auto; position: static; background: transparent; }
+.ef-panel :is(.ef-control,.ef-search) {
+  font: inherit;
+  color: var(--ef-fg);
+  background: var(--ef-bg);
+  border: 1px solid var(--ef-line);
+  border-radius: var(--e20e-radius);
+  padding: 7px 10px;
+  min-height: 40px;
+}
+.ef-panel button { cursor: pointer; }
+.ef-panel .ef-close { font-size: 23px; padding-block: 0; min-width: 40px; }
+.ef-panel [hidden] { display: none !important; }
+.ef-panel .ef-search { display: block; width: 100%; margin-bottom: 8px; }
+.ef-panel :is(.ef-link,.ef-out) { text-decoration: none; color: var(--ef-fg); }
+.ef-panel .ef-link { flex: 1; min-width: 0; padding: var(--ef-padding, 10px); border-radius: var(--e20e-radius); }
+.ef-panel .ef-link:hover,.ef-panel .ef-control:hover,
+.ef-panel [aria-current="true"],.ef-panel [aria-pressed="true"] { background: var(--ef-tint); color: var(--ef-action); }
+.ef-panel .ef-pin { font-size: 19px; min-width: 40px; }
+.ef-panel .ef-mark {
+  width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain;
+  padding: 3px; background: #f3f8f5; border-radius: 8px;
+}
+.ef-panel .ef-bani { display: grid; place-items: center; padding: 0; color: #e2f672; background: #10181a; font: 700 21px var(--e20e-title-font); }
+.ef-panel .ef-text { min-width: 0; display: grid; gap: 2px; }
+.ef-panel small,.ef-panel .ef-intro { color: var(--ef-muted); font-size: 13px; }
+.ef-panel .ef-out { display: inline-flex; align-items: center; margin-top: 12px; color: var(--ef-action); }
+.ef-panel .ef-setting { justify-content: space-between; padding-block: 8px; border-bottom: 1px solid var(--ef-line); }
+.ef-panel :is(.ef-intro,.ef-update,.ef-empty) { padding: 12px 0; }
+.ef-panel .ef-update + .ef-update { border-top: 1px solid var(--ef-line); }
+.ef-launch:focus-visible,.ef-panel :focus-visible { outline: 3px solid var(--ef-action); outline-offset: 2px; }
+html[data-e20e-motion="off"] :is(.brand-logo, .ld-name, [data-ea-mark], [data-brand-logo], .brand-logo-motion, .infinity-light, .infinity-pulse) {
+  animation: none !important;
+  transition: none !important;
+}
+@media print { .ef-launch,.ef-panel { display: none !important; } }
+body[data-family-workspace] { margin: 0; background: #ecf3ef; min-height: 100dvh; font-family: var(--e20e-body-font); }
+body[data-family-workspace] main { padding: 5vh 0; }
+body[data-family-workspace] .ef-panel { max-height: none; }
+
+:root:has(meta[name="e20e-application"][content="0"]) { --e20e-accent: #006650; }
+:root:has(meta[name="e20e-application"][content="1"]) { --e20e-accent: #006650; }
+:root:has(meta[name="e20e-application"][content="2"]) { --e20e-accent: #006a78; }
+:root:has(meta[name="e20e-application"][content="3"]) { --e20e-accent: #486822; }
+:root:has(meta[name="e20e-application"][content="4"]) { --e20e-accent: #006c71; }
+:root:has(meta[name="e20e-application"][content="5"]) { --e20e-accent: #865200; }
+:root:has(meta[name="e20e-application"][content="6"]) { --e20e-accent: #a83c16; }
+:root:has(meta[name="e20e-application"][content="7"]) { --e20e-accent: #414d9d; }
+:root:has(meta[name="e20e-application"][content="8"]) { --e20e-accent: #536310; }
+.ef-panel,.ef-launch { --ef-action: var(--e20e-accent); }
+.e20e-credits { font-family: var(--e20e-body-font); }
+.e20e-credits > p:first-child { font-family: var(--e20e-title-font); }
