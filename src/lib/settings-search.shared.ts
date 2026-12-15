@@ -29,7 +29,8 @@ export const SETTINGS_SEARCH_ENTRIES: {
     tab: "general",
     label: "footerText",
     control: "identity-footer-ar",
-    keywords: "footer تذييل",
+    keywords:
+      "footer links license MIT TAQNIA.ME DT.Guide تذييل روابط الترخيص رخصة",
   },
   {
     tab: "archy",

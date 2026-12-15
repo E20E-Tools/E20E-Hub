@@ -1,3 +1,5 @@
+import { ProductArt } from "./product-art";
+import { storyFor } from "@/themes/legacy-to-digital/family-stories";
 import { ArrowDownToLine, ArrowUpRight, Check, Clock3 } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import type { Product } from "@/lib/catalog";
@@ -46,6 +48,7 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
       {products.length ? (
         <div className="nx-card-grid" data-layout={design}>
           {products.map((product) => {
+            const story = storyFor(product.id);
             const url = "/product/" + encodeURIComponent(product.id);
             const fileLabel =
               dictionaries[ar ? "ar" : "en"].catalogWorkbenchDownloadBriefFor +
@@ -63,15 +66,25 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
                 aria-labelledby={"catalog-name-" + product.id}
               >
                 <div className="nx-card-visual">
-                  {image && (
-                    <img
-                      src={image}
-                      alt={product.imageAlt}
-                      width={1280}
-                      height={832}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                  {story ? (
+                    <a
+                      className="family-art-link"
+                      href={url}
+                      aria-label={(ar ? "استكشف " : "Explore ") + story.name}
+                    >
+                      <ProductArt story={story} />
+                    </a>
+                  ) : (
+                    image && (
+                      <img
+                        src={image}
+                        alt={product.imageAlt}
+                        width={1280}
+                        height={832}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )
                   )}
                   <span
                     className="nx-card-state"

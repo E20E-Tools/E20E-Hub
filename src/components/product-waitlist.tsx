@@ -52,7 +52,11 @@ export function ProductWaitlist({
   const at = launchInstantFor(product.id, product.publicationDate);
   const n = count.data?.count ?? 0;
   return (
-    <section className={`ea-waitlist ${className}`} aria-labelledby={`${id}-t`}>
+    <section
+      id="launch-notice"
+      className={`ea-waitlist ${className}`}
+      aria-labelledby={`${id}-t`}
+    >
       <div className="ea-waitlist-head">
         <h2 id={`${id}-t`}>
           <Bell size={18} aria-hidden="true" />

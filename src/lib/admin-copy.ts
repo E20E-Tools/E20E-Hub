@@ -1071,11 +1071,13 @@ const ar = {
   siteDescription: "الوصف",
   siteDescriptionHint: "وصف قصير للمنصة يظهر في الصفحة الرئيسية ونتائج البحث.",
   footerText: "نص التذييل",
-  footerLinks: "روابط أسماء المواقع في التذييل",
-  footerLinkName: "اسم الموقع",
+  footerLinks: "التذييل والروابط الخارجية",
+  footerLinkName: "النص المرتبط",
   footerLinkUrl: "رابط الموقع",
-  footerLinksHint: "اكتب الاسم كما يظهر في نص التذييل، ثم أضف رابط الموقع.",
-  footerTextHint: "استخدم ♥ لإظهار القلب.",
+  footerLinksHint:
+    "انسخ أي كلمة أو عبارة أو رمز مثل ♥ من التذييل، ثم أضف رابط HTTPS لفتحه في تبويب جديد.",
+  footerTextHint:
+    "اكتب كل سطر على حدة. استخدم ♥ لإظهار القلب، واترك الحقلين فارغين لإخفاء التذييل.",
   logo: "الشعار",
   logoHint:
     "PNG أو JPG أو WebP، حتى 4 ميجابايت. يُحذف الشعار القديم عند الحفظ.",
@@ -2746,12 +2748,13 @@ const en: Record<AdminCopyKey, string> = {
   siteDescriptionHint:
     "A short description shown on the homepage and in search results.",
   footerText: "Footer text",
-  footerLinks: "Footer site links",
-  footerLinkName: "Site name",
+  footerLinks: "Footer and external links",
+  footerLinkName: "Linked text",
   footerLinkUrl: "Site URL",
   footerLinksHint:
-    "Enter the name exactly as it appears in the footer text, then add its website URL.",
-  footerTextHint: "Use ♥ to show a heart.",
+    "Copy any word, phrase or symbol such as ♥ from the footer and add its HTTPS link. Links open in a new tab.",
+  footerTextHint:
+    "Press Enter for a new line. Use ♥ for the heart. Leave both fields blank to hide the footer.",
   logo: "Logo",
   logoHint:
     "PNG, JPG or WebP, up to 4 MB. The old logo is deleted when you save.",

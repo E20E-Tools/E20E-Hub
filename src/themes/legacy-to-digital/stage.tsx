@@ -1,3 +1,6 @@
+import { ProductScene } from "./mimari-scene";
+import { storyFor } from "./family-stories";
+import { featureEnabled } from "@/lib/site-features";
 import { Companion } from "@/components/Companion";
 import {
   useEffect,
@@ -201,7 +204,7 @@ function CardBody({ product }: { product: Product }) {
   );
 }
 
-export default function LegacyDigitalStage({ products, settings }: StageProps) {
+export default function LegacyDigitalStage({ products, settings, individual = false }: StageProps & { individual?: boolean }) {
   const { t, dir } = useLanguage();
   const rtl = dir === "rtl";
   const root = useRef<HTMLDivElement>(null);
@@ -214,6 +217,9 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
     [list.length, vertical],
   );
   const inspector = useProductInspector();
+  const product = individual ? list[0] : undefined;
+  const story = product && storyFor(product.id);
+  const demoKey = story ? DEMO_KEY + "-" + story.name : DEMO_KEY;
   const [size, setSize] = useState({ w: 1200, h: 760 });
   const [p, setP] = useState(REST);
   const [out, setOut] = useState(0);
@@ -251,13 +257,13 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
     );
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [story]);
 
   // Auto-demo once per session.
   useEffect(() => {
     let seen = false;
     try {
-      seen = window.sessionStorage.getItem(DEMO_KEY) === "1";
+      seen = window.sessionStorage.getItem(demoKey) === "1";
     } catch {
       /* storage blocked */
     }
@@ -265,7 +271,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
     // Mark the demo as seen only once it has played, so a remount mid-demo replays it.
     const markSeen = () => {
       try {
-        window.sessionStorage.setItem(DEMO_KEY, "1");
+        window.sessionStorage.setItem(demoKey, "1");
       } catch {
         /* storage blocked */
       }
@@ -289,11 +295,11 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
     return () => {
       if (demo.current) cancelAnimationFrame(demo.current);
     };
-  }, [motion.animate]);
+  }, [motion.animate, demoKey]);
   const stopDemo = () => {
     if (demo.current) {
       try {
-        window.sessionStorage.setItem(DEMO_KEY, "1");
+        window.sessionStorage.setItem(demoKey, "1");
       } catch {
         /* storage blocked */
       }
@@ -456,10 +462,21 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
   return (
     <div
       ref={root}
+      data-story={story?.name}
       className="ld-stage"
       data-vertical={vertical ? "" : undefined}
       data-static={motion.animate ? undefined : ""}
     >
+      {story && product ? (
+        <ProductScene story={story} product={product}
+          clipLegacy={clipLegacy}
+          clipDigital={clipDigital}
+          position={h}
+          vertical={vertical}
+          running={motion.running && !openProduct}
+          assistant={featureEnabled(settings.featureFlags, "assistant")}
+        />
+      ) : <>
       {/* Legacy world */}
       <div
         className="ld-layer ld-legacy"
@@ -891,6 +908,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
                 {
                   ...pos(it.u, it.c),
                   "--m": m,
+                  "--portrait-color": storyFor(product.id)?.color,
                   "--ld-module-column": `${84 / Math.ceil(list.length / 2)}cqw`,
                 } as CSSProperties
               }
@@ -909,9 +927,11 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
             >
               {robot ? (
                 <>
-                  <Companion character={robot.name} className="ld-robot-frame">
-                    <img className="ld-robot-art" src={`/family/${robot.name}.webp`} alt="" width={240} height={276} draggable={false} />
-                  </Companion>
+                  <span className="ld-portrait" aria-hidden="true">
+                    <Companion character={robot.name} className="ld-robot-frame" paused={!motion.running || m === 0 || !!openProduct}>
+                      <img className="ld-robot-art" src={`/family/${robot.name}.webp`} alt="" width={492} height={570} draggable={false} />
+                    </Companion>
+                  </span>
                   <span className="ld-robot-copy">
                     <img className="ld-name" alt={robot.name} src={`/family/${robot.name}.svg`} />
                     <small>{specialty}</small>
@@ -948,6 +968,7 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
           <h1><img className="ld-company" src="/family/Company.svg" alt={settings.displayTitle || "E20E.Tools"} /></h1>
         </div>
       </header>
+      </>}
 
       <div
         className="ld-handle"

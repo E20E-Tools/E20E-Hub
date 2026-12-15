@@ -28,6 +28,7 @@ import {
   type Language,
 } from "@/lib/language";
 import { savedLanguage } from "@/lib/language-cookie.functions";
+import { SiteFooter } from "@/components/site-footer";
 import { StudioHeader } from "@/studio/shell";
 import studioCss from "@/studio/studio.css?url";
 import { VisitTracker } from "@/components/visit-tracker";
@@ -280,6 +281,7 @@ function RootComponent() {
           <div className="site-content flex flex-1 flex-col">
             <Outlet />
           </div>
+          {!onAdmin && <SiteFooter />}
         </div>
         <Toaster />
         <VisitTracker />

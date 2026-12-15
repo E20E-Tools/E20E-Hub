@@ -89,10 +89,12 @@ export const defaultSettings: SiteSettings = {
   displayTitle: "E20E Tools.",
   arabicTitle: "",
   description: "Built by EA, for EA - All EA Tools In  1 Place",
-  footerText: "Built with ♥ by TAQNIA.ME & DT.Guide",
+  footerText:
+    "Build with ♥ By TAQNIA.ME & DT.Guide\nالتطبيق متاح للجميع مجانًا بموجب رخصة MIT.",
   footerLinks: [
     { name: "TAQNIA.ME", url: "https://taqnia.me/" },
     { name: "DT.Guide", url: "https://dt.guide/" },
+    { name: "MIT", url: "https://opensource.org/license/mit" },
   ],
   logoUrl: "",
   logoPath: "",
@@ -111,7 +113,8 @@ export const defaultSettings: SiteSettings = {
     platform: "Integrated Platforms",
   },
   displayTitleEn: "",
-  footerTextEn: "",
+  footerTextEn:
+    "Build with ♥ By TAQNIA.ME & DT.Guide\nFree for everyone under the MIT License.",
   tagline: "EA Tools built by EA, for EA",
   taglineEn: "",
   navStyle: "glass",
@@ -126,7 +129,7 @@ export const defaultSettings: SiteSettings = {
   mobileNavStyle: "sheet",
   featureFlags: defaultFeatureFlags,
   contactInfo: normalizeContactInfo({}),
-  designTheme: defaultDesignTheme,
+  designTheme: { ...defaultDesignTheme, theme: "legacy-to-digital" },
   themeCustomizations: {},
   themeAssetUrls: {},
   terms: { ar: "", en: "", updatedAt: "" },
@@ -278,8 +281,10 @@ export function mapSettings(
     navigationItems: readNavigation(row.navigation_items),
     arabicTitle: row.arabic_title || defaultSettings.arabicTitle,
     description: row.description || defaultSettings.description,
-    footerText: row.footer_text || defaultSettings.footerText,
-    footerLinks: readFooterLinks(row.footer_links),
+    footerText: row.footer_text ?? defaultSettings.footerText,
+    footerLinks: readFooterLinks(
+      row.footer_links ?? defaultSettings.footerLinks,
+    ),
     logoUrl: resolvedLogo || row.logo_url || "",
     logoPath: row.logo_url || "",
     headingFont: row.heading_font || defaultSettings.headingFont,
@@ -289,7 +294,10 @@ export function mapSettings(
     descriptionEn: text(row.description_en) || defaultSettings.descriptionEn,
     categoriesEn: stringMap(row.categories_en, defaultSettings.categoriesEn),
     displayTitleEn: text(row.display_title_en),
-    footerTextEn: text(row.footer_text_en),
+    footerTextEn:
+      row.footer_text == null && row.footer_text_en == null
+        ? defaultSettings.footerTextEn
+        : text(row.footer_text_en),
     tagline: row.tagline == null ? defaultSettings.tagline : text(row.tagline),
     taglineEn: text(row.tagline_en),
     navStyle: text(row.nav_style) || defaultSettings.navStyle,
@@ -310,7 +318,9 @@ export function mapSettings(
         : "sheet",
     featureFlags: normalizeFeatureFlags(row.feature_flags),
     contactInfo: normalizeContactInfo(row.contact_info),
-    designTheme: normalizeDesignTheme(row.design_theme),
+    designTheme: normalizeDesignTheme(
+      row.design_theme ?? defaultSettings.designTheme,
+    ),
     themeCustomizations: normalizeThemeCustomizations(row.theme_customizations),
     themeAssetUrls,
     terms: normalizeTerms(row.terms_content),

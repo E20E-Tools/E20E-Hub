@@ -1050,10 +1050,6 @@ footer {
   color: var(--muted-foreground);
   padding: 0 6px;
 }
-.library-footer-heart {
-  color: var(--destructive);
-  fill: currentColor;
-}
 
 /* Per-product motion layered on each card image */
 .product-motion {
@@ -3156,65 +3152,65 @@ button:focus-visible,
 /* ===== Header (mobile sheet extras) ===== */
 
 /* ===== Footer ===== */
-.site-footer {
-  margin-top: 40px;
-  border-top: 1px solid var(--library-rule);
-  background: color-mix(in oklab, var(--library-surface) 60%, transparent);
-}
-.site-footer-inner {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 32px 36px 20px;
-  display: grid;
-  gap: 24px;
-}
-.site-footer-bottom {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--library-rule);
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-.site-footer-bottom p {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-.site-footer-bottom p span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-@media (max-width: 720px) {
-  .site-footer-inner {
-    padding: 24px 16px 16px;
-  }
-  .site-footer-bottom {
-    justify-content: center;
-    text-align: center;
-  }
-}
-@media print {
-  .site-footer {
-    display: none !important;
-  }
-}
-
-/* The new site footer opts out of the legacy generic footer rule. */
 footer.site-footer {
   display: block;
   max-width: none;
   margin: auto 0 0;
-  padding: 0;
-  gap: 0;
-  font-size: 13px;
+  padding: 24px clamp(16px, 6vw, 96px) max(26px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ea-line, var(--library-rule));
+  color: var(--ea-muted, var(--muted-foreground));
+  background: var(--ea-paper, var(--library-surface));
+}
+.site-footer-bottom {
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-family: var(--ma-font, var(--font-sans));
+  font-size: 0.95rem;
+  line-height: 1.75;
+}
+.site-footer-bottom p {
+  margin: 0;
+  text-wrap: balance;
+}
+.site-footer-bottom p + p {
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+.site-footer-bottom .footer-heart {
+  display: inline-block;
+  vertical-align: -0.12em;
+  width: 1em;
+  height: 1em;
+  margin-inline: 0.24em;
+  color: var(--ma-green, var(--primary));
+  fill: currentColor;
+}
+.site-footer-bottom a {
+  color: var(--ma-green, var(--primary));
+  font-weight: 600;
+  text-underline-offset: 0.22em;
+}
+.site-footer-bottom a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+/* Reserve room for fixed preview controls and for Archi on narrow screens. */
+:where(body:has(.theme-preview-bar)) footer.site-footer {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+@media (max-width: 720px) {
+  :where(body:has(#assistant-launcher)) footer.site-footer {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 540px) {
+  :where(body:has(#assistant-launcher)) footer.site-footer {
+    padding-bottom: calc(158px + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  footer.site-footer {
+    display: none;
+  }
 }
 /* Desktop: the animated network fills the hero's second column. */
 

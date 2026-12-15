@@ -201,7 +201,7 @@ export function AssistantChat() {
   const previousOpen = useRef(false);
   useEffect(() => {
     if (previousOpen.current && !open)
-      document.getElementById("assistant-launcher")?.focus();
+      (document.querySelector<HTMLElement>("#mimari-assistant[data-inline]:not([inert])") ?? document.getElementById("assistant-launcher"))?.focus({ preventScroll: true });
     previousOpen.current = open;
   }, [open]);
 
@@ -877,7 +877,7 @@ export function AssistantChat() {
             >
               <div className="ea-chat-welcome">
                 <h2>
-                  {language === "ar" ? "تحدث مع Archy" : "Chat with Archy"}
+                  {language === "ar" ? "تحدّث مع أرشي" : "Chat with Archi"}
                 </h2>
                 <p>
                   {language === "ar"

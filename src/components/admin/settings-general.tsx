@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveGeneralSettings } from "@/lib/admin.functions";
 import type { Catalog } from "@/lib/catalog";
-import { footerLinksSchema, type FooterLink } from "@/lib/footer-links";
+import { FooterContent } from "@/components/site-footer";
+import { pick } from "@/lib/language-core";
+import {
+  footerLinksSchema,
+  readFooterLinks,
+  type FooterLink,
+} from "@/lib/footer-links";
 import { useImageUpload } from "./media";
 import {
   BilingualField,
@@ -157,8 +163,14 @@ export function GeneralSettings({ catalog }: { catalog: Catalog }) {
             error={errors.description}
             onChange={(v) => set({ description: v.ar, descriptionEn: v.en })}
           />
+        </div>
+      </Card>
+      <Card title={t("footerLinks")}>
+        <div className="mb-4 grid gap-4">
           <BilingualField
             idPrefix="identity-footer"
+            multiline
+            rows={3}
             label={t("footerText")}
             hint={t("footerTextHint")}
             ar={draft.footerText}
@@ -166,9 +178,21 @@ export function GeneralSettings({ catalog }: { catalog: Catalog }) {
             maxLength={200}
             onChange={(v) => set({ footerText: v.ar, footerTextEn: v.en })}
           />
+          <aside
+            className="rounded-lg border bg-muted/30 px-4 py-3"
+            aria-label={t("settingsPreview")}
+          >
+            <small className="text-muted-foreground">
+              {t("settingsPreview")}
+            </small>
+            <FooterContent
+              text={pick(language, draft.footerText, draft.footerTextEn)}
+              links={draft.footerLinks.flatMap((link) =>
+                readFooterLinks([link]),
+              )}
+            />
+          </aside>
         </div>
-      </Card>
-      <Card title={t("footerLinks")}>
         <p className="mb-4 text-sm text-muted-foreground">
           {t("footerLinksHint")}
         </p>

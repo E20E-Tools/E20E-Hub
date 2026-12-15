@@ -33,7 +33,23 @@ export function ThemePreview({ saved }: { saved: DesignThemeId }) {
   useFontStylesheet(preview && !onAdmin ? themeFontsHref(preview) : "");
 
   useEffect(() => {
-    const stored = readStored();
+    // Expire the old board preview on direct visits after the family redesign.
+    const previous = readStored();
+    const stored =
+      previous === "transformation-board" &&
+      saved === "legacy-to-digital" &&
+      pathname === "/" &&
+      !new URLSearchParams(window.location.search).has("preview-theme")
+        ? null
+        : previous;
+    if (previous && !stored) {
+      try {
+        window.sessionStorage.removeItem(PREVIEW_STORAGE_KEY);
+      } catch {
+        /* storage blocked */
+      }
+      document.documentElement.dataset["designTheme"] = saved;
+    }
     const id = resolvePreviewTheme(window.location.search, stored);
     if (id && id !== stored) {
       try {
@@ -43,7 +59,7 @@ export function ThemePreview({ saved }: { saved: DesignThemeId }) {
       }
     }
     setPreview(id);
-  }, [searchStr]);
+  }, [searchStr, saved, pathname]);
 
   useEffect(() => {
     if (!preview) return;

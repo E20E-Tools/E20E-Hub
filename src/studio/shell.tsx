@@ -1,4 +1,5 @@
 import { WatchFilm } from "@/components/FilmStage";
+import "./family.css";
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";

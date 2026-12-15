@@ -1,3 +1,5 @@
+import { storyFor } from "@/themes/legacy-to-digital/family-stories";
+import { ProductExperience } from "@/components/product-layouts/product-experience";
 import { useState, type ReactNode } from "react";
 import { FeatureOnly } from "@/components/feature-gate";
 import { Link } from "@tanstack/react-router";
@@ -166,7 +168,11 @@ function Others({
               <img
                 loading="lazy"
                 alt=""
-                src={image(o)}
+                src={
+                  storyFor(o.id)
+                    ? "/family/" + storyFor(o.id)?.name + ".webp"
+                    : image(o)
+                }
                 width={90}
                 height={58}
               />
@@ -347,34 +353,45 @@ export function MissionLayout({
         </span>
       </nav>
 
-      <header className="plm-hero">
-        <div className="plm-hero-copy">
-          <div className="plm-badges">
-            <span
-              className="plm-status"
-              data-soon={product.comingSoon ? "" : undefined}
-            >
-              <i aria-hidden="true" />
-              <StatusText product={product} />
-            </span>
-            <span>{product.label}</span>
-            {practice && (
-              <span dir="ltr">{practice.source.split("·")[0]?.trim()}</span>
-            )}
+      {storyFor(product.id) ? (
+        <ProductExperience product={product}>
+          <PrimaryCta product={product} className="plm-cta" />
+          <ProductToolsActions product={product} compact />
+        </ProductExperience>
+      ) : (
+        <header className="plm-hero">
+          <div className="plm-hero-copy">
+            <div className="plm-badges">
+              <span
+                className="plm-status"
+                data-soon={product.comingSoon ? "" : undefined}
+              >
+                <i aria-hidden="true" />
+                <StatusText product={product} />
+              </span>
+              <span>{product.label}</span>
+              {practice && (
+                <span dir="ltr">{practice.source.split("·")[0]?.trim()}</span>
+              )}
+            </div>
+            <h1 dir="ltr">{product.name}</h1>
+            <p>{product.overview || product.description}</p>
+            <div className="plm-actions">
+              <PrimaryCta product={product} className="plm-cta" />
+              <ProductToolsActions product={product} compact />
+            </div>
+            <ProductTestimonial
+              product={product}
+              ar={ar}
+              className="plm-test"
+            />
           </div>
-          <h1 dir="ltr">{product.name}</h1>
-          <p>{product.overview || product.description}</p>
-          <div className="plm-actions">
-            <PrimaryCta product={product} className="plm-cta" />
-            <ProductToolsActions product={product} compact />
+          <div className="plm-visual" aria-hidden="true">
+            <i className="plm-sweep" />
+            <img src={image(product)} alt="" width={640} height={416} />
           </div>
-          <ProductTestimonial product={product} ar={ar} className="plm-test" />
-        </div>
-        <div className="plm-visual" aria-hidden="true">
-          <i className="plm-sweep" />
-          <img src={image(product)} alt="" width={640} height={416} />
-        </div>
-      </header>
+        </header>
+      )}
       <ProductWaitlist product={product} ar={ar} className="plm-waitlist" />
 
       {kpis.length > 0 && (
@@ -594,6 +611,7 @@ export function SpecLayout({
         </div>
         <p className="pls-lead">{product.overview || product.description}</p>
       </header>
+      <ProductExperience product={product} compact />
       <ProductWaitlist product={product} ar={ar} className="pls-waitlist" />
       <dl className="pls-specs">
         {specs.map((s) => (
@@ -838,6 +856,7 @@ export function JourneyLayout({
               </div>
             )}
           </div>
+          <ProductExperience product={product} compact />
           <ProductWaitlist product={product} ar={ar} className="plj-waitlist" />
           <div
             className="plj-steps"
