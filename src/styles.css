@@ -3974,3 +3974,5 @@ input[type="checkbox"] {
     border-radius: 1rem 1rem .25rem 1rem;
   }
 }
+
+#assistant-launcher.archy-character { --archy-launcher-size: clamp(86px,9vw,134px); }

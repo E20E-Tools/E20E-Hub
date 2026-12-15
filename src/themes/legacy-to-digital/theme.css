@@ -1298,3 +1298,17 @@
 .ld-stage[data-vertical] .ld-world-digital{display:none}
 .ld-stage[data-vertical] .ld-name{height:27px}
 .ld-robot-frame .ld-robot-art{max-height:100%}
+
+ea-companion.ld-robot-frame { width: 100%; filter: drop-shadow(0 4px 3px #10292524); }
+.ld-studio {
+  background: radial-gradient(ellipse 35% 5% at 50% 85%,#86b8aa55,transparent),linear-gradient(#ecf4f1,#fbfaf4);
+  border-radius: 14px;
+  text-align: center;
+  padding: 4px 0 10px;
+}
+.ld-model { height: clamp(188px,31dvh,314px); width: 100%; touch-action:pan-y; cursor:grab; }
+.ld-model:active {cursor:grabbing}
+.ld-model:focus-visible {outline:2px solid #007866;outline-offset:-3px}
+.ld-model img { width:100%;height:100%;object-fit:contain }
+.ld-studio small {color:#435c55;font-size:12px}
+.ld-model:not([live]) + small { display:none; }

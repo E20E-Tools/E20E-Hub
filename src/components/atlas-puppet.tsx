@@ -1,3 +1,4 @@
+import { Companion } from "./Companion";
 import { Apple, BookOpen, Smartphone, Dumbbell } from "lucide-react";
 import type { ArchyAnimation } from "@/lib/archy-mascot";
 
@@ -13,12 +14,9 @@ export function AtlasPuppet({ action }: { action: ArchyAnimation }) {
   const ObjectIcon = objects[action as keyof typeof objects];
   return (
     <span className="atlas-stage" aria-hidden="true">
-      <img
-        src="/family/Archi-motion.webp"
-        className="atlas-portrait"
-        alt=""
-        draggable={false}
-      />
+      <Companion className="atlas-portrait" pose={action}>
+        <img src="/family/Archi.webp" style={{width:"100%",height:"100%",objectFit:"contain"}} alt="" draggable={false} />
+      </Companion>
       {ObjectIcon && (
         <span className="atlas-object">
           <ObjectIcon />

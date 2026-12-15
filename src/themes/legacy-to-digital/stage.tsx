@@ -1,3 +1,4 @@
+import { Companion } from "@/components/Companion";
 import {
   useEffect,
   useLayoutEffect,
@@ -154,11 +155,18 @@ function FileIcon({ kind }: { kind: ReturnType<typeof legacyKind> }) {
 }
 
 function CardBody({ product }: { product: Product }) {
-  const { t } = useLanguage();
+  const { t, dir } = useLanguage();
+  const actor = robots[product.id];
+  const rotateLabel = dir === "rtl" ? "اسحب لتدوير المجسم أو استخدم السهمين" : "Drag to rotate or use the arrow keys";
   const facts = useInspectorFacts(product);
   return (
     <div className="ld-card-body">
-      <img src={product.image} alt={product.imageAlt} className="ld-card-img" />
+      {actor ? <div className="ld-studio">
+        <Companion className="ld-model" character={actor.name} rotateLabel={actor.name+" · "+rotateLabel}>
+          <img src={`/family/${actor.name}.webp`} alt="" draggable={false} />
+        </Companion>
+        <small>{rotateLabel}</small>
+      </div> : <img src={product.image} alt={product.imageAlt} className="ld-card-img" />}
       <strong className="ld-card-name" dir="ltr">
         {product.name}
       </strong>
@@ -901,10 +909,9 @@ export default function LegacyDigitalStage({ products, settings }: StageProps) {
             >
               {robot ? (
                 <>
-                  <picture className="ld-robot-frame">
-                    <source media="(prefers-reduced-motion: reduce)" srcSet={`/family/${robot.name}.webp`} />
-                    <img className="ld-robot-art" src={`/family/${robot.name}-motion.webp`} alt="" width={240} height={276} draggable={false} />
-                  </picture>
+                  <Companion character={robot.name} className="ld-robot-frame">
+                    <img className="ld-robot-art" src={`/family/${robot.name}.webp`} alt="" width={240} height={276} draggable={false} />
+                  </Companion>
                   <span className="ld-robot-copy">
                     <img className="ld-name" alt={robot.name} src={`/family/${robot.name}.svg`} />
                     <small>{specialty}</small>
