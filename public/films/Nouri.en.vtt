@@ -1,88 +1,113 @@
 WEBVTT
 
 1
-00:00:00.322 --> 00:00:02.763
+00:00:00.322 --> 00:00:02.764
 I’m Nouri, the enterprise
 architecture platform at
 
 2
-00:00:02.763 --> 00:00:07.546
+00:00:02.764 --> 00:00:07.546
 the heart of E20E.Tools. I
 map your entire organization,
 
 3
-00:00:07.546 --> 00:00:09.915
+00:00:07.546 --> 00:00:09.916
 from strategy to the
 code that delivers it.
 
 4
-00:00:10.357 --> 00:00:13.391
-Suppose your strategy
-calls for faster payments.
+00:00:10.532 --> 00:00:13.240
+Start with a strategic objective.
 
 5
-00:00:13.391 --> 00:00:16.773
-Which business capability
-needs to change? Billing.
+00:00:13.240 --> 00:00:16.330
+I show which business
+capabilities it depends on,
 
 6
-00:00:16.773 --> 00:00:19.911
-Finance needs every invoice
-in the ledger by midnight.
+00:00:16.330 --> 00:00:19.654
+who owns them, and where
+performance falls short.
 
 7
-00:00:20.323 --> 00:00:23.846
-I trace that requirement to
-a modernization initiative,
+00:00:20.428 --> 00:00:24.993
+Turn those gaps into business
+needs and clear requirements.
 
 8
-00:00:23.846 --> 00:00:27.431
-then to the project replacing
-your billing application.
+00:00:24.993 --> 00:00:27.728
+I connect each requirement
+to the initiatives
 
 9
-00:00:27.431 --> 00:00:29.909
-You can see who owns each decision.
+00:00:27.728 --> 00:00:29.720
+and projects that address it.
 
 10
-00:00:30.322 --> 00:00:33.978
-Open the application.
-Explore its components.
+00:00:30.376 --> 00:00:34.197
+Open a project to see which
+applications it changes.
 
 11
-00:00:33.978 --> 00:00:36.712
-Follow the invoice through
-the code that posts it,
+00:00:34.197 --> 00:00:37.644
+Explore their components,
+the services they provide,
 
 12
-00:00:36.712 --> 00:00:39.915
-right down to the table
-in your finance database.
+00:00:37.644 --> 00:00:39.816
+and the systems that depend on them.
 
 13
-00:00:40.388 --> 00:00:43.887
-Here’s the surprise. The
-new app creates invoices,
+00:00:40.411 --> 00:00:43.625
+Go deeper. Trace a service
+to its source code.
 
 14
-00:00:43.887 --> 00:00:47.115
-but the old system still
-sends them to the ledger.
+00:00:43.625 --> 00:00:46.005
+Follow the data it reads and writes,
 
 15
-00:00:47.115 --> 00:00:49.703
-Switch it off, and that transfer stops.
+00:00:46.005 --> 00:00:49.751
+down to individual tables
+and fields in each database.
 
 16
-00:00:50.367 --> 00:00:52.633
-Zoom out. See every dependency,
+00:00:50.327 --> 00:00:52.628
+Now trace that path in reverse.
 
 17
-00:00:52.633 --> 00:00:55.619
-who’s affected and which
-goals are at risk.
+00:00:52.628 --> 00:00:56.749
+Before changing a database field,
+see every affected application,
 
 18
-00:00:55.619 --> 00:00:59.611
-I help you design the future
-architecture and plan the transition.
+00:00:56.749 --> 00:00:59.910
+business process, team
+and strategic objective.
+
+19
+00:01:00.220 --> 00:01:02.258
+One change to an address field could
+
+20
+00:01:02.258 --> 00:01:04.874
+interrupt deliveries
+across three regions.
+
+21
+00:01:05.370 --> 00:01:07.910
+I help you design the
+future architecture,
+
+22
+00:01:07.910 --> 00:01:10.150
+compare it with what exists today,
+
+23
+00:01:10.150 --> 00:01:13.482
+and sequence the projects
+that close each gap.
+
+24
+00:01:13.482 --> 00:01:15.614
+Every change has a purpose.

@@ -28,7 +28,7 @@ export function WatchFilm({ iconOnly = false, name = character, ar = false, post
     {poster && <img src={base+".jpg"} width={320} height={180} alt="" loading="lazy" />}
     <span className="ea-play" aria-hidden="true" />
     {!iconOnly && <><span>{!poster && play}<bdi>{title}</bdi></span>
-    <time dir="ltr">{family ? "03:52" : name === "Nouri" ? "01:00" : "00:30"}</time></>}
+    <time dir="ltr">{family ? "02:43" : name === "Nouri" ? "01:16" : "00:30"}</time></>}
   </button>
   {open && <dialog ref={modal} className="ea-cinema" aria-label={title} dir={ar?"rtl":"ltr"}
     onClose={()=>setOpen(false)} onClick={e=>{if(e.target === e.currentTarget)modal.current?.close()}}>
