@@ -201,7 +201,11 @@ export function AssistantChat() {
   const previousOpen = useRef(false);
   useEffect(() => {
     if (previousOpen.current && !open)
-      (document.querySelector<HTMLElement>("#mimari-assistant[data-inline]:not([inert])") ?? document.getElementById("assistant-launcher"))?.focus({ preventScroll: true });
+      (
+        document.querySelector<HTMLElement>(
+          "#mimari-assistant[data-inline]:not([inert])",
+        ) ?? document.getElementById("assistant-launcher")
+      )?.focus({ preventScroll: true });
     previousOpen.current = open;
   }, [open]);
 
@@ -632,11 +636,11 @@ export function AssistantChat() {
     setOpen(true);
   };
   useEffect(() => {
-    if (!pendingHuman || !open) return;
+    if (!pendingHuman || !open || !verified || !session || busy) return;
     setPendingHuman(false);
-    if (verified && session && !withPerson) void startHuman();
+    if (!withPerson) void startHuman();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingHuman, open]);
+  }, [pendingHuman, open, verified, session, busy, withPerson]);
 
   const stopHuman = async () => {
     if (!session || !liveChat || busy) return;
@@ -739,7 +743,7 @@ export function AssistantChat() {
       save(first, gen);
       if (gateQuestion.trim()) {
         setInput(gateQuestion);
-        autoSendRef.current = true; // send the prepared question as soon as the session is set
+        autoSendRef.current = !pendingHuman; // A support request keeps the question as a draft.
       }
       setGateQuestion("");
       setGateAnswer("");
@@ -881,8 +885,8 @@ export function AssistantChat() {
                 </h2>
                 <p>
                   {language === "ar"
-                    ? "اسأل مباشرة عن أداة أو صف احتياج فريقك. لا يلزم تسجيل."
-                    : "Ask straight away about a tool or what your team needs. No sign-up needed."}
+                    ? "اسأل عن أدوات E20E.Tools وخدماته أو صف احتياج فريقك. لا يلزم إنشاء حساب."
+                    : "Ask about E20E.Tools products or services, or describe your team’s needs. No account required."}
                 </p>
               </div>
               {suggestions.length > 0 && (
@@ -1277,6 +1281,24 @@ export function AssistantChat() {
                   <div ref={endRef} />
                 </div>
               )}
+              {!withPerson && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2">
+                  <p className="text-xs text-muted-foreground">
+                    {language === "ar"
+                      ? "للاستخدام العادل · ٥ رسائل كل ١٠ دقائق، و٣٠ رسالة يوميًا."
+                      : "Fair use · 5 messages per 10 minutes and 30 per day."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void startHuman()}
+                  >
+                    <UserRound size={16} aria-hidden="true" /> {t("humanAsk")}
+                  </Button>
+                </div>
+              )}
               <form className="assistant-form" onSubmit={submit}>
                 <Textarea
                   ref={inputRef}
@@ -1311,7 +1333,10 @@ export function AssistantChat() {
       )}
       <ArchyLauncher
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setPendingHuman(false);
+          setOpen(false);
+        }}
         onChoose={openWith}
       />
     </div>

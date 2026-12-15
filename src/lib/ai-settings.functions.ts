@@ -1,3 +1,4 @@
+import { localSemanticUrl } from "./local-semantic.server";
 import { safeAiError } from "./ai-settings.shared";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createServerFn } from "@tanstack/react-start";
@@ -68,16 +69,13 @@ export const getAiSettings = createServerFn({ method: "GET" })
       keyHint: key ? "••••" : "",
       keySource: saved ? "saved" : env ? "server" : "none",
       activeEngine:
-        data?.chat_engine ??
-        (!key && process.env["EA_LOCAL_SEMANTIC"] ? "local" : "remote"),
-      localAvailable: Boolean(
-        process.env["EA_LOCAL_SEMANTIC"]?.startsWith("file:"),
-      ),
+        data?.chat_engine ?? (!key && localSemanticUrl() ? "local" : "remote"),
+      localAvailable: Boolean(localSemanticUrl()?.startsWith("file:")),
       localSemantic:
         data?.chat_engine === "local" ||
         (!data?.chat_engine &&
           !key &&
-          Boolean(process.env["EA_LOCAL_SEMANTIC"]?.startsWith("file:"))),
+          Boolean(localSemanticUrl()?.startsWith("file:"))),
       keyChangedAt: data?.key_changed_at ?? null,
       updatedAt: data?.updated_at ?? null,
       updatedBy: data?.updated_by ?? "",
@@ -328,7 +326,7 @@ export const applyChatEngine = createServerFn({ method: "POST" })
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     if (data.engine === "local") {
-      if (!process.env["EA_LOCAL_SEMANTIC"]?.startsWith("file:"))
+      if (!localSemanticUrl()?.startsWith("file:"))
         throw Error("Local search unavailable");
     } else {
       const current = await supabaseAdmin

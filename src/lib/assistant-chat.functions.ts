@@ -10,6 +10,7 @@ import {
   type Recommendation,
   type ReplyLanguage,
 } from "./recommend.shared";
+import { isChatGreeting, isSiteQuestion, scopeReply } from "./archy-scope";
 import { assistantRegistrationSchema } from "./assistant-registration";
 
 export type AssistantTurn = { role: "user" | "assistant"; content: string };
@@ -184,29 +185,46 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       );
       const { runAssistantChat } = await import("./recommend.server");
       const answerStarted = Date.now();
+      const question = data.turns[0]!.content;
+      const greeting = isChatGreeting(question);
+      const inScope = isSiteQuestion(
+        question,
+        Boolean(
+          data.context ||
+          history.some(
+            (turn) => turn.role === "user" && isSiteQuestion(turn.content),
+          ),
+        ),
+      );
       const {
         answer: reply,
         source,
         model,
-      } = await runAssistantChat(
-        [
-          ...history,
-          ...data.turns.map((turn) =>
-            data.context
-              ? {
-                  ...turn,
-                  content:
-                    turn.content +
-                    "\n[" +
-                    contextForAnswer(data.context, data.language === "ar") +
-                    "]",
-                }
-              : turn,
-          ),
-        ],
-        data.language,
-        true,
-      );
+      } = !inScope || greeting
+        ? {
+            answer: scopeReply(data.language, greeting),
+            source: "scope",
+            model: null,
+          }
+        : await runAssistantChat(
+            [
+              ...history,
+              ...data.turns.map((turn) =>
+                data.context
+                  ? {
+                      ...turn,
+                      content:
+                        turn.content +
+                        "\n[" +
+                        contextForAnswer(data.context, data.language === "ar") +
+                        "]",
+                    }
+                  : turn,
+              ),
+            ],
+            data.language,
+            true,
+          );
       let messageId: string | undefined;
       // Owner asked to keep every chat (visitor prompt + AI reply) for three months so
       // admins can read it and continue with a person.

@@ -1,3 +1,5 @@
+import { localSemanticUrl } from "./local-semantic.server";
+import { storyFor } from "@/themes/legacy-to-digital/family-stories";
 import { hasLaunched } from "./archone-launch";
 import { Output, generateText, jsonSchema, type ModelMessage } from "ai";
 import {
@@ -73,8 +75,7 @@ async function groqProvider(chatMode?: "saved" | "local" | "remote") {
     }
   }
   const apiKey = resolveAiKey(baseURL, savedKey, process.env["GROQ_API_KEY"]);
-  if (!apiKey && mode !== "remote" && process.env["EA_LOCAL_SEMANTIC"])
-    return null;
+  if (!apiKey && mode !== "remote" && localSemanticUrl()) return null;
   if (!apiKey) throw new Error("AI key not configured");
   const { createOpenAI } = await import("@ai-sdk/openai");
   const provider = createOpenAI({
@@ -100,7 +101,7 @@ async function localResult(
   catalog: CatalogEntry[],
   language: ReplyLanguage,
 ) {
-  const moduleUrl = process.env["EA_LOCAL_SEMANTIC"];
+  const moduleUrl = localSemanticUrl();
   if (!moduleUrl || !moduleUrl.startsWith("file:"))
     throw new Error("Local model unavailable");
   const { suggest } = await import(/* @vite-ignore */ moduleUrl);
@@ -180,7 +181,7 @@ export async function liveCatalog(): Promise<CatalogEntry[]> {
   if (error || !data) throw new Error("catalog unavailable");
   return data.map((row) => ({
     id: row.id,
-    name: row.name,
+    name: storyFor(row.id)?.name ?? row.name,
     label: row.label,
     description: row.description,
     servicesEnabled: row.services_enabled,
@@ -289,12 +290,91 @@ function citeAnswer(
     const path = "/product/" + encodeURIComponent(p.id);
     const label = p.name.replace(/[[\]]/g, "");
     return p.comingSoon
-      ? `[${label} · ${ar ? "قريبًا · طريقة الحصول عليها" : "Coming soon · acquisition"}](${path}#access)`
-      : `[${label} · ${ar ? "الإمكانات" : "Capabilities"}](${path}#capabilities) · [${ar ? "الملاءمة" : "Fit"}](${path}#fit)`;
+      ? `[${label} · ${ar ? "قريبًا · طريقة الحصول عليها" : "Coming soon · acquisition"}](${path}#launch-notice)`
+      : `[${label} · ${ar ? "التفاصيل" : "Details"}](${path})`;
   });
   return links.length
     ? { ...answer, summary: answer.summary + "\n\n" + links.join("\n\n") }
     : answer;
+}
+
+function localSiteAnswer(
+  question: string,
+  language: ReplyLanguage,
+): Recommendation | undefined {
+  const ar = language === "ar";
+  if (
+    /contact (?:you|support|the team)|(?:technical|customer|request) support|الدعم الفني|طلب الدعم|التواصل معكم|أتواصل معكم/i.test(
+      question,
+    )
+  ) {
+    return {
+      summary: ar
+        ? "قدّم [طلب دعم](/request?type=support) لفريق E20E.Tools، أو اختر التحدث مع الفريق داخل المحادثة."
+        : "Submit a [support request](/request?type=support) to E20E.Tools, or choose to talk to the team in chat.",
+      picks: [],
+    };
+  }
+  if (
+    /\b(?:consulting|consultations|enterprise services)\b|الاستشارات|خدمات المؤسسات/i.test(
+      question,
+    )
+  ) {
+    return {
+      summary: ar
+        ? "يمكنك مراجعة [الاستشارات](/consultations) و[خدمات المؤسسات](/enterprise-services) لاختيار طريقة الدعم المناسبة."
+        : "See [consultations](/consultations) and [enterprise services](/enterprise-services) to choose the support you need.",
+      picks: [],
+    };
+  }
+  return undefined;
+}
+
+function namedProductAnswer(
+  question: string,
+  catalog: CatalogEntry[],
+  language: ReplyLanguage,
+): Recommendation | undefined {
+  const ar = language === "ar";
+  const key = question.normalize("NFKC").toLowerCase();
+  const aliases: Record<string, string> = {
+    archone: "معماري|رسمي|archone|rasmi",
+    landscape: "مرجي|مرجعي",
+    radar: "مرصدي",
+    platform: "نوري",
+    innovation: "ملهمي",
+    itfm: "ميزاني",
+    itari: "منهجي|itari",
+    manhaji: "منهجي|itari",
+  };
+  const named = catalog.filter((entry) => {
+    const names = [
+      entry.name.toLowerCase(),
+      ...(aliases[entry.id]?.split("|") ?? []),
+    ];
+    return key.split(/[^\p{L}\p{N}]+/u).some((word) => names.includes(word));
+  });
+  if (named.length !== 1) return undefined;
+  const product = named[0]!;
+  const story = storyFor(product.id);
+  const description =
+    story?.[language].role ||
+    (ar ? product.description : product.descriptionEn || product.description);
+  const detail = "/product/" + encodeURIComponent(product.id);
+  if (product.comingSoon) {
+    return {
+      summary: ar
+        ? `${description} ${product.name} قيد التطوير. [اطّلع على صفحة التطبيق وإشعار الإطلاق](${detail}).`
+        : `${description} ${product.name} is in development. [See the product page and launch notice](${detail}).`,
+      picks: [],
+    };
+  }
+  return {
+    summary: ar
+      ? `${description} [افتح صفحة ${product.name}](${detail}).`
+      : `${description} [Open the ${product.name} page](${detail}).`,
+    picks: [],
+  };
 }
 
 export async function runAssistantChat(
@@ -309,7 +389,13 @@ export async function runAssistantChat(
     const groq = await groqProvider(engine);
     if (!groq) {
       const last = [...turns].reverse().find((turn) => turn.role === "user");
-      const result = await localResult(last?.content ?? "", catalog, language);
+      const questionText = last?.content ?? "";
+      const siteAnswer =
+        localSiteAnswer(questionText, language) ??
+        namedProductAnswer(questionText, catalog, language);
+      if (siteAnswer)
+        return { answer: siteAnswer, source: "site", model: null };
+      const result = await localResult(questionText, catalog, language);
       const pending = catalog.filter(
         (p) =>
           p.comingSoon &&
@@ -366,7 +452,7 @@ export async function runAssistantChat(
                     (p.comingSoon
                       ? "Coming soon; acquisition only: /product/" +
                         p.id +
-                        "#access"
+                        "#launch-notice"
                       : "Capabilities: " +
                         (
                           (language === "en" ? p.featuresEn : p.features) ?? []

@@ -1,3 +1,4 @@
+import { localSemanticUrl } from "./local-semantic.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -76,7 +77,7 @@ export const getApplicationHealth = createServerFn({ method: "GET" })
       !ai.error &&
       (ai.data?.chat_engine === "local" ||
         (!ai.data?.chat_engine && validEndpoint && !hasCloudKey)) &&
-      Boolean(process.env["EA_LOCAL_SEMANTIC"]?.startsWith("file:"));
+      Boolean(localSemanticUrl()?.startsWith("file:"));
     const configuredAt = ai.data?.updated_at;
     const latestAssistant =
       telemetry.error ||
