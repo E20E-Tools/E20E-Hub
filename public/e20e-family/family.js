@@ -91,12 +91,14 @@
     const link = anchor("", "https://" + host, "ef-link");
     const mark = node("img", "ef-mark");
     mark.alt = "";
-    mark.src = "/e20e-family/mark-" + index + ".svg";
     if (index === 8) link.append(node("span", "ef-mark ef-bani", "b"));
-    else link.append(mark);
+    else {
+      mark.src = "/e20e-family/mark-" + index + ".svg";
+      link.append(mark);
+    }
     const text = node("span", "ef-text");
     const title = node("strong", "", name);
-    title.dir = "ltr";
+    title.style.unicodeBidi = "isolate";
     text.append(title, node("small", "", description || t(english, arabic)));
     link.append(text);
     if (index === currentApp && !workspace) link.setAttribute("aria-current", "true");
@@ -238,9 +240,10 @@
   document.addEventListener("keydown", event => {
     if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "k" && !event.defaultPrevented) {
       event.preventDefault();
+      event.stopPropagation();
       open("apps");
     }
-  });
+  }, { capture: true });
   applyPreferences();
   render();
 })();
