@@ -42,3 +42,58 @@
     background: CanvasText;
   }
 }
+
+/* E20E logo lighting — the shadow follows the opaque artwork. */
+@keyframes e20e-lustre {
+  0%, 42%, 100% {
+    translate: 0 0;
+    filter: drop-shadow(0 1px 2px var(--mark-soft));
+  }
+  11% {
+    translate: 0 -1px;
+    filter: brightness(1.04) drop-shadow(-3px 0 4px var(--mark-glow));
+  }
+  18% {
+    translate: 0 -2px;
+    filter: brightness(1.15) saturate(1.14) drop-shadow(0 0 3px var(--mark-glint)) drop-shadow(0 1px 9px var(--mark-soft));
+  }
+  26% {
+    translate: 0 -1px;
+    filter: brightness(1.06) drop-shadow(3px 0 5px var(--mark-glow));
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root:not([data-motion="off"]) :is(.brand-logo, .ld-name, .infinity-art image) {
+    --mark-soft: color-mix(in srgb, var(--mark-light, #00c9a0) 18%, transparent);
+    --mark-glow: color-mix(in srgb, var(--mark-light, #00c9a0) 40%, transparent);
+    --mark-glint: color-mix(in srgb, var(--mark-light, #00c9a0) 52%, transparent);
+    animation: e20e-lustre 7.8s ease-in-out var(--mark-delay, .4s) infinite;
+    transition: scale .34s cubic-bezier(.2,.8,.2,1), rotate .34s ease;
+  }
+  :root:not([data-motion="off"]) :is(a:focus-visible, button:focus-visible) :is(.brand-logo, .ld-name, .infinity-art image) {
+    scale: 1.045;
+  }
+  @media (hover: hover) {
+    :root:not([data-motion="off"]) :is(.brand-logo, .ld-name, .infinity-art image):hover,
+    :root:not([data-motion="off"]) :is(a:hover, button:hover) :is(.brand-logo, .ld-name, .infinity-art image) {
+      animation: none;
+      scale: 1.055;
+      rotate: -1.5deg;
+      filter: brightness(1.09) saturate(1.16) drop-shadow(0 0 3px var(--mark-glow)) drop-shadow(0 3px 9px var(--mark-glow));
+    }
+  }
+}
+.ld-name[alt="Nouri"] { --mark-light: #0edbaa; --mark-delay: -0.80s; }
+.ld-name[alt="Mimari"] { --mark-light: #22c6dc; --mark-delay: -1.77s; }
+.ld-name[alt="Marsadi"] { --mark-light: #9fcf45; --mark-delay: -2.74s; }
+.ld-name[alt="Marji"] { --mark-light: #00c7ae; --mark-delay: -3.71s; }
+.ld-name[alt="Mizani"] { --mark-light: #f9b633; --mark-delay: -4.68s; }
+.ld-name[alt="Mulhimi"] { --mark-light: #ff813e; --mark-delay: -5.65s; }
+.ld-name[alt="Manhaji"] { --mark-light: #8597ff; --mark-delay: -6.62s; }
+.ld-name[alt="Bani"] { --mark-light: #e8c458; --mark-delay: -7.59s; }
+.infinity-art image { transform-box: fill-box; transform-origin: center; }
+.ld-stage[data-still] :is(.ld-name, .infinity-art image) {
+  animation-play-state: paused !important;
+  scale: none !important;
+  rotate: none !important;
+}
