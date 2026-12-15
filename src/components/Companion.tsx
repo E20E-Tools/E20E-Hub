@@ -19,7 +19,7 @@ export function Companion({ character = "Archi", pose, className, style, paused,
     const script = document.createElement("script");
     script.src = "/family/robots-3d.js";
     script.async = true;
-    script.dataset.eaCast = "1";
+    script.setAttribute("data-ea-cast", "1");
     script.onerror = () => script.remove();
     document.head.appendChild(script);
   }, []);

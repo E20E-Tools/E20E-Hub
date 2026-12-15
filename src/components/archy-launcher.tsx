@@ -426,7 +426,7 @@ export function ArchyLauncher({
             aria-hidden="true"
           />
         ) : (
-          <AtlasPuppet key={animationKey} action={gesture} />
+          <AtlasPuppet action={gesture} />
         )}
       </button>
       {!open && (
