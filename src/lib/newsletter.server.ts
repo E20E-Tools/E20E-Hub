@@ -1,3 +1,4 @@
+import { mailConfigured, sendApplicationMail } from "./application-mail.server";
 import postgres from "postgres";
 import { createHash } from "node:crypto";
 
@@ -14,8 +15,7 @@ function database() {
 }
 const origin = () =>
   process.env["NEWSLETTER_ORIGIN"] || "https://www.e20e.tools";
-const configured = () =>
-  Boolean(process.env["RESEND_API_KEY"] && process.env["NEWSLETTER_FROM"]);
+const configured = () => mailConfigured("newsletter");
 type Member = { id: string; email: string; language: string; token: string };
 function manageLink(m: Member, action: string) {
   return (
@@ -25,25 +25,10 @@ function manageLink(m: Member, action: string) {
   );
 }
 async function mail(to: string, subject: string, text: string, key: string) {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + process.env["RESEND_API_KEY"],
-      "Content-Type": "application/json",
-      "Idempotency-Key": key,
-    },
-    body: JSON.stringify({
-      from: process.env["NEWSLETTER_FROM"],
-      to: [to],
-      subject,
-      text,
-    }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) throw Error("Newsletter provider status " + res.status);
+  await sendApplicationMail("newsletter", { to, subject, text, key });
 }
 async function confirmation(id: string) {
-  if (!configured()) return false;
+  if (!(await configured())) return false;
   return database().begin(async (tx) => {
     const [m] = await tx<
       Member[]
@@ -83,7 +68,7 @@ export async function subscribe(
   if (rows[0]) {
     await scheduleLaunches(rows[0].id);
     await confirmation(rows[0].id).catch(() => false);
-  } else if (configured()) {
+  } else if (await configured()) {
     const [member] = await sql<
       Member[]
     >`update newsletter_members set preferences_sent=now() where email=${email} and state='active' and (preferences_sent is null or preferences_sent<now()-interval '1 day') returning *`;
@@ -97,7 +82,7 @@ export async function subscribe(
         "prefs-" + member.id + "-" + new Date().toISOString().slice(0, 10),
       );
   }
-  return { queued: !configured() };
+  return { queued: !(await configured()) };
 }
 export async function preferences(token: string, change?: Preferences) {
   const sql = database();
@@ -127,7 +112,7 @@ export async function newsletterStatus() {
   const [counts] =
     await sql`select count(*) filter(where state='pending')::int as pending,count(*) filter(where state='active')::int as active from newsletter_members`;
   return {
-    ready: configured(),
+    ready: await configured(),
     pending: Number(counts?.["pending"] ?? 0),
     active: Number(counts?.["active"] ?? 0),
   };
@@ -190,7 +175,7 @@ export async function previewIssue(month: string) {
     locked: Boolean(saved),
     ar: saved?.body_ar ?? editorialBody(rows, "ar", editorial?.body_ar),
     en: saved?.body_en ?? editorialBody(rows, "en", editorial?.body_en),
-    ready: configured(),
+    ready: await configured(),
   };
 }
 export async function sendPreview(
@@ -248,7 +233,8 @@ async function launchAlerts(deadline: number) {
   }
 }
 export async function sendDue() {
-  if (!configured()) return { configured: false, confirmed: 0, delivered: 0 };
+  if (!(await configured()))
+    return { configured: false, confirmed: 0, delivered: 0 };
   const sql = database();
   const deadline = Date.now() + 42000;
   await launchAlerts(deadline);

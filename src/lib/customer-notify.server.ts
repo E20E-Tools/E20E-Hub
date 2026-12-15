@@ -1,7 +1,4 @@
-// Server-only: tells a customer by email when the team replies to their request or
-// changes its status. Sending uses Resend when RESEND_API_KEY and a sender address
-// (NOTIFY_FROM, else NEWSLETTER_FROM) are set; until then each skipped notice is written
-// to the admin activity log. Never throws, so a saved reply or status is never failed by email.
+import { mailConfigured, sendApplicationMail } from "./application-mail.server";
 
 const SYSTEM_ACTOR = "00000000-0000-0000-0000-000000000000";
 
@@ -11,17 +8,7 @@ export type RequestNotice =
 
 type RequestRow = { email: string; name: string; need: string };
 
-export function sender(): string {
-  return (
-    process.env["NOTIFY_FROM"] ||
-    process.env["NEWSLETTER_FROM"] ||
-    ""
-  ).trim();
-}
-
-export function emailSendingConfigured(): boolean {
-  return Boolean(process.env["RESEND_API_KEY"] && sender());
-}
+export const emailSendingConfigured = () => mailConfigured("notification");
 
 const STATUS_TEXT: Record<string, { ar: string; en: string }> = {
   new: { ar: "جديد", en: "New" },
@@ -110,7 +97,7 @@ export async function notifyCustomer(
       .eq("id", notice.requestId)
       .maybeSingle();
     if (!row?.email) return "skipped";
-    if (!emailSendingConfigured()) {
+    if (!(await emailSendingConfigured())) {
       await supabaseAdmin.from("admin_activity").insert({
         actor_id: SYSTEM_ACTOR,
         actor_email: "system",
@@ -129,22 +116,12 @@ export async function notifyCustomer(
       notice.kind === "reply"
         ? `request-reply-${notice.replyId}`
         : `request-status-${notice.requestId}-${notice.status}`;
-    const res = await fetcher("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + process.env["RESEND_API_KEY"],
-        "Content-Type": "application/json",
-        "Idempotency-Key": key,
-      },
-      body: JSON.stringify({
-        from: sender(),
-        to: [row.email],
-        subject: message.subject,
-        text: message.text,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
-    return res.ok ? "sent" : "failed";
+    await sendApplicationMail(
+      "notification",
+      { to: row.email, ...message, key },
+      fetcher,
+    );
+    return "sent";
   } catch (error) {
     console.error(
       "customer notice failed",

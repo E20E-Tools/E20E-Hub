@@ -135,7 +135,9 @@ export const getApplicationHealth = createServerFn({ method: "GET" })
           : typeof mail.data.notify_enabled !== "boolean" ||
               typeof mail.data.auto_reply_enabled !== "boolean"
             ? "unknown"
-            : (await import("./contact-notify.server")).EMAIL_SENDING_ACTIVE &&
+            : (await (
+                  await import("./contact-notify.server")
+                ).contactMailConfigured()) &&
                 z.string().email().safeParse(mail.data.recipient_email).success
               ? "configured"
               : "needsSetup",

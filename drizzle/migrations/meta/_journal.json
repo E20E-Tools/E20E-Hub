@@ -673,6 +673,20 @@
       "when": 1797000100000,
       "tag": "0095_rasmi_beneficiary",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797000200000,
+      "tag": "0096_footer_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797000300000,
+      "tag": "0097_smtp_settings",
+      "breakpoints": true
     }
   ]
 }

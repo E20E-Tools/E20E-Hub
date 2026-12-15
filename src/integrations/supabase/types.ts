@@ -1001,6 +1001,28 @@ feedback_reason?: string | null
         }
         Relationships: []
       }
+      smtp_settings: {
+        Row: {
+          id: boolean
+          enabled: boolean
+          host: string
+          port: number
+          username: string
+          encrypted_password: string | null
+          revision: number
+        }
+        Insert: {
+          id?: boolean
+          enabled?: boolean
+          host?: string
+          port?: number
+          username?: string
+          encrypted_password?: string | null
+          revision?: number
+        }
+        Update: Database["public"]["Tables"]["smtp_settings"]["Insert"]
+        Relationships: []
+      }
       support_offers: {
         Row: {
           created_at: string
