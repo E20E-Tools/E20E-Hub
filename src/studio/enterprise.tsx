@@ -1,3 +1,4 @@
+import { CompanyHero } from "@/studio/company-hero";
 import { scopeDetails } from "@/lib/product-cases";
 import { featureEnabled } from "@/lib/site-features";
 import { trackJourney } from "@/lib/journey-client";
@@ -35,11 +36,10 @@ const steps = [
 ] as const;
 function EnterpriseContent() {
   const ready = useHydrated();
-  const { language, t } = useLanguage();
+  const { language, dir, t } = useLanguage();
   const ar = language === "ar";
   const { data } = useSuspenseQuery(catalogQueryOptions);
-  // With newsletter sign-up off, coming-soon tools link to their own page instead.
-  const newsletterOn = featureEnabled(data.settings.featureFlags, "newsletter");
+  const waitlistOn = featureEnabled(data.settings.featureFlags, "waitlist");
   const theme = useActiveTheme(data.settings.designTheme.theme);
   const contact = consultantContact(
     data.settings.themeCustomizations?.[theme],
@@ -97,28 +97,40 @@ function EnterpriseContent() {
   const requestUrl = "/enterprise-services/request?" + params.toString();
   return (
     <main
-      className="s-enterprise"
+      className="s-enterprise company-page company-enterprise"
+      dir={dir}
       data-archy-tool={tool}
       data-archy-service={serviceIds[active]}
     >
-      <div className="s-enter-hero">
-        <div className="s-section">
-          <p className="s-eyebrow">
-            <i />
-            E20E TOOLS
-          </p>
-          <h1>{t("navEnterprise")}</h1>
-          <p>{t("esLead")}</p>
-          <div className="ea-service-entry">
-            <a className="s-solid" href="#choose-service">
-              {dictionaries[ar ? "ar" : "en"].enterpriseChooseAServiceAnd}
-            </a>
-            <a href={requestUrl} onClick={startSelection}>
-              {t("esCta")}
-              <ArrowUpRight size={16} />
-            </a>
-          </div>
-        </div>
+      <div className="company-shell">
+        <CompanyHero
+          title={ar ? "الخدمات الاحترافية" : "Professional services"}
+          description={
+            ar
+              ? "اختر ما يحتاجه فريقك لتطبيق أدوات E20E.Tools، من تهيئة الأداة والإطلاق التدريجي إلى التدريب والدعم الفني."
+              : "Get help putting E20E.Tools to work, from setup and rollout to team training and technical support."
+          }
+          visual={
+            <img
+              src="/images/product-examples/Nouri.webp"
+              width={960}
+              height={540}
+              alt=""
+            />
+          }
+        >
+          <a className="company-button" href="#choose-service">
+            {ar ? "اختر الخدمة المناسبة" : "Choose a service"}
+          </a>
+          <a
+            className="company-button company-button-secondary"
+            href={requestUrl}
+            onClick={startSelection}
+          >
+            {t("esCta")}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </CompanyHero>
       </div>
       <section id="choose-service" className="s-section s-enter-cols">
         <div>
@@ -229,10 +241,9 @@ function EnterpriseContent() {
                         onClick={soon ? undefined : startSelection}
                         href={
                           soon
-                            ? newsletterOn
-                              ? "/newsletter#product=" +
-                                encodeURIComponent(p.id)
-                              : "/product/" + encodeURIComponent(p.id)
+                            ? "/product/" +
+                              encodeURIComponent(p.id) +
+                              (waitlistOn ? "#launch-notice" : "")
                             : "/enterprise-services/request?service=" +
                               serviceIds[active] +
                               "&tool=" +
@@ -242,8 +253,9 @@ function EnterpriseContent() {
                         <strong dir="auto">{p.name}</strong>
                         <small>
                           {soon
-                            ? dictionaries[ar ? "ar" : "en"]
-                                .layoutsNotifyMeAtLaunch
+                            ? waitlistOn
+                              ? dictionaries[language].layoutsNotifyMeAtLaunch
+                              : t("details")
                             : dictionaries[ar ? "ar" : "en"]
                                 .enterpriseRequestAService}
                         </small>

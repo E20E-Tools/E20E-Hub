@@ -78,7 +78,7 @@
 }
 
 /* The split, handle and hit track are owned by LegacyDigitalStage. */
-:root:has(.s-home, .family-experience) {
+:root:has(.s-home, .family-experience, .company-page) {
   --ma-ink: #092f2b;
   --ma-green: #064137;
   --ma-ivory: #faf9f4;
@@ -102,7 +102,7 @@
   background: var(--ma-ivory);
 }
 
-:root:has(.s-home, .family-experience) .nx-head {
+:root:has(.s-home, .family-experience, .company-page) .nx-head {
   background: #022f2b;
   color: var(--ma-ivory);
   border-bottom: 1px solid #ebc26480;
@@ -110,50 +110,65 @@
   --ea-light: #75f2cf;
   --ea-on-panel: var(--ma-ivory);
 }
-:root:has(.s-home, .family-experience) .nx-brand:has(picture) .nx-brand-type {
+:root:has(.s-home, .family-experience, .company-page)
+  .nx-brand:has(picture)
+  .nx-brand-type {
   display: none;
 }
-:root:has(.s-home, .family-experience) .nx-brand picture.nx-brand-mark {
+:root:has(.s-home, .family-experience, .company-page)
+  .nx-brand
+  picture.nx-brand-mark {
   width: clamp(152px, 17.5vw, 226px);
   height: auto;
   max-inline-size: 100%;
 }
-:root:has(.s-home, .family-experience) .nx-brand picture img {
+:root:has(.s-home, .family-experience, .company-page) .nx-brand picture img {
   height: auto;
   width: 100%;
 }
-:root:has(.s-home, .family-experience) .nx-head .nx-primary a[aria-current] {
+:root:has(.s-home, .family-experience, .company-page)
+  .nx-head
+  .nx-primary
+  a[aria-current] {
   background: #045046;
   color: #75f2cf;
 }
-:root:has(.s-home, .family-experience) .nx-headrow {
+:root:has(.s-home, .family-experience, .company-page) .nx-headrow {
   justify-content: space-between;
   padding-block: 5px;
 }
 @media (min-width: 1180px) and (max-width: 1399px) {
-  :root:has(.s-home, .family-experience) .nx-head .nx-primary:not(:empty) {
+  :root:has(.s-home, .family-experience, .company-page)
+    .nx-head
+    .nx-primary:not(:empty) {
     order: 0;
     flex: 1 1 0;
     justify-content: safe center;
   }
 }
 @media (max-width: 639px) {
-  :root:has(.s-home, .family-experience) .nx-head .nx-primary:not(:empty) {
+  :root:has(.s-home, .family-experience, .company-page)
+    .nx-head
+    .nx-primary:not(:empty) {
     display: none;
   }
 }
 @media (min-width: 400px) and (max-width: 540px) {
-  :root:has(.s-home, .family-experience) .nx-brand picture.nx-brand-mark {
+  :root:has(.s-home, .family-experience, .company-page)
+    .nx-brand
+    picture.nx-brand-mark {
     width: min(36vw, 152px);
   }
 }
 @media (max-width: 399px) {
-  :root:has(.s-home, .family-experience) .nx-brand picture.nx-brand-mark {
+  :root:has(.s-home, .family-experience, .company-page)
+    .nx-brand
+    picture.nx-brand-mark {
     width: 50px;
   }
 }
 
-:root:has(.s-home, .family-experience) [data-surface="site"] {
+:root:has(.s-home, .family-experience, .company-page) [data-surface="site"] {
   --ea-brand: #00785f;
   --ea-accent: #00785f;
   --ea-paper: #faf9f4;

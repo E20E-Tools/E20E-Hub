@@ -1,7 +1,8 @@
 import { RequestReceipt, type Receipt } from "@/components/request-receipt";
 import { currentVisitorAccess } from "@/lib/current-visitor-access";
 import { metricsAllowed, trackJourney } from "@/lib/journey-client";
-import { JourneyHeading } from "@/studio/journey-heading";
+import { CompanyHero } from "@/studio/company-hero";
+import { FeatureOnly } from "@/components/feature-gate";
 import { FormTermsNote } from "@/components/form-terms-note";
 import { FeatureGate } from "@/components/feature-gate";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -116,20 +117,47 @@ function ContactContent() {
   }[];
 
   return (
-    <main className="library-page ea-workspace ea-contact" dir={dir}>
-      <section className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-        <JourneyHeading
-          icon={Mail}
+    <main
+      className="library-page ea-workspace ea-contact company-page"
+      dir={dir}
+    >
+      <div className="company-shell">
+        <CompanyHero
           title={t("pubContactTitle")}
-          description={dictionaries[ar ? "ar" : "en"].contactChooseWhatYouNeed}
-        />
+          description={
+            ar
+              ? "راسل فريق E20E.Tools للاستفسارات العامة، أو اختر مسار الدعم الفني أو الخدمات الاحترافية."
+              : "Reach the E20E.Tools team for general enquiries, product support or professional services."
+          }
+          visual={
+            email ? (
+              <a href={`mailto:${email}`} className="company-contact-email">
+                <Mail size={24} aria-hidden="true" />
+                <span>
+                  {t("pubContactEmail")}
+                  <bdi>{email}</bdi>
+                </span>
+              </a>
+            ) : undefined
+          }
+        >
+          <a className="company-button" href="#contact-form">
+            {ar ? "أرسل رسالة" : "Send a message"}
+          </a>
+          <Link
+            className="company-button company-button-secondary"
+            to="/my-requests"
+          >
+            {ar ? "تابع طلبًا سابقًا" : "Track a request"}
+          </Link>
+        </CompanyHero>
         <nav
           className="ea-intents"
           aria-label={
             dictionaries[ar ? "ar" : "en"].contactReasonForContactingUs
           }
         >
-          <a href="#contact-form">
+          <a href="#contact-form" className="company-intent">
             <Mail aria-hidden="true" />
             <span>
               <strong>
@@ -151,22 +179,27 @@ function ContactContent() {
               </small>
             </span>
           </Link>
-          <Link to="/enterprise-services">
-            <BriefcaseBusiness aria-hidden="true" />
-            <span>
-              <strong>
-                {dictionaries[ar ? "ar" : "en"].contactTrainingOrImplementation}
-              </strong>
-              <small>
-                {dictionaries[ar ? "ar" : "en"].contactExploreServicesForYour}
-              </small>
-            </span>
-          </Link>
+          <FeatureOnly feature="enterprise">
+            <Link to="/enterprise-services">
+              <BriefcaseBusiness aria-hidden="true" />
+              <span>
+                <strong>
+                  {
+                    dictionaries[ar ? "ar" : "en"]
+                      .contactTrainingOrImplementation
+                  }
+                </strong>
+                <small>
+                  {dictionaries[ar ? "ar" : "en"].contactExploreServicesForYour}
+                </small>
+              </span>
+            </Link>
+          </FeatureOnly>
         </nav>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="company-contact-grid">
           <ContactForm />
           <aside className="grid min-w-0 gap-6" aria-label={t("ctDirectTitle")}>
-            <section className="rounded-xl border border-border bg-card p-6 text-card-foreground">
+            <section className="company-contact-channels">
               <h2 className="text-lg font-semibold">{t("ctDirectTitle")}</h2>
               {items.length === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -189,7 +222,7 @@ function ContactContent() {
             </section>
           </aside>
         </div>
-      </section>
+      </div>
     </main>
   );
 }
@@ -282,10 +315,7 @@ function ContactForm() {
   }
 
   return (
-    <section
-      id="contact-form"
-      className="min-w-0 rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8"
-    >
+    <section id="contact-form" className="company-contact-form">
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Mail size={20} aria-hidden="true" />

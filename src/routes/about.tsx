@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Info, Mail, Send } from "lucide-react";
+import { Mail, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/language";
 import { FeatureGate, FeatureOnly } from "@/components/feature-gate";
-import { IntroVideoCard } from "@/components/intro-video";
-import { PlatformMark } from "@/components/platform-mark";
+import { WatchFilm } from "@/components/FilmStage";
+import { CompanyHero } from "@/studio/company-hero";
 import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { localizedProduct } from "@/lib/catalog";
 import { featureEnabled } from "@/lib/site-features";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/about")({
       {
         name: "description",
         content:
-          "Who we are: E20E Tools brings enterprise architecture and technology management tools together. Watch the one-minute introduction. Available in Arabic and English.",
+          "Who we are: E20E Tools brings enterprise architecture and technology management tools together. Watch the E20E.Tools family film. Available in Arabic and English.",
       },
       {
         property: "og:title",
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/about")({
       {
         property: "og:description",
         content:
-          "Our mission, what we offer and the platform's tools, with a one-minute introduction video.",
+          "Our mission, what we offer and the platform's tools, with the E20E.Tools family film.",
       },
       { property: "og:url", content: pageUrl("/about") },
       { property: "og:type", content: "website" },
@@ -46,8 +46,7 @@ const scenarios: Record<
   { image: string; ar: [string, string]; en: [string, string] }
 > = {
   archone: {
-    image:
-      "/__l5e/assets-v1/901c8a9b-5dbd-4f86-8fa5-181674e46db9/archone-transformation-board.jpg",
+    image: "/images/product-examples/Mimari.webp",
     ar: [
       "ما أثر تغيير هذه العملية؟",
       "اربط العملية بالقدرات والتطبيقات التي تدعمها لتحديد ما يحتاج إلى مراجعة قبل التغيير.",
@@ -58,7 +57,7 @@ const scenarios: Record<
     ],
   },
   landscape: {
-    image: "/images/decisions/application-overlap.webp",
+    image: "/images/product-examples/Marji.webp",
     ar: [
       "أين تتكرر التطبيقات؟",
       "اربط التطبيقات بالقدرات التي تدعمها لتكتشف التداخل قبل الاستثمار في تطبيق جديد.",
@@ -69,7 +68,7 @@ const scenarios: Record<
     ],
   },
   radar: {
-    image: "/images/decisions/technology-radar.webp",
+    image: "/images/product-examples/Marsadi.webp",
     ar: [
       "أي تقنية تستحق التجربة؟",
       "سجّل موقف الفريق من كل تقنية وسبب القرار، ثم راجعه في الاجتماع القادم.",
@@ -94,39 +93,39 @@ function About() {
     { value: products.length, label: t("aboutStatTools") },
     { value: available, label: t("aboutStatAvailable") },
     { value: products.length - available, label: t("aboutStatSoon") },
-    { value: 2, label: t("aboutStatLanguages") },
   ];
 
   return (
     <FeatureGate featureKey="blog">
-      <main className="roadmap-page about-page ea-workspace ea-about" dir={dir}>
-        <header className="about-hero">
-          <div className="about-hero-copy">
-            <PlatformMark />
-            <span className="about-eyebrow">
-              <Info size={16} aria-hidden="true" />
-              {t("aboutEyebrow")}
-            </span>
-            <h1>
-              {
-                dictionaries[ar ? "ar" : "en"]
-                  .aboutEnterpriseArchitectureToolsBuilt
-              }
-            </h1>
-            <p>{dictionaries[ar ? "ar" : "en"].aboutWeHelpArchitectureAnd}</p>
-            <div className="about-actions">
-              <Button asChild>
-                <a href="/#catalog">{t("requestBrowse")}</a>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/request" search={{ type: "new" }}>
-                  {t("requestCta")}
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <IntroVideoCard />
-        </header>
+      <main
+        className="roadmap-page about-page ea-workspace ea-about company-page company-about"
+        dir={dir}
+      >
+        <CompanyHero
+          title={
+            ar
+              ? "أدوات تبني بها مؤسستك الرقمية"
+              : "Tools for building your digital enterprise"
+          }
+          description={
+            ar
+              ? "طوّرنا E20E.Tools لفرق البنية المؤسسية وإدارة التقنية. تساعدك الأدوات على فهم أنظمتك وتطبيقاتك وتقييم التقنيات قبل اتخاذ القرار."
+              : "We built E20E.Tools for enterprise architecture and technology teams. Map systems, review your application portfolio and evaluate new technology before you act."
+          }
+          visual={<WatchFilm name="E20E.Tools" ar={ar} poster />}
+        >
+          <a className="company-button" href="/#catalog">
+            {ar ? "استكشف الأدوات" : "Explore the tools"}
+          </a>
+          <FeatureOnly feature="enterprise">
+            <Link
+              className="company-button company-button-secondary"
+              to="/enterprise-services"
+            >
+              {t("navEnterprise")}
+            </Link>
+          </FeatureOnly>
+        </CompanyHero>
 
         <section className="about-stats" aria-label={t("aboutStatsLabel")}>
           <dl>
