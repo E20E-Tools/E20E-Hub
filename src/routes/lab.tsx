@@ -3,8 +3,9 @@ import { useLanguage } from "@/lib/language";
 import { StudyLab } from "@/studio/study";
 export const Route = createFileRoute("/lab")({
   head: () => ({
+    links: [{ rel: "manifest", href: "/muhaki.webmanifest" }],
     meta: [
-      { title: "MUHAKI 3.0 | محاكي · Digital Enterprise Lab · E20E.Tools" },
+      { title: "MUHAKI 5.0 | محاكي · Digital Enterprise Lab · E20E.Tools" },
     ],
   }),
   component: Lab,

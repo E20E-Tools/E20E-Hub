@@ -10,13 +10,19 @@ export function Twin({
   index,
   select,
   src,
-}: Context & { index: number; select: (i: number) => void; src: string }) {
+  forecastTargets,
+}: Context & {
+  index: number;
+  select: (i: number) => void;
+  src: string;
+  forecastTargets?: string[];
+}) {
   const [yaw, rotate] = useState(20),
     [tilt, pitch] = useState(17),
     [simulate, test] = useState(false);
   const app = s.rows[index];
   if (!app) return null;
-  const impacted = affected(s.rows, [app.name]),
+  const impacted = affected(s.rows, forecastTargets ?? [app.name]),
     shown = [
       app,
       ...impacted.slice().filter((a) => a !== app),
@@ -62,7 +68,7 @@ export function Twin({
   );
   const colour = (j: number) =>
     impacted.includes(shown[j]!)
-      ? simulate
+      ? simulate || forecastTargets
         ? "#ff916a"
         : "#67efd1"
       : "#739891";
@@ -227,11 +233,13 @@ export function Twin({
             onChange={(e) => pitch(+e.target.value)}
           />
         </label>
-        <button aria-pressed={simulate} onClick={() => test(!simulate)}>
-          {simulate
-            ? t("استعادة المشهد", "Restore view")
-            : t("محاكاة الإيقاف", "Preview retirement")}
-        </button>
+        {!forecastTargets && (
+          <button aria-pressed={simulate} onClick={() => test(!simulate)}>
+            {simulate
+              ? t("استعادة المشهد", "Restore view")
+              : t("محاكاة الإيقاف", "Preview retirement")}
+          </button>
+        )}
       </div>
       <p>
         {t(
@@ -239,7 +247,13 @@ export function Twin({
           "Shows up to five paths, prioritising affected apps. Totals include the full inventory. Select a node to trace.",
         )}
       </p>
-      {simulate && (
+      {forecastTargets && (
+        <p>
+          {t("الأنظمة المتأثرة", "Affected systems")} · {impacted.length} —{" "}
+          {t("حرجة", "Critical")} · {impacted.filter((a) => a.critical).length}
+        </p>
+      )}
+      {simulate && !forecastTargets && (
         <div className="dl-warn">
           {app.name} · {t("تكلفة التطبيق فقط", "App cost only")}{" "}
           {d.a.cash(app.cost)} {s.currency} ·{" "}

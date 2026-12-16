@@ -93,7 +93,11 @@ export function saveLocal(
     JSON.stringify({
       id,
       time,
-      name: locked ? "••••" : s.org || s.reference || "MUHAKI",
+      name: locked
+        ? "••••"
+        : [s.command?.client, s.org, s.command?.branch, s.reference]
+            .filter(Boolean)
+            .join(" / ") || "MUHAKI",
       locked,
       data,
     }),

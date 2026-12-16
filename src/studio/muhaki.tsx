@@ -133,6 +133,7 @@ export function Controls({
   password: (str: string) => void;
   revision: number;
 }) {
+  const [filter, search] = useState("");
   const [panel, show] = useState(""),
     [auto, setAuto] = useState(false),
     [list, history] = useState<Revision[]>([]),
@@ -297,7 +298,11 @@ export function Controls({
             >
               {tour === 4 ? t("إنهاء", "Finish") : t("التالي", "Next")}
             </button>
-            {tour < 4 && <button onClick={() => show("")}>{t("تخطي الجولة", "Skip tour")}</button>}
+            {tour < 4 && (
+              <button onClick={() => show("")}>
+                {t("تخطي الجولة", "Skip tour")}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -367,52 +372,65 @@ export function Controls({
                 : t("حفظ تلقائي غير مشفّر", "Unencrypted autosave")}
             </label>
           </div>
-          {list.map((v) => (
-            <div className="mu-line" key={v.id}>
-              <span>
-                {v.name} · {new Date(v.time).toLocaleString()}
-                {v.locked ? " 🔒" : ""}
-              </span>
-              <button
-                onClick={async () => {
-                  try {
-                    const entry = await unseal(v.data, lockedKey);
+          <input
+            type="search"
+            placeholder={t(
+              "بحث بالعميل أو الفرع",
+              "Filter by client or branch",
+            )}
+            value={filter}
+            onChange={(e) => search(e.target.value)}
+          />
+          {list
+            .filter((v) =>
+              v.name.toLowerCase().includes(filter.trim().toLowerCase()),
+            )
+            .map((v) => (
+              <div className="mu-line" key={v.id}>
+                <span>
+                  {v.name} · {new Date(v.time).toLocaleString()}
+                  {v.locked ? " 🔒" : ""}
+                </span>
+                <button
+                  onClick={async () => {
+                    try {
+                      const entry = await unseal(v.data, lockedKey);
+                      if (
+                        window.confirm(
+                          t(
+                            "استبدال الدراسة الحالية؟",
+                            "Replace the current study?",
+                          ),
+                        )
+                      )
+                        open(entry);
+                    } catch {
+                      toast(warn);
+                    }
+                  }}
+                >
+                  {t("استعادة", "Restore")}
+                </button>
+                <button
+                  onClick={() => {
                     if (
                       window.confirm(
                         t(
-                          "استبدال الدراسة الحالية؟",
-                          "Replace the current study?",
+                          "حذف هذا الإصدار من جهازك؟",
+                          "Delete this version from your device?",
                         ),
                       )
-                    )
-                      open(entry);
-                  } catch {
-                    toast(warn);
-                  }
-                }}
-              >
-                {t("استعادة", "Restore")}
-              </button>
-              <button
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      t(
-                        "حذف هذا الإصدار من جهازك؟",
-                        "Delete this version from your device?",
-                      ),
-                    )
-                  ) {
-                    if (session.current === v.id) setAuto(false);
-                    localStorage.removeItem(v.id);
-                    refresh();
-                  }
-                }}
-              >
-                {t("حذف", "Delete")}
-              </button>
-            </div>
-          ))}
+                    ) {
+                      if (session.current === v.id) setAuto(false);
+                      localStorage.removeItem(v.id);
+                      refresh();
+                    }
+                  }}
+                >
+                  {t("حذف", "Delete")}
+                </button>
+              </div>
+            ))}
         </div>
       )}
       {note && <small role="status">{note}</small>}

@@ -1,3 +1,4 @@
+import { commandSchema } from "./command-schema";
 import { z } from "zod";
 import { scenarios } from "./enterprise-lab";
 
@@ -87,6 +88,7 @@ const variant = z.object({
 export const studySchema = z
   .object({
     version: z.literal(1),
+    command: commandSchema.optional(),
     sample: integer(-1, 2).optional(),
     issued: z
       .string()

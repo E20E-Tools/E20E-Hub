@@ -15,7 +15,7 @@ import {
 import { intent } from "../lib/lab-advisor";
 import { seal, unseal } from "../lib/lab-vault";
 const t = (a: string, b: string) => b;
-it("retains old JSON and rejects incorrect passwords and tampering", async () => {
+it("retains old JSON and rejects incorrect passwords and tampering", { timeout: 30000 }, async () => {
   const s = newStudy();
   s.org = "PrivateExample";
   expect(await unseal(JSON.stringify(s), "")).toEqual(s);

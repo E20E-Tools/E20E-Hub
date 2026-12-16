@@ -1,3 +1,5 @@
+import { Command } from "./command";
+import { insights } from "@/lib/command";
 import { useMemo, useEffect, useState, useRef, type ReactNode } from "react";
 import {
   Download,
@@ -185,6 +187,13 @@ export function StudyLab({
     () => (safe ? decision(reportStudy, t, ar) : d),
     [reportStudy, safe, d, ar],
   );
+  const current = useMemo(() => insights(s, t, d), [s, d, ar]);
+  const filtered = useMemo(
+    () => (safe ? insights(reportStudy, t, report) : current),
+    [reportStudy, report, current, safe, ar],
+  );
+  const custom = filtered.packs[mode - 4];
+  const heading = filtered.titles[mode - 4];
   const jump = (k: number) => {
     go(k);
     say("");
@@ -345,6 +354,10 @@ export function StudyLab({
         s.author,
         s.reference,
         s.classification,
+        s.command?.client,
+        s.command?.branch,
+        s.command?.edition,
+        s.command?.signature,
         stamp,
         s.currency,
       ]
@@ -352,7 +365,8 @@ export function StudyLab({
         .join(" · ");
   const base = report.a.sheets;
   const selected =
-    mode === 3
+    custom ??
+    (mode === 3
       ? report.details
       : mode === 2
         ? [
@@ -419,7 +433,7 @@ export function StudyLab({
           ]
         : mode === 0
           ? base.slice(0, 1)
-          : [...base.slice(0, 4), report.roadmap];
+          : [...base.slice(0, 4), report.roadmap]);
 
   const reports = selected.flatMap((sheet) => {
     const pages: Sheet[] = [];
@@ -485,6 +499,7 @@ export function StudyLab({
             {t("إنهاء العرض", "Exit presentation")}
           </button>
           <h1>MUHAKI · {s.currency}</h1>
+          <Table sheet={filtered.dashboard} />
           <Table sheet={report.recommended} />
           <Table sheet={base[1]!} />
           <Table sheet={report.findings} />
@@ -500,7 +515,7 @@ export function StudyLab({
               <h1>
                 {t("محاكي", "MUHAKI")}{" "}
                 <small>
-                  3.0 · {t("مختبر المؤسسة الرقمية", "Digital Enterprise Lab")}
+                  5.0 · {t("مختبر المؤسسة الرقمية", "Digital Enterprise Lab")}
                 </small>
               </h1>
               <p>
@@ -590,6 +605,25 @@ export function StudyLab({
             password={password}
             revision={revision}
           />
+          {!quick && (
+            <Command
+              key={"command-" + revision}
+              {...ctx}
+              model={current}
+              robot={robot}
+              portfolio={portfolio}
+              reports={(i) => {
+                setMode(i);
+                jump(4);
+                requestAnimationFrame(() =>
+                  root.current
+                    ?.querySelector("#mc-reports")
+                    ?.scrollIntoView({ block: "center" }),
+                );
+              }}
+              offline={!!images}
+            />
+          )}
           <nav>
             {labels.map((l, k) => (
               <button
@@ -1449,6 +1483,25 @@ export function StudyLab({
                     )}
                   </p>
                 )}
+                <label id="mc-reports">
+                  {t("اختر التقرير", "Select report")}
+                  <select
+                    value={mode}
+                    onChange={(e) => setMode(+e.target.value)}
+                  >
+                    {[
+                      ...t(
+                        "تنفيذي|إداري|تفصيلي|دراسة جدوى",
+                        "Executive|Management|Detailed|Business case",
+                      ).split("|"),
+                      ...filtered.titles,
+                    ].map((v, i) => (
+                      <option key={i} value={i}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {buttons(
                   t(
                     "تنفيذي|إداري|تفصيلي|دراسة جدوى",
@@ -1471,7 +1524,7 @@ export function StudyLab({
                         excel(
                           [
                             ...reportData,
-                            ...(rows.length
+                            ...(rows.length && !custom
                               ? [inventory(reportStudy.rows)]
                               : []),
                           ],
@@ -1491,14 +1544,15 @@ export function StudyLab({
                           reportData,
                           ar,
                           safe ? "" : logo,
-                          mode === 3
-                            ? t("دراسة الجدوى", "Business case")
-                            : mode === 2
-                              ? t(
-                                  "تقرير القرار المؤسسي",
-                                  "Enterprise decision report",
-                                )
-                              : undefined,
+                          heading ??
+                            (mode === 3
+                              ? t("دراسة الجدوى", "Business case")
+                              : mode === 2
+                                ? t(
+                                    "تقرير القرار المؤسسي",
+                                    "Enterprise decision report",
+                                  )
+                                : undefined),
                         ),
                       )
                     }
@@ -1549,24 +1603,73 @@ export function StudyLab({
       <div className="dl-report">
         {mode >= 2 && (
           <section className="mu-cover">
-            <div className="dl-brand">
+            <div
+              className="dl-brand"
+              style={{
+                backgroundColor: reportStudy.command?.colour ?? "#075446",
+                color:
+                  reportStudy.command?.colour &&
+                  [1, 3, 5].reduce(
+                    (a, i, k) =>
+                      a +
+                      parseInt(
+                        reportStudy.command!.colour.slice(i, i + 2),
+                        16,
+                      ) *
+                        [0.299, 0.587, 0.114][k]!,
+                    0,
+                  ) > 145
+                    ? "#102b25"
+                    : "white",
+              }}
+            >
               <strong>MUHAKI · E20E.Tools</strong>
               {logo && !safe && <img src={logo} alt="" />}
             </div>
             <h1>
-              {mode === 3
-                ? t("دراسة الجدوى", "Business case")
-                : t("تقرير القرار المؤسسي", "Enterprise decision report")}
+              {heading ??
+                (mode === 3
+                  ? t("دراسة الجدوى", "Business case")
+                  : t("تقرير القرار المؤسسي", "Enterprise decision report"))}
             </h1>
             <p>{meta}</p>
             <h2>{topic.title}</h2>
             <p>{report.request}</p>
             <strong>{report.bestText}</strong>
+            {custom && (
+              <ol>
+                {custom.map((sheet, i) => (
+                  <li key={i}>
+                    {sheet.title} ·{" "}
+                    {reports.findIndex((p) => p.title === sheet.title) + 1}
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
         )}
         {reports.map((sheet, k) => (
           <section key={k}>
-            <div className="dl-brand">
+            <div
+              className="dl-brand"
+              style={{
+                backgroundColor: reportStudy.command?.colour ?? "#075446",
+                color:
+                  reportStudy.command?.colour &&
+                  [1, 3, 5].reduce(
+                    (a, i, k) =>
+                      a +
+                      parseInt(
+                        reportStudy.command!.colour.slice(i, i + 2),
+                        16,
+                      ) *
+                        [0.299, 0.587, 0.114][k]!,
+                    0,
+                  ) > 145
+                    ? "#102b25"
+                    : "white",
+              }}
+            >
               <strong>E20E.Tools</strong>
               {logo && !safe && <img src={logo} alt="" />}
               <span dir="ltr">
@@ -1621,7 +1724,7 @@ export function StudyLab({
                 })}
               </div>
             )}
-            {k === 0 && (
+            {k === 0 && !custom && (
               <>
                 <div className="dl-spark">
                   {report.a.results.map((item, j) => (

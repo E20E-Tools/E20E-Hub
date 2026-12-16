@@ -272,6 +272,31 @@ export function redact(s: Study): Study {
   return {
     ...s,
     org: "—",
+    classification: "",
+    command: s.command
+      ? {
+          ...s.command,
+          formula: s.command.formula
+            ? { ...s.command.formula, label: "KPI" }
+            : undefined,
+          client: "",
+          branch: "",
+          country: "",
+          size: "",
+          signature: "",
+          source: s.command.source ? "—" : "",
+          edition: "",
+          uses: s.command.uses.map((u, i) => ({ ...u, name: "#" + (i + 1) })),
+          checks: s.command.checks.map((c) => ({
+            ...c,
+            version: "",
+            evidence: "",
+            owner: "",
+            due: "",
+          })),
+          log: s.command.log.map((v, i) => ({ ...v, period: "#" + (i + 1) })),
+        }
+      : undefined,
     author: "",
     reference: "",
     sector: "",
@@ -290,7 +315,11 @@ export function redact(s: Study): Study {
       tech: "",
       process: "",
       goal: "",
-      capability: "",
+      capability: a.capability
+        ? "C-" +
+          (1 +
+            [...new Set(s.rows.map((r) => r.capability))].indexOf(a.capability))
+        : "",
     })),
     plans: s.plans.map((p) => ({
       ...p,
