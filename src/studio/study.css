@@ -1,3 +1,70 @@
+
+.mu .dl-hero h1{letter-spacing:-.025em;font-weight:850;margin:10px 0;line-height:1.12}
+.mu .dl-hero h1 small{font-size:1rem;letter-spacing:0;color:#a0f0d7;display:block;margin-top:12px;line-height:1.6}
+.mu .dl-hero .dl-actions{gap:8px}
+.mu .dl-hero .dl-actions>*{padding:9px 12px;font-size:.9rem}
+.mu .dl-hero .dl-actions button:first-child{background:#98eed4;border-color:#98eed4}
+.mu-tools,.mu-line,.mu-quality{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.mu .mu-tools button{padding:8px 12px;font-size:.91rem}
+.mu .mu-tools svg,.mu-pane button svg{width:17px;height:17px}
+.mu-quality{font-size:.92rem;margin:16px 0 6px}
+.mu-quality progress{flex:1;min-width:90px;height:13px;accent-color:#00745d}
+.mu details{margin:10px 0 18px}
+.mu .mu-pane,.mu .mu-twin,.mu .mu-case{background:#f6faf8;border:1px solid #cde5db;padding:clamp(12px,2vw,28px);border-radius:18px;margin:20px 0}
+.mu-pane h3:first-child,.mu-twin h3:first-child{margin-top:0}
+.mu .mu-line{justify-content:space-between;margin-top:10px}
+.mu .mu-line>input{flex:1;min-width:140px}
+.mu .mu-line span:first-child{flex:1}
+.mu .mu-pane .dl-advice{margin-top:0}
+.mu .mu-gantt{display:grid;width:100%;grid-template-columns:1.2fr 1fr minmax(104px,auto);text-align:start;margin-bottom:6px;gap:12px;font-size:.92rem}
+.mu-track{background:repeating-linear-gradient(90deg,#a9d5c833 0 calc(10% - 1px),#67928488 calc(10% - 1px) 10%);padding:8px 0}
+.mu-track i,.mu-track em{height:14px;display:block;border-radius:3px;background:#deb362;min-width:2px}
+.mu-track em{background:#00bb92;min-width:0}
+.mu-matrix{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}
+.mu .mu-matrix section{color:#063d37;border-radius:10px;padding:14px;border:2px solid transparent;min-height:100px;background:#fff1ca}
+.mu .mu-matrix section[data-current=true]{border-color:#075549}
+.mu .mu-matrix section:nth-child(2){background:#d8f5e6}
+.mu .mu-matrix section:nth-child(3){background:#ffe2d7}
+.mu .mu-matrix section:nth-child(4){background:#dbeefa}
+.mu-matrix section>div{max-height:140px;overflow:auto}
+.mu .mu-matrix button{padding:5px 10px;min-height:30px;margin:5px 5px 0 0;font-size:.9rem}
+.mu-stage{background:radial-gradient(ellipse at 50% 60%,#16584b,#042524);border-radius:14px;position:relative;overflow:auto}
+.mu-stage svg{display:block;min-width:700px;width:100%;max-height:580px}
+.mu-stage g[role=button]:is(:hover,:focus) rect{stroke:#ffda8e;stroke-width:3px}
+.mu-stage img{position:absolute;bottom:3%;right:2%;width:9%;pointer-events:none}
+.mu .mu-present{padding:5%;border-top:6px solid #cfab58}
+.mu-present h1{font-size:2rem;margin:1em 0}
+.mu .mu-present table{font-size:1.1rem}
+.mu .mu-present .dl-scroll{max-height:none}
+.mu label:has(input[type=checkbox]){cursor:pointer}
+.mu input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin-inline-end:6px}
+.mu [aria-invalid=true]{outline:2px solid #b65538}
+@media screen{
+.mu-night{background:#082c29;border-radius:24px;padding:16px;color:#ecf7f2;--line:#416963;--ink:#105f54;color-scheme:dark}
+.mu-night :is(article,.mu-twin,.mu-pane,.mu-case,.dl-advice,.dl-chain>div,.dl-flow>div,.dl-cards>div){background:#113e39;border-color:#427267;color:#fff}
+.mu-night :is(h2,h3,p,label,small,table,summary,strong,a,.dl-note){color:#def8ee}
+.mu-night :is(.dl-notice,.dl-warn,[role=alert]){background:#4d3c22;color:#fff0cc}
+.mu-night tr:nth-child(even){background:#194840}
+.mu-night .mu-matrix strong{color:#083632}
+.mu-night input,.mu-night select{color-scheme:light}
+.mu-night .dl-actions a{color:#0a4c41}
+.mu-night button[aria-pressed=true]{background:#167566}
+.mu-night .dl-hero a{color:#def8ee}
+}
+@media(max-width:640px){
+.mu .mu-gantt{grid-template-columns:1fr auto}.mu-track{grid-column:1/-1;grid-row:2}
+.mu-quality{display:grid;grid-template-columns:auto 1fr}.mu-quality progress{width:100%}
+.mu .mu-tools button{padding:7px 9px;flex:auto}
+.mu .dl-hero{padding:25px 16px}.mu .dl-hero .dl-actions>*{font-size:.84rem}
+.mu .mu-matrix section{padding:8px;min-width:0}
+}
+@media print{
+.mu .mu-cover h1{font-size:32pt;line-height:1.45;margin-top:42mm;color:#063b32}
+.mu .mu-cover p{font-size:14pt;line-height:1.7}
+.mu .mu-cover h2{margin-top:32mm;padding-top:6mm;border-top:2pt solid #ccac6b}
+.mu .dl-report section:has(th:nth-child(8)) table{font-size:7pt;table-layout:fixed}.mu .dl-report section:has(th:nth-child(8)) :is(td,th){padding:3px}
+.mu .dl-report section tr{break-inside:avoid}
+}
 .dl {
   width: min(1120px, 94%);
   margin: 28px auto 70px;

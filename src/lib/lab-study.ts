@@ -6,7 +6,42 @@ const text = z.string().max(160),
 const integer = (min: number, max: number) =>
   z.number().int().min(min).max(max);
 const level = integer(1, 5);
+export const currencies = [
+  "SAR",
+  "USD",
+  "AED",
+  "EGP",
+  "QAR",
+  "GBP",
+  "EUR",
+  "KWD",
+  "BHD",
+  "OMR",
+  "JOD",
+  "MAD",
+  "TND",
+  "INR",
+  "CAD",
+  "AUD",
+  "JPY",
+  "CHF",
+  "CNY",
+  "TRY",
+] as const;
+const taskSchema = z.object({
+  title: text,
+  owner: text,
+  start: integer(1, 3650),
+  days: integer(1, 3650),
+  planned: money,
+  actual: money,
+  progress: integer(0, 100),
+  after: integer(-1, 49),
+});
+export type Task = z.infer<typeof taskSchema>;
 export const appSchema = z.object({
+  business: level.optional(),
+  technical: level.optional(),
   name: text.trim().min(1),
   cost: money,
   users: integer(0, 1e9),
@@ -62,7 +97,32 @@ export const studySchema = z
     author: text,
     reference: text,
     classification: text,
-    currency: z.enum(["SAR", "USD", "AED", "EGP", "QAR", "GBP", "EUR"]),
+    currency: z.enum(currencies),
+    roadmap: z
+      .array(taskSchema)
+      .max(50)
+      .refine((a) => a.every((v, i) => v.after < i))
+      .optional(),
+    domain: z
+      .array(z.array(money.max(1e12)).length(4))
+      .length(8)
+      .optional(),
+    uncertainty: z
+      .object({
+        low: money,
+        likely: money,
+        high: money,
+        delayChance: integer(0, 100),
+        months: integer(0, 12),
+        overrun: integer(0, 100),
+        extra: integer(0, 200),
+        spread: integer(0, 100),
+        goal: money,
+      })
+      .optional(),
+    evidence: text.optional(),
+    problem: text.optional(),
+    verified: z.boolean().optional(),
     count: integer(1, 1e9),
     cost: money,
     rows: portfolioSchema,

@@ -4,7 +4,7 @@ import { StudyLab } from "@/studio/study";
 export const Route = createFileRoute("/lab")({
   head: () => ({
     meta: [
-      { title: "Digital Enterprise Lab | مختبر المؤسسة الرقمية · E20E.Tools" },
+      { title: "MUHAKI 3.0 | محاكي · Digital Enterprise Lab · E20E.Tools" },
     ],
   }),
   component: Lab,

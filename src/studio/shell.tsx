@@ -136,6 +136,7 @@ export function StudioHeader() {
     (item) => local || item.to.split(/[?#]/)[0] !== "/design-lab",
   );
   const main = entries.filter((item) => item.topBar);
+  const labLink = { to: "/lab", label: ar ? "محاكي" : "MUHAKI" };
   return (
     <header ref={header} className="s-header nx-head">
       <a className="skip-link" href="#main-content">
@@ -144,6 +145,11 @@ export function StudioHeader() {
       <div className="nx-headrow">
         <Brand />
         <nav className="nx-primary" aria-label={t("navigationLabel")}>
+          {!main.some((i) => i.to === "/lab") && (
+            <a href="/lab" aria-current={path === "/lab" ? "page" : undefined}>
+              {labLink.label}
+            </a>
+          )}
           {main.map((i) => (
             <a
               href={i.to}
@@ -201,7 +207,12 @@ export function StudioHeader() {
           />
           <NavGroup
             title={dictionaries[ar ? "ar" : "en"].shellWorkspace}
-            links={entries.filter((item) => item.group === "workspace")}
+            links={[
+              labLink,
+              ...entries.filter(
+                (item) => item.group === "workspace" && item.to !== "/lab",
+              ),
+            ]}
             icon={BriefcaseBusiness}
             path={path}
             close={() => setOpen(false)}

@@ -6,7 +6,9 @@ import type { Sheet } from "./lab-files";
 export function analysis(s: Study, t: Translate, ar: boolean) {
   const cash = (n: number) =>
     new Intl.NumberFormat(ar ? "ar-SA" : "en-US", {
-      maximumFractionDigits: 2,
+      maximumFractionDigits: ["KWD", "BHD", "OMR", "JOD"].includes(s.currency)
+        ? 3
+        : 2,
     }).format(n);
   const fmt = (n: number | null, suffix = "") =>
     n === null ? "—" : cash(n) + suffix;

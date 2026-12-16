@@ -38,5 +38,5 @@ const js = outputFiles
 const css = await readFile("src/studio/study.css", "utf8");
 await writeFile(
   resolve(folder, "E20E-Lab.html"),
-  `<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="https://www.e20e.tools/"><title>E20E Digital Enterprise Lab</title><style>body{font:16px/1.6 Arial,sans-serif;margin:0;background:#f4f7f4} .switch{text-align:center;margin-top:20px}.switch button{padding:8px 20px;color:white;background:#054437;border:0;border-radius:8px;cursor:pointer} @media print{.switch{display:none}} ${css}</style></head><body><div id="app"></div><script>${js}</script></body></html>`,
+  `<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="https://www.e20e.tools/"><title>MUHAKI | E20E Digital Enterprise Lab</title><style>body{font:16px/1.6 Arial,sans-serif;margin:0;background:#f4f7f4} .switch{text-align:center;margin-top:20px}.switch button{padding:8px 20px;color:white;background:#054437;border:0;border-radius:8px;cursor:pointer} @media print{.switch{display:none}} ${css}</style></head><body><div id="app"></div><script>${js}</script></body></html>`,
 );
