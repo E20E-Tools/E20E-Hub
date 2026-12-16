@@ -109,7 +109,15 @@ function Table({ sheet }: { sheet: Sheet }) {
             <tr key={k}>
               {row.map((v, j) => (
                 <td key={j}>
-                  <bdi>{v}</bdi>
+                  <bdi
+                    className={
+                      /^[\u061c\u200e\u200f+−-]*[0-9٠-٩][0-9٠-٩,٬.٫%٪\u061c\u200e\u200f]*$/.test(String(v))
+                        ? "dl-amount"
+                        : undefined
+                    }
+                  >
+                    {v}
+                  </bdi>
                 </td>
               ))}
             </tr>
