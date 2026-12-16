@@ -1,3 +1,4 @@
+import { maskStudio } from "./transformation";
 import {
   affected,
   budget,
@@ -272,6 +273,7 @@ export function redact(s: Study): Study {
   return {
     ...s,
     org: "—",
+    studio: maskStudio(s.studio),
     classification: "",
     command: s.command
       ? {

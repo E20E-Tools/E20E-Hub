@@ -5,7 +5,7 @@ export const Route = createFileRoute("/lab")({
   head: () => ({
     links: [{ rel: "manifest", href: "/muhaki.webmanifest" }],
     meta: [
-      { title: "MUHAKI 5.0 | محاكي · Digital Enterprise Lab · E20E.Tools" },
+      { title: "MUHAKI 7.0 | محاكي · Digital Enterprise Lab · E20E.Tools" },
     ],
   }),
   component: Lab,

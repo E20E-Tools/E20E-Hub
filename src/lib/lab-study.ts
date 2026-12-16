@@ -1,3 +1,4 @@
+import { extended } from "./transformation-schema";
 import { commandSchema } from "./command-schema";
 import { z } from "zod";
 import { scenarios } from "./enterprise-lab";
@@ -89,6 +90,7 @@ export const studySchema = z
   .object({
     version: z.literal(1),
     command: commandSchema.optional(),
+    studio: extended(portfolioSchema).optional(),
     sample: integer(-1, 2).optional(),
     issued: z
       .string()

@@ -252,7 +252,7 @@ export function Command(
           onClick={() => open(page < 0 ? 0 : -1)}
         >
           <LayoutDashboard size={20} />
-          {t("غرفة القيادة", "Command centre")} <small>MUHAKI 5.0</small>{" "}
+          {t("غرفة القيادة", "Command centre")} <small>MUHAKI 7.0</small>{" "}
           {page < 0 ? "+" : "−"}
         </button>
         <span>
