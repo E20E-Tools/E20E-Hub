@@ -277,7 +277,7 @@ services:
       - backup-incoming:/incoming:ro
 
   offsite:
-    image: rclone/rclone:1.76.0
+    image: rclone/rclone:1.76.1
     profiles: [offsite]
     restart: unless-stopped
     entrypoint: ["/bin/sh", "-c"]
