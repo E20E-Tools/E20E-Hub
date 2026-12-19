@@ -19,7 +19,7 @@ ARG BUN_VERSION=1
 FROM oven/bun:${BUN_VERSION} AS bun
 # Off-server backup copies to SFTP, SMB, WebDAV and a mounted NFS folder (server/rclone.ts):
 # the same rclone as the compose "offsite" service and the Helm chart's backup.offsite.
-FROM rclone/rclone:1.76.0 AS rclone
+FROM rclone/rclone:1.76.1 AS rclone
 
 # ---------- build ----------
 FROM node:${NODE_VERSION}-trixie-slim AS build
