@@ -1,6 +1,6 @@
 {
  "format": 1,
- "source": "www.e20e.tools public pages, 2026-12-08",
+ "source": "www.e20e.tools public pages, 2026-12-21",
  "tables": {
   "site_settings": [
    {
@@ -169,7 +169,7 @@
     ],
     "arabic_title": "",
     "description": "أدوات للبنية المؤسسية صنعها معماريون مؤسسيون، لزملائهم المعماريين.",
-    "footer_text": "صُنع بحب ♥ بواسطة TAQNIA.ME و DT.Guide",
+    "footer_text": "صُنع بحب ♥ بواسطة TAQNIA.ME و DT.Guide\nالتطبيق متاح للجميع مجانًا بموجب رخصة MIT.",
     "footer_links": [
      {
       "name": "TAQNIA.ME",
@@ -178,6 +178,10 @@
      {
       "name": "DT.Guide",
       "url": "https://DT.Guide"
+     },
+     {
+      "name": "MIT",
+      "url": "https://opensource.org/license/mit"
      }
     ],
     "heading_font": "Cairo",
@@ -198,7 +202,7 @@
      "architecture": "Enterprise Architecture"
     },
     "display_title_en": "E20E Tools",
-    "footer_text_en": "Built with ♥ by TAQNIA.ME & DT.Guide",
+    "footer_text_en": "Build with ♥ By TAQNIA.ME & DT.Guide\nFree for everyone under the MIT License.",
     "tagline": "أدوات البنية المؤسسية، من معماريين لمعماريين",
     "tagline_en": "EA Tools built by EA, for EA",
     "nav_style": "gradient",
@@ -232,7 +236,7 @@
      "search": true
     },
     "contact_info": {
-     "email": "ea@e20e.tools",
+     "email": "EA@E20E.Tools",
      "phone": "+1 (820) 336-1234",
      "website": "https://www.e20e.tools",
      "addressAr": "131 Continental Dr, Suite 305, Newark, DE 19713, United States",
@@ -378,7 +382,7 @@
   "products": [
    {
     "id": "archone",
-    "name": "Rasmi",
+    "name": "Mimari",
     "category": "architecture",
     "label": "مخططات البنية",
     "description": "مخططات البنية التقنية من نموذج واحد مشترك للمكوّنات والاعتماديات.",
@@ -393,8 +397,8 @@
     ],
     "version": "1.0",
     "whats_new": "",
-    "url": "https://rasmi.e20e.tools/",
-    "keywords": "مخططات البنية التقنية مكونات اعتماديات architecture diagrams ArchiMate BPMN Rasmi ArchONE",
+    "url": "https://mimari.e20e.tools/",
+    "keywords": "مخططات البنية التقنية مكونات اعتماديات architecture diagrams ArchiMate BPMN Rasmi ArchONE Rasmi",
     "services_enabled": true,
     "publication_date": "2026-11-19",
     "image_alt": "صورة Rasmi",
@@ -504,7 +508,7 @@
    },
    {
     "id": "landscape",
-    "name": "APM & App Landscape",
+    "name": "Marji",
     "category": "technology",
     "label": "مشهد التطبيقات",
     "description": "استكشاف خريطة التقنيات والتطبيقات والعلاقات بينها.",
@@ -519,8 +523,8 @@
     ],
     "version": "",
     "whats_new": "",
-    "url": "https://apm.e20e.tools",
-    "keywords": "خريطة تطبيقات علاقات استكشاف technology map applications",
+    "url": "https://marji.e20e.tools",
+    "keywords": "خريطة تطبيقات علاقات استكشاف technology map applications APM & App Landscape",
     "services_enabled": true,
     "publication_date": null,
     "image_alt": "صورة Landscape",
@@ -632,7 +636,7 @@
    },
    {
     "id": "radar",
-    "name": "Tech Radar",
+    "name": "Marsadi",
     "category": "technology",
     "label": "تقييم التقنيات",
     "description": "تقييم التقنيات وتصنيفها: تبنٍّ، تجربة، تقييم، إيقاف.",
@@ -647,8 +651,8 @@
     ],
     "version": "",
     "whats_new": "",
-    "url": "https://radar.e20e.tools/",
-    "keywords": "رادار تقييم تبني تجربة تصنيف radar assessment",
+    "url": "https://marsadi.e20e.tools/",
+    "keywords": "رادار تقييم تبني تجربة تصنيف radar assessment Tech Radar",
     "services_enabled": true,
     "publication_date": null,
     "image_alt": "صورة Tech Radar",
@@ -759,7 +763,7 @@
    },
    {
     "id": "platform",
-    "name": "EA Tool",
+    "name": "Nouri",
     "category": "platform",
     "label": "منصة متكاملة",
     "description": "منصة E20E المتكاملة لإدارة البنية المؤسسية.",
@@ -775,7 +779,7 @@
     "version": "",
     "whats_new": "",
     "url": "https://platform.e20e.tools/",
-    "keywords": "منصة إدارة معمارية enterprise platform e20e البنية المؤسسية",
+    "keywords": "منصة إدارة معمارية enterprise platform e20e البنية المؤسسية EA Tool",
     "services_enabled": true,
     "publication_date": null,
     "image_alt": "صورة EA Tool",
@@ -872,7 +876,7 @@
    },
    {
     "id": "itfm",
-    "name": "ITFM",
+    "name": "Mizani",
     "category": "technology",
     "label": "إدارة تكاليف التقنية",
     "description": "تتبّع تكاليف التقنية وربطها بالخدمات والقرارات.",
@@ -888,7 +892,7 @@
     "version": "",
     "whats_new": "",
     "url": "",
-    "keywords": "تكاليف ميزانية تقنية مالية ترشيد cost financial budget itfm",
+    "keywords": "تكاليف ميزانية تقنية مالية ترشيد cost financial budget itfm ITFM",
     "services_enabled": true,
     "publication_date": null,
     "image_alt": "تصور توضيحي لتوزيع تكاليف التقنية على الخدمات في ITFM",
@@ -984,7 +988,7 @@
    },
    {
     "id": "innovation",
-    "name": "Innovation",
+    "name": "Mulhimi",
     "category": "technology",
     "label": "إدارة الابتكار",
     "description": "جمع الأفكار وتقييمها ومتابعة تحويلها إلى مبادرات.",
@@ -1000,7 +1004,7 @@
     "version": "",
     "whats_new": "",
     "url": "",
-    "keywords": "أفكار مبادرات ابتكار تقييم أثر ideas innovation",
+    "keywords": "أفكار مبادرات ابتكار تقييم أثر ideas innovation Innovation",
     "services_enabled": true,
     "publication_date": null,
     "image_alt": "تصور توضيحي لمسار الأفكار من الجمع إلى التقييم في Innovation",
@@ -1093,6 +1097,109 @@
     },
     "coming_soon": true,
     "image_url": "products/innovation.jpg"
+   },
+   {
+    "id": "itari",
+    "name": "Manhaji",
+    "category": "architecture",
+    "label": "أطر البنية المؤسسية",
+    "description": "مرجع تطبيقي للمنهجية الوطنية للبنية المؤسسية وأداة للتقييم الذاتي.",
+    "overview": "اربط متطلبات منهجية نورا بمراحل العمل والأدلة والوثائق المطلوبة.",
+    "features": [
+     "المنهجية الوطنية",
+     "التقييم الذاتي",
+     "قوالب الأدلة",
+     "متابعة الجاهزية"
+    ],
+    "version": "",
+    "whats_new": "",
+    "url": "https://manhaji.e20e.tools/",
+    "keywords": "NORA frameworks Itari منهجية نورا Manhaji",
+    "services_enabled": false,
+    "publication_date": null,
+    "image_alt": "منهجي",
+    "sort_order": 101,
+    "label_en": "Architecture frameworks",
+    "description_en": "Explore the national enterprise architecture framework and assess readiness.",
+    "overview_en": "Follow NORA requirements from the first assessment to supporting evidence and deliverables.",
+    "features_en": [
+     "NORA reference",
+     "Self-assessment",
+     "Evidence templates",
+     "Readiness tracking"
+    ],
+    "image_alt_en": "Manhaji",
+    "whats_new_en": "",
+    "github_url": "https://github.com/e20etools/",
+    "beneficiary_details": {
+     "goals": [],
+     "organizationSizes": [],
+     "maturityLevels": [],
+     "audience": {
+      "ar": "",
+      "en": ""
+     },
+     "notFor": {
+      "ar": "",
+      "en": ""
+     },
+     "prerequisites": {
+      "ar": [],
+      "en": []
+     },
+     "integrations": {
+      "ar": [],
+      "en": []
+     },
+     "limitations": {
+      "ar": [],
+      "en": []
+     },
+     "exampleOutput": {
+      "ar": "",
+      "en": ""
+     },
+     "purchaseSteps": {
+      "ar": [],
+      "en": []
+     },
+     "problem": {
+      "ar": "",
+      "en": ""
+     },
+     "eaLayer": "",
+     "screenshots": []
+    },
+    "coming_soon": true,
+    "image_url": "/family/Manhaji.webp"
+   },
+   {
+    "id": "muhaki",
+    "name": "Muhaki",
+    "category": "architecture",
+    "label": "محاكي المؤسسة الرقمية",
+    "label_en": "Digital Enterprise Simulator",
+    "description": "قارن أثر القرارات على التكلفة والخدمات قبل التنفيذ.",
+    "description_en": "Compare the impact of decisions on costs and services before committing.",
+    "overview": "ابنِ توأمًا رقميًا لمؤسستك، وجرّب سيناريوهات التحول وقارن نتائجها المالية والتشغيلية واعرض التوصية وأدلتها على مجلس الإدارة.",
+    "overview_en": "Build a digital twin of your enterprise, simulate transformation scenarios, compare financial and operational outcomes and present evidence to the board.",
+    "features": [
+     "التوأم الرقمي",
+     "مقارنة السيناريوهات",
+     "التخطيط المالي",
+     "تقارير مجلس الإدارة"
+    ],
+    "features_en": [
+     "Digital twin",
+     "Scenario comparison",
+     "Financial planning",
+     "Board reports"
+    ],
+    "url": "https://muhaki.e20e.tools/",
+    "keywords": "Muhaki simulation digital twin what if محاكي توأم رقمي سيناريوهات",
+    "image_alt": "Muhaki",
+    "services_enabled": false,
+    "coming_soon": false
    }
   ],
   "affiliates": [
