@@ -104,7 +104,7 @@
     "tinbase": "^0.23.2",
     "typescript": "^5.8.3",
     "typescript-eslint": "8.72.3-alpha.8",
-    "vite": "8.1.6",
+    "vite": "8.1.7",
     "vitest": "^4.1.12"
   }
 }
