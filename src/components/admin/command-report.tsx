@@ -87,12 +87,32 @@ export function Report({
     adminAr.Sun_Mon_Tue_Wed_Thu_Fri_Sat,
     "Sun Mon Tue Wed Thu Fri Sat",
   ).split(" ");
+  const daily = heat.map(row => row.reduce((sum, n) => sum + n, 0));
+  const peak = Math.max(1, ...daily);
+  const heading = (audience: boolean) => (
+    <div className="cc-paper-head">
+      <div>
+        <b dir="ltr">E20E.Tools</b>
+        <strong>{audience ? t("الجمهور ومصادر الزيارات", "Audience & acquisition") : t("تقرير الأداء", "Performance report")}</strong>
+      </div>
+      <div>
+        <span>{audience ? t("تحليل الزيارات", "Traffic analysis") : t("أداء المنتجات", "Product performance")}</span>
+        <bdi dir="ltr">{a.w.start} — {a.w.end}</bdi>
+      </div>
+    </div>
+  );
   const save = (x: boolean) =>
     download(a.rows, x, t("ar", "en") === "ar").catch(() =>
       toast.error(t(adminAr.Export_failed, "Export failed")),
     );
   return (
     <div className="cc-report">
+      {heading(false)}
+      <div className="cc-paper-kpi">
+        {a.funnel.slice(0, 4).map(([label, value]) => (
+          <div key={label}><span>{label}</span><b>{value}</b></div>
+        ))}
+      </div>
       <div className="cc-tools">
         <h2>
           E20E · {t(adminAr.Performance, "Performance")} · {a.w.start} —{" "}
@@ -150,6 +170,7 @@ export function Report({
           })}
         </section>
       </div>
+      {heading(true)}
       <div className="cc-grid cc-audience">
         <section>
           <h3>{t(adminAr.Visit_locations, "Visit locations")}</h3>
@@ -182,6 +203,7 @@ export function Report({
               </div>
             ))}
           </div>
+          <div className="cc-paper-hours" dir="ltr"><span>00:00</span><span>12:00</span><span>23:00</span></div>
           <output>{cell || "00:00 — 23:00"}</output>
           <h3>{t(adminAr.Source, "Source")}</h3>
           <Bars rows={a.group("source")} t={t} />
@@ -199,6 +221,18 @@ export function Report({
             <Bars rows={a.group(dim)} t={t} />
           </section>
         ))}
+      </div>
+      <div className="cc-paper-days">
+        <h3>{t("بدايات الزيارات حسب يوم الأسبوع", "Visit starts by weekday")}</h3>
+        <div>
+          {daily.map((n, i) => (
+            <div key={i}>
+              <b>{n}</b>
+              <i style={{ height: (72 * n) / peak }} />
+              <span>{week[i]}</span>
+            </div>
+          ))}
+        </div>
       </div>
       <small>
         {t(

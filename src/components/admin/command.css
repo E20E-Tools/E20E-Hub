@@ -447,6 +447,7 @@
     min-height: 20px;
   }
 }
+.cc-paper-head, .cc-paper-kpi, .cc-paper-days, .cc-paper-hours { display:none }
 @page commandReport { size: A4 portrait; margin: 12mm; }
 @media print {
   body:has(.cc-report) {page:commandReport;background:white!important}
@@ -459,7 +460,7 @@
   .cc .cc-report h3 {font-size:14px}
   .cc .cc-report .cc-bar {padding:3px 0;font-size:12px;grid-template-columns:45% 1fr auto}
   .cc .cc-report .cc-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .cc .cc-audience {break-before:page}
+  
   .cc .cc-report svg {width:100%;height:auto}
   .cc .cc-report .cc-heat button {min-height:12px}
   .cc .cc-report svg+output {display:none}
@@ -499,4 +500,45 @@
   .cc-report h2 {
     margin-bottom: 12pt;
   }
+}
+
+@media print {
+  html:has(.cc-report), body:has(.cc-report), body:has(.cc-report) *:has(.cc-report) {
+    background: #fff !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    box-shadow: none !important;
+  }
+  .cc .cc-report > .cc-tools { display:none !important }
+  .cc .cc-report { font-variant-numeric: tabular-nums; --console-line:#ccdeda }
+  .cc .cc-report .cc-paper-head {
+    display:flex; align-items:center; justify-content:space-between;
+    border-top:5px solid #006c5c; border-bottom:1px solid #bad4cf;
+    padding:10px 0; margin-bottom:12px;
+  }
+  .cc-paper-head ~ .cc-paper-head { break-before:page }
+  .cc-paper-head > div { display:grid; gap:3px }
+  .cc-paper-head > div:last-child {text-align:end; font-size:13px}
+  .cc-paper-head b { color:#006c5c !important; font-size:14px; justify-self:start }
+  .cc-paper-head strong { font-size:22px; line-height:1.25 }
+  .cc .cc-paper-kpi {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .cc-paper-kpi > div {background:#edf7f4;border-inline-start:3px solid #00846c;padding:7px 10px;display:grid}
+  .cc-paper-kpi b {font-size:18px}
+  .cc .cc-report section {border:1px solid #ccdeda;margin:0 0 10px;align-content:start}
+  .cc .cc-report h3 {border-inline-start:3px solid #c59b51;padding-inline-start:7px;line-height:1.4}
+  .cc .cc-report .cc-table table {width:100%;min-width:0}
+  .cc .cc-report tbody tr:nth-child(even) {background:#f5faf9}
+  .cc .cc-report .cc-audience {gap:14px}
+  .cc .cc-report .cc-audience section {padding:15px;gap:12px;margin:0}
+  .cc .cc-report .cc-audience .cc-bar {font-size:13px;padding:5px 0}
+  .cc .cc-report .cc-audience .cc-heat button { min-height:16px }
+  .cc .cc-report .cc-paper-hours + output {display:none}
+  .cc .cc-paper-hours {display:flex;justify-content:space-between;padding-left:40px;font-size:10px}
+  .cc .cc-paper-days {display:block;break-inside:avoid;padding:15px;border:1px solid #ccdeda;border-radius:9px;margin:14px 0}
+  .cc-paper-days > div {display:grid;grid-template-columns:repeat(7,1fr);align-items:end;margin-top:12px}
+  .cc-paper-days > div > div {display:grid;justify-items:center;gap:5px}
+  .cc-paper-days i {width:46%;background:#00846c;border-radius:3px 3px 0 0}
+  .cc-paper-days span {border-top:1px solid #bdd6d1;width:100%;text-align:center;padding-top:5px}
+  .cc .cc-report > small {display:block;border-top:1px solid #bad4cf;padding-top:9px;font-size:12px}
 }
