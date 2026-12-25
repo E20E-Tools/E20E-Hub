@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="620" viewBox="0 0 320 310" role="img" aria-label="Muhaki">
+<defs>
+<linearGradient id="jade" x2=".3" y2="1"><stop stop-color="#00e3b1"/><stop offset="1" stop-color="#00a988"/></linearGradient>
+<linearGradient id="sea" x2=".85" y2=".9"><stop stop-color="#003e48"/><stop offset="1" stop-color="#009fa6"/></linearGradient>
+<linearGradient id="side" x2="0" y2="1"><stop stop-color="#006953"/><stop offset=".65" stop-color="#00b888"/><stop offset="1" stop-color="#007961"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#e6a630"/><stop offset="1" stop-color="#b87c12"/></linearGradient>
+</defs>
+<path fill="url(#side)" d="M146 52L190 29V109L146 86Z"/>
+<path fill="url(#sea)" d="M190 72L234 48L318 95L251 136L190 108Z"/>
+<path fill="url(#sea)" d="M251 135L318 95V221L172 307L114 276L157 254L251 199Z"/>
+<path fill="#004852" d="M114 258L157 236V299L114 276Z"/>
+<path fill="url(#jade)" d="M50 177L157 236L100 270L50 243Z"/>
+<path fill="url(#side)" d="M1 83L50 110V243L1 215Z"/>
+<path fill="url(#jade)" d="M1 83L139 0L190 29L50 110Z"/>
+<path fill="#ffd363" d="M114 133L149 113L184 133L149 153Z"/>
+<path fill="url(#gold)" d="M149 153L184 133V174L149 194Z"/>
+<path fill="#de9d29" d="M114 133L149 153V194L114 174Z"/>
+</svg>

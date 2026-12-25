@@ -167,6 +167,7 @@ export function CatalogWorkbench({ products }: { products: Product[] }) {
                 <div className="nx-card-copy">
                   <p className="nx-card-domain">{product.label}</p>
                   <h2 id={"catalog-name-" + product.id}>
+                    {product.id==="muhaki"&&<img alt="" src="/family/Muhaki.svg" style={{display:"inline-block",width:"1.12em",height:"1.12em",verticalAlign:"middle",marginInlineEnd:7}}/>}
                     <bdi dir="auto">{product.name}</bdi>
                   </h2>
                   <p className="nx-card-description">

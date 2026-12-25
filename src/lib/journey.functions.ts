@@ -60,14 +60,20 @@ export const getJourneyOverview = createServerFn({ method: "GET" })
     const since = new Date(Date.now() - 29 * 86400000)
       .toISOString()
       .slice(0, 10);
-    const { data, error } = await context.supabase
-      .from("journey_aggregates")
-      .select("day,event,language,count,rating_sum")
-      .gte("day", since)
-      .order("day", { ascending: false })
-      .limit(2000);
-    if (error) throw new Error("journeyLoadFailed");
-    const rows = (data ?? []) as JourneyAggregateRow[];
+    const rows: JourneyAggregateRow[] = [];
+    for (let offset = 0; offset < 4000; offset += 500) {
+      const { data, error } = await context.supabase
+        .from("journey_aggregates")
+        .select("day,event,language,count,rating_sum")
+        .gte("day", since)
+        .order("day", { ascending: false })
+        .order("event")
+        .order("language")
+        .range(offset, offset + 499);
+      if (error) throw new Error("journeyLoadFailed");
+      rows.push(...((data ?? []) as JourneyAggregateRow[]));
+      if (!data || data.length < 500) break;
+    }
     const month = riyadhMonth(new Date());
     return {
       rows,

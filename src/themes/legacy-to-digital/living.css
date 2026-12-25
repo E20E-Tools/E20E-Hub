@@ -1,0 +1,495 @@
+.ld-stage[data-living] .ld-digital-bg {
+  translate: var(--lv-x, 0px) var(--lv-y, 0px);
+  inset: -12px;
+  transition: translate 0.45s;
+}
+.lv-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #ffda88 1px, transparent 2px) 0 0/231px 173px,
+    radial-gradient(circle, #8cffe5 1px, transparent 2px) 70px 20px/183px 201px;
+  mask-image: linear-gradient(transparent, #000 47%, transparent);
+  animation: lv-float calc(10 * var(--lv-time)) ease-in-out infinite alternate;
+}
+@keyframes lv-float {
+  from {
+    opacity: 0.15;
+    background-position:
+      0 0,
+      70px 20px;
+  }
+  to {
+    opacity: 0.65;
+    background-position:
+      40px -85px,
+      30px -40px;
+  }
+}
+.s-home .ld-stage[data-living] .ld-digital .ld-module[data-robot] {
+  overflow: visible;
+  border-color: #ffffffcf;
+  background: linear-gradient(
+    115deg,
+    #fffffffa 23%,
+    color-mix(in srgb, var(--portrait-color, #0b927f) 12%, #ffffffed)
+  );
+  box-shadow:
+    inset 0 1px white,
+    0 10px 22px #001c2161,
+    0 2px 0 #9fc8bb;
+  transition:
+    filter 0.2s,
+    box-shadow 0.25s;
+}
+.s-home .ld-stage[data-living] .ld-module[data-robot] .ld-portrait {
+  margin-top: -12%;
+  clip-path: inset(0 0 0 round 14px);
+  border-radius: 14px;
+}
+.s-home .ld-stage[data-living] .ld-module[data-robot] .ld-robot-frame {
+  top: 0;
+  filter: drop-shadow(0 5px 4px #00192740);
+}
+.s-home .ld-stage[data-living] .ld-digital .ld-module[data-robot][data-lit] {
+  z-index: 4;
+  box-shadow:
+    0 0 0 3px #ffda81,
+    0 0 25px #ffdf8870,
+    0 12px 28px #00191b99;
+}
+.s-home .ld-stage[data-living] .ld-module[data-linked]:not([data-lit]) {
+  box-shadow:
+    0 0 0 2px #64ffd9,
+    0 0 24px #64ffd965;
+}
+.s-home .ld-stage[data-living] .ld-module[data-dim] {
+  filter: brightness(0.79) saturate(0.65) blur(calc((1 - var(--m)) * 2px));
+}
+.ld-stage[data-effects] .ld-module[data-lit] .ld-portrait::before {
+  animation: lv-halo calc(1.7 * var(--lv-time)) infinite alternate;
+}
+@keyframes lv-halo {
+  to {
+    box-shadow:
+      0 0 18px var(--portrait-color),
+      inset 0 0 12px #fff;
+    scale: 1.1;
+  }
+}
+.lv-signal {
+  position: absolute;
+  bottom: 6%;
+  inset-inline-start: 5%;
+  width: 34%;
+  max-width: 48px;
+  padding: 4%;
+  border-radius: 26%;
+  color: #8effdd;
+  background: #032e2ef0;
+  box-shadow: 0 1px 6px #00332966;
+  z-index: 4;
+}
+[data-effects] .lv-signal path:first-child {
+  stroke-dasharray: 1;
+  animation: lv-draw calc(2.8 * var(--lv-time)) ease infinite;
+}
+@keyframes lv-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+[data-effects] .lv-scan {
+  transform-origin: 24px 19px;
+  animation: lv-spin calc(2 * var(--lv-time)) linear infinite;
+}
+@keyframes lv-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.ld-stage[data-effects] .infinity-light {
+  animation-duration: calc(7 * var(--lv-time));
+}
+.ld-stage[data-effects] .infinity-art image {
+  transform-origin: 150px 59px;
+  animation: lv-wake calc(3 * var(--lv-time)) ease-in-out infinite alternate;
+}
+@keyframes lv-wake {
+  to {
+    rotate: 4deg;
+    filter: drop-shadow(0 0 5px #67ffe3);
+  }
+}
+[data-living] .infinity-paths [data-related] {
+  filter: drop-shadow(0 0 4px #76eacb);
+}
+[data-effects]
+  .infinity-paths
+  :is([data-highlight], [data-related])
+  .infinity-pulse {
+  animation-duration: calc(1.3 * var(--lv-time));
+}
+[data-living]:not([data-effects]) :is(.infinity-light, .infinity-pulse) {
+  animation: none;
+}
+[data-effects] [data-reveal] .ld-portrait {
+  filter: drop-shadow(0 0 8px #8cffdf) brightness(1.22);
+}
+[data-effects] [data-reveal] .ld-portrait:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#fff 28%, transparent 30%) 0 0/7px 7px;
+  opacity: 0.62;
+}
+[data-effects][data-full] .infinity-art {
+  animation: lv-arrive calc(0.7 * var(--lv-time)) ease-out;
+}
+@keyframes lv-arrive {
+  40% {
+    filter: drop-shadow(0 0 20px #6bffde) brightness(1.45);
+  }
+}
+.ld-stage .lv-hub {
+  position: absolute;
+  inset: 12% 36% 30%;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+.lv-hub:focus-visible {
+  outline: 2px solid #ffda81;
+}
+.lv-zone {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(68%, 990px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 5;
+}
+.lv-zone button,
+.lv-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #87c5b5aa;
+  border-radius: 32px;
+  min-height: 36px;
+  padding: 4px 14px;
+  font:
+    650 14px/1.4 Cairo,
+    sans-serif;
+  color: #f4fff8;
+  background: #053630;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.lv-zone > button {
+  min-height: 44px;
+  box-shadow: 0 4px 16px #001f2380;
+}
+.lv-zone svg,
+.lv-dialog svg {
+  width: 18px;
+  height: 18px;
+  color: #78efd1;
+}
+.lv-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(92vw, 520px);
+  max-height: 90dvh;
+  overflow: auto;
+  border-radius: 22px;
+  padding: 24px;
+  background: linear-gradient(135deg, #073d39, #031e1c);
+  border: 1px solid #72d9bf;
+  color: white;
+  pointer-events: auto;
+  text-align: start;
+  white-space: normal;
+  font:
+    500 16px/1.5 Cairo,
+    sans-serif;
+}
+.lv-dialog::backdrop {
+  background: #001815bd;
+  backdrop-filter: blur(5px);
+}
+.lv-dialog strong {
+  color: #80ffdc;
+}
+.ld-stage .lv-dialog h2 {
+  font:
+    700 clamp(20px, 4vw, 26px)/1.5 Cairo,
+    sans-serif;
+  color: white;
+  margin: 10px 0 16px;
+}
+.lv-goals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.lv-goals button {
+  flex-direction: column;
+  border-radius: 14px;
+  padding: 14px 4px;
+  background: #ffffff0d;
+  gap: 6px;
+}
+.lv-goals small,
+.lv-panel small,
+.lv-hello small {
+  display: block;
+  color: #a1efd9;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lv-dialog .lv-actions,
+.lv-panel .lv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.lv-zone button:is(:hover, :focus-visible),
+.lv-dialog button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: #126655;
+  outline: 2px solid #ffdb85;
+}
+.lv-zone button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lv-panel,
+.lv-hello {
+  background: #032d2bfa;
+  border: 1px solid #79d9c2;
+  border-radius: 18px;
+  color: white;
+  box-shadow: 0 6px 18px #00242055;
+  text-align: center;
+  font:
+    600 15px/1.5 Cairo,
+    sans-serif;
+  pointer-events: auto;
+}
+.lv-panel {
+  margin: auto;
+  width: min(100%, 560px);
+  position: relative;
+  padding: 10px 40px;
+  outline: none;
+}
+.lv-panel .lv-actions button {
+  padding: 3px 10px;
+  gap: 4px;
+}
+.lv-panel b {
+  color: #ffdb85;
+}
+.lv-panel .lv-x,
+.lv-dialog .lv-x {
+  position: absolute;
+  inset-inline-end: 5px;
+  top: 5px;
+  width: 34px;
+  padding: 3px;
+  background: none;
+  border: none;
+}
+.lv-dialog .lv-x {
+  top: 12px;
+  inset-inline-end: 12px;
+}
+.lv-hello {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(36%, 420px);
+  padding: 12px;
+  pointer-events: none;
+  font-size: 15px;
+  z-index: 6;
+}
+.ld-stage:has(> .lv-hello) .infinity-art {
+  opacity: 0.14;
+}
+.lv-panel .lv-actions,
+.lv-dialog .lv-actions {
+  padding: 0;
+  min-height: 0;
+}
+.ld-stage[data-living] .ld-module .ld-portrait {
+  transition: translate 0.26s ease;
+}
+.ld-stage[data-effects] .ld-module[data-lit] .ld-portrait {
+  translate: 0 -3px;
+}
+.ld-stage[data-living] .ld-module[data-robot] mh-twin.ld-robot-frame {
+  display: block;
+  pointer-events: none;
+}
+.ld-stage[data-living] .ld-module[data-robot] mh-twin.ld-robot-frame img {
+  width: 100%;
+  height: 100%;
+}
+[data-guided] .infinity-hub {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-guided] .infinity-hub button {
+  pointer-events: none;
+}
+.s-home .nx-product-card[data-match] {
+  outline: 3px solid #009b7d;
+  outline-offset: 2px;
+}
+.s-home .nx-card-grid .nx-card-copy {
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .s-home:has([data-effects])
+    .nx-product-card:is(:hover, :focus-within)
+    .family-art
+    svg
+    .signal {
+    stroke-dasharray: 5 4;
+    animation: lv-track 1s linear infinite;
+  }
+  @keyframes lv-track {
+    to {
+      stroke-dashoffset: -18;
+    }
+  }
+}
+@media (max-width: 1050px) {
+  .lv-zone {
+    width: 78%;
+  }
+  .lv-zone > button {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .lv-hello {
+    font-size: 11px;
+  }
+  .lv-hello small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 639px) {
+  .lv-zone {
+    width: 97%;
+    top: 48.6%;
+  }
+  .lv-zone > button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10px;
+    border-radius: 14px;
+    max-width: 20%;
+    padding: 6px;
+    line-height: 1.25;
+  }
+  .lv-panel {
+    padding: 6px 34px;
+    font-size: 12px;
+  }
+  .lv-panel .lv-actions {
+    margin-top: 4px;
+    gap: 3px;
+  }
+  .lv-panel .lv-actions button {
+    font-size: 11px;
+    min-height: 32px;
+    padding: 2px 6px;
+    flex-direction: column;
+  }
+  .lv-panel small {
+    font-size: 10px;
+  }
+  .lv-dialog {
+    padding: 16px;
+  }
+  .lv-dialog button {
+    font-size: 12px;
+  }
+  .lv-dialog small {
+    font-size: 10px;
+  }
+  .lv-hello {
+    display: none;
+  }
+}
+@media (min-width: 2000px) {
+  .lv-zone {
+    width: 1120px;
+  }
+  .lv-zone > button {
+    font-size: 18px;
+    padding: 10px 22px;
+  }
+  .lv-panel {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 639px) {
+  .lv-panel .lv-actions {
+    margin-top: 4px;
+  }
+  .lv-panel .lv-actions button {
+    min-height: 34px;
+  }
+  .lv-panel .lv-actions button small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 365px) {
+  .lv-panel {
+    padding: 5px 28px;
+    font-size: 11px;
+  }
+  .lv-panel .lv-actions button {
+    padding: 2px 4px;
+  }
+  .lv-panel .lv-x {
+    width: 25px;
+    inset-inline-end: 1px;
+  }
+}
+@media (min-width: 640px) and (max-width: 900px) {
+  .lv-zone > button {
+    flex-direction: column;
+    gap: 3px;
+    border-radius: 14px;
+  }
+  .lv-hello {
+    width: 39%;
+  }
+}
+
+/* Keep Before and After within reach when the grip occupies the lower edge. */
+.s-home .ld-stage[data-living][data-vertical] .ld-readout[data-above] {
+  top: 8px;
+  bottom: auto;
+}

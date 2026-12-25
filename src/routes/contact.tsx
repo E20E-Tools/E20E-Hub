@@ -1,4 +1,5 @@
 import { RequestReceipt, type Receipt } from "@/components/request-receipt";
+import { inTest } from "@/lib/command-test";
 import { currentVisitorAccess } from "@/lib/current-visitor-access";
 import { metricsAllowed, trackJourney } from "@/lib/journey-client";
 import { CompanyHero } from "@/studio/company-hero";
@@ -7,7 +8,7 @@ import { FormTermsNote } from "@/components/form-terms-note";
 import { FeatureGate } from "@/components/feature-gate";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   LifeBuoy,
@@ -283,10 +284,19 @@ function ContactForm() {
     (Receipt & { summary: string }) | null
   >(null);
   const [length, setLength] = useState(0);
+  const [sandbox, setSandbox] = useState(false);
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    setSandbox(inTest());
+  }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (sandbox || inTest()) {
+      setPreview(String(form.get("need") ?? ""));
+      return;
+    }
     form.set("requestId", requestId);
     form.set("type", "general");
     form.set("language", language);
@@ -316,6 +326,27 @@ function ContactForm() {
 
   return (
     <section id="contact-form" className="company-contact-form">
+      {sandbox && (
+        <aside role="status" className="rounded-lg border p-4">
+          {ar
+            ? "وضع اختبار محلي · لن تُرسل رسالة أو يُحفظ طلب"
+            : "Local test · No mail or request will be sent"}
+          {preview && (
+            <p>
+              {ar ? "المعاينة" : "Preview"} · {preview}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.removeItem("e20e-test");
+              location.assign("/admin");
+            }}
+          >
+            {ar ? "إنهاء الاختبار" : "End test"}
+          </button>
+        </aside>
+      )}
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Mail size={20} aria-hidden="true" />

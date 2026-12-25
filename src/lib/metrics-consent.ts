@@ -32,6 +32,7 @@ export function metricsOptedOut(): boolean {
 /** Aggregate event counting is allowed only without a privacy signal or a saved opt-out. */
 export function metricsAllowed(): boolean {
   if (typeof window === "undefined") return false;
+  try { if(window.sessionStorage.getItem("e20e-test")==="1")return false } catch { /* use existing privacy choice */ }
   return !browserPrivacySignal() && !metricsOptedOut();
 }
 /** Returns false when the choice could not be saved (storage blocked). */

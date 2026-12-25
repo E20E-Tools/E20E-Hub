@@ -136,7 +136,7 @@ export function StudioHeader() {
     (item) => local || item.to.split(/[?#]/)[0] !== "/design-lab",
   );
   const main = entries.filter((item) => item.topBar);
-  const labLink = { to: "/lab", label: ar ? "محاكي" : "MUHAKI" };
+  const labLink = { to: "/lab", label: ar ? "محاكي السريع" : "MUHAKI Express" };
   return (
     <header ref={header} className="s-header nx-head">
       <a className="skip-link" href="#main-content">
@@ -157,7 +157,7 @@ export function StudioHeader() {
               className={i.cta ? "nx-nav-highlight" : undefined}
               aria-current={i.to === path ? "page" : undefined}
             >
-              {i.label}
+              {i.to === "/lab" ? labLink.label : i.label}
             </a>
           ))}
         </nav>

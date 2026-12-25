@@ -247,3 +247,28 @@ body[data-family-workspace] .ef-panel { max-height: none; }
   :where(.e20e-report) th { text-align: start; }
   :where(.e20e-report) :where(th,td) { padding: 6px 8px; }
 }
+
+html[data-ea-assistant=hidden] [data-e20e-archi]{display:none!important}
+html[data-ea-reading=large] main :is(th,td,label,input,textarea,select){font-size:1.125rem;line-height:1.5}
+:where(main,dialog) :is(input,select,textarea,button,a,[tabindex]):focus-visible{outline:3px solid #0d9c8c;outline-offset:3px}
+:where(main) :where(tbody tr:hover,tbody tr:focus-within){background-color:color-mix(in srgb,currentColor 5%,transparent)}
+:where(main) :where(input,textarea,select):user-invalid{outline:2px solid #cd5435;outline-offset:2px}
+@media print{.ef-launch,[data-e20e-archi],ea-companion{display:none!important}thead{display:table-header-group}tr,figure{break-inside:avoid}main table{width:100%;border-collapse:collapse}main :is(th,td){border-bottom:1px solid #aaa;overflow-wrap:anywhere}}
+/* EA enterprise 1 */
+ea-governance{display:block;margin-block:16px;min-width:0;text-align:start;font-size:15px;line-height:1.55;font-family:inherit}
+ea-governance details{border:1px solid #809b9690;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+ea-governance summary{cursor:pointer;font-weight:700;padding:6px}
+ea-governance h3{font-size:18px;font-weight:700;margin:1.5rem 0 .5rem}
+ea-governance p{margin:10px 0}
+ea-governance label,ea-governance span{display:block;font-size:14px}
+ea-governance :is(select,input){display:block;box-sizing:border-box;background:transparent;border:1px solid #81968f;border-radius:7px;color:inherit;width:100%;min-width:0;max-width:440px;padding:9px;margin:5px 0 10px}
+ea-governance option{background:Canvas;color:CanvasText}
+ea-governance button{display:inline-block;width:auto;margin:5px 8px 5px 0;padding:8px 14px;background:#075c50;color:white;font-weight:600;cursor:pointer;border:1px solid #78b4a8;border-radius:8px}
+ea-governance button:disabled{opacity:.6}
+ea-governance .eg-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+ea-governance [role=status]{font-weight:700;border-inline-start:4px solid #c28b27;padding-inline-start:10px}
+@media print{ea-governance{display:none!important}}
+
+ea-governance .eg-draft{white-space:pre-line;line-height:1.7}ea-governance ol{list-style:decimal;padding-inline-start:1.5rem}ea-governance li{margin-block:.5em}
+
+ea-governance ul.eg-draft{list-style:disc;padding-inline-start:1.5rem}

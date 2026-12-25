@@ -1,3 +1,4 @@
+import {experienceSchema, type Experience} from "./experience";
 /** Site-wide design themes. Browser-safe; shared by root layout, admin picker and server validation. */
 export const DESIGN_THEME_IDS = [
   "classic",
@@ -80,6 +81,9 @@ export type DesignThemeSetting = {
   intensity: AnimationIntensity;
   /** Product detail page layout; absent means the classic dossier. */
   productLayout?: ProductLayout;
+  experience?: Experience;
+  familySpeed?: number;
+  familyEffects?: boolean;
 };
 
 export const defaultDesignTheme: DesignThemeSetting = {
@@ -306,6 +310,12 @@ export function normalizeDesignTheme(value: unknown): DesignThemeSetting {
         ? src["intensity"]
         : "medium",
   };
+  const parsed=experienceSchema.safeParse(src["experience"]);
+  if(parsed.success)setting.experience=parsed.data;
+  const speed = src["familySpeed"];
+  if (typeof speed === "number" && Number.isFinite(speed))
+    setting.familySpeed = Math.min(150, Math.max(50, Math.round(speed)));
+  if (typeof src["familyEffects"] === "boolean") setting.familyEffects = src["familyEffects"];
   if (isProductLayout(src["productLayout"]))
     setting.productLayout = src["productLayout"];
   return setting;

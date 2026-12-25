@@ -1,3 +1,6 @@
+import ArchiControl from "@/lib/ArchiControl";
+import { requestQwen } from "@/lib/qwen-review.functions";
+import { createElement as governanceElement } from "react";
 import "@/components/admin/console.css";
 import {
   lazy,
@@ -272,7 +275,7 @@ function AdminConsole() {
             go={(s, tab) => void go(s, tab)}
           />
         ) : null}
-        {location.section === "enterprise" ? <EnterpriseSection /> : null}
+        {location.section === "enterprise" ? <>{account && state === "admin" ? <><ArchiControl /> {governanceElement("ea-governance", {scope: account, "device-ai": "on", ref: (node: HTMLElement | null) => { if (node) Object.assign(node, { askQwen: (data: number[]) => requestQwen({ data }), exportNative: async () => JSON.stringify({format:"public-directory-v1", exportedAt:new Date().toISOString(), catalog}) }); }})}</> : null}<EnterpriseSection /></> : null}
         {location.section === "content" ? (
           <ContentSection catalog={catalog} tab={location.tab} onTab={onTab} />
         ) : null}

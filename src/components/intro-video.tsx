@@ -47,19 +47,13 @@ export function IntroVideoDialog({
         >
           <source src={film.mp4} type="video/mp4" />
           <source src={film.webm} type="video/webm" />
-          <track
-            kind="subtitles"
-            src="/captions/intro-ar.vtt"
-            srcLang="ar"
-            label="العربية"
-            default={language === "ar"}
-          />
+          
           <track
             kind="subtitles"
             src="/captions/intro-en.vtt"
             srcLang="en"
             label="English"
-            default={language === "en"}
+            default
           />
           <a href={film.mp4}>{t("blogVideoFallback")}</a>
         </video>

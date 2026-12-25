@@ -1,3 +1,4 @@
+import {previewOnly} from "@/lib/command-test"
 import {
   createContext,
   useContext,
@@ -210,6 +211,7 @@ export function ToolRequestDialog({
       return;
     }
     setFieldErrors({});
+    if(previewOnly())return
     setBusy(true);
     setError("");
     try {

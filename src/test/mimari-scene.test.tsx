@@ -123,11 +123,11 @@ const products = Object.entries(familyStories).map(([id, story]) => ({
   name: story.name,
   comingSoon: ["itfm", "innovation", "platform"].includes(id),
 }));
-it("renders all seven connected products immediately without individual stories", () => {
+it("renders all eight connected products immediately without individual stories", () => {
   const { container } = render(<Stage {...props} products={products} />);
-  expect(container.querySelectorAll(".ld-module[data-robot]")).toHaveLength(7);
+  expect(container.querySelectorAll(".ld-module[data-robot]")).toHaveLength(products.length);
   expect(container.querySelector(".infinity-art")).not.toBeNull();
-  expect(container.querySelectorAll("[data-link]")).toHaveLength(7);
+  expect(container.querySelectorAll("[data-link]")).toHaveLength(products.length);
   expect(
     container.querySelectorAll("[data-soon] .ld-module-status svg"),
   ).toHaveLength(3);
@@ -136,10 +136,10 @@ it("renders all seven connected products immediately without individual stories"
   expect(container.querySelectorAll("[data-highlight]")).toHaveLength(1);
   fireEvent.pointerLeave(first);
   expect(container.querySelector("[data-highlight]")).toBeNull();
-  expect(container.querySelectorAll(".ld-file")).toHaveLength(7);
+  expect(container.querySelectorAll(".ld-file")).toHaveLength(products.length);
   expect(
-    container.querySelectorAll(".ld-portrait ea-companion img[width='492']"),
-  ).toHaveLength(7);
+    container.querySelectorAll(".ld-portrait img.ld-robot-art"),
+  ).toHaveLength(products.length);
   expect(container.querySelector(".ma-after, .ea-watch, video")).toBeNull();
 });
 it.each(products)(
@@ -187,7 +187,7 @@ it("opens the company film only on demand", () => {
   fireEvent.click(screen.getByRole("button", { name: "شاهد فيلم العائلة" }));
   expect(container.querySelector("video")).toHaveAttribute(
     "src",
-    "/films/E20E.Tools.mp4",
+    "/films/E20E.Tools.mp4?v=eight",
   );
 });
 
@@ -214,3 +214,19 @@ it.each(products)(
     }
   },
 );
+it("shows the eight family portraits and brands in both languages", () => {
+  const ids = ["platform","archone","radar","landscape","innovation","itfm","itari","muhaki"];
+  const names = ["Nouri","Mimari","Marsadi","Marji","Mulhimi","Mizani","Manhaji","Muhaki"];
+  const products = ids.map((id,i) => ({...props.products[0]!,id,name:names[i]!}));
+  for (const rtl of [false,true]) {
+    opts.rtl = rtl;
+    const view = render(<Stage {...props} products={products} />);
+    const cards = [...view.container.querySelectorAll(".ld-module")];
+    expect(cards.map(el=>el.getAttribute("data-robot"))).toEqual(names);
+    for(const [i,el] of cards.entries()){
+      expect(el.querySelector(".ld-portrait img")).toHaveAttribute("src","/family/"+names[i]+".webp");
+      expect(el.querySelector('img[src="/family/'+names[i]+'.svg"]')).toBeTruthy();
+    }
+    view.unmount();
+  }
+});

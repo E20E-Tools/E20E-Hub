@@ -16,6 +16,7 @@ export function WatchFilm({ iconOnly = false, name = character, ar = false, post
  const [failed, setFailed] = useState(false);
 
  const base = "/films/" + name;
+ const version = name === "E20E.Tools" ? "?v=eight-cc4" : name === "Muhaki" ? "?v=m1a" : "";
  const family = name === "E20E.Tools";
  const title = family ? (ar ? "فيلم العائلة" : "The family film") : name;
  const play = ar ? "شاهد " : (family ? "Watch " : "Meet ");
@@ -26,19 +27,20 @@ export function WatchFilm({ iconOnly = false, name = character, ar = false, post
 
  return <>
   <button ref={trigger} type="button" aria-expanded={open} dir={ar?"rtl":"ltr"} aria-haspopup="dialog" aria-label={iconOnly ? play + title : undefined} title={iconOnly ? play + title : undefined} className={iconOnly ? "ea-film-icon" : poster ? "ea-film-thumb" : "ea-watch"} onClick={()=>{setFailed(false);setOpen(true)}}>
-    {poster && <img src={base+".jpg"} width={320} height={180} alt="" loading="lazy" decoding="async" />}
+    {poster && <img src={base+".jpg"+version} width={320} height={180} alt="" loading="lazy" decoding="async" />}
     <span className="ea-play" aria-hidden="true" />
     {!iconOnly && <><span>{!poster && play}<bdi>{title}</bdi></span>
-    <time dir="ltr">{family ? "02:43" : name === "Nouri" ? "01:16" : "00:30"}</time></>}
+    <time dir="ltr">{family ? "02:55" : name === "Nouri" ? "01:16" : "00:30"}</time></>}
   </button>
   {open && <dialog ref={modal} className="ea-cinema" aria-label={title} dir={ar?"rtl":"ltr"}
     onClose={()=>{setOpen(false);trigger.current?.focus()}} onClick={e=>{if(e.target === e.currentTarget)modal.current?.close()}}>
     <div className="ea-toolbar"><strong><bdi>{title}</bdi></strong><button type="button" aria-label={close} onClick={()=>modal.current?.close()}>×</button></div>
-    <video src={base+".mp4"} aria-label={title} poster={base+".jpg"} autoPlay playsInline controls preload="metadata" onError={()=>setFailed(true)}>
-     <track src={base+".en.vtt"} srcLang="en" kind="captions" label="English" default={!ar} />
-     <track src={base+".ar.vtt"} srcLang="ar" kind="subtitles" label="العربية" default={ar} />
+    <video key={family && ar ? "ar" : "en"} src={base+".mp4"+version} aria-label={title} poster={base+".jpg"+version} autoPlay playsInline controls preload="metadata" onError={()=>setFailed(true)}>
+     <track src={base+".en.vtt"+version} srcLang="en" kind="captions" label="English" default={!family || !ar} />
+     {family && <track src={base+".ar.vtt"+version} srcLang="ar" kind="captions" label="العربية" default={ar} />}
     </video>
-    {failed && <a href={base+".mp4"}>{ar?"فتح الفيديو مباشرة":"Open the video directly"}</a>}
+    {name==="Muhaki" ? <a href="https://muhaki.e20e.tools/family/Muhaki.html" target="_blank" rel="noopener noreferrer">{ar?"استكشف محاكي ثلاثي الأبعاد":"Explore Muhaki in 3D"} ↗</a> : <a href={"/experience/films/index.html#"+name}>{ar?"مكتبة الأفلام الإنجليزية":"More English films"}</a>}
+    {failed && <a href={base+".mp4"+version}>{ar?"فتح الفيديو مباشرة":"Open the video directly"}</a>}
   </dialog>}
  </>
 }

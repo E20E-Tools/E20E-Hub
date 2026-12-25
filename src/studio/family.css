@@ -964,3 +964,105 @@ body:has(.ld-card, .assistant-chat [role="dialog"], .ea-cinema[open])
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Eight-product home board. Keep the slider's interaction area clear. */
+.s-home .ld-stage[data-family-size="8"]:not([data-vertical]) .ld-module[data-robot] {
+  inline-size: min(356px, 20.65cqw);
+  grid-template-columns: 46% minmax(0, 1fr);
+}
+.s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-robot-copy {
+  min-width: 0;
+  padding-inline: 4px clamp(6px, .8cqw, 14px);
+  gap: clamp(3px,.45cqw,8px);
+}
+.s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] small {
+  text-wrap: balance;
+  text-align: start;
+  line-height: 1.32;
+}
+.s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-name {
+  width: 100%;
+  object-position: center;
+}
+.s-home .ld-module .ld-muhaki-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2em;
+  color: #006e60;
+  font: 750 clamp(14px,1.76cqw,30px)/1.04 Cairo, sans-serif;
+  letter-spacing: -.025em;
+  text-align: left;
+  white-space: nowrap;
+}
+.ld-muhaki-brand img {width: 25%; max-height: 100%; object-fit: contain}
+.ld-muhaki-brand span span {display:block; font-size:.45em; font-weight:600; letter-spacing:0; margin-top:.24em; color:#294844}
+.s-home .ld-module[data-robot="Muhaki"] .ld-robot-frame {height: 154%; top: 0}
+.s-home .ld-studio mh-twin.ld-model {display:block;position:relative}
+.s-home .ld-studio mh-twin.ld-model img {height:100%;width:100%;object-fit:contain}
+@media (min-width:640px) and (max-width:990px) {
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] {
+    grid-template-columns: 40% minmax(0,1fr);
+  }
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-robot-frame {
+    height: 126%; width: auto; top: 1%;
+  }
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] small {font-size: 10px}
+  .s-home .ld-module .ld-muhaki-brand {font-size: 1.65cqw}
+}
+@media (max-width:639px) {
+  .s-home .ld-stage[data-family-size="8"] {block-size: clamp(712px, calc(100svh - 66px), 800px)}
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] {
+    block-size: clamp(94px, 12svh, 103px);
+    grid-template-columns: 41% minmax(0,1fr);
+  }
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-robot-frame {
+    height: 137%; top: 1%;
+  }
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-robot-copy {padding-inline: 2px 5px}
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] small {font-size: clamp(10px,2.8cqw,12px)}
+  .s-home .ld-module .ld-muhaki-brand {font-size: clamp(11px,3.64cqw,19px)}
+  .s-home .ld-stage[data-family-size="8"] .ld-drag-label {font-size:11px; padding:3px 6px}
+  body:has(.s-home) .assistant-chat:not([data-open="true"]) .archy-dock:not([data-archy-tour]) {
+    scale: .65;
+    transform-origin: bottom center;
+  }
+  body:has(.s-home) .assistant-chat:not([data-open="true"]) .archy-dock:not([data-archy-tour]):not(:focus-within) .archy-bubble {
+    display:none;
+  }
+}
+@media (min-width: 1180px) {
+  .s-home .nx-card-grid:has(> article:nth-child(8):last-child) {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: clamp(16px,1.45vw,24px);
+  }
+  :root .s-home .nx-card-grid:has(> article:nth-child(8):last-child) .nx-card-visual:has(.family-art) {aspect-ratio:1.7}
+  .s-home .nx-card-grid:has(> article:nth-child(8):last-child) .nx-card-actions {margin-inline:12px}
+}
+@media (min-width:701px) and (max-width:1179px) {
+  .s-home .nx-card-grid:has(> article:nth-child(8):last-child) {grid-template-columns: repeat(2,minmax(0,1fr))}
+}
+
+
+body:has(.s-home .ld-module[aria-expanded="true"]) .assistant-chat:not([data-open="true"]) .archy-dock:not([data-archy-tour]) {
+  visibility: hidden;
+}
+@media (min-width:640px) {
+  body:has(.s-home) .assistant-chat:not([data-open="true"]) .archy-dock:not([data-archy-tour]):not(:hover, :focus-within) .archy-bubble { display:none }
+}
+@media (min-width:640px) and (max-width:830px) {
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-module-status {
+    font-size: 9px;
+    padding-inline: 3px;
+    gap: 2px;
+  }
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] small {overflow-wrap:anywhere}
+}
+@media (max-width: 359px) {
+  .s-home .ld-stage[data-family-size="8"] .ld-module[data-robot] .ld-module-status {
+    font-size: 9px;
+    gap: 2px;
+    padding-inline: 3px;
+  }
+}
+.s-home .ld-model[data-ready] + small {display:block}

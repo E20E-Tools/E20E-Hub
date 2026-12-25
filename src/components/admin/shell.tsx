@@ -1,3 +1,4 @@
+import { adminAr } from "@/lib/admin-workspace-copy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Building2,
@@ -148,6 +149,12 @@ export function AdminShell({
 }) {
   const { t, dir, language, setLanguage } = useAdminCopy();
   const [collapsed, setCollapsed] = useState(false);
+  const [night, setNight] = useState(false);
+  useEffect(() => {
+    try {
+      setNight(localStorage.getItem("cc-night") === "1");
+    } catch {}
+  }, []);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const meta = sectionMeta(section);
@@ -172,7 +179,10 @@ export function AdminShell({
   return (
     <TooltipProvider delayDuration={200}>
       <div
-        className="ea-console flex min-h-dvh w-full overflow-x-clip"
+        className={
+          "ea-console flex min-h-dvh w-full overflow-x-clip" +
+          (night ? " cc-night" : "")
+        }
         dir={dir}
       >
         <aside
@@ -319,6 +329,20 @@ export function AdminShell({
               onClick={() => setPaletteOpen(true)}
             >
               <Search className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={language === "ar" ? adminAr.Night_mode : "Night mode"}
+              aria-pressed={night}
+              onClick={() => {
+                setNight(!night);
+                try {
+                  localStorage.setItem("cc-night", night ? "0" : "1");
+                } catch {}
+              }}
+            >
+              {night ? "☀" : "☾"}
             </Button>
             <Button
               variant="ghost"

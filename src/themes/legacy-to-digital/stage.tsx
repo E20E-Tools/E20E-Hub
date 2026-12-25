@@ -1,9 +1,14 @@
+import {captions,savePrefs,type Robot} from "@/lib/experience"
+import {countHome} from "@/lib/home-events"
+import { Greeting, Signal, useFamily } from "./living";
 import { InfinityHub, infinityLink } from "./infinity";
 import { ProductScene } from "./mimari-scene";
 import { storyFor } from "./family-stories";
 import { featureEnabled } from "@/lib/site-features";
 import { Companion } from "@/components/Companion";
 import {
+  createElement,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -55,6 +60,7 @@ const DEMO_KEY = "e20e-l2d-demo";
 const REST = 0; // End the transformation on the full product family.
 
 const robots: Record<string, { name: string; en: string; ar: string }> = {
+  muhaki: { name: "Muhaki", en: "Enterprise Simulator", ar: "محاكي المؤسسة الرقمية" },
   itari: { name: "Manhaji", en: "Architecture Frameworks", ar: "أطر البنية المؤسسية" },
   manhaji: { name: "Manhaji", en: "Architecture Frameworks", ar: "أطر البنية المؤسسية" },
   archone: { name: "Mimari", en: "Architecture Diagrams", ar: "مخططات البنية" },
@@ -162,14 +168,18 @@ function FileIcon({ kind }: { kind: ReturnType<typeof legacyKind> }) {
 function CardBody({ product }: { product: Product }) {
   const { t, dir } = useLanguage();
   const actor = robots[product.id];
-  const rotateLabel = dir === "rtl" ? "اسحب لتدوير المجسم أو استخدم السهمين" : "Drag to rotate or use the arrow keys";
+  const rotateLabel = actor?.name === "Muhaki"
+    ? (dir === "rtl" ? "اسحب لتدوير المجسم" : "Drag to rotate the model")
+    : dir === "rtl" ? "اسحب لتدوير المجسم أو استخدم السهمين" : "Drag to rotate or use the arrow keys";
   const facts = useInspectorFacts(product);
   return (
     <div className="ld-card-body">
       {actor ? <div className="ld-studio">
-        <Companion className="ld-model" character={actor.name} rotateLabel={actor.name+" · "+rotateLabel}>
+        {actor.name === "Muhaki" ? createElement("mh-twin", {
+          className: "ld-model", rotate: "", role: "group", "aria-label": actor.name + " · " + rotateLabel,
+        }, <img src="/family/Muhaki.webp" alt="" draggable={false} />) : <Companion className="ld-model" character={actor.name} rotateLabel={actor.name+" · "+rotateLabel}>
           <img src={`/family/${actor.name}.webp`} alt="" draggable={false} />
-        </Companion>
+        </Companion>}
         <small>{rotateLabel}</small>
       </div> : <img src={product.image} alt={product.imageAlt} className="ld-card-img" />}
       <strong className="ld-card-name" dir="ltr">
@@ -213,6 +223,8 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
   const motion = useStageMotion(root);
   const mobile = useMobile();
   const vertical = mobile;
+  const cfg=individual?undefined:settings.designTheme?.experience
+  const off=cfg?.off??[]
   const list = products.slice(0, 12);
   const items = useMemo(
     () => l2dLayout(list.length, vertical).map(it => rtl && !vertical ? { ...it, u: 1 - it.u } : it),
@@ -372,7 +384,8 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
     }
     const m = morphAt(it.u, h);
     return {
-      d: cubicPath(lerpPoints(messy, straight, m)),
+      d: m===1 && cfg?.wire==="direct"? "M"+straight[0]!.join(",")+" L"+straight[3]!.join(","):
+         m===1 && cfg?.wire==="circuit"? "M"+straight.map(pt=>pt.join(",")).join(" L"):cubicPath(lerpPoints(messy, straight, m)),
       m,
       end: straight[3]!,
     };
@@ -381,6 +394,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
   const startDrag = (e: RPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || drag.current) return;
     stopDemo();
+    if(familyBoard){family.stop();countHome("drag",true)}
     const grip = e.currentTarget.getBoundingClientRect();
     const offset = vertical
       ? e.clientY - (grip.top + grip.height / 2)
@@ -405,7 +419,10 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
     setP(vertical || !rtl ? physical : 1 - physical);
   };
   const endDrag = (e: RPointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointerId === e.pointerId) drag.current = null;
+    if (drag.current?.pointerId === e.pointerId) {
+      if(familyBoard&&value===100)countHome("transformed",true)
+      drag.current = null;
+    }
   };
   const moveHandle = (next: number) => {
     stopDemo();
@@ -417,10 +434,12 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
     const next = sliderKey(value, e.key, { rtl, vertical });
     if (next === null) return;
     e.preventDefault();
+    if(familyBoard){family.stop();countHome("drag",true);if(next===100)countHome("transformed",true)}
     moveHandle(next);
   };
 
   const openFrom = (product: Product, el: HTMLElement, legacy: boolean) => {
+    if(familyBoard&&robots[product.id]){savePrefs({last:robots[product.id]!.name as Robot});countHome("view_"+robots[product.id]!.name)}
     if (inspector.openId === product.id) return inspector.close();
     if (!legacy || !motion.animate) return inspector.open(product.id, el);
     setConverting({ from: legacyFileName(product), to: product.name });
@@ -442,6 +461,30 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
       : `inset(0 0 0 ${h * 100}%)`;
   const handlePosition = `${(vertical || !rtl ? h : 1 - h) * 100}%`;
   const openProduct = list.find((x) => x.id === inspector.openId) ?? null;
+  const familyBoard = !individual && list.length === 8 && list.every(x => robots[x.id]);
+  const family = useFamily(list.map(x=>({id:x.id,name:robots[x.id]?.name ?? x.name,soon:!!x.comingSoon})),
+    rtl,familyBoard,motion.running && !openProduct,h===0,()=>moveHandle(100),id=>{
+      const source=root.current?.querySelector<HTMLElement>('.ld-module[data-robot="'+robots[id]?.name+'"]');
+      const picked=list.find(x=>x.id===id)
+      if(source&&picked)openFrom(picked,source,false);
+    },motion.animate && settings.designTheme?.familyEffects!==false,cfg,settings.designTheme?.theme==="legacy-to-digital");
+  const guidedId=family.highlight&&list.find(x=>robots[x.id]?.name===family.highlight?.name)?.id
+  const focusId = family.current?.id ?? (family.busy ? null : guidedId??active??null);
+  const related = useCallback((id:string)=>family.related(robots[id]?.name,focusId ? robots[focusId]?.name : undefined),[family.related,focusId]);
+  const effects=familyBoard && !family.light && settings.designTheme?.familyEffects!==false && motion.running && !openProduct;
+  const speed = settings.designTheme?.familySpeed ?? 100;
+  useEffect(()=>{
+    if(!familyBoard)return;
+    const node=root.current;
+    if(!node)return;
+    if(!focusId && !family.busy)return;
+    const linked=Array.from(document.querySelectorAll<HTMLElement>(".s-home .nx-product-card")).filter(card=>{
+      const id=card.id.slice(8);
+      return id===focusId || related(id);
+    });
+    for(const card of linked)card.setAttribute("data-match","");
+    return ()=>{for(const card of linked)card.removeAttribute("data-match")};
+  },[familyBoard,focusId,related,family.busy]);
   // Legacy office anchors: desktop icons hug the reading-start edge, the CRT sits just after them.
   const crtW = Math.min(236, Math.max(170, 0.165 * W));
   const deskU = Math.max(0.046, 60 / W);
@@ -454,7 +497,24 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
   return (
     <div
       ref={root}
+      data-living={familyBoard || undefined}
+      data-cinema={effects&&!off.includes("cinema")||undefined}
+      data-depth={effects&&!off.includes("depth")||undefined}
+      data-hub={effects&&!off.includes("hub")||undefined}
+      data-quality={effects&&!off.includes("quality")||undefined}
+      data-effects={effects || undefined}
+      data-full={familyBoard && h===0 || undefined}
+      data-guided={family.busy || !!family.highlight?.links || undefined}
+      style={familyBoard?{"--lv-time":100/speed+"s","--lv-power":motion.scale,"--glow":(cfg?.glow??65)/100} as CSSProperties:undefined}
+      onPointerMove={effects ? e=>{
+        if(e.pointerType!=="mouse"||drag.current)return;
+        const box=e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--yaw",((e.clientX-box.left)/box.width-.5)*12+"deg")
+        e.currentTarget.style.setProperty("--lv-x",((e.clientX-box.left)/box.width-.5)*14+"px");
+        e.currentTarget.style.setProperty("--lv-y",((e.clientY-box.top)/box.height-.5)*10+"px");
+      }:undefined}
       data-story={story?.name}
+      data-family-size={individual ? undefined : list.length}
       className="ld-stage"
       data-vertical={vertical ? "" : undefined}
       data-still={!motion.running || !!openProduct || undefined}
@@ -746,6 +806,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
             <button
               key={product.id}
               type="button"
+              data-kind={legacyKind(name)}
               className="ld-item ld-file"
               style={{ ...pos(it.u, it.c), "--m": m } as CSSProperties}
               tabIndex={m > 0.5 ? -1 : 0}
@@ -765,18 +826,20 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
       {/* Digital world */}
       <div className="ld-layer ld-digital" style={{ clipPath: clipDigital }}>
         <div className="ld-digital-bg" />
+        {effects&&<div aria-hidden="true" className="lv-dust"/>}
         <p className="ld-world-label ld-world-digital" dir={dir}>
           {t("ldDigital")}
         </p>
         <svg className="ld-cables infinity-paths" width={W} height={H} aria-hidden="true">
           {cables.map((c, i) => {
             const item = list[i]!;
-            const selected = active === item.id;
-            return <g key={item.id} data-link={item.id} data-highlight={selected || undefined}
-              style={{opacity: c.m * (active && !selected ? .22 : 1), color: item.comingSoon ? "#f4ce79" : "#64f2cf"}}>
+            const selected = focusId === item.id;
+            return <g key={item.id} data-link={item.id} data-related={familyBoard && related(item.id) || undefined} data-highlight={selected || undefined}
+              style={{opacity: c.m * ((focusId || family.busy) && !selected && !(familyBoard && related(item.id)) ? .22 : 1), color: item.comingSoon ? "#f4ce79" : "#64f2cf"}}>
               <path d={c.d} strokeWidth="8" opacity=".08"/>
               <path d={c.d} strokeWidth={selected ? 2.8 : 1.6} opacity=".77" />
               <path d={c.d} className="infinity-pulse" pathLength="100" strokeWidth="3" strokeDasharray="6 94" style={{animationDelay: -i*.59+"s"}}/>
+              {effects&&!off.includes("cinema")&&c.m>0&&c.m<1&&[0,.12,.24,.36].map((delay,j)=><rect key={j} width={6-j} height={6-j} fill={j%2?"#f5c45d":"#b0ffef"} stroke="none" style={{offsetPath:'path("'+c.d+'")',offsetDistance:Math.max(0,(c.m-delay)*100)+"%"}}/>)}
               <circle cx={c.end[0]} cy={c.end[1]} r={4} fill="#073c32" strokeWidth="2"/>
             </g>
           })}
@@ -848,11 +911,16 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
               key={product.id}
               type="button"
               className="ld-item ld-module"
-              onPointerEnter={() => setActive(product.id)}
+              onPointerEnter={() => {if(family.highlight&&!family.highlight.links)family.stop();setActive(product.id)}}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(product.id)}
               onBlur={() => setActive(null)}
               data-robot={robot?.name}
+              data-lit={familyBoard && focusId===product.id || undefined}
+              data-linked={familyBoard && related(product.id) || undefined}
+              data-dim={familyBoard && (focusId || family.busy) && focusId!==product.id && !related(product.id) || undefined}
+              data-frozen={cfg?.still?.includes(robot?.name as Robot)||undefined}
+              data-reveal={m>0 && m<1 || undefined}
               data-soon={product.comingSoon ? "" : undefined}
               data-port={port}
               data-dense={list.length > 8 ? "" : undefined}
@@ -876,17 +944,30 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
               aria-haspopup="dialog"
               aria-expanded={inspector.openId === product.id}
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => openFrom(product, e.currentTarget, false)}
+              onClick={(e) => {family.stop();openFrom(product, e.currentTarget, false)}}
             >
               {robot ? (
                 <>
                   <span className="ld-portrait" aria-hidden="true">
-                    <Companion character={robot.name} className="ld-robot-frame" paused={!motion.running || m === 0 || !!openProduct}>
+                    {robot.name === "Muhaki" ? (
+                      createElement(effects && !cfg?.still?.includes("Muhaki") && m>0 && focusId===product.id ? "mh-twin":"span",
+                        {className:"ld-robot-frame"},
+                        <img className="ld-robot-art" src="/family/Muhaki.webp" alt="" width={640} height={750} draggable={false} />)
+                    ) : <Companion character={robot.name} className="ld-robot-frame" paused={cfg?.still?.includes(robot.name as Robot) || (familyBoard && !effects) || !motion.running || m === 0 || !!openProduct}>
                       <img className="ld-robot-art" src={`/family/${robot.name}.webp`} alt="" width={492} height={570} draggable={false} />
-                    </Companion>
+                    </Companion>}
+                    {familyBoard && !off.includes("signals") && focusId===product.id && <Signal name={robot.name}/>}
                   </span>
+
                   <span className="ld-robot-copy">
-                    <img className="ld-name" alt={robot.name} src={`/family/${robot.name}.svg`} />
+                    {robot.name === "Muhaki" ? (
+                      <span className="ld-name ld-muhaki-brand" dir="ltr">
+                        <img alt="" src="/family/Muhaki.svg" />
+                        <span>Muhaki<span>E20E.Tools</span></span>
+                      </span>
+                    ) : (
+                      <img className="ld-name" alt={robot.name} src={`/family/${robot.name}.svg`} />
+                    )}
                     <small>{specialty}</small>
                     <span className="ld-module-status">{product.comingSoon && <Clock3 size={12} aria-hidden="true"/>}{status}</span>
                   </span>
@@ -917,7 +998,12 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
         data-legacy={morphAt(hubU(vertical), h) < 0.5 || undefined}
       >
         <InfinityHub title={settings.displayTitle || "E20E.Tools"} />
+        {familyBoard && family.controls}
       </header>
+      {familyBoard && !openProduct && !family.highlight?.links && family.bar}
+      {familyBoard&&!off.includes("messages")&&!openProduct&&<span className="dx-caption" dir={dir}>{(cfg?.captions??captions)[value===100?4:Math.floor(value/25)]?.[rtl?0:1]}</span>}
+      {familyBoard && !vertical && focusId && !openProduct && !family.busy && !family.highlight?.links && robots[focusId] &&
+        <Greeting name={robots[focusId]!.name} ar={rtl}/>}
       </>}
 
       <div
@@ -933,7 +1019,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={value}
-            aria-valuetext={`${value}%`}
+            aria-valuetext={familyBoard&&!off.includes("messages")?`${value}% · ${(cfg?.captions??captions)[value===100?4:Math.floor(value/25)]?.[rtl?0:1]}`:`${value}%`}
             aria-orientation={vertical ? "vertical" : "horizontal"}
             onKeyDown={onKey}
             onPointerDown={startDrag}
@@ -949,7 +1035,7 @@ export default function LegacyDigitalStage({ products, settings, individual = fa
           </span>
         </div>
       </div>
-      <div className="ld-readout" dir={dir}>
+      <div className="ld-readout" dir={dir} data-above={familyBoard && vertical && value <= 12 || undefined}>
         <span aria-hidden="true">{t("ldProgress")}</span>
         <b dir="ltr" aria-hidden="true">{value}%</b>
         <i aria-hidden="true" style={{ "--v": value / 100 } as CSSProperties} />

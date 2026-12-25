@@ -38,6 +38,12 @@ async function runDailyCleanup(request: Request): Promise<Response> {
       snapshotError instanceof Error ? snapshotError.message : "unknown",
     );
   }
+  try {
+    await (await import("@/lib/command.server")).sendReports();
+  } catch {
+    console.error("Command report unavailable");
+    return Response.json({ok:false,job:"command-report"},{status:503});
+  }
   return Response.json({ ok: true, removed: data }, { headers: { "Cache-Control": "no-store" } });
 }
 

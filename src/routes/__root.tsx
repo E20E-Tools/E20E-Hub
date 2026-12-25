@@ -238,6 +238,7 @@ function RootShell({ children }: { children: ReactNode }) {
     </head>
       <body>
         {children}
+        <script nonce={nonce} src="/family/muhaki.js" defer />
         <script nonce={nonce} src="/e20e-family/family.js" defer />
         <Scripts />
       </body>

@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { recordVisit } from "@/lib/site-visits.functions";
+import { metricsAllowed } from "@/lib/metrics-consent";
+import { signal } from "@/lib/command-client";
 import {
   riyadhDay,
   PRODUCT_VIEW_DAY_STORAGE,
@@ -17,7 +19,7 @@ export function VisitTracker() {
   const product = /^\/product\/[^/]+/.test(pathname);
   const record = useServerFn(recordVisit);
   useEffect(() => {
-    if (admin) return;
+    if (admin || !metricsAllowed()) return;
     try {
       const day = riyadhDay();
       if (localStorage.getItem(VISIT_DAY_STORAGE) === day) return;
@@ -28,7 +30,10 @@ export function VisitTracker() {
       }
       void record({ data: { key } })
         .then((r) => {
-          if (r.ok) localStorage.setItem(VISIT_DAY_STORAGE, day);
+          if (r.ok) {
+            localStorage.setItem(VISIT_DAY_STORAGE, day);
+            signal("visit");
+          }
         })
         .catch(() => {
           /* Counting failure must not interrupt the visitor. */
@@ -39,7 +44,7 @@ export function VisitTracker() {
   }, [admin, record]);
   // A second, separate mark the first time this browser opens any product page today.
   useEffect(() => {
-    if (!product) return;
+    if (!product || !metricsAllowed()) return;
     try {
       const day = riyadhDay();
       if (localStorage.getItem(PRODUCT_VIEW_DAY_STORAGE) === day) return;
@@ -54,5 +59,24 @@ export function VisitTracker() {
       /* storage blocked: skip counting */
     }
   }, [product, record]);
+  useEffect(() => {
+    if (admin) return;
+    const started = new WeakMap<HTMLVideoElement, string>();
+    function video(e: Event) {
+      const v = e.target;
+      if (!(v instanceof HTMLVideoElement) || !v.controls) return;
+      if (e.type === "play" && started.get(v) !== v.currentSrc) {
+        started.set(v, v.currentSrc);
+        signal("film_start");
+      }
+      if (e.type === "ended" && started.delete(v)) signal("film_end");
+    }
+    document.addEventListener("play", video, true);
+    document.addEventListener("ended", video, true);
+    return () => {
+      document.removeEventListener("play", video, true);
+      document.removeEventListener("ended", video, true);
+    };
+  }, [admin]);
   return null;
 }

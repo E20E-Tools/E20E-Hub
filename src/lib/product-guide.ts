@@ -39,6 +39,11 @@ const examples = {
     ar: "حوّل اقتراح معالجة الفواتير المكررة إلى مبادرة لها خطوات واضحة.",
     en: "Turn a suggestion about duplicate invoices into an initiative with clear next steps.",
   },
+  muhaki: {
+    task:"architecture",
+    ar:"جرّب دمج تطبيقين وقارن الوفورات المتوقعة بتكلفة الانتقال وأثره على الخدمات.",
+    en:"Compare the savings from merging two applications against migration costs and service impact."
+  },
   itari: {
     task: "architecture",
     ar: "عند إعداد رؤية البنية، حدّد المخرجات المطلوبة لكل مرحلة في الإطار المختار.",

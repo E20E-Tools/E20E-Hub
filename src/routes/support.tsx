@@ -1,3 +1,4 @@
+import {previewOnly} from "@/lib/command-test"
 import { FormTermsNote } from "@/components/form-terms-note";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
@@ -148,6 +149,7 @@ function SupportPage() {
       );
       return;
     }
+    if(previewOnly())return
     setBusy(true);
     setError("");
     setErrorField("");

@@ -1,16 +1,23 @@
+import { useQuery } from "@tanstack/react-query";
+import { catalogQueryOptions } from "@/lib/catalog.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { useLanguage } from "@/lib/language";
-import { StudyLab } from "@/studio/study";
+import { Express } from "@/studio/express";
 export const Route = createFileRoute("/lab")({
   head: () => ({
-    links: [{ rel: "manifest", href: "/muhaki.webmanifest" }],
     meta: [
-      { title: "MUHAKI 7.0 | محاكي · Digital Enterprise Lab · E20E.Tools" },
+      { title: "MUHAKI Express | محاكي · Digital Enterprise Lab · E20E.Tools" },
     ],
   }),
   component: Lab,
 });
 function Lab() {
   const { language } = useLanguage();
-  return <StudyLab language={language} />;
+  const { data } = useQuery(catalogQueryOptions);
+  return (
+    <Express
+      language={language}
+      {...(data ? { catalog: data.products } : {})}
+    />
+  );
 }

@@ -1,3 +1,5 @@
+import { adminAr } from "@/lib/admin-workspace-copy";
+import {ExperienceSettings} from "./experience";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Palette, RotateCcw } from "lucide-react";
@@ -400,6 +402,18 @@ export function AppearanceSettings({
                 set({ designTheme: { ...draft.designTheme, animations: v } })
               }
             />
+          </SettingRow>
+          <ExperienceSettings catalog={catalog} theme={draft.designTheme} ar={dir==="rtl"} change={experience=>set({designTheme:{...draft.designTheme,experience}})}/>
+          <SettingRow label={dir==="rtl"?adminAr.Robot_family_effects:"Robot family effects"}>
+            <Switch id="family-effects" checked={draft.designTheme.familyEffects!==false}
+              onCheckedChange={v=>set({designTheme:{...draft.designTheme,familyEffects:v}})}/>
+          </SettingRow>
+          <SettingRow label={(dir==="rtl"?adminAr.Board_effects_speed:"Board effects speed")+" · "+(draft.designTheme.familySpeed??100)+"%"}>
+            <Slider min={50} max={150} step={10} dir={dir}
+              disabled={!draft.designTheme.animations||draft.designTheme.familyEffects===false}
+              value={[draft.designTheme.familySpeed??100]}
+              thumbLabel={dir==="rtl"?adminAr.Effects_speed:"Effects speed"}
+              onValueChange={([v])=>set({designTheme:{...draft.designTheme,familySpeed:v??100}})}/>
           </SettingRow>
           <SettingRow label={t("intensity")}>
             <div className="grid gap-1">

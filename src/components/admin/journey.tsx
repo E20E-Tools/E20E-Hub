@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { QueryState, useAdminCopy } from "./ui";
 import type { JourneyEvent } from "@/lib/journey.shared";
 
-const EVENT_LABELS: Record<JourneyEvent, string> = {
+import { HomeMetrics } from "./home-metrics";
+const EVENT_LABELS: Record<Exclude<JourneyEvent,`home_${string}`>, string> = {
   exercise_started: "exerciseStarts",
   exercise_completed: "exerciseFinishes",
   exercise_requested: "exerciseSubmissions",
@@ -52,6 +53,7 @@ export function JourneyOverview() {
       <QueryState query={query} empty={t("journeyNoData")} isEmpty={false}>
         {query.data && (
           <>
+            <HomeMetrics counts={query.data.totals} ar={language==="ar"}/>
             <dl className="my-4 grid gap-4 sm:grid-cols-2">
               <div className="rounded-lg border border-primary bg-card p-4">
                 <dt>{t("journeyMonthlyRequests")}</dt>
@@ -74,7 +76,7 @@ export function JourneyOverview() {
               {t("journey30Days")} · {t("journeyEventsNotPeople")}
             </p>
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {(Object.keys(EVENT_LABELS) as JourneyEvent[]).map((event) => (
+              {(Object.keys(EVENT_LABELS) as (keyof typeof EVENT_LABELS)[]).map((event) => (
                 <div
                   key={event}
                   className="rounded-lg border border-border p-4"

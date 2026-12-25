@@ -1,0 +1,1 @@
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:34px 24px}article{min-width:0}video{aspect-ratio:16/9;background:#041c1b;border-radius:16px}h2{font-size:20px;margin:10px 0 4px}article a{font-size:14px}nav{margin:26px 0}video:fullscreen{aspect-ratio:auto}

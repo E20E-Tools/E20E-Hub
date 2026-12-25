@@ -1,3 +1,4 @@
+import { adminAr } from "@/lib/admin-workspace-copy";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, X, Plus, Trash2 } from "lucide-react";
@@ -205,7 +206,7 @@ export function GeneralSettings({ catalog }: { catalog: Catalog }) {
             <p className="mb-3 text-xs text-muted-foreground">
               {language === "en"
                 ? "These settings update the footer on this portal. Each application uses its own local credits."
-                : "تُحدّث هذه الإعدادات تذييل البوابة فقط. لكل تطبيق تذييل محلي مستقل."}
+                : adminAr.These_settings_update_the_footer_on_this}
             </p>
             <FooterContent
               text={

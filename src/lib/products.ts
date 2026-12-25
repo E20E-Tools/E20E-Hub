@@ -148,6 +148,18 @@ export const products: Product[] = [
     url: "https://manhaji.e20e.tools/", keywords: "NORA frameworks Manhaji منهجية نورا",
     image: "/family/Manhaji.webp", imageAlt: "Manhaji", servicesEnabled: false
   },
+  {
+    id: "muhaki", name: "Muhaki", category: "architecture",
+    label: "محاكي المؤسسة الرقمية", labelEn: "Digital Enterprise Simulator",
+    description: "قارن أثر القرارات على التكلفة والخدمات قبل التنفيذ.",
+    descriptionEn: "Compare the impact of decisions on costs and services before committing.",
+    overview: "ابنِ توأمًا رقميًا لمؤسستك، وجرّب سيناريوهات التحول وقارن نتائجها المالية والتشغيلية واعرض التوصية وأدلتها على مجلس الإدارة.",
+    overviewEn: "Build a digital twin of your enterprise, simulate transformation scenarios, compare financial and operational outcomes and present evidence to the board.",
+    features: ["التوأم الرقمي","مقارنة السيناريوهات","التخطيط المالي","تقارير مجلس الإدارة"],
+    featuresEn: ["Digital twin","Scenario comparison","Financial planning","Board reports"],
+    url: "https://muhaki.e20e.tools/", keywords: "Muhaki simulation digital twin what if محاكي توأم رقمي سيناريوهات",
+    image: "/family/Muhaki.webp", imageAlt: "Muhaki", servicesEnabled: false,
+  },
 ];
 
 export function getProduct(id: string): Product | undefined {

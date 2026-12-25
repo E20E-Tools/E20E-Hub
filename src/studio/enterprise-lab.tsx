@@ -175,10 +175,10 @@ export function EnterpriseLab({ products }: { products: Product[] }) {
       </summary>
       <div className="lab-body">
         <a className="lab-deep" href="/lab">
-          <strong>{t("الدراسة المتقدمة", "Advanced study")} ↗</strong>
+          <strong>{t("محاكي السريع", "MUHAKI Express")} ↗</strong>
           {t(
-            "قارن السيناريوهات واستورد محفظتك من Excel وحلّل المخاطر.",
-            "Compare scenarios, import your portfolio and assess risks.",
+            "افحص مؤسستك وقدّر الوفر ثم انقل الدراسة إلى محاكي الكامل.",
+            "Check your organisation, estimate savings and continue in MUHAKI.",
           )}
         </a>
         <div className="lab-row">

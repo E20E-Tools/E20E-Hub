@@ -207,6 +207,21 @@ export const familyStories: Record<string, FamilyStory> = {
       steps: ["Proposal", "Impact", "First trial"],
     },
   },
+  muhaki: {
+    name: "Muhaki", color: "#008769", files: ["Baseline.xlsx","Scenario.xlsx"], icons: [BookOpen,FileCheck,CheckCircle],
+    ar: {
+      title:["جرّب القرار.","قارن أثره قبل التنفيذ."], role:"يحاكي قرارات التحول على توأم رقمي للمؤسسة.",
+      benefit:"قارن تكلفة كل بديل وأثره على الخدمات.", before:"يصعب تقدير أثر القرار من جداول منفصلة.",
+      text:"جرّب خطط التحول على نموذج لمؤسستك واعرض النتائج والأدلة على مجلس الإدارة.",
+      problem:"ماذا لو دمجنا تطبيقين؟", steps:["الوضع الحالي","البدائل","الأثر"]
+    },
+    en: {
+      title:["Simulate a decision.","Compare its impact."], role:"Tests transformation options on an enterprise digital twin.",
+      benefit:"Compare the costs and service impact of each option.", before:"Separate spreadsheets hide how decisions affect services.",
+      text:"Try different plans on a model of your enterprise and present the evidence to the board.",
+      problem:"What if we merge two applications?", steps:["Baseline","Scenarios","Impact"]
+    }
+  },
   itari: {
     name: "Manhaji",
     color: "#4759a5",

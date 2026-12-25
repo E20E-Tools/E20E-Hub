@@ -75,6 +75,8 @@ import {
 
 type LiveMsg = { id: string; sender: string; body: string; created_at: string };
 
+import {archiMemory} from "@/lib/archi-memory"
+import {archiCall} from "@/lib/qwen-review.functions"
 type ChatMessage = StoredMessage;
 function limitedDraft(owner: string) {
   try {
@@ -290,6 +292,7 @@ export function AssistantChat() {
   // so a reply for A cannot land after A -> B -> A even though the account ID matches again.
   const genRef = useRef(0);
   const mountedRef = useRef(true);
+  const remote=useRef<ReturnType<typeof archiMemory>|null>(null)
   const live = (gen: number) => mountedRef.current && gen === genRef.current;
   const { data: catalog } = useQuery(catalogQueryOptions);
   const selectedProduct = selectedProductId
@@ -411,6 +414,10 @@ export function AssistantChat() {
         }
         setSession(state?.session ?? null);
         setMessages(state?.history ?? []);
+        remote.current?.close();remote.current=null
+        if(id!==GUEST_CHAT_OWNER)remote.current=archiMemory((action:string,payload:unknown)=>archiCall({data:{action,payload,uid:id}}),(items:ChatMessage[])=>{
+          if(accountRef.current===id&&mountedRef.current)setMessages(items.filter(m=>typeof m?.content==="string"&&["assistant","user"].includes(m.role)).map(({role,content})=>({role,content})))
+        })
         setChallenge(null);
         setInput("");
         setBusy(false);
@@ -489,6 +496,7 @@ export function AssistantChat() {
   const save = (next: ChatMessage[], gen = genRef.current) => {
     const owner = accountRef.current;
     if (!owner || !live(gen)) return;
+    remote.current?.save(next.map(({role,content})=>({role,content})))
     setMessages(next);
     try {
       browserStorage()?.setItem(
@@ -527,6 +535,10 @@ export function AssistantChat() {
         expireSession(gen);
         setGateError(result.message);
         return;
+      }
+      if(result.ok&&result.reply.picks?.[0]&&document.querySelector(".s-home[data-archi]")){
+        const id=result.reply.picks[0].id
+        if(catalog?.products.some(p=>p.id===id&&!p.comingSoon))window.dispatchEvent(new CustomEvent("family-suggestion",{detail:id}))
       }
       save(
         [

@@ -1,3 +1,4 @@
+import {previewOnly} from "@/lib/command-test"
 import { RequestReceipt } from "@/components/request-receipt";
 import { FormTermsNote } from "@/components/form-terms-note";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
@@ -351,6 +352,7 @@ function RequestPage() {
       setReviewing(true);
       return;
     }
+    if(previewOnly())return
     setBusy(true);
     setError("");
     const epoch = identityEpoch.current;

@@ -117,19 +117,19 @@ it("automatically waves and speaks on arrival only once per session", async () =
   const first = mount();
   await act(async () => undefined);
   expect(
-    first.getByText("Hello! I’m Archy, and I’m ready to help."),
+    first.getByText("Hello! I’m Archi, and I’m ready to help."),
   ).toBeInTheDocument();
   expect(gesture()).toBe("Wave");
   expect(speech.speak).toHaveBeenCalledTimes(1);
   act(() => vi.advanceTimersByTime(ARCHY_GREETING_VISIBLE_MS));
   expect(
-    first.queryByText("Hello! I’m Archy, and I’m ready to help."),
+    first.queryByText("Hello! I’m Archi, and I’m ready to help."),
   ).toBeNull();
   first.unmount();
   const second = mount();
   await act(async () => undefined);
   expect(
-    second.queryByText("Hello! I’m Archy, and I’m ready to help."),
+    second.queryByText("Hello! I’m Archi, and I’m ready to help."),
   ).toBeNull();
   expect(speech.speak).toHaveBeenCalledTimes(1);
 });
@@ -139,7 +139,7 @@ it("clears the mobile greeting when a visitor scrolls into the page", async () =
   vi.stubGlobal("scrollY", 0);
   const view = mount();
   await act(async () => undefined);
-  const text = "Hello! I’m Archy, and I’m ready to help.";
+  const text = "Hello! I’m Archi, and I’m ready to help.";
   expect(view.getByText(text)).toBeVisible();
   vi.stubGlobal("scrollY", 150);
   fireEvent.scroll(window);
@@ -147,7 +147,7 @@ it("clears the mobile greeting when a visitor scrolls into the page", async () =
   expect(view.container.querySelector("#assistant-launcher")).toBeVisible();
 });
 
-it("keeps Archy static with reduced motion", async () => {
+it("keeps Archi static with reduced motion", async () => {
   window.matchMedia = vi.fn(
     (query) =>
       ({
@@ -162,24 +162,24 @@ it("keeps Archy static with reduced motion", async () => {
   expect(gesture()).toBe("Idle");
 });
 
-it("keeps the same Archy portrait in both display modes", async () => {
+it("keeps the same Archi portrait in both display modes", async () => {
   const view = mount();
   await act(async () => undefined);
-  const portrait = view.container.querySelector(".atlas-portrait");
+  const portrait = view.container.querySelector(".atlas-portrait img");
   expect(portrait).toBeVisible();
   const source = portrait?.getAttribute("src");
-  expect(source).toContain("archy.webp");
-  fireEvent.click(view.getByRole("button", { name: "Play with Archy" }));
+  expect(source).toContain("Archi.webp");
+  fireEvent.click(view.getByRole("button", { name: "Play with Archi" }));
   fireEvent.click(view.getByRole("button", { name: "Read a book" }));
   expect(gesture()).toBe("Read");
-  fireEvent.click(view.getByRole("button", { name: "Archy lightweight mode" }));
+  fireEvent.click(view.getByRole("button", { name: "Archi lightweight mode" }));
   expect(gesture()).toBe("Idle");
   expect(view.container.querySelector(".archy-poster")).toHaveAttribute(
     "src",
     source,
   );
-  fireEvent.click(view.getByRole("button", { name: "Animate Archy" }));
-  expect(view.container.querySelector(".atlas-portrait")).toHaveAttribute(
+  fireEvent.click(view.getByRole("button", { name: "Animate Archi" }));
+  expect(view.container.querySelector(".atlas-portrait img")).toHaveAttribute(
     "src",
     source,
   );
@@ -208,7 +208,7 @@ it("pauses the scene when the document becomes hidden", async () => {
   else delete (document as unknown as Record<string, unknown>)["hidden"];
 });
 
-it("uses the Saudi Arabic voice and cancels speech when muted or unmounted", async () => {
+it("uses the English voice in Arabic UI and cancels speech when muted or unmounted", async () => {
   localStorage.setItem(LANGUAGE_STORAGE_KEY, "ar");
   const view = mount();
   await act(async () => undefined);
@@ -216,8 +216,8 @@ it("uses the Saudi Arabic voice and cancels speech when muted or unmounted", asy
   fireEvent.click(view.getByRole("button", { name: "اسمع الترحيب" }));
   expect(speech.speak).toHaveBeenCalledTimes(1);
   const utterance = speech.speak.mock.calls[0]![0] as MockUtterance;
-  expect(utterance.voice?.lang).toBe("ar-SA");
-  expect(utterance.text).toBe("مرحبًا! أنا أرشي، أنا مستعد للمساعدة.");
+  expect(utterance.voice?.lang).toBe("en-US");
+  expect(utterance.text).toBe("Hello, I’m Archi, your enterprise architecture assistant.");
   fireEvent.click(view.getByRole("button", { name: "كتم صوت أرشي" }));
   expect(localStorage.getItem(ARCHY_MUTED_STORAGE_KEY)).toBe("muted");
   expect(speech.cancel).toHaveBeenCalled();
@@ -226,7 +226,7 @@ it("uses the Saudi Arabic voice and cancels speech when muted or unmounted", asy
   expect(speech.cancel).toHaveBeenCalled();
 });
 
-it("cancels English speech on a language switch and replays in Arabic", async () => {
+it("keeps speech in English after an interface language switch", async () => {
   const view = mount(true);
   await act(async () => undefined);
   speech.speak.mockClear(); // Isolate manual replays from the arrival greeting.
@@ -237,8 +237,8 @@ it("cancels English speech on a language switch and replays in Arabic", async ()
   fireEvent.click(view.getByRole("button", { name: "اسمع الترحيب" }));
   expect(speech.speak).toHaveBeenCalledTimes(2);
   const utterance = speech.speak.mock.calls[1]![0] as MockUtterance;
-  expect(utterance.voice?.lang).toBe("ar-SA");
-  expect(utterance.text).toBe("مرحبًا! أنا أرشي، أنا مستعد للمساعدة.");
+  expect(utterance.voice?.lang).toBe("en-US");
+  expect(utterance.text).toBe("Hello, I’m Archi, your enterprise architecture assistant.");
 });
 
 it("honors saved mute and reports a missing matching voice without speaking", async () => {
@@ -247,7 +247,7 @@ it("honors saved mute and reports a missing matching voice without speaking", as
   const view = mount();
   await act(async () => undefined);
   expect(view.getByRole("button", { name: "Hear greeting" })).toBeDisabled();
-  fireEvent.click(view.getByRole("button", { name: "Unmute Archy" }));
+  fireEvent.click(view.getByRole("button", { name: "Unmute Archi" }));
   fireEvent.click(view.getByRole("button", { name: "Hear greeting" }));
   expect(speech.speak).not.toHaveBeenCalled();
   expect(
@@ -277,7 +277,7 @@ it("replays a wave and renews the bubble interval on Hear greeting", async () =>
   expect(gesture()).toBe("Wave");
   act(() => vi.advanceTimersByTime(5_000));
   expect(
-    view.getByText("Hello! I’m Archy, and I’m ready to help."),
+    view.getByText("Hello! I’m Archi, and I’m ready to help."),
   ).toBeInTheDocument();
   expect(speech.speak).toHaveBeenCalledTimes(2);
 });
@@ -288,7 +288,7 @@ it("pauses the scene while the chat is open", async () => {
   expect(gesture()).toBe("Idle");
 });
 
-it("never pops a floating guide card; Archy's choices live inside the chat", async () => {
+it("never pops a floating guide card; Archi's choices live inside the chat", async () => {
   vi.useFakeTimers();
   const view = mount();
   await act(async () => undefined);
@@ -305,10 +305,10 @@ it.each(["getVoices", "cancel"] as const)(
     const view = mount(true);
     await act(async () => undefined);
     expect(
-      view.getByRole("button", { name: "Open chat with Archy" }),
+      view.getByRole("button", { name: "Open chat with Archi" }),
     ).toBeInTheDocument();
     expect(
-      view.getByText("Hello! I’m Archy, and I’m ready to help."),
+      view.getByText("Hello! I’m Archi, and I’m ready to help."),
     ).toBeInTheDocument();
     fireEvent.click(view.getByRole("button", { name: "Hear greeting" }));
     fireEvent.click(view.getByRole("button", { name: "Switch test language" }));

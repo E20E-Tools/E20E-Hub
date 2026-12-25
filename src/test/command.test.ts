@@ -1,73 +1,132 @@
-import { it, expect } from "vitest";
-import { forecast, allocation, insights, debt } from "../lib/command";
-import { initial } from "../lib/command-schema";
-import { csv, parseCSV, convert, mapping } from "../lib/lab-map";
-import { studySchema, newStudy, evaluate } from "../lib/lab-study";
-import { sampleRows } from "../lib/lab-files";
-import { redact, decision } from "../lib/muhaki";
-const t = (_: string, b: string) => b;
-it("matches base flows and delays benefits without counting budget cuts as savings", () => {
-  const s = newStudy(),
-    c = initial();
-  c.horizon = s.years;
-  c.cut = 50;
-  expect(forecast(s, c).at(-1)!.net).toBeCloseTo(
-    evaluate(s, s.plans[s.pick]!).net,
-  );
-  c.delay = 3;
-  expect(forecast(s, c).at(-1)!.net).toBe(0);
-  c.delay = 0;
-  c.cloud = 20;
-  c.ai = 50;
-  s.plans[s.pick]!.rate = 0;
-  expect(forecast(s, c)[0]!.spent).toBeCloseTo(
-    s.cost * 0.4 + s.plans[s.pick]!.investment,
-  );
-});
-it("compares replacement with keeping through horizon", () => {
-  const c = initial();
-  Object.assign(c, {
-    maintenance: 100,
-    rise: 0,
-    run: 40,
-    replacement: 90,
-    horizon: 2,
+import { expect, it, vi } from "vitest";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+import {
+  changeSchema,
+  reportPeriods,
+  classify,
+  timing,
+  csvCell,
+  windowDays,
+  duplicates,
+  type Ticket,
+} from "@/lib/command.shared";
+import {
+  loadCenter,
+  updateCase,
+  historyFor,
+  sendReports,
+} from "@/lib/command.server";
+const fixture = vi.hoisted(() => ({ sql: null as unknown, send: vi.fn() }));
+vi.mock("@/selfhost/server/db", () => ({ db: () => fixture.sql }));
+vi.mock("@/lib/application-mail.server", () => ({
+  sendApplicationMail: fixture.send,
+}));
+it("uses Riyadh boundaries for comparisons, weekly and monthly reports", () => {
+  expect(windowDays(1, Date.parse("2026-12-18T21:01Z"))).toEqual({
+    start: "2026-12-19",
+    end: "2026-12-19",
+    previous: "2026-12-18",
   });
-  expect(debt(c)).toEqual([170, 230, 200]);
+  expect(reportPeriods(new Date("2026-02-28T22:00Z"))).toEqual([
+    { period: "week-2026-03-01", start: "2026-02-22", end: "2026-02-28" },
+    { period: "month-2026-03-01", start: "2026-02-01", end: "2026-02-28" },
+  ]);
 });
-it("honours minima, caps, weights and impossible budgets", () => {
-  const c = initial();
-  c.ceiling = 100;
-  c.strategy = 0;
-  Object.assign(c.funds[0]!, { min: 10, max: 90, roi: 20, risk: 5 });
-  Object.assign(c.funds[1]!, { min: 20, max: 70, roi: 10, risk: 70 });
-  expect(allocation(c)?.amounts).toEqual([80, 20, 0, 0, 0]);
-  c.strategy = 1;
-  expect(allocation(c)?.amounts).toEqual([30, 70, 0, 0, 0]);
-  c.ceiling = 25;
-  expect(allocation(c)).toBeNull();
+it("protects exports, detects topics and ignores archived or answered cases in SLA", () => {
+  expect(csvCell(" =2+2")).toBe('"\' =2+2"');
+  expect(classify("طلب تدريب")).toBe(2);
+  expect(classify("integration")).toBe(5);
+  const r = {
+    created: "2026-01-01T00:00Z",
+    priority: 3,
+    email: "EXAMPLE@example.test",
+    id: "one",
+    kind: "support",
+  } as Ticket;
+  expect(timing(r, Date.parse("2026-01-01T02:00Z")).late).toBe(true);
+  expect(timing({ ...r, archived: true }).late).toBe(false);
+  expect(timing({ ...r, first: r.created }).late).toBe(false);
+  expect(
+    duplicates([r, { ...r, id: "two", email: r.email.toLowerCase() }], r),
+  ).toHaveLength(1);
 });
-it("maps CSV with quotes and Arabic headings and rejects duplicate applications", () => {
-  const rows = sampleRows.map((x) => ({ ...x, goal: 'A,"B"' }));
-  const raw = parseCSV(csv(rows));
-  expect(convert(raw, mapping(raw[0]!))).toEqual(rows);
-  const data = parseCSV("التكلفة السنوية,اسم التطبيق\n١٢٣,Demo");
-  expect(convert(data, mapping(data[0]!))[0]!.cost).toBe(123);
-  expect(() => convert([...data, data[1]!], mapping(data[0]!))).toThrow();
-});
-it("restores old studies, masks free text across nine reports and bounds inputs", () => {
-  const s = newStudy();
-  expect(studySchema.parse(s)).toEqual(s);
-  const c = initial();
-  s.command = c;
-  c.client = c.branch = c.signature = c.checks[0]!.owner = c.source = "SECRET";
-  c.uses = [{ name: "SECRET", value: 4, ease: 50, cost: 2 }];
-  c.log = [{ period: "SECRET", goal: [1, 2, 3, 4], actual: [0, 1, 2, 3] }];
-  const masked = studySchema.parse(redact(s)),
-    m = insights(masked, t, decision(masked, t, false));
-  expect(m.packs.length).toBe(9);
-  expect(JSON.stringify(m.packs)).not.toContain("SECRET");
-  expect(m.benefits.rows[1]![4]).toBe("-1");
-  c.horizon = 11;
-  expect(studySchema.safeParse(s).success).toBe(false);
-});
+it("applies additive migration on isolated PostgreSQL and preserves requests through workflow, archive, restore and stale writes", async () => {
+  const pg = await PGlite.create();
+  function tag(client: Pick<PGlite, "query">) {
+    return async (strings: TemplateStringsArray, ...args: unknown[]) =>
+      (
+        await client.query(
+          strings.reduce((s, v, i) => s + (i ? "$" + i : "") + v, ""),
+          args,
+        )
+      ).rows;
+  }
+  fixture.sql = Object.assign(tag(pg), {
+    begin: <T>(f: (q: ReturnType<typeof tag>) => Promise<T>) =>
+      pg.transaction((tx) => f(tag(tx))),
+  });
+  const id = crypto.randomUUID(),
+    userId = crypto.randomUUID();
+  try {
+    await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
+ create table auth.users(id uuid,email text);create table user_roles(user_id uuid, role text);
+ create table suggestion_requests(id uuid primary key,name text,email text,need text,phone text,company text,created_at timestamptz,product_id text,request_type text,status text,pending_question text,urgency text,status_updated_at timestamptz);
+ create table request_replies(request_id uuid,created_at timestamptz,author_kind text,body text);
+ create table live_chats(id uuid,visitor_name text,visitor_email text,last_message_at timestamptz,status text,requested_at timestamptz,created_at timestamptz);
+ create table live_chat_messages(chat_id uuid,sender text,body text,created_at timestamptz);
+ create table support_offers(id uuid,name text,email text,created_at timestamptz,message text,status text);
+ create table journey_aggregates(day date,event text,count integer);create table site_visits(day date,visitor_key text);
+ create table admin_activity(actor_id uuid,actor_email text,action text,target text,created_at timestamptz default now());
+ create table smtp_settings(enabled boolean);create table application_telemetry(duration_ms int,outcome text,operation text,created_at timestamptz);
+ insert into suggestion_requests(id,name,email,need,created_at,request_type,status) values('${id}','Test','test@example.test','تدريب',now(),'general','new');
+ insert into user_roles values('${userId}','admin');`);
+    const original = await pg.query("select * from suggestion_requests");
+    await pg.exec(
+      await readFile("drizzle/migrations/0099_command_center.sql", "utf8"),
+    );
+    expect((await loadCenter()).tickets[0]?.stage).toBe("new");
+    const ctx = {
+      userId,
+      claims: { email: "admin@example.test" },
+      supabase: { rpc: async () => ({ data: true, error: null }) },
+    };
+    const change = changeSchema.parse({
+      id,
+      owner: userId,
+      stage: "review",
+      archived: false,
+      due: null,
+      linked: null,
+      revision: 0,
+      priority: 2,
+      note: "internal",
+    });
+    await updateCase(change, ctx);
+    await expect(updateCase(change, ctx)).rejects.toThrow("conflict");
+    await expect(
+      updateCase({ ...change, revision: 1, owner: crypto.randomUUID() }, ctx),
+    ).rejects.toThrow("owner");
+    await updateCase({ ...change, revision: 1, archived: true }, ctx);
+    expect((await loadCenter()).tickets[0]?.archived).toBe(true);
+    await updateCase({ ...change, revision: 2, archived: false }, ctx);
+    expect((await loadCenter()).tickets[0]?.archived).toBe(false);
+    expect(await historyFor(id)).toHaveLength(3);
+    expect((await pg.query("select * from suggestion_requests")).rows).toEqual(
+      original.rows,
+    );
+    await pg.exec("set role authenticated");
+    await expect(pg.query("select * from command_history")).rejects.toThrow();
+    await pg.exec("reset role");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-01T08:00Z"));
+    vi.stubEnv("E20E_REPORTS", "on");
+    await sendReports();
+    await sendReports();
+    expect(fixture.send).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    await pg.close();
+  }
+}, 90000);

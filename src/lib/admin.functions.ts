@@ -1,3 +1,4 @@
+import {experienceSchema} from "./experience";
 import { OPEN_REQUEST_STATUSES } from "./requests.shared";
 import { archyGreetingSchema } from "./archy-settings";
 import { termsSchema } from "./terms";
@@ -901,6 +902,9 @@ export const designThemeSchema = z.object({
   theme: z.enum(DESIGN_THEME_IDS),
   animations: z.boolean(),
   intensity: z.enum(["low", "medium", "high"]),
+  experience: experienceSchema.optional(),
+  familySpeed: z.number().int().min(50).max(150).optional(),
+  familyEffects: z.boolean().optional(),
   productLayout: z.enum(PRODUCT_LAYOUTS).optional(),
 });
 

@@ -1,4 +1,4 @@
-import { type CSSProperties } from "react";
+import { createElement, useState, useEffect, type CSSProperties } from "react";
 import type { FamilyStory } from "@/themes/legacy-to-digital/family-stories";
 
 function Diagram({ name }: { name: string }) {
@@ -111,7 +111,22 @@ function Diagram({ name }: { name: string }) {
   }
 }
 
+function TwinArt(){
+  const [mounted,ready]=useState(false)
+  useEffect(()=>{ready(true)},[])
+  const still=<img src="/family/Muhaki.webp" alt="" loading="lazy" style={{width:"100%",left:0}}/>
+  const style={display:"block",position:"absolute",inset:"2% 0 2% 43%",zIndex:2} as CSSProperties
+  return mounted?createElement("mh-twin",{style},still):<div style={style}>{still}</div>
+}
 export function ProductArt({ story }: { story: FamilyStory }) {
+  if(story.name==="Muhaki") return <div className="family-art" aria-hidden="true" style={{"--accent-art":story.color} as CSSProperties}>
+    <div className="family-halo"/>
+    <svg viewBox="0 0 152 138" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <path d="M10 113H142M34 113V47L58 32L82 47V113M82 78L105 64L128 78V113M58 32V113M34 47L58 61L82 47M82 78L105 91L128 78M105 91V113"/>
+        <path className="signal" d="M7 42L40 12L87 25L133 6"/><circle cx="133" cy="6" r="4" className="signal"/>
+      </svg>
+      <TwinArt/>
+  </div>
   return (
     <div
       className="family-art"

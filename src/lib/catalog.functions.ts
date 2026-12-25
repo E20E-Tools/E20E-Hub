@@ -165,6 +165,9 @@ async function buildCatalog(): Promise<{
     if (framework && !entries.some(p => ["itari","manhaji"].includes(p.id) || p.url?.includes("manhaji.e20e.tools"))) {
       entries.push(framework);
     }
+    const simulator = family.find(item=>item.id==="muhaki");
+    if(simulator&&!entries.some(p=>p.id==="muhaki"||p.url?.includes("muhaki.e20e.tools"))) entries.push(simulator);
+
     return { catalog: { products: entries, settings }, complete };
   } catch {
     return { catalog: fallbackCatalog, complete: false };

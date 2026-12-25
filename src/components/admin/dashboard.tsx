@@ -1,4 +1,7 @@
+import { adminAr } from "@/lib/admin-workspace-copy";
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useState } from "react";
+const CommandCenter = lazy(() => import("./command-center"));
 import {
   HandHeart,
   Inbox,
@@ -111,13 +114,25 @@ function Row({
   );
 }
 
-export function DashboardSection({
-  catalog,
-  go,
-}: {
-  catalog: Catalog;
-  go: Go;
-}) {
+export function DashboardSection(props: { catalog: Catalog; go: Go }) {
+  const [classic, show] = useState(false);
+  const { language } = useAdminCopy();
+  if (classic)
+    return (
+      <>
+        <Button onClick={() => show(false)}>
+          {language === "ar" ? adminAr.Command_center : "Command center"}
+        </Button>
+        <ClassicDashboard {...props} />
+      </>
+    );
+  return (
+    <Suspense fallback={<Skeleton className="h-56" />}>
+      <CommandCenter {...props} classic={() => show(true)} />
+    </Suspense>
+  );
+}
+function ClassicDashboard({ catalog, go }: { catalog: Catalog; go: Go }) {
   const { t, date, number, language } = useAdminCopy();
   const query = useQuery(dashboardQuery);
   const usage = useQuery({

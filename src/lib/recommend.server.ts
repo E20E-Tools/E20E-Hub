@@ -53,6 +53,16 @@ async function groqProvider(chatMode?: "saved" | "local" | "remote") {
   if (error) throw new Error("AI settings unavailable");
   const mode = chatMode === "saved" ? data?.chat_engine : chatMode;
   if (mode === "local") return null;
+  if (chatMode) {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { archiFetch,base,primary } = await import("./archi.server.mjs");
+    const token=getRequest().headers.get("x-vercel-oidc-token") || process.env["VERCEL_OIDC_TOKEN"];
+    if(token){
+      const { createOpenAI } = await import("@ai-sdk/openai");
+      const client=createOpenAI({baseURL:base,apiKey:"project-identity",fetch:archiFetch(token)});
+      return {host:"ai-gateway.vercel.sh",model:client.chat(primary),maxOutputTokens:1600,providerOptions:{openai:{structuredOutputs:false}}};
+    }
+  }
   if (data) {
     if (data.base_url && !aiBaseUrlProblem(data.base_url))
       baseURL = data.base_url;
@@ -536,3 +546,6 @@ async function approvedAnswers(): Promise<string> {
     return "";
   }
 }
+
+// ArchiGatewayV1
+

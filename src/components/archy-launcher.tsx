@@ -160,8 +160,8 @@ export function ArchyLauncher({
   const idleTurn = useRef(0);
   const hopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { muted, status, replay, cancel, toggleMuted } = useArchySpeech(
-    language,
-    greeting,
+    "en",
+    archyGreetingText(greetingSettings, "en", "Hello, I’m Archi, your enterprise architecture assistant."),
     {
       voiceOn: greetingSettings.voiceOn,
       rate: greetingSettings.rate,
@@ -440,9 +440,9 @@ export function ArchyLauncher({
                 type="button"
                 aria-expanded={actionsOpen}
                 aria-label={
-                  language === "ar" ? "العب مع أرشي" : "Play with Archy"
+                  language === "ar" ? "العب مع أرشي" : "Play with Archi"
                 }
-                title={language === "ar" ? "العب مع أرشي" : "Play with Archy"}
+                title={language === "ar" ? "العب مع أرشي" : "Play with Archi"}
                 onClick={() => setActionsOpen((v) => !v)}
               >
                 <SmilePlus aria-hidden="true" />
@@ -452,7 +452,7 @@ export function ArchyLauncher({
                   className="atlas-actions"
                   role="group"
                   aria-label={
-                    language === "ar" ? "حركات أرشي" : "Archy actions"
+                    language === "ar" ? "حركات أرشي" : "Archi actions"
                   }
                 >
                   {atlasActions.map(([clip, ar, en]) => (

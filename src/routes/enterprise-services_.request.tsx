@@ -1,3 +1,4 @@
+import {previewOnly} from "@/lib/command-test"
 import { RequestReceipt } from "@/components/request-receipt";
 import { FormTermsNote } from "@/components/form-terms-note";
 import { FeatureGate } from "@/components/feature-gate";
@@ -311,6 +312,7 @@ function ServiceRequestContent() {
       setError("");
       return;
     }
+    if(previewOnly())return
     setBusy(true);
     setError("");
     const epoch = identityEpoch.current;

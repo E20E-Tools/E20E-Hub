@@ -2,6 +2,7 @@
 
 /** Owner-editable joke filenames per product id. Unknown products fall back to `<Name>_FINAL_v2.xlsx`. */
 export const LEGACY_FILENAMES: Record<string, string> = {
+  muhaki: "Scenario_baseline_v3.xlsx",
   itari: "NORA_checklist_v5.docx",
   landscape: "Apps_inventory_FINAL_v7.xlsx",
   radar: "Tech_review_notes_OLD.docx",
@@ -164,6 +165,14 @@ export type L2DItem = { u: number; c: number };
 /** Item positions along the split axis (u, from reading start/top) and the cross axis (c). Same for both worlds. */
 export function l2dLayout(count: number, vertical: boolean): L2DItem[] {
   const n = Math.max(0, Math.min(12, Math.floor(count)));
+  if (n === 8) {
+    // Row-major order matches the catalog. Both layers and the cables use these anchors.
+    return Array.from({ length: n }, (_, i) =>
+      vertical
+        ? { u: [0.17, 0.32, 0.65, 0.8][Math.floor(i / 2)]!, c: i % 2 ? 0.75 : 0.25 }
+        : { u: 0.164 + (i % 4) * 0.224, c: i < 4 ? 0.225 : 0.765 },
+    );
+  }
   if (n === 7) {
     // Four specialists above, three below. Leave a central lane for the company mark.
     return Array.from({ length:n }, (_,i) => {

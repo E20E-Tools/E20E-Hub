@@ -1,3 +1,4 @@
+import { adminAr } from "@/lib/admin-workspace-copy";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -84,7 +85,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
     if (!draft.success) {
       setSmtpResult(
         ar
-          ? "تحقق من اسم الخادم والبريد والمنفذ."
+          ? adminAr.Check_the_server_name_mailbox_and_port
           : "Check the server name, mailbox, and port.",
       );
       return;
@@ -97,16 +98,16 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
       if (!result.ok) {
         const messages = {
           password: ar
-            ? "أدخل كلمة المرور لهذا الخادم والحساب."
+            ? adminAr.Enter_the_password_for_this_server_and
             : "Enter the password for this server and mailbox.",
           host: ar
-            ? "تعذّر التحقق من عنوان خادم البريد."
+            ? adminAr.Could_not_verify_the_mail_server_address
             : "Could not verify the mail server address.",
           conflict: ar
-            ? "تغيّرت الإعدادات أثناء الحفظ. أعد تحميلها ثم حاول مجددًا."
+            ? adminAr.Settings_changed_while_saving_Reload_and_try
             : "Settings changed while saving. Reload and try again.",
           save: ar
-            ? "تعذّر حفظ إعدادات SMTP."
+            ? adminAr.Could_not_save_SMTP_settings
             : "Could not save SMTP settings.",
         };
         setSmtpResult(messages[result.reason]);
@@ -116,10 +117,10 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
       await queryClient.invalidateQueries({
         queryKey: ["admin", "contact-settings"],
       });
-      setSmtpResult(ar ? "حُفظت إعدادات SMTP." : "SMTP settings saved.");
+      setSmtpResult(ar ? adminAr.SMTP_settings_saved : "SMTP settings saved.");
     } catch {
       setSmtpResult(
-        ar ? "تعذّر حفظ إعدادات SMTP." : "Could not save SMTP settings.",
+        ar ? adminAr.Could_not_save_SMTP_settings : "Could not save SMTP settings.",
       );
     } finally {
       setSmtpBusy(false);
@@ -179,19 +180,19 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
       setTestResult(
         result.ok
           ? ar
-            ? "قبل خادم البريد رسالة الاختبار. تحقق من صندوق الوارد."
+            ? adminAr.The_mail_server_accepted_the_test_Check
             : "The mail server accepted the test. Check the inbox."
           : result.reason === "limit"
             ? ar
-              ? "بلغت حد اختبار البريد. حاول لاحقًا."
+              ? adminAr.The_mail_test_limit_was_reached_Try
               : "The mail test limit was reached. Try again later."
             : ar
-              ? "تعذّر إرسال الاختبار. راجع إعدادات SMTP."
+              ? adminAr.The_test_could_not_be_sent_Check
               : "The test could not be sent. Check your SMTP settings.",
       );
     } catch {
       setTestResult(
-        ar ? "تعذّر إرسال الاختبار." : "The test could not be sent.",
+        ar ? adminAr.The_test_could_not_be_sent : "The test could not be sent.",
       );
     } finally {
       setTestBusy(false);
@@ -322,7 +323,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
                   }
                   onClick={() => void testDelivery()}
                 >
-                  {ar ? "أرسل رسالة اختبار" : "Send test email"}
+                  {ar ? adminAr.Send_test_email : "Send test email"}
                 </Button>
                 {testResult && (
                   <p className="text-sm" role="status">
@@ -345,11 +346,11 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
       {transport.value && settings.data && (
         <Card
           title={
-            ar ? "خادم البريد الصادر (SMTP)" : "Outgoing mail server (SMTP)"
+            ar ? adminAr.Outgoing_mail_server_SMTP : "Outgoing mail server (SMTP)"
           }
           description={
             ar
-              ? "احفظ إعدادات حساب cPanel لتستخدمها إشعارات الطلبات ورسائل العملاء. تُشفّر كلمة المرور عند الحفظ."
+              ? adminAr.Save_the_cPanel_mailbox_settings_for_request
               : "Save the cPanel mailbox settings for request notices and customer emails. The password is encrypted when saved."
           }
         >
@@ -361,7 +362,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
             }}
           >
             <SettingRow
-              label={ar ? "استخدام SMTP المحفوظ" : "Use saved SMTP"}
+              label={ar ? adminAr.Use_saved_SMTP : "Use saved SMTP"}
               htmlFor="smtp-enabled"
             >
               <Switch
@@ -371,7 +372,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
               />
             </SettingRow>
             <SettingRow
-              label={ar ? "خادم البريد الصادر" : "Outgoing server"}
+              label={ar ? adminAr.Outgoing_server : "Outgoing server"}
               htmlFor="smtp-host"
             >
               <Input
@@ -385,7 +386,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
               />
             </SettingRow>
             <SettingRow
-              label={ar ? "المنفذ والتشفير" : "Port and encryption"}
+              label={ar ? adminAr.Port_and_encryption : "Port and encryption"}
               htmlFor="smtp-port"
             >
               <select
@@ -404,7 +405,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
               </select>
             </SettingRow>
             <SettingRow
-              label={ar ? "حساب البريد المرسِل" : "Sender mailbox"}
+              label={ar ? adminAr.Sender_mailbox : "Sender mailbox"}
               htmlFor="smtp-user"
             >
               <Input
@@ -421,15 +422,15 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
               />
             </SettingRow>
             <SettingRow
-              label={ar ? "كلمة مرور البريد" : "Mailbox password"}
+              label={ar ? adminAr.Mailbox_password : "Mailbox password"}
               htmlFor="smtp-password"
               hint={
                 settings.data.smtp.hasPassword
                   ? ar
-                    ? "كلمة المرور محفوظة. اترك الحقل فارغًا للاحتفاظ بها، أو اكتبها مجددًا عند تغيير الخادم أو الحساب."
+                    ? adminAr.A_password_is_saved_Leave_blank_to
                     : "A password is saved. Leave blank to keep it, or re-enter it when changing the server or account."
                   : ar
-                    ? "كلمة مرور حساب البريد في cPanel."
+                    ? adminAr.The_password_for_the_cPanel_mailbox
                     : "The password for the cPanel mailbox."
               }
             >
@@ -450,7 +451,7 @@ export function ContactSettings({ catalog }: { catalog: Catalog }) {
                 type="submit"
                 disabled={!transport.dirty || smtpBusy || busy}
               >
-                {ar ? "حفظ إعدادات SMTP" : "Save SMTP settings"}
+                {ar ? adminAr.Save_SMTP_settings : "Save SMTP settings"}
               </Button>
               {smtpResult && (
                 <p role="status" className="text-sm">
