@@ -1,36 +1,19 @@
 name: Quality & Security Scan
-run-name: Quality · ${{ inputs.mode || github.event_name }} · ${{ github.event.pull_request.head.sha || github.sha }}
 on:
   push:
-    branches: [main, master]
-    paths: ["**/auth/**", "**/security/**", "**/auth.*", "**/session.*", "**/permissions.*", "**/crypto.*", "**/middleware.*", "**/login/**", "**/rbac/**"]
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
-    branches: [main, master]
-  schedule:
-    - cron: "33 22 * * 1-6"
-    - cron: "33 22 * * 0"
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      mode:
-        description: Scope (route-test checks availability only)
-        type: choice
-        options: [quick, routine, deep, route-test, inventory]
-        default: quick
-  release:
-    types: [published]
+  schedule:
+    - cron: '33 22 * * 0'
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: quality-local-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+  group: medium-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/local-quality.yml@1f6b302d169d5470c8af7875e2089b8e53f528d9
-    with:
-      mode: ${{ inputs.mode || 'quick' }}
-      sonar: true
-    secrets:
-      FLEET_ROUTE_READ: ${{ secrets.FLEET_ROUTE_READ }}
+    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@770f0da538d8cff4483d9954f6055d98a845c624
