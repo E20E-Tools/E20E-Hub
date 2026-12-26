@@ -10,10 +10,11 @@ on:
     - cron: '33 22 * * 0'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: medium-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@aef916cdb5afa12ff8fece1f9692a0651f4d958a
+    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@236ee844bf13125cec27499a8e08efae8efe9e31
