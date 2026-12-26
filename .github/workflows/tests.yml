@@ -12,6 +12,9 @@ on:
   workflow_dispatch:
 
 env:
+  GOMAXPROCS: '2'
+  RAYON_NUM_THREADS: '2'
+  npm_config_fetch_retries: '2'
   BUN_INSTALL_CACHE_DIR: /home/runner/.cache/bani-ci/${{ github.repository_id }}/${{ github.event.pull_request.number || 'trusted' }}/bun
   npm_config_cache: /home/runner/.cache/bani-ci/${{ github.repository_id }}/${{ github.event.pull_request.number || 'trusted' }}/npm
   PIP_CACHE_DIR: /home/runner/.cache/bani-ci/${{ github.repository_id }}/${{ github.event.pull_request.number || 'trusted' }}/pip
@@ -27,13 +30,13 @@ concurrency:
 
 jobs:
   impact:
-    uses: E20E-Tools/fleet-ci/.github/workflows/change-impact.yml@0091a500a349120e51497b48a10c1b675da3b9de
+    uses: E20E-Tools/fleet-ci/.github/workflows/change-impact.yml@47e1093065bce4f7a73699394bca8aede23b8269
 
   test:
     needs: impact
     # Only in E20E-Hub-Main: the self-host fork (E20E-Hub) has its own CI (ci.yml).
     if: github.repository == 'E20E-Tools/E20E-Hub-Main' && needs.impact.outputs.app == 'true'
-    runs-on: [self-hosted, linux, ops-standard]
+    runs-on: [self-hosted, linux, ops-capacity]
     timeout-minutes: 30
     services:
       postgres:
@@ -64,7 +67,9 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Type check
-        run: node node_modules/typescript/bin/tsc --noEmit -p .
+        run: |
+          mkdir -p "$npm_config_cache"
+          node node_modules/typescript/bin/tsc --noEmit -p . --incremental --tsBuildInfoFile "$npm_config_cache/app.tsbuildinfo"
 
       - name: Lint
         run: node node_modules/eslint/bin/eslint.js .

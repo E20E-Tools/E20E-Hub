@@ -1,6 +1,7 @@
 name: Quality & Security Scan
 on:
   push:
+    tags: ["v*"]
     branches: [main]
     paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
@@ -12,7 +13,7 @@ on:
         required: true
         type: choice
         default: quick
-        options: [quick, security, test, build, windows, full]
+        options: [quick, security, test, build, windows, full, release]
   schedule:
     - cron: '33 22 * * 0'
 permissions:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   quality:
     name: Quality
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || vars.BANI_PAUSED != 'true'
-    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@3ed745a673fb8bec8744bbfd005a84b33211fd13
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v') || vars.BANI_PAUSED != 'true'
+    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@47e1093065bce4f7a73699394bca8aede23b8269
     with:
-      mode: ${{ inputs.mode || 'auto' }}
+      mode: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || inputs.mode || 'auto' }}
