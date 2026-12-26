@@ -12,6 +12,9 @@ on:
   workflow_dispatch:
 
 env:
+  BUN_INSTALL_CACHE_DIR: /home/runner/.cache/bani-ci/${{ github.repository_id }}/${{ github.event.pull_request.number || 'trusted' }}/bun
+  npm_config_cache: /home/runner/.cache/bani-ci/${{ github.repository_id }}/${{ github.event.pull_request.number || 'trusted' }}/npm
+  PIP_CACHE_DIR: /home/runner/.cache/bani-ci/${{ github.repository_id }}/${{ github.event.pull_request.number || 'trusted' }}/pip
   npm_config_audit: 'false'
   npm_config_prefer_offline: 'true'
 
@@ -49,6 +52,7 @@ jobs:
           --health-retries 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { fetch-depth: 0 }
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
@@ -75,4 +79,22 @@ jobs:
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           TEST_DB: postgres://postgres:postgres@localhost:${{ job.services.postgres.ports['5432'] }}/eahub_test
-        run: NEON_TEST_DATABASE_URL="$TEST_DB" node node_modules/vitest/vitest.mjs run
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NEON_TEST_DATABASE_URL="$TEST_DB"
+          base="${{ github.event.pull_request.base.sha }}"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "${{ github.event.action }}" == synchronize && "$base" =~ ^[a-f0-9]{40}$ ]] && git merge-base "$base" HEAD >/dev/null; then
+            mapfile -d '' -t changed < <(git diff --name-only --no-renames -z "$base"...HEAD --)
+            small=true
+            for p in "${changed[@]}"; do
+              if [[ ! -f "$p" || ! "$p" =~ ^src/.+\.(tsx?|jsx?)$ || "$p" =~ (setup|test|spec|config|auth|session|permission|migration|middleware|index\.) ]]; then small=false; break; fi
+            done
+            if [[ "$small" == true ]] && (( ${#changed[@]} > 0 && ${#changed[@]} <= 20 )); then
+              rc=0
+              node node_modules/vitest/vitest.mjs related --run "${changed[@]}" || rc=$?
+              if ((rc == 0)); then exit 0; fi
+              echo "Related suite inconclusive or failed. Running the complete unit suite."
+            fi
+          fi
+          node node_modules/vitest/vitest.mjs run
