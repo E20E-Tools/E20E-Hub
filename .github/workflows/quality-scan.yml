@@ -16,4 +16,4 @@ concurrency:
 jobs:
   quality:
     name: Quality
-    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@770f0da538d8cff4483d9954f6055d98a845c624
+    uses: E20E-Tools/fleet-ci/.github/workflows/medium-review.yml@aef916cdb5afa12ff8fece1f9692a0651f4d958a
