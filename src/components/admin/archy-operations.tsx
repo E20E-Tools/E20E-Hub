@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import { adminDictionaries } from "@/lib/admin-copy";
 import { NewsletterPreview } from "./newsletter-preview";
 import { useState } from "react";
@@ -12,10 +13,11 @@ import { Button } from "@/components/ui/button";
 export function ArchyOperations() {
   const { language } = useAdminCopy(),
     ar = language === "ar";
+  const live = useLiveUpdates();
   const health = useQuery({
     queryKey: ["archy-health"],
     queryFn: () => archyHealth(),
-    refetchInterval: 30000,
+    refetchInterval: live ? 90_000 : false,
   });
   const mail = useQuery({
     queryKey: ["newsletter-status"],

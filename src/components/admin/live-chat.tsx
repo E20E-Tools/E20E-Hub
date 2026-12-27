@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import {
   useEffect,
   useRef,
@@ -268,8 +269,14 @@ function ChatThread({
   const close = useServerFn(adminCloseLiveChat);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const foreground = useLiveUpdates(true);
 
   useEffect(() => {
+    if (!foreground) {
+      // Reopen on the latest page to pick up messages outside the SSE replay window.
+      setOffset(0);
+      return;
+    }
     let active = true;
     const load = async () => {
       setLoadingOlder(true);
@@ -322,7 +329,7 @@ function ChatThread({
       active = false;
       void supabase.removeChannel(channel);
     };
-  }, [chat.id, offset, retry]);
+  }, [chat.id, offset, retry, foreground]);
 
   useEffect(() => {
     void endRef.current?.scrollIntoView({ block: "end" });
@@ -488,10 +495,11 @@ function ChatDetails({
 }) {
   const { t, date } = useAdminCopy();
   const readSupport = useServerFn(adminChatVisitorSupport);
+  const live = useLiveUpdates();
   const support = useQuery({
     queryKey: ["admin", "chat-support", chat.id],
     queryFn: () => readSupport({ data: { chatId: chat.id } }),
-    refetchInterval: 30_000,
+    refetchInterval: live ? 60_000 : false,
   });
   const item = (label: string, value: ReactNode) => (
     <div className="min-w-0">

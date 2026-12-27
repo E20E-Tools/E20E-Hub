@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import ArchiControl from "@/lib/ArchiControl";
 import { requestQwen } from "@/lib/qwen-review.functions";
 import { createElement as governanceElement } from "react";
@@ -135,11 +136,12 @@ function AdminConsole() {
     enableBeforeUnload: false, // DirtyProvider already handles document unloads.
   });
   const readAccess = useServerFn(getAdminAccess);
+  const live = useLiveUpdates(location.tab === "conversations");
   const dashboard = useQuery({
     ...dashboardQuery,
-    enabled: state === "admin",
-    refetchInterval: 15_000,
-    refetchIntervalInBackground: true,
+    enabled: state === "admin" && live,
+    refetchInterval: live ? 45_000 : false,
+    refetchIntervalInBackground: false,
   });
 
   // Live alert: when the count of new requests/offers grows, show a toast and flag the tab title.
@@ -216,7 +218,7 @@ function AdminConsole() {
       }),
     [navigate],
   );
-  const liveWaiting = useLiveChatAlerts(state === "admin", openLiveChat);
+  const liveWaiting = useLiveChatAlerts(state === "admin" && live, openLiveChat);
   // The tab title shows the same "waiting for the team" count as the sidebar badge.
   const waiting = pending === null ? null : pending + (liveWaiting ?? 0);
   useEffect(() => {

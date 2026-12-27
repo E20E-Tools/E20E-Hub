@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import { adminDictionaries } from "@/lib/admin-copy";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -329,10 +330,11 @@ export function RequestsTab({
     from: from || undefined,
     to: to || undefined,
   };
+  const live = useLiveUpdates();
   const query = useQuery({
     queryKey: ["admin", "requests", search],
     queryFn: () => listRequests({ data: search }),
-    refetchInterval: 15000,
+    refetchInterval: live ? 30_000 : false,
   });
   const [service, setService] = useState("all");
   const allRows = (query.data ?? []).filter(
@@ -866,10 +868,11 @@ export function OffersTab() {
 export function AssistantTab() {
   const { t, date } = useAdminCopy();
   const read = useServerFn(listAssistantReplies);
+  const live = useLiveUpdates();
   const query = useQuery({
     queryKey: ["assistant-replies"],
     queryFn: () => read(),
-    refetchInterval: 30_000,
+    refetchInterval: live ? 60_000 : false,
   });
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);

@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import { needsVisitorReply } from "@/lib/requests.shared";
 import { JourneyHeading } from "@/studio/journey-heading";
 import { useEffect, useRef, useState } from "react";
@@ -149,6 +150,7 @@ function ChatHistory({
 }
 
 function MyRequestsPage() {
+  const live = useLiveUpdates();
   const { language, dir, t } = useLanguage();
   const queryClient = useQueryClient();
   const [viewer, setViewer] = useState<{
@@ -200,7 +202,7 @@ function MyRequestsPage() {
     queryKey: ["my-journey", generation],
     queryFn: () => getMyJourney({ data: { access: access ?? "" } }),
     enabled: canTrack,
-    refetchInterval: canTrack ? 15000 : false,
+    refetchInterval: live && canTrack ? 30_000 : false,
     retry: 1,
   });
   const data = query.data;

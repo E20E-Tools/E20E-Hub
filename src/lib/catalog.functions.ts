@@ -82,15 +82,25 @@ export async function resolveAsset(
   return data.signedUrl;
 }
 
+// Only the anonymous product catalog is shared. An admin edit starts a
+// new generation, even when an earlier read has not finished.
+let pendingCatalog: { generation: number; promise: Promise<Catalog> } | undefined;
 async function readCatalog(): Promise<Catalog> {
   const cache = await import("./catalog-cache.server");
   const hit = cache.cachedCatalog<Catalog>();
   if (hit) return hit;
   const generation = cache.catalogGeneration();
-  const { catalog, complete } = await buildCatalog();
-  // Only a complete read is kept; after any database error the next visitor read retries.
-  if (complete) cache.rememberCatalog(catalog, generation);
-  return catalog;
+  if (pendingCatalog?.generation === generation) return pendingCatalog.promise;
+  const promise = buildCatalog().then(({ catalog, complete }) => {
+    if (complete) cache.rememberCatalog(catalog, generation);
+    return catalog;
+  });
+  pendingCatalog = { generation, promise };
+  try {
+    return await promise;
+  } finally {
+    if (pendingCatalog?.promise === promise) pendingCatalog = undefined;
+  }
 }
 
 export const getCatalog = createServerFn({ method: "GET" }).handler(

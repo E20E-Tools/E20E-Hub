@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import archyPortrait from "@/assets/archy.webp";
 import { archyPage, pagePrompts, type ArchyPage } from "@/lib/archy-page";
 import { ReplyRating } from "./reply-rating";
@@ -342,6 +343,7 @@ export function AssistantChat() {
       active = false;
     };
   }, [verified, session, t]);
+  const foreground = useLiveUpdates(true);
   const liveId = liveChat?.id ?? null;
   const withPerson = Boolean(liveChat && isWithPerson(liveChat.status));
   useEffect(() => {
@@ -349,7 +351,7 @@ export function AssistantChat() {
       setLiveMessages([]);
       return;
     }
-    if (!open || !withPerson || !session) return;
+    if (!open || !withPerson || !session || !foreground) return;
     let active = true;
     let pending = false;
     const refresh = async () => {
@@ -384,7 +386,7 @@ export function AssistantChat() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [liveId, session, open, withPerson, t]);
+  }, [liveId, session, open, withPerson, foreground, t]);
   useEffect(() => {
     mountedRef.current = true;
     let authEvents = 0;

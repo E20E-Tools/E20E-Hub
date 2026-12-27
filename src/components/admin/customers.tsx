@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -34,17 +35,18 @@ export function CustomersSection({
   const { t, date, dir } = useAdminCopy();
   const client = useQueryClient();
   const read = useServerFn(listVisitorProfiles);
+  const live = useLiveUpdates();
   const visitors = useQuery({
     queryKey: ["admin", "visitors"],
     queryFn: () => read(),
-    refetchInterval: 30_000,
+    refetchInterval: live ? 60_000 : false,
   });
   const [email, setEmail] = useState("");
   const readTours = useServerFn(listTourVisits);
   const tours = useQuery({
     queryKey: ["admin", "tour-visits"],
     queryFn: () => readTours(),
-    refetchInterval: 30_000,
+    refetchInterval: live ? 60_000 : false,
   });
   const takeOver = useServerFn(adminTakeOverChat);
   const engagement = tours.data ? summarizeTourVisits(tours.data) : null;
@@ -67,7 +69,7 @@ export function CustomersSection({
   const stats = useQuery({
     queryKey: ["admin", "visit-stats"],
     queryFn: () => readStats(),
-    refetchInterval: 60_000,
+    refetchInterval: live ? 120_000 : false,
   });
   const [search, setSearch] = useState("");
   const rows = (visitors.data ?? []).filter((v) =>

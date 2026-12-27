@@ -1,3 +1,4 @@
+import { useLiveUpdates } from "@/lib/use-live-updates";
 import { adminDictionaries } from "@/lib/admin-copy";
 import { ArchyOperations } from "./archy-operations";
 import { ChatMarkdown } from "@/components/chat-markdown";
@@ -141,10 +142,11 @@ type AiDraft = {
 function Usage() {
   const { t } = useAdminCopy();
   const read = useServerFn(getAdminAiUsage);
+  const live = useLiveUpdates();
   const usage = useQuery({
     queryKey: ["admin-ai-usage"],
     queryFn: () => read(),
-    refetchInterval: 30_000,
+    refetchInterval: live ? 90_000 : false,
   });
   const d = usage.data;
   return (
