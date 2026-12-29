@@ -89,7 +89,8 @@ for (const fn of targets) {
               rel,
             )
           );
-        return !rel.endsWith(".map");
+        // Type declarations and upstream tests are never used by Node at runtime.
+        return !/\.map$|\.d\.[cm]?ts$|^(?:test|tests|__tests__|examples|benchmarks|docs)\//.test(rel);
       },
     });
   }

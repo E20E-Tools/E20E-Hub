@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run test:release && npm run build && node scripts/package-production-model.mjs",
+  "buildCommand": "node scripts/cloud-inputs.cjs && npm run test:release && npm run build && node scripts/package-production-model.mjs",
   "crons": [
     {
       "path": "/api/public/jobs/newsletter",
